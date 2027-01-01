@@ -272,7 +272,16 @@ Gesamtergebnis setzeGesamtergebnis(const std::vector<Rundenteilnahme> &runden,
         // auch bei einer Disqualifikation nach dem letzten Tanz; die anderen rücken auf.
         std::sort(dqHier.begin(), dqHier.end(),
                   [&](std::size_t a, std::size_t c) { return r.startnummern[a] < r.startnummern[c]; });
-        const Platzbereich dqPlatz{naechsterPlatz, naechsterPlatz + static_cast<int>(dqHier.size()) - 1};
+        Platzbereich dqPlatz{naechsterPlatz, naechsterPlatz + static_cast<int>(dqHier.size()) - 1};
+        // Wer vor der Runde zurückzog, hat ebenfalls ihren letzten Platz (HB 1.22): Beide teilen ihn wie in der
+        // Rundenwertung, mehrere Letzte sind zulässig (HB 1.11). Annahme OP-5.
+        if (dqMitPlatz && !dqHier.empty()) {
+            const auto zurueck = [&](int nr) { return enthalten(r.letzte, nr); };
+            dqPlatz.von -= static_cast<int>(std::count_if(raus.begin(), raus.end(), [&](std::size_t i) { return zurueck(r.startnummern[i]); }));
+            for (std::size_t k = zeilenVorher; k < g.zeilen.size(); ++k)
+                if (zurueck(g.zeilen[k].startnummer) && !g.zeilen[k].platz.ohnePlatz())
+                    g.zeilen[k].platz = dqPlatz;
+        }
         for (std::size_t i : dqHier) {
             Ergebniszeile z;
             z.startnummer = r.startnummern[i];

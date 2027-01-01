@@ -4,7 +4,7 @@ Stand 2026-12-25. Ziel: Wertungen vom Papierzettel zügig und ohne Maus eintippe
 
 ## Eingabearten
 
-Gewählt wird die Eingabe hier je Runde im Schritt **Runde**, Feld **Eingabe**. Vorgabe für die erste Runde und die Endrunde ist die Eingabe der zuletzt beendeten gleichartigen Runde der Veranstaltung, sonst „Zettel für Zettel“.
+Gewählt wird die Eingabe hier je Runde im Schritt **Runde**, Feld **Eingabe**. Vorgabe für die erste Runde und die Endrunde ist die Eingabe der zuletzt beendeten gleichartigen Runde der Veranstaltung, sonst in der Vorrunde „Zettel für Zettel“ und in der Endrunde „nach jedem Tanz, verdeckt“.
 
 | Runde | Eingabe | Ablauf |
 |---|---|---|
@@ -16,7 +16,7 @@ Gewählt wird die Eingabe hier je Runde im Schritt **Runde**, Feld **Eingabe**. 
 | Endrunde | Plätze nach jedem Tanz, verdeckt (Zettel für Zettel) | ein Tanz, Spalte für Spalte (Zettel) |
 | Endrunde | Plätze nach jedem Tanz, offen (Paar für Paar, wie angesagt) | ein Tanz, Zeile für Zeile (wie angesagt) |
 
-In der Endrunde führt „nach der Runde“ zum Zettel mit allen Tänzen, weil das Papier so aussieht.
+In der Endrunde druckt das Programm je Wertungsrichter und Tanz einen Zettel, der nach jedem Tanz eingesammelt wird. Dazu passt „nach jedem Tanz, verdeckt“. „Nach der Runde“ führt zu einer Maske mit allen Tänzen, für eigene Zettel in dieser Form.
 
 Offene Wertung wird bei DM, DC, GM und RLT nicht angeboten (TSO F I 6.7.5). Diese Auswahl gibt es nicht bei Formation und JMC, dort gilt das Wertungsschema, und nicht bei TAF. Kreuzsummen gibt es bei WDSF-Turnieren nicht.
 
@@ -35,7 +35,7 @@ Offene Wertung wird bei DM, DC, GM und RLT nicht angeboten (TSO F I 6.7.5). Dies
 ## Prüfungen und Anzeige
 
 - **Falsche Kreuzzahl:** Die Maske hält an und nennt Ist und Soll. Steht es so auf dem Papier, übernimmt Strg+Eingabe den Zettel.
-- **Falsche Summe** bei Kreuzsummen je Wertungsrichter (Soll = Kreuzvorgabe × Tänze): ebenso.
+- **Falsche Summe** bei Kreuzsummen je Wertungsrichter (Soll = Kreuzvorgabe × Tänze): ebenso. Bis dahin zählt der Zettel nicht als erfasst und „Weiter“ wartet.
 - **Doppelter Platz:** Beide Felder werden rot gefärbt und umrandet. Die Eingabetaste hält am Ende des Tanzes an und springt zur falschen Spalte. Auf dem Zettel mit allen Tänzen hält sie am Ende des Zettels an und springt zum ersten der beiden Felder.
 - **Leere Felder:** Die Kreuze reichen, leere Felder werden beim Übernehmen zu Strichen.
 - **Alle Wertungsrichter sichtbar:** Neben dem Zettel stehen die übrigen, getippt wird weiter ein Zettel nach dem anderen.

@@ -407,12 +407,14 @@ std::vector<Pruefhinweis> pruefeWertungsgericht(const Wertungsgerichtslage &lage
                 unbekannt += (unbekannt.empty() ? "" : ", ") + w.kennung;
             else
                 ausland += !w.nation.empty() && !istDeutschland(w.nation);
-        if (ausland < lage.auslandMindestens)
+        if (ausland < lage.auslandMindestens) {
             h.push_back(warnung(
                 unbekannt.empty()
                     ? satz("Ausländische Wertungsrichter: %1, vorgeschrieben sind mindestens %2 (TSO D 8.1.4.1).", ausland, lage.auslandMindestens)
                     : satz("Ausländische Wertungsrichter: %1, vorgeschrieben sind mindestens %2 (TSO D 8.1.4.1). Ohne Angabe der Nation: %3.",
                            ausland, lage.auslandMindestens, unbekannt)));
+            h.back().vermerk = true;
+        }
     }
     const auto startet = [&](const std::string &verein) {
         return std::find(lage.vereineDerStarter.begin(), lage.vereineDerStarter.end(), verein) != lage.vereineDerStarter.end();

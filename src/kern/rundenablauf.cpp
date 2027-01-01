@@ -117,6 +117,16 @@ std::string wdsfGrundform(const std::string &form)
     return it == formen.end() ? form : it->second;
 }
 
+std::string turnierformHinweis(const Regelwerk &regeln, const Wettbewerbsart &w, const std::string &form)
+{
+    if (form.empty() || w.turnierform(form))
+        return {};
+    if (w.turnierform(wdsfGrundform(form))
+        || std::any_of(regeln.wettbewerbsarten.begin(), regeln.wettbewerbsarten.end(), [&](const Wettbewerbsart &x) { return x.turnierform(form); }))
+        return satz("Für die Turnierform „%1“ nennt das Regelwerk bei dieser Wettbewerbsart keine Zahl der Wertungsrichter; sie ist nicht geprüft.", form);
+    return satz("Die Turnierform „%1“ kennt das Regelwerk nicht; die Zahl der Wertungsrichter ist nicht geprüft.", form);
+}
+
 std::vector<int> wdsfGesetztePaare(const Turnier &t, bool nurAnwesende)
 {
     std::vector<int> nummern;
@@ -257,8 +267,9 @@ bool wdsfPlanIstVorschlag(const Turnier &t, int paare, const Regelwerk &regeln)
 
 int wdsfHoechstensGesetzt(const Turnier &t, int paare, const Regelwerk &regeln)
 {
-    if (!nachWdsfPlan(t, regeln) || istWdsfOpenPaarturnier(t))
+    if (!nachWdsfPlan(t, regeln))
         return -1;
+    // Auch Open und International Open: Management 2 verweist auf die Tabelle der Grand Slams, nur ohne Redance (R2-WR-2).
     const WdsfOpenRundenzeile *z = zeileMit(regeln.regeln.runden.wdsfTabelle, paare);
     return z ? z->sterne : -1;
 }

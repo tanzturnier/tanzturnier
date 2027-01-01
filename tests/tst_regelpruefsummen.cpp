@@ -124,8 +124,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Revision 16 (2026-12-31): DM Synchro Duo zählt bei den Doppelstartern als Meisterschaft (C 12.4.1,
     // tst_solosynchro::meisterschaftsformenVollstaendig); Ligaranglisten, Teil H und Teil P als Lücken, zwei
     // Regelfragen genannt; rechnet gleich (tst_vergleichslauf).
-    {"dtv-tso-2027.json", 16, "5d8516caae6d875d3266a3441c4f4cb01e987e0ec37b03744670fe0de86d9f7b",
-     "ea5bb2500b4afec96f9f83678d3c52969da2ffeb3a317e67678ffa0a89c9ddf2"},
+    // Revision 16: 5d8516caae6d875d3266a3441c4f4cb01e987e0ec37b03744670fe0de86d9f7b /
+    // Rechengrundlage ea5bb2500b4afec96f9f83678d3c52969da2ffeb3a317e67678ffa0a89c9ddf2.
+    // Revision 17 (2027-01-01): runden.losart, ab der 96er-Runde dieselben Gruppen für alle Tänze als Vorschlag
+    // (F I 6.5.3.2, tst_rundenablauf::gemeinsameGruppenAbDer96erRunde); rechnet gleich (tst_vergleichslauf).
+    {"dtv-tso-2027.json", 17, "c4df90987a0a8eb49e6274e65ddeb3e324f52a722543a8ad442aa09f451c197b",
+     "1d9a5405d436a1fae455240eb4d8e52cc22ba3b08a3206844b89fc8a89e32866"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.

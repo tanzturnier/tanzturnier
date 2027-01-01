@@ -31,6 +31,7 @@ struct Endrundenauswertung {
     bool vollstaendig = false;            // alle Felder eingegeben (Lift/Ausfall zählen als eingegeben)
     std::vector<std::string> fehler;      // blockierend: doppelte/fehlende Plätze (mit Ausfällen geprüft)
     std::vector<std::string> hinweise;    // z. B. Lift-Mehrheit → Disqualifikation Pflicht (F I 6.7.2)
+    std::vector<int> liftMehrheit;        // Startnummern, bei denen die Mehrheit Lift erkannte
     bool auswertbar = false;              // vollständig und fehlerfrei
     Endergebnis ergebnis;                 // nur wenn auswertbar
 };
@@ -99,6 +100,8 @@ Schnittrahmen schnittrahmen(const Turnier &t, int rundenIndex);
 // `regeln`: Endrundengröße, Gleichstandsregeln, freie Auswahl (6.5.4.5) und
 // Fundstellen der Begründungen (regelnDesTurniers).
 Schnittanalyse schnittanalyse(const Turnier &t, int rundenIndex, const Regelwerk &regeln);
+// Kreuzvorgabe unter der Hälfte der Paare (TSO F I 6.5.4.1)? Hinweis schon beim Festlegen, leer = nein.
+std::string kreuzvorgabeHinweis(const Turnier &t, int rundenIndex, const Regelwerk &regeln);
 // Einstufung einer gewählten Paarzahl (Index in analyse.optionen oder -1).
 int schnittoption(const Schnittanalyse &a, int paare);
 // Braucht die Wahl `paare` eine Begründung des Turnierleiters im Bericht?

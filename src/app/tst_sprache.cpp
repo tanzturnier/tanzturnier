@@ -6,6 +6,8 @@
 #include "kern/satz.h"
 #include "kern/startgeld.h"
 
+#include "kern/ablauf.h"
+
 #include <QCoreApplication>
 #include <QDate>
 #include <QDirIterator>
@@ -258,6 +260,22 @@ private slots:
         QCOMPARE(kernText("Anna und Bernd Muster"), QStringLiteral("Anna und Bernd Muster"));
         QCOMPARE(kernText(satz("„%1“ führt selbst eine Kombination.", "Pokal und Ball")),
                  QStringLiteral("“Pokal und Ball” leads a combination itself."));
+    }
+
+    // Der Vermerk nach „Trotzdem abschließen“ ist ein ganzer englischer Satz, auch mit mehreren Punkten. Befund R2-WC-5.
+    void abschlussTrotzOffenerPunkte()
+    {
+        tz::Turnier t;
+        const std::vector<std::string> offen{"Chairperson nicht benannt", "Endrunde: Wertungen unvollständig", "Ergebnisliste nicht erstellt",
+                                             "Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)"};
+        QVERIFY(tz::schliesseTurnierTrotzdemAb(t, "2027-01-10T18:00:00", "Storm", offen));
+        const QString mehrere = tz::uebersetzeKernsatz(QString::fromStdString(t.ablauf.vermerke.back().text));
+        QCOMPARE(mehrere, QStringLiteral("Competition completed despite 4 open items (%1; %2; %3; %4). Reason: Storm")
+                              .arg(tz::uebersetzeKernsatz(QString::fromStdString(offen[0])), tz::uebersetzeKernsatz(QString::fromStdString(offen[1])),
+                                   tz::uebersetzeKernsatz(QString::fromStdString(offen[2])), tz::uebersetzeKernsatz(QString::fromStdString(offen[3]))));
+        QVERIFY(tz::schliesseTurnierTrotzdemAb(t, "2027-01-10T18:00:00", "Storm", {offen[3]}));
+        QCOMPARE(tz::uebersetzeKernsatz(QString::fromStdString(t.ablauf.vermerke.back().text)),
+                 QStringLiteral("Competition completed despite 1 open item (%1). Reason: Storm").arg(tz::uebersetzeKernsatz(QString::fromStdString(offen[3]))));
     }
 
     // Jede Vorlage aus den Quellen steht in kernvorlagen.inc und ist übersetzt.

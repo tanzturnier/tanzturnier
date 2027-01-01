@@ -2,6 +2,7 @@
 #include "kern/satz.h"
 
 #include "kern/ablauf.h"
+#include "kern/ajs.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
 #include "kern/formation.h"
@@ -156,7 +157,7 @@ public:
             return p.gruppen > 0         ? p.gruppen
                    : p.paareJeGruppe > 0 ? standardGruppenzahl(r.paare, p.paareJeGruppe)
                    : r.gruppengroesse > 0 ? standardGruppenzahl(r.paare, r.gruppengroesse)
-                                 : gruppenzahlDerRunde(m_v, *b.turnier, ort ? m_v.zeitplan.tage[ort->tag].flaecheId : b.turnier->flaecheId, r.paare, r.vorFinale);
+                                 : gruppenzahlDerRunde(m_v, *b.turnier, ort ? m_v.zeitplan.tage[ort->tag].flaecheId : b.turnier->flaecheId, r.paare, r.vorFinale, r.ajs);
         };
         // Der Rundentyp geht vor: Endrunde und General Look behalten ihren
         // Faktor auch als erste Runde; der Zuschlag kommt in jedem Fall dazu.
@@ -292,25 +293,29 @@ const Heatregel *heatregelFuer(const Regelwerk &regeln, const Turnier &t)
 {
     return regeln.verband == "WDSF" ? regeln.regeln.runden.heatregel(nachWdsfPlan(t, regeln) ? "" : t.wettbewerbsart, t.turnierform) : nullptr;
 }
-int hoechstensJeHeat(const Heatregel &h, const Flaeche *f, int paare, bool vorFinale)
+int hoechstensJeHeat(const Heatregel &h, const Flaeche *f, int paare, bool vorFinale, bool ajs)
 {
     int je = vorFinale && h.hoechstensHalbfinale > 0 ? h.hoechstensHalbfinale : paare <= 48 && h.hoechstensAb48 > 0 ? h.hoechstensAb48 : h.hoechstens;
     if (je <= 0)
         je = std::max(1, paare);
     if (f && f->laenge > 0 && f->breite > 0 && h.quadratmeterJePaar > 0)
         je = std::min(je, std::max(1, static_cast<int>(f->laenge * f->breite / h.quadratmeterJePaar)));
+    // Absolute Wertung (Chairperson's Handbook 4.2): höchstens sechs, nur nach einem Gleichstand sieben, damit es bei
+    // zwei Heats im Halbfinale und vier im Viertelfinale bleibt (R2-WC-3).
+    if (ajs)
+        je = std::min(je, (vorFinale && paare > 12 && paare <= 14) || (!vorFinale && paare > 24 && paare <= 28) ? 7 : 6);
     return je;
 }
 std::vector<Planrunde> planrundenOhneHeats(const Veranstaltung &v, const Turnier &t);
 } // namespace
 
-int gruppenzahlDerRunde(const Veranstaltung &v, const Turnier &t, int flaecheId, int paare, bool vorFinale)
+int gruppenzahlDerRunde(const Veranstaltung &v, const Turnier &t, int flaecheId, int paare, bool vorFinale, bool ajs)
 {
     const int je = zeitvorgabenDesTurniers(v, t, flaecheId).paareJeGruppe;
     const Heatregel *h = t.zeitvorgaben.paareJeGruppe ? nullptr : heatregelFuer(regelnDesTurniers(v, t), t);
     if (!h)
         return standardGruppenzahl(paare, je);
-    const int n = standardGruppenzahl(paare, std::min(je, hoechstensJeHeat(*h, findeFlaeche(v, flaecheId), paare, vorFinale)));
+    const int n = standardGruppenzahl(paare, std::min(je, hoechstensJeHeat(*h, findeFlaeche(v, flaecheId), paare, vorFinale, ajs)));
     return vorFinale ? std::clamp(h->halbfinale, n, std::max(n, paare)) : n;
 }
 
@@ -329,7 +334,9 @@ std::string heathinweis(const Veranstaltung &v, const Turnier &t, int rundenInde
             if (h->einHeatAbQuadratmeter > 0 && !(f && f->laenge * f->breite >= h->einHeatAbQuadratmeter))
                 return satz("Ein Halbfinale in einem Heat ist bei dieser Turnierform erst ab %1 m² Fläche erlaubt (%2).", h->einHeatAbQuadratmeter, h->fundstelle.empty() ? "Rules B.3.5" : h->fundstelle);
         }
-        const int je = hoechstensJeHeat(*h, f, r.paare, r.vorFinale);
+        const int je = hoechstensJeHeat(*h, f, r.paare, r.vorFinale, r.ajs);
+        if ((r.paare + gruppen - 1) / gruppen > je && r.ajs && (r.paare + gruppen - 1) / gruppen <= hoechstensJeHeat(*h, f, r.paare, r.vorFinale, false))
+            return satz("Bei absoluter Wertung tanzen höchstens %1 Paare je Heat (Chairperson's Handbook 4.2).", je);
         if ((r.paare + gruppen - 1) / gruppen > je)
             return satz("Bei dieser Turnierform, Rundengröße und Fläche tanzen höchstens %1 je Heat (%2).", je, h->fundstelle.empty() ? "Rules B.3.5" : h->fundstelle);
     }
@@ -342,10 +349,14 @@ std::vector<Planrunde> planrunden(const Veranstaltung &v, const Turnier &t)
     for (std::size_t i = 0; i < liste.size(); ++i) {
         Planrunde &r = liste[i];
         r.vorFinale = phasentypDerArt(r.art) == Phasentyp::Auswahl && !r.generalLook && i + 1 < liste.size() && liste[i + 1].kennung == "endrunde";
+        // Noch nicht angelegt: wie ajsRundentypImTurnier, die erste Runde nur als Halbfinale bis zwölf Paare.
+        r.ajs = r.rundenIndex >= 0 ? istAjsRunde(t.runden[static_cast<std::size_t>(r.rundenIndex)])
+                                   : phasentypDerArt(r.art) == Phasentyp::Auswahl && !r.generalLook && (i > 0 || (r.vorFinale && r.paare <= 12))
+                                         && ajsVorgesehen(regelnDesTurniers(v, t), t, r.paare, false).vorgesehen;
         r.gruppen = r.einzelvortrag ? r.paare
                    : r.gruppengroesse > 0 ? standardGruppenzahl(r.paare, r.gruppengroesse)
                    : phasentypDerArt(r.art) == Phasentyp::Platzierung ? standardGruppenzahl(r.paare, zeitvorgabenDesTurniers(v, t, t.flaecheId).paareJeGruppe) // Heatregeln gelten vor dem Finale
-                                                                      : gruppenzahlDerRunde(v, t, t.flaecheId, r.paare, r.vorFinale);
+                                                                      : gruppenzahlDerRunde(v, t, t.flaecheId, r.paare, r.vorFinale, r.ajs);
     }
     return liste;
 }
@@ -656,11 +667,12 @@ Zeitplanrechnung berechneZeitplan(const Veranstaltung &v)
 int gruppenvorschlag(const Veranstaltung &v, const Turnier &t, int rundenIndex)
 {
     int flaeche = t.flaecheId, jeGruppe = 0, gruppengroesse = 0;
-    bool vorFinale = false;
+    bool vorFinale = false, ajs = false;
     for (const Planrunde &r : planrunden(v, t)) {
         if (r.rundenIndex != rundenIndex)
             continue;
         vorFinale = r.vorFinale;
+        ajs = r.ajs;
         gruppengroesse = r.gruppengroesse;
         for (const Zeitplantag &tag : v.zeitplan.tage)
             for (const Zeitplanposition &p : tag.positionen)
@@ -676,7 +688,7 @@ int gruppenvorschlag(const Veranstaltung &v, const Turnier &t, int rundenIndex)
                           : 0;
     if (jeGruppe == 0)
         jeGruppe = gruppengroesse;
-    return jeGruppe > 0 ? standardGruppenzahl(paare, jeGruppe) : gruppenzahlDerRunde(v, t, flaeche, paare, vorFinale);
+    return jeGruppe > 0 ? standardGruppenzahl(paare, jeGruppe) : gruppenzahlDerRunde(v, t, flaeche, paare, vorFinale, ajs);
 }
 
 // --- Planen ----------------------------------------------------------------------
@@ -1302,9 +1314,29 @@ std::string startHindernis(const Veranstaltung &v, int positionId, const std::st
         return satz("Der Block ist für einen anderen Tag geplant.");
     if (const Istzeit *i = istzeitDerPosition(v, positionId); i && !i->start.empty())
         return i->ende.empty() ? satz("Der Block hat schon begonnen.") : satz("Der Block ist schon beendet.");
-    if (p.art == Positionsart::FreierBlock)
-        return {};
     Kontext k(v);
+    if (p.art == Positionsart::FreierBlock) {
+        // Eine vergangene Pause schöbe alles dahinter auf jetzt (R2-MT-5). Annahme: Überholt ist sie zwei Stunden nach ihrem
+        // geplanten Ende; lief davor noch ein Block, zählt dessen letztes Signal, damit ein verspäteter Tag nicht hängen bleibt.
+        constexpr Sekunden kUeberholt = 2 * 3600;
+        const Zeitplanrechnung plan = berechneZeitplan(v);
+        const Planzeit *z = plan.zeit(positionId);
+        Zeit zuletzt = z ? lies(z->ende) : Zeit();
+        for (std::size_t i = 0; i < tag.positionen.size(); ++i) {
+            const Zeitplanposition &q = tag.positionen[i];
+            const Istzeit *ist = istzeitDerPosition(v, q.id);
+            Zeit signal = ist ? lies(ist->ende.empty() ? ist->start : ist->ende) : Zeit();
+            if (q.art == Positionsart::Runde || q.art == Positionsart::Tanz)
+                if (const Bedeutung x = k.bedeutung(q); x.turnier && x.runde && x.runde->rundenIndex >= 0)
+                    if (const Zeit ende = lies(x.turnier->runden[static_cast<std::size_t>(x.runde->rundenIndex)].beendet); ende && (!signal || *ende > *signal))
+                        signal = ende;
+            if (signal && i > ort->stelle)
+                return satz("Ein späterer Block hat schon begonnen.");
+            if (signal && i < ort->stelle && (!zuletzt || *signal > *zuletzt))
+                zuletzt = signal;
+        }
+        return zuletzt && *uhr > *zuletzt + kUeberholt ? satz("Die geplante Zeit des Blocks ist längst vorbei.") : std::string();
+    }
     const Bedeutung b = k.bedeutung(p);
     if (b.ohneRunde)
         return satz("Die Runde entfällt nach heutigem Stand.");

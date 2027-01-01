@@ -1149,6 +1149,22 @@ private slots:
         QVERIFY(!startHindernis(v, idVon(v, "1:vorrunde/4"), um("10:51")).empty());
     }
 
+    // Eine vergangene Pause am Tablet angetippt schob den ganzen Plan auf jetzt. Befund R2-MT-5.
+    void vergangenePauseNichtStartbar()
+    {
+        Veranstaltung v = vierBloecke(); // b: 10:30 bis 11:00
+        QCOMPARE(startHindernis(v, 2, um("10:20")), std::string());
+        QCOMPARE(startHindernis(v, 2, um("12:59")), std::string()); // verspätet, aber noch möglich
+        QVERIFY(!startHindernis(v, 2, um("13:01")).empty());
+        // Lief der Block davor bis eben, ist die Pause trotz der Uhrzeit dran.
+        QVERIFY(startePosition(v, 1, um("12:40")) && beendePosition(v, 1, um("13:10")));
+        QCOMPARE(startHindernis(v, 2, um("13:12")), std::string());
+        // Hat ein späterer Block begonnen, ist sie vorbei.
+        QVERIFY(startePosition(v, 3, um("13:15")));
+        QCOMPARE(startHindernis(v, 2, um("13:16")), std::string("Ein späterer Block hat schon begonnen."));
+        QCOMPARE(startHindernis(v, 4, um("13:16")), std::string());
+    }
+
     void uebersichtNimmtDenZeitplan()
     {
         Veranstaltung v = vierBloecke();

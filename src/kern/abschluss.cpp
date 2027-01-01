@@ -81,6 +81,9 @@ std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
         neu(anzahl(l.disqualifikationenOhneBegruendung,
                            (!tso ? satz("Disqualifikation(en) ohne Begründung") : satz("Disqualifikation(en) ohne Begründung (TSO %1)", fs(Fundstelle::DisqualifikationBegruendung)))));
 
+    for (int nr : l.liftOhneDisqualifikation)
+        neu(satz("Nr. %1: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert", nr));
+
     if (!l.ergebnislisteErstellt)
         neu((!tso ? satz("Ergebnisliste nicht erstellt") : satz("Ergebnisliste nicht erstellt (TSO D 5.5.5)")), Abschlussaktion::Ergebnisliste);
     if (l.ersterOrdnung && !l.aufstiegBerechnet)

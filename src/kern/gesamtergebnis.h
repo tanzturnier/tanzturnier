@@ -76,6 +76,7 @@ struct Rundenteilnahme {
     int feldAus = -1;
     std::vector<int> feinrang;        // Redance am Schnitt: Rang bei gleichem Schlüssel, wie `startnummern`; leer = keiner
     std::vector<int> direktWeiter;    // Hoffnungsrunde: gehen an ihr vorbei in die nächste, dort nicht „gesetzt“
+    std::vector<int> letzte;          // absolute Wertung: Rückzug vor der Runde, letzter Platz der Runde (nur mit `dqMitPlatz`)
 };
 
 enum class Ergebnisstatus {

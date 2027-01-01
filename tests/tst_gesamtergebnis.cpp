@@ -196,6 +196,51 @@ private slots:
         QCOMPARE(zeile(setzeGesamtergebnis({v, z, e}, {3}), 4)->platz, (P{3, 3}));
     }
 
+    // Der eigene Platz des Disqualifizierten nach einer späteren Runde, die nicht die Endrunde ist. Befund R2-TQ-10.
+    void platzDesDisqualifiziertenInSpaetererRunde()
+    {
+        Rundenteilnahme v, z, e;
+        v.startnummern = {1, 2, 3, 4, 5, 6, 7, 8};
+        v.kreuze = {9, 9, 9, 9, 9, 9, 2, 1};
+        z.startnummern = {1, 2, 3, 4, 5, 6};
+        z.kreuze = {9, 9, 7, 6, 6, 5};
+        e.endrunde = true;
+        e.startnummern = {1, 2};
+        e.endplaetze = {1, 2};
+        auto g = setzeGesamtergebnis({v, z, e}, {3}, true); // DTV: Platz 3 bleibt frei
+        QVERIFY(zeile(g, 3)->platz.ohnePlatz());
+        QCOMPARE(zeile(g, 3)->freierPlatz, 3);
+        QCOMPARE(zeile(g, 3)->letzteRunde, 1);
+        QCOMPARE(zeile(g, 4)->platz, (P{4, 5}));
+        g = setzeGesamtergebnis({v, z, e}, {4}, true); // gleich mit Nr. 5: der letzte ihrer Plätze
+        QCOMPARE(zeile(g, 4)->freierPlatz, 5);
+        QCOMPARE(zeile(g, 5)->platz, (P{4, 4}));
+        QCOMPARE(zeile(g, 6)->platz, (P{6, 6}));
+        g = setzeGesamtergebnis({v, z, e}, {3}, true, true); // WDSF: letzter Platz der Runde, die übrigen rücken auf
+        QCOMPARE(zeile(g, 4)->platz, (P{3, 4}));
+        QCOMPARE(zeile(g, 6)->platz, (P{5, 5}));
+        QCOMPARE(zeile(g, 3)->platz, (P{6, 6}));
+        QCOMPARE(zeile(g, 7)->platz, (P{7, 7}));
+        g = setzeGesamtergebnis({v, z, e}, {3, 4}, true, true); // zwei teilen ihn
+        QCOMPARE(zeile(g, 3)->platz, (P{5, 6}));
+        QCOMPARE(zeile(g, 4)->platz, (P{5, 6}));
+        // OP-5: Rückzug vor der Runde und Disqualifikation in ihr teilen den letzten Platz, wie in der Rundenwertung.
+        z.letzte = {6};
+        g = setzeGesamtergebnis({v, z, e}, {3}, true, true);
+        QCOMPARE(zeile(g, 3)->platz, (P{5, 6}));
+        QCOMPARE(zeile(g, 6)->platz, (P{5, 6}));
+        QCOMPARE(zeile(g, 5)->platz, (P{3, 4}));
+        QCOMPARE(zeile(g, 7)->platz, (P{7, 7}));
+        Rundenteilnahme f;
+        f.endrunde = true;
+        f.startnummern = {1, 2, 3, 4};
+        f.endplaetze = {1, 2, 3.5, 3.5};
+        f.letzte = {3, 4};
+        g = setzeGesamtergebnis({f}, {4}, true, true);
+        QCOMPARE(zeile(g, 3)->platz, (P{3, 4}));
+        QCOMPARE(zeile(g, 4)->platz, (P{3, 4}));
+    }
+
     // Ohne „bleibt frei“ (HB 1.4) rücken die Paare dahinter auf.
     void disqualifikationInVorrunde()
     {

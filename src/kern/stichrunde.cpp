@@ -399,6 +399,27 @@ static bool siegerNachStichrundeDisqualifiziert(const Turnier &t)
                        [&](const Stichrunde &s) { return siegerDerStichrundeDisqualifiziert(t, s); });
 }
 
+// Annahme (BC3-3, die TSO schweigt dazu): Wird nach der Stichrunde nur disqualifiziert, wer in ihr nicht berechtigt
+// wurde, gilt die getanzte Reihung für die übrigen weiter. Trifft es einen Berechtigten, entscheidet die Turnierleitung neu.
+static bool meisterschaftGiltWeiter(const Turnier &t, const Stichrunde &s, const Gesamtergebnis &g)
+{
+    const Stichrundenauswertung a = werteStichrundeImTurnier(t, s, Regelwerk());
+    if (!a.auswertbar || !a.ergebnis.weiterGeteilt.empty())
+        return false;
+    const std::vector<int> dq = disqualifizierte(t);
+    const auto in = [](const std::vector<int> &l, int nr) { return std::find(l.begin(), l.end(), nr) != l.end(); };
+    std::vector<int> feld = s.startnummern, heute;
+    std::erase_if(feld, [&](int nr) { return in(dq, nr); });
+    if (feld.size() == s.startnummern.size() || std::any_of(a.ergebnis.berechtigt.begin(), a.ergebnis.berechtigt.end(), [&](int nr) { return in(dq, nr); }))
+        return false;
+    for (const Ergebniszeile &z : g.zeilen)
+        if (z.status == Ergebnisstatus::Platziert && z.platz.von == s.platzVon)
+            heute.push_back(z.startnummer);
+    std::sort(feld.begin(), feld.end());
+    std::sort(heute.begin(), heute.end());
+    return feld == heute && t.meisterschaftsplaetze - s.platzVon + 1 == s.freiePlaetze;
+}
+
 bool stichrundeUeberholt(const Turnier &t, const Stichrunde &s)
 {
     if (t.voll) // öffentliche Fassung (kern/paarsperre.h)
@@ -412,7 +433,10 @@ bool stichrundeUeberholt(const Turnier &t, const Stichrunde &s)
     if (s.zweck == Stichrundenzweck::Meisterschaft) { // dieselben Paare teilen noch den letzten berechtigten Platz?
         if (!platzierungAusgewertet(t) || t.meisterschaftsplaetze <= 0)
             return false;
-        const Stichrundenbedarf b = pruefeStichrunde(gesamtergebnisOhneStichrunden(t), t.meisterschaftsplaetze);
+        const Gesamtergebnis g = gesamtergebnisOhneStichrunden(t);
+        if (meisterschaftGiltWeiter(t, s, g))
+            return false;
+        const Stichrundenbedarf b = pruefeStichrunde(g, t.meisterschaftsplaetze);
         std::vector<int> feld = s.startnummern, heute = b.startnummern;
         std::sort(feld.begin(), feld.end());
         std::sort(heute.begin(), heute.end());

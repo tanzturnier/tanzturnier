@@ -473,6 +473,7 @@ private:
     QString zettelEndeOffen() const; // Stapel aus verschiedenen Ausdrucken, Zettel nicht bis zum letzten Feld getippt
     void meldeAbweichung();              // hält an; der nächste Druck auf Strg+Eingabe übernimmt wie abgegeben
     void zeigeZettelseite();
+    void zeigeVorgabehinweis();
     void zeigeLoshinweis();
     void zeigeSummenstand(); // Kontrolle: alle Kreuze gegen Wertungsrichter × Tänze × Vorgabe
     bool summenWeichenAb() const; // alles eingegeben, die Summe aller Kreuze stimmt aber nicht
@@ -617,6 +618,7 @@ private:
     QSpinBox *m_vorgabe, *m_gruppen;
     QComboBox *m_losart; // Turniere von WDSF und DTV: auch feste Gruppen
     QLabel *m_losHinweis = nullptr;
+    QLabel *m_vorgabeHinweis = nullptr; // Kreuzvorgabe unter der Hälfte
     QFormLayout *m_rundenForm;
     QComboBox *m_wertungsverfahren, *m_eingabeart;
     QPushButton *m_ajsFestlegung;

@@ -461,6 +461,39 @@ std::vector<const Turnier *> gemeinsamGetanzt(const Veranstaltung &v, const Turn
     return l;
 }
 
+const Turnier *bisherigesTurnierDerAbmeldung(const Veranstaltung &v, const Turnier &t, int starterId)
+{
+    const Turnier *partnerVon = fuehrendesTurnier(v, t);
+    const Turnier &f = partnerVon ? *partnerVon : t;
+    const Meldung *m = f.kombination.gesetzt() ? meldungVon(f, starterId) : nullptr;
+    if (!m || m->status != Meldestatus::Abgemeldet || ursprungDerMeldung(f, *m) == t.id)
+        return nullptr;
+    for (const Runde &r : f.runden)
+        if (m->startnummer > 0 && std::find(r.startnummern.begin(), r.startnummern.end(), m->startnummer) != r.startnummern.end())
+            return nullptr; // hat dort getanzt: Ergebnis und Meldung bleiben beisammen
+    return turnierMitId(v, ursprungDerMeldung(f, *m));
+}
+
+bool setzeMeldungUm(Veranstaltung &v, const Turnier &t, int starterId)
+{
+    if (!bisherigesTurnierDerAbmeldung(v, t, starterId))
+        return false;
+    const Turnier *partnerVon = fuehrendesTurnier(v, t);
+    const int ort = partnerVon ? partnerVon->id : t.id, zu = t.id;
+    for (Turnier &f : v.turniere)
+        if (f.id == ort)
+            for (Meldung &m : f.meldungen)
+                if (m.starterId == starterId) {
+                    m.ursprungTurnierId = zu == ort ? 0 : zu;
+                    // Gilt nur für das bisherige Turnier: Mit `ausEsv` nähme der nächste Abruf die Meldung wieder heraus.
+                    m.ausEsv = false;
+                    m.wdsfTeilnehmer = 0;
+                    m.gebuehr = {};
+                    m.beschluss = {};
+                }
+    return true;
+}
+
 std::string kombinationSperrtMeldung(const Veranstaltung &v, const Turnier &t, int starterId)
 {
     const Turnier *partnerVon = fuehrendesTurnier(v, t);
@@ -473,6 +506,9 @@ std::string kombinationSperrtMeldung(const Veranstaltung &v, const Turnier &t, i
             return m->status == Meldestatus::Abgemeldet ? std::string()
                                                         : satz("Schon gemeldet: Gemeinsam getanzt wird in „%1“, dort steht die Meldung.", name(f));
         const Turnier *u = turnierMitId(v, zu);
+        if (bisherigesTurnierDerAbmeldung(v, t, starterId))
+            return satz("Schon gemeldet: Die Meldung steht in „%1“, gehört zu „%2“ und ist dort abgemeldet. Zu „%3“ wechselt das Paar auf der "
+                        "Turnierseite von „%1“ mit „Paar nachmelden …“.", name(f), u ? name(*u) : std::to_string(zu), name(t));
         return satz("Schon gemeldet: Die Meldung steht in „%1“ und gehört zu „%2“. Gemeinsam getanzt zählt jedes Paar nur einmal. Soll es zu „%3“ "
                     "gehören, bitte zuerst dort „Aus dem Turnier nehmen …“ wählen.", name(f), u ? name(*u) : std::to_string(zu), name(t));
     }

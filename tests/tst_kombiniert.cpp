@@ -17,6 +17,8 @@
 #include "kern/stammdaten.h"
 
 #include <QJsonArray>
+#include "kern/startbuch.h"
+
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QtTest>
@@ -475,6 +477,40 @@ private slots:
         }
     }
 
+    // Im einen Turnier abgemeldet, im anderen starten: geht nach Rückfrage, sonst führte der Hinweis in eine Sackgasse. KG-3.
+    void abgemeldeteWechselnDasTurnier()
+    {
+        Veranstaltung v = fall("Jun. II", "D", "Jun. I", "D", {1, 3, 4, 7, 9}, false);
+        QVERIFY(kombiniere(v, 1, 2, "", "").empty());
+        Meldung *m = findeMeldung(v.turniere[0], 2);
+        const int id = m->starterId;
+        m->ausEsv = true;
+        QVERIFY(!bisherigesTurnierDerAbmeldung(v, v.turniere[0], id)); // noch gemeldet
+        QVERIFY(!setzeMeldungUm(v, v.turniere[0], id));
+        m->status = Meldestatus::Abgemeldet;
+        QVERIFY(!bisherigesTurnierDerAbmeldung(v, v.turniere[1], id)); // gehört schon dorthin
+        QCOMPARE(bisherigesTurnierDerAbmeldung(v, v.turniere[0], id), &v.turniere[1]);
+        const std::string f = kombinationSperrtMeldung(v, v.turniere[0], id);
+        QVERIFY2(f.find("dort abgemeldet") != std::string::npos && f.find("zuerst dort") == std::string::npos, f.c_str());
+        Veranstaltung getanzt = v;
+        getanzt.turniere[0].runden.resize(1);
+        getanzt.turniere[0].runden[0].startnummern = {2};
+        QVERIFY(!bisherigesTurnierDerAbmeldung(getanzt, getanzt.turniere[0], id));
+
+        const std::size_t vorher = v.turniere[0].meldungen.size();
+        QVERIFY(setzeMeldungUm(v, v.turniere[0], id));
+        m = findeMeldung(v.turniere[0], 2);
+        QCOMPARE(ursprungDerMeldung(v.turniere[0], *m), 1);
+        QVERIFY(!m->ausEsv);
+        QVERIFY(kombinationSperrtMeldung(v, v.turniere[0], id).empty());
+        QCOMPARE(&melde(v, v.turniere[0], id), m);
+        QCOMPARE(v.turniere[0].meldungen.size(), vorher);
+        for (const Meldung *x : meldungenDesTurniers(v, v.turniere[1]))
+            QVERIFY(x->starterId != id);
+        QVERIFY(setzeMeldungUm(v, v.turniere[1], id)); // und zurück
+        QCOMPARE(ursprungDerMeldung(v.turniere[0], *m), 2);
+    }
+
     void verknuepfenAbgelehnt()
     {
         {
@@ -495,6 +531,22 @@ private slots:
 
     // DTV-Anforderungen 2.1.2, 2.1.3: Gruppen, Formationen, Solo männlich mit weiblich.
     // Plätze je Turnier für sich, nicht nach Anhang 5; dazu die Startfolge (1.6.3).
+    // Gemeinsam getanzt zählt die Klasse des eigenen Turniers, nicht die des führenden. Befund KO-5.
+    void klassenangabeNachDemEigenenTurnier()
+    {
+        Veranstaltung v = fall("Hauptgruppe", "B", "Hauptgruppe", "A");
+        for (Starter &s : v.starter) {
+            const bool fuehrend = s.id == 1 || s.id == 3 || s.id == 4 || s.id == 7 || s.id == 9;
+            s.startbuch.push_back({});
+            s.startbuch.back().turnierart = "Standard";
+            s.startbuch.back().startklasse = fuehrend ? "B" : "A";
+        }
+        QCOMPARE(abweichendeKlassen(v, v.turniere[0]), std::vector<int>{});
+        v.starter[1].startbuch[0].startklasse = "B"; // Nr. 2 tanzt im Turnier der A-Klasse
+        v.starter[2].startbuch[0].startklasse = "A"; // Nr. 3 in dem der B-Klasse
+        QCOMPARE(abweichendeKlassen(v, v.turniere[0]), (std::vector<int>{2, 3}));
+    }
+
     void nichtNachAnhang5_data()
     {
         QTest::addColumn<QString>("a");
