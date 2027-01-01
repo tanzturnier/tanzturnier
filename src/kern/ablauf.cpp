@@ -1125,6 +1125,10 @@ bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln)
         std::vector<int> feld;
         for (std::size_t i = 0; i < static_cast<std::size_t>(r.schnitt); ++i)
             feld.push_back(e.paare[e.rangfolge[i]].startnummer);
+        if (ajsMitSkating(r.ajs.regeln)) // Freilose, wie beim Anlegen (legeFolgerundeNachAjsAn)
+            for (int nr : wdsfGesetzteInFolgerunde(t, ri, regeln))
+                if (std::find(feld.begin(), feld.end(), nr) == feld.end())
+                    feld.push_back(nr);
         const AjsAuswahl w = ajsWeiterkommende(e, r.schnitt, istPlatzierungsrunde(folge));
         std::sort(feld.begin(), feld.end());
         // Alle weiter geht nur bei Gleichstand bis zum letzten Paar (legeFolgerundeNachAjsAn). Löst eine Korrektur ihn auf, gibt es

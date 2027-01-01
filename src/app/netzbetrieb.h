@@ -635,7 +635,7 @@ private:
     QString bereitstellungJetzt() const; // mit der verbunden ist
     quint64 amtszeitJetzt() const;       // des Hauptrechners, auch wenn dieser Rechner es selbst ist; 0 = keiner
     void beendeTeilnahme(const QString &grund, bool wechsel);
-    QString sichereEingabe(int turnierId, const QByteArray &teilJson, const QString &grund, const QJsonArray &starterImAuftrag = {});
+    QString sichereEingabe(int turnierId, const QByteArray &teilJson, const QString &grund, const QJsonArray &starterImAuftrag = {}, bool nurTeam = false);
     // 2026-12-21
     void turnierAnfordern(int turnierId);
     void turnierFreigeben(int turnierId);

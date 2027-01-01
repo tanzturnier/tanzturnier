@@ -278,9 +278,14 @@ void NetzAnbindung::prueflisteDialog()
                      .arg(htmlFarbe(Farbrolle::Fehler), hindernis.toHtmlEscaped());
         if (e->lesbar() && !m_fenster->zeigtAuswahl() && e->veranstaltung == QString::fromStdString(v.kennung)) {
             h += tr("<p>Vergleich mit dem aktuellen Stand:</p>") + vergleichHtml(vergleicheMitStand(v, *e));
-            if (netz::turnierAusBereich(e->bereich))
+            if (e->nurTeam)
+                h += tr("<p>Übernehmen ändert nur die Aufstellung. Runden und Wertungen bleiben, wie sie sind.</p>");
+            else if (netz::turnierAusBereich(e->bereich))
                 h += tr("<p>Übernehmen ersetzt den <b>ganzen</b> Turnierstand durch die Sicherung – auch Runden und "
                         "Wertungen, die seitdem eingegeben wurden.</p>");
+            if (const QStringList weg = prueflisteVerlust(v, *e); !weg.isEmpty())
+                h += tr("<p style='color:%1'><b>Achtung, das geht dabei verloren:</b> %2.</p>")
+                         .arg(htmlFarbe(Farbrolle::Fehler), weg.join(QStringLiteral(", ")).toHtmlEscaped());
         }
         uebernehmen->setEnabled(!m_pruefAnfrage && hindernis.isEmpty() && !unterwegs);
         if (vergleich->property("quelle").toString() != h) {
@@ -402,12 +407,17 @@ void NetzAnbindung::prueflisteDialog()
                 return;
             }
             const QList<Pruefunterschied> u = vergleicheMitStand(m_fenster->veranstaltung(), frisch);
-            QString text = tr("%1 durch die Sicherung vom %2 ersetzen?").arg(name, zeitText(frisch.zeit));
+            QString text = frisch.nurTeam ? tr("%1: Aufstellung aus der Sicherung vom %2 eintragen?").arg(name, zeitText(frisch.zeit))
+                                          : tr("%1 durch die Sicherung vom %2 ersetzen?").arg(name, zeitText(frisch.zeit));
             text += u.isEmpty() ? tr("\n\nKein Unterschied zum aktuellen Stand.")
                                 : tr("\n\nUnterschiede (aktuell → gesichert):\n%1").arg(vergleichText(u));
-            if (netz::turnierAusBereich(e.bereich))
+            if (frisch.nurTeam)
+                text += tr("\n\nRunden und Wertungen bleiben, wie sie sind.");
+            else if (netz::turnierAusBereich(e.bereich))
                 text += tr("\n\nDer ganze Turnierstand wird ersetzt – auch Runden und Wertungen, die seitdem "
                            "eingegeben wurden.");
+            if (const QStringList weg = prueflisteVerlust(m_fenster->veranstaltung(), frisch); !weg.isEmpty())
+                text += tr("\n\nACHTUNG, das geht dabei verloren: %1.").arg(weg.join(QStringLiteral(", ")));
             if (!frage(titel, text)) {
                 freigeben();
                 fuellen();

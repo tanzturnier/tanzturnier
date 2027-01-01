@@ -16,6 +16,7 @@
 #include <QSet>
 
 #include <functional>
+#include <set>
 
 namespace tz {
 
@@ -84,6 +85,7 @@ struct WdsfImportbericht {
     // Zuordnung des letzten Laufs von uebernimmWdsfWettbewerb, für die Ergebnisse:
     QHash<int, int> starterZuTeilnehmer;  // Teilnehmer-ID der WDSF → Starter-ID
     QHash<int, int> richterZuOffiziellem; // Offiziellen-ID der WDSF → Wertungsrichter-ID
+    std::set<int> toleranzGenannt;        // Runden (Index), zu denen die WDSF eine Toleranz nennt; sonst steht dort die Vorgabe des Regelwerks
     QStringList hinweise; // was nicht eins zu eins ging, als Sätze
 };
 

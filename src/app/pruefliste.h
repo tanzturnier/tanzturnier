@@ -51,6 +51,7 @@ struct GesicherteEingabe {
     QString hauptrechner;       // Hauptrechner zur Zeit der Sicherung (alte Dateien: leer)
     QJsonObject stand;
     QJsonArray starter;         // am Arbeitsplatz nachgemeldet, dem Hauptrechner noch unbekannt, oder am Team geändert (teamsAus)
+    bool nurTeam = false;       // gesichert ist nur die Änderung am Team; `stand` weicht nicht ab und wird nicht übernommen
     QString fehler;             // nicht leer: Datei unlesbar (wird trotzdem gelistet)
     bool lesbar() const { return fehler.isEmpty(); }
 };
@@ -91,13 +92,16 @@ struct Zahlungsnachtrag {
 };
 Zahlungsnachtrag offeneZahlungen(const Veranstaltung &v, const GesicherteEingabe &e);
 
+// Runden und Wertungen, die hier stehen und beim Übernehmen wegfielen; leer = keine.
+QStringList prueflisteVerlust(const Veranstaltung &v, const GesicherteEingabe &e);
+
 // Kann die Eingabe auf diese Veranstaltung angewendet werden? Leer = ja.
 QString prueflisteHindernis(const Veranstaltung &v, const GesicherteEingabe &e);
 // Wendet die gesicherte Eingabe an. Kopf-Ausschnitte über wendeKopfteilAn
 // (nur die Felder des Bereichs). Turnierliste: Reihenfolge und neue Turniere;
 // Turniere, die die Sicherung nicht kannte, bleiben (keine Löschungen aus
 // einer alten Sicherung ohne „bekannt“). Turnier: der ganze Turnierstand wird
-// ersetzt. `gesperrt`: Turniere, die ein anderer Rechner hält.
+// ersetzt, bei `nurTeam` nichts davon. `gesperrt`: Turniere, die ein anderer Rechner hält.
 bool wendeGesicherteEingabeAn(Veranstaltung &v, const GesicherteEingabe &e, const QSet<int> &gesperrt = {},
                               QString *fehler = nullptr);
 // Bereich „checkin“: was dem aktuellen Stand davon noch fehlt, als Buchungen, die von ihm ausgehen (je Turnier eine, neue
