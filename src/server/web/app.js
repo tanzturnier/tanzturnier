@@ -8,6 +8,7 @@
 // Veranstaltung vom Turnierrechner (WDSF englisch). Texte der Daten übersetzt
 // der Server (?sprache=en, server/antwortsprache.h).
 const EN = {
+  "Nicht die laufende Runde (•).": "Not the current round (•).",
   "Ausgelost am {0} um {1} Uhr": "Drawn on {0} at {1}",
   "Es fehlen die Wertungsrichter: {0}": "Missing adjudicators: {0}",
   "ausgefallen": "withdrawn",
@@ -1113,7 +1114,8 @@ function seiteTablet() {
       k.type = "button";
       k.appendChild(el("span", "", T(text)));
       if (!info.daten && info.grund) k.appendChild(el("small", "", info.grund));
-      k.onclick = () => { setzeAnker(Object.assign({}, z, { reiter: id })); window.scrollTo(0, 0); lade(); };
+      // MT3-6: Der neue Reiter zeigt wieder die laufende Runde.
+      k.onclick = () => { setzeAnker(Object.assign({}, z, { reiter: id, runde: null })); window.scrollTo(0, 0); lade(); };
       reiter.appendChild(k);
     });
     wurzel.appendChild(reiter);
@@ -1125,10 +1127,12 @@ function seiteTablet() {
       kopf.runden.forEach((r) => {
         const k = el("button", "knopf" + (String(r.index) === String(teil.runde) ? " aktiv" : ""), r.name + (r.laufend ? " •" : ""));
         k.type = "button";
-        k.onclick = () => { setzeAnker(Object.assign({}, z, { runde: String(r.index) })); lade(); };
+        k.onclick = () => { setzeAnker(Object.assign({}, z, { runde: r.laufend ? null : String(r.index) })); lade(); };
         wahl.appendChild(k);
       });
       wurzel.appendChild(wahl);
+      if (z.runde !== null && kopf.runden.some((r) => r.laufend && String(r.index) !== String(teil.runde)))
+        wurzel.appendChild(el("p", "fehlerhinweis", T("Nicht die laufende Runde (•).")));
       const aktuell = kopf.runden.find((r) => String(r.index) === String(teil.runde));
       if (aktuell && z.reiter !== "zwischenstand") wurzel.appendChild(el("p", "hinweis", T("Stand: {0}", aktuell.stand)));
       if (aktuell && aktuell.fehlen) wurzel.appendChild(el("p", "hinweis", T("Es fehlen die Wertungsrichter: {0}", aktuell.fehlen)));
