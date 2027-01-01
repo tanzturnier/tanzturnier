@@ -2,7 +2,7 @@
 
 Alle P2 aus den Prüfrunden 2 und 3, den Gegenprüfungen und den festen Turnierabläufen, abgeglichen mit dem Stand `931c97cb`.
 
-**142 verschiedene Befunde:** 100 behoben, 7 zurückgestellt, 32 offen, 3 trifft nicht zu.
+**142 verschiedene Befunde:** 126 behoben, 8 zurückgestellt, 5 offen, 3 trifft nicht zu.
 
 ## Wie gezählt ist
 
@@ -145,36 +145,36 @@ Beim Abgleich fiel ein P1 auf und ist behoben (`e830e2cf`): „Turnier löschen 
 
 | Kennung | Befund | Fundstelle | Stand |
 |---|---|---|---|
-| R2-MT-4 | Das Tablet warnt vor jeder Siegerehrung gleich, ob das Ergebnis feststeht oder nicht, und listet von Platz 1 abwärts. | `src/server/leitungsdaten.cpp`, `src/server/web/app.js` | teilweise: src/server/web/app.js:1043 nur „nicht abgeschlossen“ (auch bei feststehendem Ergebnis), neu ist die Stichrundenwarnung :1044; Liste weiter ab Platz 1 (:1049) |
-| R2-MT-6 | Die Tanzfolge der Endrunde steht weder auf dem Tablet noch auf einer Moderationsliste. | `src/druck/moderationslisten.cpp`, `src/server/leitungsdaten.cpp`, `src/server/web/app.js` | offen |
-| R2-MT-7 | Auf dem Tablet fehlen Nation und Landesverband der Paare und Wertungsrichter, die das Papier nennt. | `src/server/leitungsdaten.cpp`, `src/server/web/app.js` | offen |
+| R2-MT-4 | Das Tablet warnt vor jeder Siegerehrung gleich, ob das Ergebnis feststeht oder nicht, und listet von Platz 1 abwärts. | `src/server/leitungsdaten.cpp`, `src/server/web/app.js` | behoben: Commit 8ae4fac7; tst_leitung::siegerehrungsfolge, Gegenprobe rot |
+| R2-MT-6 | Die Tanzfolge der Endrunde steht weder auf dem Tablet noch auf einer Moderationsliste. | `src/druck/moderationslisten.cpp`, `src/server/leitungsdaten.cpp`, `src/server/web/app.js` | behoben: Commit 8eb72d4e; tanzfolgeDerRunde, vorstellungslisteMitTanzfolge, Gegenprobe rot |
+| R2-MT-7 | Auf dem Tablet fehlen Nation und Landesverband der Paare und Wertungsrichter, die das Papier nennt. | `src/server/leitungsdaten.cpp`, `src/server/web/app.js` | behoben: Commit a378f145; landAufDemTablet, Gegenprobe rot |
 | R2-MT-8 | In der Vorrunde abgehakte Paare erscheinen auf dem Tablet auch zur Endrunde schon als vorgestellt. | `src/server/web/app.js:913` | behoben: src/server/web/app.js:929 Häkchenschlüssel enthält die Runde (bee135fe); Test tests/behave/webseiten/turnierleitung.feature:56 „Häkchen gelten je Runde“ |
-| R2-MT-9 | Vorstellungs- und Siegerehrungsliste sind zum Ablesen am Mikrofon mit 9 Punkt zu klein gedruckt. | `src/druck/druck.h`, `src/druck/kombinationslisten.cpp`, `src/druck/moderationslisten.cpp`, `src/druck/zeichnen.cpp` | offen |
-| R2-MT-10 | Fällt ein Paar mitten in der Runde aus, steht es auf Tablet und Nachdruck in den späteren Tänzen ohne Kennzeichen. | `src/druck/listen.cpp`, `src/server/leitungsdaten.cpp`, `src/server/web/app.js` | offen |
-| R2-MT-11 | Das Tablet nennt nur die Zahl der erfassten Wertungszettel, nicht, welche Wertungsrichter noch fehlen. | `src/server/leitungsdaten.cpp`, `src/server/web/app.js` | offen |
-| R2-MT-12 | Das Tablet nennt keine Zeit der Auslosung; ein überholter Papierzettel ist deshalb nicht zu erkennen. | `src/server/leitungsdaten.cpp`, `src/server/web/app.js` | offen |
-| R2-MT-13 | Bei gestörter Verbindung reagieren die Reiter des Tablets nicht, und das Alter des angezeigten Standes fehlt. | `src/server/web/app.js` | offen |
-| R2-MT-14 | Tablet, Programm und Zeitplan nennen die Turnierform nicht; zwei verschiedene Turniere heißen dort gleich. | `src/server/monitorfolge.cpp` | offen |
-| R2-MOD-3 | Ein einziges WDSF-Turnier stellt Saalmonitor, Zeitplan und Tablet für alle Turniere auf Englisch. | `src/kern/stammdaten.cpp`, `src/server/webserver.cpp`, `tests/tst_stammdaten.cpp` | offen |
-| R2-AG-5 | Bei WDSF-Disqualifikation fehlt das „D“ am Platz in Ausgeschiedenenliste, Qualifikationsübersicht, Video und TV-Datei. | `src/app/videoszene.cpp`, `src/druck/listen.cpp`, `src/druck/unterlagen.cpp`, `src/tvexport/tvexport.cpp` | offen |
-| R2-UX-7 | Der gedruckte Turnierbericht enthält interne Programmkennungen wie „skating@1“. | `src/druck/uebersetzung.cpp`, `src/druck/unterlagen.cpp` | offen |
-| R2-DB-4 | Der Saalmonitor wird um Mitternacht leer, auch bei laufendem Turnier. | `src/server/monitorfolge.cpp` | offen |
-| AA3-1 | Feed einer AJS-24-Endrunde nennt als Wertung jedes Wertungsrichters "0" | `src/feed/feed.cpp`, `tests/tst_feed.cpp` | offen |
-| MT3-1 | Siegerehrungsliste und Urkunden drucken „1.–2.“, obwohl über die Stichrunde noch nicht entschieden ist | `src/druck/moderationslisten.cpp`, `src/druck/urkunden.cpp`, `src/kern/stichrunde.cpp` | offen |
-| MT3-2 | Reißt das WLAN lautlos ab, zeigt das Tablet keinen Hinweis | `src/server/web/app.js`, `src/server/webserver.cpp` | offen |
-| MT3-3 | Nach Ausfall oder Tausch nennen Besetzung und „Offizielle des Turniers“ den falschen Wertungsrichter | `src/druck/wertungslisten.cpp`, `src/server/leitungsdaten.cpp` | offen |
-| MT3-4 | Stichrunde um einen Meisterschaftsplatz: Das Tablet weiß nichts davon, und kein Ausdruck nennt vorab die Namen | `src/druck/moderationslisten.cpp`, `src/kern/vorstellung.cpp`, `src/server/leitungsdaten.cpp`, `src/server/web/app.js` | offen |
-| MT3-5 | „Qualifizierte Paare“ zählt Freilose mit und nennt „0“ Kreuze; bei absoluter Wertung steht bei allen „0“ | `src/druck/listen.cpp`, `src/druck/tst_druck.cpp` | offen |
-| MT3-6 | Wer einmal eine Runde antippt, bleibt am Tablet auf ihr stehen | `src/server/web/app.js` | offen |
-| MT3-7 | Siegerehrungsliste einer Formation endet beim Großen Finale | `src/druck/moderationslisten.cpp`, `src/kern/kombiniert.cpp` | offen |
+| R2-MT-9 | Vorstellungs- und Siegerehrungsliste sind zum Ablesen am Mikrofon mit 9 Punkt zu klein gedruckt. | `src/druck/druck.h`, `src/druck/kombinationslisten.cpp`, `src/druck/moderationslisten.cpp`, `src/druck/zeichnen.cpp` | behoben: Commit 51de267d; moderationInGrosserSchrift prüft die Einstellung, nicht das Druckbild; Gegenprobe rot |
+| R2-MT-10 | Fällt ein Paar mitten in der Runde aus, steht es auf Tablet und Nachdruck in den späteren Tänzen ohne Kennzeichen. | `src/druck/listen.cpp`, `src/server/leitungsdaten.cpp`, `src/server/web/app.js` | behoben: Commit d0a44ccd; ausfallMittenInDerRunde, auslosungMitAusfallMittenInDerRunde, Gegenprobe rot; Nacharbeit 3ca96ec3 |
+| R2-MT-11 | Das Tablet nennt nur die Zahl der erfassten Wertungszettel, nicht, welche Wertungsrichter noch fehlen. | `src/server/leitungsdaten.cpp`, `src/server/web/app.js` | behoben: Commit ea17fe11; fehlendeWertungsrichter, Gegenprobe rot |
+| R2-MT-12 | Das Tablet nennt keine Zeit der Auslosung; ein überholter Papierzettel ist deshalb nicht zu erkennen. | `src/server/leitungsdaten.cpp`, `src/server/web/app.js` | behoben: Commit a6fe5619; zeitDerAuslosung, Gegenprobe rot |
+| R2-MT-13 | Bei gestörter Verbindung reagieren die Reiter des Tablets nicht, und das Alter des angezeigten Standes fehlt. | `src/server/web/app.js` | behoben: Commit 4081421b; tests/leitung-tablet.mjs; gegen alten Stand rot, Abbruch beim ersten Fall, diese Prüfung nicht einzeln gegengeprobt |
+| R2-MT-14 | Tablet, Programm und Zeitplan nennen die Turnierform nicht; zwei verschiedene Turniere heißen dort gleich. | `src/server/monitorfolge.cpp` | behoben: Commit cdebc413; titelMitTurnierform, Gegenprobe rot; Fenstertitel im Programm (seiten.cpp) unverändert, fremde Datei |
+| R2-MOD-3 | Ein einziges WDSF-Turnier stellt Saalmonitor, Zeitplan und Tablet für alle Turniere auf Englisch. | `src/kern/stammdaten.cpp`, `src/server/webserver.cpp`, `tests/tst_stammdaten.cpp` | behoben: Commit 6bd4a0de; spracheDerWertungsgeraete, Gegenprobe rot; Sprache je Monitor-Bildschirm ohne eigenen Test; Nacharbeit 3ca96ec3 |
+| R2-AG-5 | Bei WDSF-Disqualifikation fehlt das „D“ am Platz in Ausgeschiedenenliste, Qualifikationsübersicht, Video und TV-Datei. | `src/app/videoszene.cpp`, `src/druck/listen.cpp`, `src/druck/unterlagen.cpp`, `src/tvexport/tvexport.cpp` | behoben: Commit 2043361e,72f5744d,18e0c4ee; qualifizierteUndAusgeschiedene, disqualifikationAlsFeld, Gegenprobe rot; Qualifikationsübersicht ohne eigene Prüfung; TV-Spalte „disqualified“ steht immer in den Ergebnisdateien; Nacharbeit 3ca96ec3 |
+| R2-UX-7 | Der gedruckte Turnierbericht enthält interne Programmkennungen wie „skating@1“. | `src/druck/uebersetzung.cpp`, `src/druck/unterlagen.cpp` | behoben: Commit 2043361e; turnierberichtOhneKennungen, Gegenprobe rot |
+| R2-DB-4 | Der Saalmonitor wird um Mitternacht leer, auch bei laufendem Turnier. | `src/server/monitorfolge.cpp` | behoben: Commit 6bdb6458; nachMitternacht, Gegenprobe rot; Nacharbeit 3ca96ec3 |
+| AA3-1 | Feed einer AJS-24-Endrunde nennt als Wertung jedes Wertungsrichters "0" | `src/feed/feed.cpp`, `tests/tst_feed.cpp` | behoben: Commit b2686584; absoluteWertungMitSkating, Gegenprobe rot |
+| MT3-1 | Siegerehrungsliste und Urkunden drucken „1.–2.“, obwohl über die Stichrunde noch nicht entschieden ist | `src/druck/moderationslisten.cpp`, `src/druck/urkunden.cpp`, `src/kern/stichrunde.cpp` | behoben: Commit 1cf5e35c; siegerehrungVorDerStichrundenentscheidung, Gegenprobe rot |
+| MT3-2 | Reißt das WLAN lautlos ab, zeigt das Tablet keinen Hinweis | `src/server/web/app.js`, `src/server/webserver.cpp` | behoben: Commit 5f31ad07; tests/leitung-tablet.mjs, tst_leitung::lebenszeichen, Gegenprobe rot |
+| MT3-3 | Nach Ausfall oder Tausch nennen Besetzung und „Offizielle des Turniers“ den falschen Wertungsrichter | `src/druck/wertungslisten.cpp`, `src/server/leitungsdaten.cpp` | behoben: Commit 432595fc; gerichtNachTauschUndAusfall, offizielleMitAusgefallenen, Gegenprobe rot |
+| MT3-4 | Stichrunde um einen Meisterschaftsplatz: Das Tablet weiß nichts davon, und kein Ausdruck nennt vorab die Namen | `src/druck/moderationslisten.cpp`, `src/kern/vorstellung.cpp`, `src/server/leitungsdaten.cpp`, `src/server/web/app.js` | behoben: Commit 4e1ae771; stichrundeUmDieMeisterschaft, Gegenprobe rot |
+| MT3-5 | „Qualifizierte Paare“ zählt Freilose mit und nennt „0“ Kreuze; bei absoluter Wertung steht bei allen „0“ | `src/druck/listen.cpp`, `src/druck/tst_druck.cpp` | behoben: Commit 67554a95; teamMatchUndFuenfWerte, Gegenprobe rot; ihre Prüfung steht hinter der von OP-4 und war allein nicht rot |
+| MT3-6 | Wer einmal eine Runde antippt, bleibt am Tablet auf ihr stehen | `src/server/web/app.js` | behoben: Commit eca889aa; tests/leitung-tablet.mjs, Gegenprobe rot |
+| MT3-7 | Siegerehrungsliste einer Formation endet beim Großen Finale | `src/druck/moderationslisten.cpp`, `src/kern/kombiniert.cpp` | behoben: Commit 121a505c; ergebnislisteFormation, Gegenprobe rot |
 | OP-1 | Webseite, Saalmonitor, Feed, Video: nach Wertungskorrektur altes Feld mit neuen Kreuzen ohne Hinweis | `src/app/videoszene.cpp`, `src/feed/feed.cpp`, `src/html/htmlexport.cpp`, `src/server/monitorfolge.cpp` | offen |
-| OP-2 | Regionalliga Formation nach „Finals anlegen“: Aushang und Saalmonitor nennen das Kleine Finale nicht | `src/druck/listen.cpp`, `src/server/monitorfolge.cpp` | offen |
-| OP-4 | WDSF-Formation (AJS): „Qualifizierte Formationen“ druckt 0 Kreuze, „Wertungstabelle gesamt“ 0,000 | `src/druck/listen.cpp`, `src/druck/wertungslisten.cpp` | offen |
-| OP-6 | Webseite: Finaltabelle rundet AJS-Punkte auf eine Stelle | `src/html/htmlexport.cpp` | offen |
+| OP-2 | Regionalliga Formation nach „Finals anlegen“: Aushang und Saalmonitor nennen das Kleine Finale nicht | `src/druck/listen.cpp`, `src/server/monitorfolge.cpp` | behoben: Commit b6e0424c,18e0c4ee; kleinesFinaleGenannt, Gegenprobe rot; Aushang ohne eigenen Test |
+| OP-4 | WDSF-Formation (AJS): „Qualifizierte Formationen“ druckt 0 Kreuze, „Wertungstabelle gesamt“ 0,000 | `src/druck/listen.cpp`, `src/druck/wertungslisten.cpp` | behoben: Commit 67554a95; teamMatchUndFuenfWerte, Gegenprobe rot |
+| OP-6 | Webseite: Finaltabelle rundet AJS-Punkte auf eine Stelle | `src/html/htmlexport.cpp` | behoben: Commit 73d547f1,3ca96ec3,Abschlusscommit; Selbsttest wdsf-formation (Finale auf der Webseite) und tst_vergleichslauf; kein eigener Unit-Test |
 | R2-DTV-1 | Die Webseite zeigt bei Deutschen Meisterschaften, Deutschland-Cups und Ranglistenturnieren schon vor dem Start Startnummern, was die TSO verbietet. | `src/html/htmlexport.cpp`, `src/html/htmlexport.h` | offen |
-| R2-DTV-Z-01 | Die gedruckte Wertungstabelle der Endrunde zeigt bei Gleichstand einen anderen Rechenweg als die TSO; die Plätze stimmen. | `src/druck/listen.cpp`, `src/druck/tst_druck.cpp` | offen |
-| R2-DTV-Z-02 | Bei kombinierten Turnieren fehlen im Teilergebnis die Zahl der geschlagenen Paare und im Aushang der Platz in der eigenen Startgruppe. | `src/druck/listen.cpp`, `src/kern/auswertung.cpp` | offen |
-| R2-DTV-Z-03 | Bei papierhafter Durchführung fehlt auf den DTV-Unterlagen die Unterschriftslinie für die Chairperson. | `src/druck/unterlagen.cpp` | offen |
+| R2-DTV-Z-01 | Die gedruckte Wertungstabelle der Endrunde zeigt bei Gleichstand einen anderen Rechenweg als die TSO; die Plätze stimmen. | `src/druck/listen.cpp`, `src/druck/tst_druck.cpp` | zurückgestellt: Soll-Rechenweg der TSO nirgends belegt; ohne Beispiel nicht geändert |
+| R2-DTV-Z-02 | Bei kombinierten Turnieren fehlen im Teilergebnis die Zahl der geschlagenen Paare und im Aushang der Platz in der eigenen Startgruppe. | `src/druck/listen.cpp`, `src/kern/auswertung.cpp` | behoben: Commit 70e2cf38; kombiniertTeillisten, Gegenprobe rot |
+| R2-DTV-Z-03 | Bei papierhafter Durchführung fehlt auf den DTV-Unterlagen die Unterschriftslinie für die Chairperson. | `src/druck/unterlagen.cpp` | behoben: Commit 2043361e; chairpersonLinieBeimDtv, Gegenprobe rot; Nacharbeit 3ca96ec3 |
 
 ### Video und Digi-Apps
 
