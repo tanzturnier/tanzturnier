@@ -499,6 +499,37 @@ private slots:
         }
     }
 
+    // „Kennt das Regelwerk nicht“ nur, wenn es stimmt: nicht bei Formen, die es unter einer anderen Wettbewerbsart oder
+    // als Grundform führt. Befund R2-WC-2.
+    void turnierformNurUnbekanntWennUnbekannt()
+    {
+        const Regelwerk *neu = findeRegelwerk(Verband::WDSF, "2027"), *alt = findeRegelwerk(Verband::WDSF, "2026");
+        QVERIFY(neu && alt);
+        const Wettbewerbsart &einzel = *neu->wettbewerbsart("Einzel"), &solo = *neu->wettbewerbsart("SoloWeiblich");
+        QVERIFY(turnierformHinweis(*neu, einzel, "WDSF PD Open").empty() && turnierformHinweis(*neu, einzel, "").empty());
+        for (const std::string &h : {turnierformHinweis(*neu, solo, "WDSF International Open"), turnierformHinweis(*alt, *alt->wettbewerbsart("Einzel"), "WDSF Open WM")}) {
+            QVERIFY2(h.find("nicht geprüft") != std::string::npos && h.find("kennt das Regelwerk nicht") == std::string::npos, h.c_str());
+        }
+        QVERIFY(turnierformHinweis(*neu, einzel, "WDSF Festival Cup").find("kennt das Regelwerk nicht") != std::string::npos);
+        Veranstaltung v;
+        v.datumVon = v.datumBis = "2027-05-01";
+        Turnier t;
+        t.id = 1;
+        t.wettbewerbsart = "SoloWeiblich";
+        t.turnierform = "WDSF International Open";
+        t.startgruppe = "Adult";
+        t.turnierart = "Latein";
+        v.turniere.push_back(t);
+        Ablaufkontext k;
+        k.wettbewerbsart = &solo;
+        bool zahl = false;
+        for (const Starthinweis &h : starthinweise(v, v.turniere[0], k)) {
+            QVERIFY2(h.text.find("kennt das Regelwerk nicht") == std::string::npos, h.text.c_str());
+            zahl = zahl || h.text.find("keine Zahl der Wertungsrichter") != std::string::npos;
+        }
+        QVERIFY(zahl);
+    }
+
     // Blatt „Any WDSF Competition“: Meisterschaften, Cups, Ranglistenturniere.
     void wdsfTabelle()
     {
@@ -527,6 +558,14 @@ private slots:
         QVERIFY(plan(385).empty());
         QCOMPARE(wdsfHoechstensGesetzt(t, 48, *w), 0);
         QCOMPARE(wdsfHoechstensGesetzt(t, 96, *w), 12);
+        for (const char *offen : {"WDSF Open", "WDSF International Open"}) { // dieselbe Tabelle, nur ohne Redance (Management 2). R2-WR-2
+            Turnier o = t;
+            o.turnierform = offen;
+            QCOMPARE(wdsfHoechstensGesetzt(o, 48, *w), 0);
+            QCOMPARE(wdsfHoechstensGesetzt(o, 60, *w), 6);
+            QCOMPARE(wdsfHoechstensGesetzt(o, 96, *w), 12);
+            QCOMPARE(wdsfHoechstensGesetzt(o, 192, *w), 16);
+        }
         // Mindestens die Hälfte je Runde, außer beim Schnitt ins Finale (E.8.1.2).
         for (int n = 7; n <= 384; ++n)
             for (const GeplanteRunde &r : wdsfRundenfolge(t, n, 0, *w))
@@ -2065,6 +2104,23 @@ private slots:
             }
         }
         QVERIFY2(funde.isEmpty(), qPrintable(funde.join(u'\n')));
+    }
+
+    // TSO F I 6.5.3.2: ab der 96er-Runde dieselben Gruppen für alle Tänze, als Vorschlag. Befund R2-DTV-2.
+    void gemeinsameGruppenAbDer96erRunde()
+    {
+        const Regelwerk regeln = tso("2027");
+        for (const auto &[paare, art] : {std::pair{95, Losart::JeTanz}, std::pair{96, Losart::AlleTaenzeGleich}, std::pair{120, Losart::AlleTaenzeGleich}}) {
+            Turnier t;
+            t.turnierform = "OT";
+            Runde r;
+            for (int nr = 1; nr <= paare; ++nr)
+                r.startnummern.push_back(nr);
+            t.runden = {r};
+            QCOMPARE(int(losartDerRunde(t, t.runden[0], regeln)), int(art));
+            t.losartGewaehlt = true; // von Hand gewählt geht vor
+            QCOMPARE(int(losartDerRunde(t, t.runden[0], regeln)), int(Losart::JeTanz));
+        }
     }
 };
 

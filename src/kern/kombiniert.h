@@ -99,6 +99,12 @@ std::string partnermeldungenHinweis(const Veranstaltung &v, const Turnier &fuehr
 // Warum ein Starter hier nicht gemeldet werden darf: in der Kombination schon gemeldet (Startgeld und Meldung wären
 // doppelt). Leer = zulässig.
 std::string kombinationSperrtMeldung(const Veranstaltung &v, const Turnier &t, int starterId);
+// Im anderen Turnier der Kombination abgemeldet und noch in keiner Runde: Das Paar darf nach Rückfrage zu `t` wechseln.
+// Liefert das bisherige Turnier, sonst nullptr. Befund KG-3.
+const Turnier *bisherigesTurnierDerAbmeldung(const Veranstaltung &v, const Turnier &t, int starterId);
+// Ordnet diese Meldung `t` zu; Status und Anwesenheit setzt der Aufrufer wie bei jeder Nachmeldung. Das bisherige
+// Turnier führt das Paar danach nicht mehr, auch nicht als „fehlt“ in der Ergebnisdatei der ESV.
+bool setzeMeldungUm(Veranstaltung &v, const Turnier &t, int starterId);
 
 // Nach unterlagenVeraltet am führenden Turnier: Auch die ESV-Dateien der Partner nennen das alte Ergebnis und gelten als
 // nicht erstellt. Läuft nach jeder Änderung am maßgeblichen Stand. true: mindestens ein Partner geändert.

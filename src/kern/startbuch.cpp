@@ -2,6 +2,7 @@
 #include "kern/satz.h"
 
 #include "kern/regelfassung.h"
+#include "kern/kombiniert.h"
 #include "kern/stammdaten.h"
 #include "kern/startbuchpunkte.h"
 
@@ -164,6 +165,13 @@ Startbuchpruefung pruefeStartbuch(const Veranstaltung &v, const Checkinbereich &
     return p;
 }
 
+// Gemeinsam getanzt: Klasse und Gruppe stehen am Turnier, für das das Paar gemeldet hat (KO-5).
+static const Turnier &meldeturnier(const Veranstaltung &v, const Turnier &t, const Meldung &m)
+{
+    const auto u = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) { return x.id == ursprungDerMeldung(t, m); });
+    return u != v.turniere.end() ? *u : t;
+}
+
 std::vector<int> abweichendeKlassen(const Veranstaltung &v, const Turnier &t)
 {
     std::vector<int> r;
@@ -173,8 +181,9 @@ std::vector<int> abweichendeKlassen(const Veranstaltung &v, const Turnier &t)
                 || m.anwesenheit == Anwesenheit::FehltUnentschuldigt)
                 continue;
             const Starter *s = findeStarter(v, m.starterId);
+            const Turnier &u = meldeturnier(v, t, m);
             if (s && std::any_of(s->startbuch.begin(), s->startbuch.end(), [&](const Startbuchstand &b) {
-                    return b.turnierart == t.wettbewerbsart && b.startgruppe == t.startgruppe && !b.startklasse.empty() && b.startklasse != t.startklasse;
+                    return b.turnierart == u.wettbewerbsart && b.startgruppe == u.startgruppe && !b.startklasse.empty() && b.startklasse != u.startklasse;
                 }))
                 r.push_back(m.startnummer);
         }
@@ -194,7 +203,7 @@ std::vector<int> abweichendeKlassen(const Veranstaltung &v, const Turnier &t)
         const auto b = std::find_if(s->startbuch.begin(), s->startbuch.end(), [&](const Startbuchstand &x) {
             return aufstiegsTurnierart(x.turnierart) == art && !x.startklasse.empty();
         });
-        if (b != s->startbuch.end() && !klasseGehoertZum(v, t, b->startklasse))
+        if (b != s->startbuch.end() && !klasseGehoertZum(v, meldeturnier(v, t, m), b->startklasse))
             r.push_back(m.startnummer);
     }
     std::sort(r.begin(), r.end());

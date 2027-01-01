@@ -190,6 +190,9 @@ std::string nimmNachrueckenZurueck(Turnier &t, int rundenIndex, int startnummer,
 // Kreuze; bei absoluter Wertung bleibt er als ausgefallen in seiner Gruppe. Der Wechsel des Gerichts merkt sich das
 // Gestrichene für die Rücknahme. false: nicht im Gericht oder zu wenige übrig.
 bool streicheAusLaufenderRunde(Turnier &t, int rundenIndex, int wertungsrichterId);
+// Die laufende Stichrunde, in der seine Wertungen noch nicht vollständig sind: Fällt er aus oder wird er ersetzt, wird
+// dort seine Spalte gestrichen und mit den übrigen zu Ende gewertet (BC3-4). -1 = keine, oder es blieben zu wenige.
+int stichrundeOhneWertungsrichter(const Turnier &t, int wertungsrichterId);
 // Ergebnis nachträglich geändert (Wertung, Ausfall, Schrittvermerk): Ergebnisliste, Turnierbericht,
 // ESV-Datei und Unterschriften gelten nicht mehr. In einem kombinierten Turnier gilt das auch für die ESV-Datei des
 // Partners: Den Merker dafür löst setzePartnermerkerZurueck (kern/kombiniert.h) nach jeder Änderung ein.

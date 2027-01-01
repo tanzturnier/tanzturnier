@@ -1,4 +1,4 @@
-# Vergleichslauf DTV 2027 (Revision 16)
+# Vergleichslauf DTV 2027 (Revision 17)
 ## Rundenfolge (Paare: mit General Look | ohne | Kreuzvorgabe erste Runde)
 1: - | - | 0
 2: G2 E2 | E2 | 0

@@ -227,6 +227,8 @@ Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
                 if (l)
                     e.wertungen[d][s][w] = n;
             }
+            if (liftMehrheit(lift) && (e.liftMehrheit.empty() || e.liftMehrheit.back() != r.startnummern[s]))
+                e.liftMehrheit.push_back(r.startnummern[s]);
             if (liftMehrheit(lift) && r.einzelvortrag)
                 e.hinweise.push_back(
                     satz("Nr. %1: Mehrheit der %2Wertungsrichter erkennt Lift – Disqualifikation Pflicht (TSO G I 17.6)",
@@ -484,6 +486,35 @@ Schnittrahmen schnittrahmen(const Turnier &t, int ri)
     return s;
 }
 
+static Schnittrahmen schnittrahmenNachTso(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    Schnittrahmen rahmen = schnittrahmen(t, ri);
+    rahmen.regeln = &regeln;
+    rahmen.turnierart = t.turnierart;
+    // 6.5.4.5: freie Auswahl durch den Turnierleiter in den Turnierformen der Regeldatei.
+    const auto &formen = regeln.regeln.runden.gleichstand.auswahlFormen;
+    rahmen.auswahlDurchTurnierleiter = std::find(formen.begin(), formen.end(), t.turnierform) != formen.end();
+    if (sternchenWirksam(t, regeln)) { // F I 4.2.4, 4.4.4, 6.5.1.1, 6.5.4.1
+        rahmen.paareImTurnier = sternchenPaareImTurnier(t, true);
+        rahmen.gesetzteFuerNaechsteRunde = static_cast<int>(sternchenpaareFuerRunde(t, ri + 2, regeln).size());
+        if (ri > 0) {
+            // In diese Runde eingesetzte Sternchenpaare sind kein Gleichstand am
+            // Teiler der vorigen Runde (6.5.4.3).
+            const Runde &vorher = t.runden[static_cast<std::size_t>(ri) - 1];
+            int eingesetzt = 0;
+            for (int nr : sternchenpaareFuerRunde(t, ri + 1, regeln))
+                eingesetzt += std::find(r.startnummern.begin(), r.startnummern.end(), nr) != r.startnummern.end()
+                              && std::find(vorher.startnummern.begin(), vorher.startnummern.end(), nr)
+                                     == vorher.startnummern.end();
+            rahmen.gleichstandAmTeilerVorher = istAuswahlrunde(vorher) && vorher.zuQualifizieren > 0
+                                               && static_cast<int>(r.startnummern.size()) - eingesetzt
+                                                      > vorher.zuQualifizieren;
+        }
+    }
+    return rahmen;
+}
+
 Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
@@ -536,30 +567,22 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
         }
         return a;
     }
-    Schnittrahmen rahmen = schnittrahmen(t, ri);
-    rahmen.regeln = &regeln;
-    rahmen.turnierart = t.turnierart;
-    // 6.5.4.5: freie Auswahl durch den Turnierleiter in den Turnierformen der Regeldatei.
-    const auto &formen = regeln.regeln.runden.gleichstand.auswahlFormen;
-    rahmen.auswahlDurchTurnierleiter = std::find(formen.begin(), formen.end(), t.turnierform) != formen.end();
-    if (sternchenWirksam(t, regeln)) { // F I 4.2.4, 4.4.4, 6.5.1.1, 6.5.4.1
-        rahmen.paareImTurnier = sternchenPaareImTurnier(t, true);
-        rahmen.gesetzteFuerNaechsteRunde = static_cast<int>(sternchenpaareFuerRunde(t, ri + 2, regeln).size());
-        if (ri > 0) {
-            // In diese Runde eingesetzte Sternchenpaare sind kein Gleichstand am
-            // Teiler der vorigen Runde (6.5.4.3).
-            const Runde &vorher = t.runden[static_cast<std::size_t>(ri) - 1];
-            int eingesetzt = 0;
-            for (int nr : sternchenpaareFuerRunde(t, ri + 1, regeln))
-                eingesetzt += std::find(r.startnummern.begin(), r.startnummern.end(), nr) != r.startnummern.end()
-                              && std::find(vorher.startnummern.begin(), vorher.startnummern.end(), nr)
-                                     == vorher.startnummern.end();
-            rahmen.gleichstandAmTeilerVorher = istAuswahlrunde(vorher) && vorher.zuQualifizieren > 0
-                                               && static_cast<int>(r.startnummern.size()) - eingesetzt
-                                                      > vorher.zuQualifizieren;
-        }
-    }
-    return analysiereSchnitte(e, r.zuQualifizieren, rahmen, regeln);
+    return analysiereSchnitte(e, r.zuQualifizieren, schnittrahmenNachTso(t, ri, regeln), regeln);
+}
+
+std::string kreuzvorgabeHinweis(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    if (verbandDesTurniers(t) != Verband::DTV || ri < 0 || ri >= static_cast<int>(t.runden.size()) || folgtHoffnungsrunde(t, ri)
+        || folgtKleinesFinale(t, ri) || kreuzphase(t, ri, regeln))
+        return {};
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    const Schnittrahmen s = schnittrahmenNachTso(t, ri, regeln);
+    const int n = gestarteteDerRunde(r), grenze = regeln.regeln.runden.gleichstand.groesstmoeglicheNachZwischenrunden;
+    // Dieselben Ausnahmen wie beim Schnitt: freie Auswahl, Gleichstand am Teiler davor, nach der zweiten Zwischenrunde.
+    if (!istAuswahlrunde(r) || r.zuQualifizieren < 2 || s.auswahlDurchTurnierleiter || s.gleichstandAmTeilerVorher
+        || (grenze > 0 && s.getanzteZwischenrunden >= grenze) || 2 * (r.zuQualifizieren + s.gesetzteFuerNaechsteRunde) >= n)
+        return {};
+    return satz("Weniger als die Hälfte der %1 Paare der Runde (TSO F I 6.5.4.1)", n);
 }
 
 int schnittoption(const Schnittanalyse &a, int paare)
@@ -768,6 +791,8 @@ Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *
             if (nieGestartet(t, r.startnummern[i]))
                 continue;
             x.startnummern.push_back(r.startnummern[i]);
+            if (z.letzter)
+                x.letzte.push_back(r.startnummern[i]);
             if (x.endrunde)
                 x.endplaetze.push_back(z.endplatz);
             else if (!redance.empty()) {
@@ -917,9 +942,6 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
             l.genehmigungMoeglich = f->wertungsrichterGenehmigungMoeglich;
             l.auslandMindestens = f->wertungsrichterAusland;
         }
-    for (int id : t.wertungsrichterIds)
-        if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            l.wertungsrichter.push_back({w->kennung, w->verein.name, w->name, w->verein.ltv, w->verein.nation});
     l.neutralFundstelle = vereinsneutral(t, regelnDesTurniers(v, t));
     if (const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart); w && !w->wertungsrichtereinsatz.trainerFundstelle.empty())
         for (const Meldung &m : t.meldungen)
@@ -939,7 +961,7 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
     for (const auto &[name, ltv] : mitLtv)
         l.startervereine.push_back({name, ltv, {}});
     l.vereineDerStarter.assign(vereine.begin(), vereine.end());
-    std::set<std::string> aktiv;
+    std::multimap<std::string, const Person *> aktiv;
     for (const Turnier &x : v.turniere) {
         if ((!t.datum.empty() && x.datum != t.datum) || (x.id != t.id && x.ablauf.zustand == Ablaufzustand::Ausgefallen))
             continue;
@@ -948,7 +970,7 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
                 if (const Starter *s = findeStarter(v, m.starterId)) {
                     const auto dazu = [&aktiv](const Person &p) {
                         if (!p.vorname.empty() || !p.nachname.empty())
-                            aktiv.insert(p.vorname + " " + p.nachname);
+                            aktiv.emplace(p.vorname + " " + p.nachname, &p);
                     };
                     dazu(s->partner);
                     dazu(s->partnerin);
@@ -957,7 +979,19 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
                             dazu(a.person);
                 }
     }
-    l.personenAktivAmTag.assign(aktiv.begin(), aktiv.end());
+    // Haben beide eine Nummer und sind sie verschieden, ist es ein anderer Mensch gleichen Namens (R3-GV-1).
+    const auto andere = [](const Wertungsrichter &w, const Person &p) {
+        return (!w.verbandsId.empty() && !p.dtvId.empty()) ? w.verbandsId != p.dtvId
+                                                           : !w.wdsfId.empty() && !p.wdsfId.empty() && w.wdsfId != p.wdsfId;
+    };
+    for (int id : t.wertungsrichterIds)
+        if (const Wertungsrichter *w = findeWertungsrichter(v, id)) {
+            const auto [von, bis] = aktiv.equal_range(w->name);
+            const bool namensvetter = von != bis && std::all_of(von, bis, [&](const auto &x) { return andere(*w, *x.second); });
+            l.wertungsrichter.push_back({w->kennung, w->verein.name, namensvetter ? std::string() : w->name, w->verein.ltv, w->verein.nation});
+        }
+    for (auto it = aktiv.begin(); it != aktiv.end(); it = aktiv.upper_bound(it->first))
+        l.personenAktivAmTag.push_back(it->first);
     return l;
 }
 
@@ -1053,7 +1087,15 @@ Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, c
                 l.entscheidungenBegruendet = false;
         }
     }
-    for (const Ausfall &x : alleAusfaelle(t)) {
+    // Die Mehrheit erkannte Lift, disqualifiziert wurde nicht: muss vor dem Abschluss auffallen (F I 6.7.2, G I 17.6).
+    const auto ausfaelle = alleAusfaelle(t);
+    for (const Runde &r : t.runden)
+        if (!r.lifts.empty() && erfassungsart(r) == Erfassungsart::Plaetze)
+            for (int nr : werteEndrundeImTurnier(t, r).liftMehrheit)
+                if (std::none_of(ausfaelle.begin(), ausfaelle.end(), [nr](const Ausfall &x) { return x.startnummer == nr && x.art == Ausfallart::Disqualifikation; })
+                    && std::find(l.liftOhneDisqualifikation.begin(), l.liftOhneDisqualifikation.end(), nr) == l.liftOhneDisqualifikation.end())
+                    l.liftOhneDisqualifikation.push_back(nr);
+    for (const Ausfall &x : ausfaelle) {
         const auto &taenze = effektiveTaenze(t, t.runden[static_cast<std::size_t>(x.runde)]);
         if (!pruefeAusfall(x, static_cast<int>(taenze.size())).empty())
             ++l.ausfaelleUnvollstaendig;

@@ -31,7 +31,8 @@ std::vector<Ausfallkreuz> ausfallkreuze(const Turnier &t, const Runde &r, int we
 
 int zettelsumme(const Runde &r, int wertungsrichterId, int startnummer); // -1 = offen
 void setzeZettelsumme(const Turnier &t, Runde &r, int wertungsrichterId, int startnummer, int summe); // -1 = leeren
-bool summenzettelErfasst(const Runde &r, int wertungsrichterId);
+bool summenzettelVoll(const Runde &r, int wertungsrichterId); // alle Felder
+bool summenzettelErfasst(const Turnier &t, const Runde &r, int wertungsrichterId); // dazu: Summe stimmt oder ist bestätigt
 // `kreuzsummen` aus den Zetteln aller Wertungsrichter der Runde; ein Paar bleibt offen, bis alle da sind.
 // Ohne Eingabemaske::Summenzettel geschieht nichts. Läuft in normalisiere(Turnier &) mit.
 void rechneZettelsummen(const Turnier &t, Runde &r);

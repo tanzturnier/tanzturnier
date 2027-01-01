@@ -73,6 +73,12 @@ Zettelzustand tanzzustand(const Turnier &t, const Runde &r, int tanz)
 void uebernehmeTanzzettel(const Turnier &t, Runde &r, int id, int tanz)
 {
     const auto taenze = effektiveTaenze(t, r);
+    if (r.eingabeart == Eingabeart::Kreuzsumme && r.maske == Eingabemaske::Summenzettel) { // der ganze Zettel
+        const auto &ids = effektiveWertungsrichter(t, r);
+        if (std::find(ids.begin(), ids.end(), id) != ids.end() && std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), id) == r.erfassteZettel.end())
+            r.erfassteZettel.push_back(id);
+        return;
+    }
     if (tanz < 0 || tanz >= static_cast<int>(taenze.size()) || spalteVon(t, r, id) >= effektiveWertungsrichter(t, r).size()
         || tanzzettelzustand(t, r, id, tanz) != Zettelzustand::Offen)
         return;
@@ -113,15 +119,28 @@ void setzeZettelsumme(const Turnier &t, Runde &r, int id, int startnummer, int s
     std::erase_if(r.zettelsummen, [&](const Zettelsumme &z) { return z.wertungsrichterId == id && z.startnummer == startnummer; });
     if (summe >= 0)
         r.zettelsummen.push_back({id, startnummer, summe});
+    std::erase(r.erfassteZettel, id); // eine Bestätigung galt den bisherigen Zahlen
     rechneZettelsummen(t, r);
 }
 
-bool summenzettelErfasst(const Runde &r, int id)
+bool summenzettelVoll(const Runde &r, int id)
 {
     for (std::size_t s = 0; s < r.startnummern.size(); ++s)
         if (zettelsumme(r, id, r.startnummern[s]) < 0 && !feldDurchAusfall(r, 0, static_cast<int>(s)))
             return false;
     return !r.startnummern.empty();
+}
+
+bool summenzettelErfasst(const Turnier &t, const Runde &r, int id)
+{
+    int summe = 0;
+    for (int nr : r.startnummern)
+        summe += std::max(0, zettelsumme(r, id, nr));
+    // Falsche Summe: erst nach der Bestätigung (Strg+Eingabe), sonst ginge „Weiter“ am angehaltenen Zettel vorbei (G-A14).
+    const int soll = r.zuQualifizieren * static_cast<int>(effektiveTaenze(t, r).size());
+    return summenzettelVoll(r, id)
+           && (soll <= 0 || (r.ausfaelle.empty() ? summe == soll : summe <= soll)
+               || std::find(r.erfassteZettel.begin(), r.erfassteZettel.end(), id) != r.erfassteZettel.end());
 }
 
 void rechneZettelsummen(const Turnier &t, Runde &r)

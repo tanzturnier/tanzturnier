@@ -187,7 +187,9 @@ void druckintern::wertungsmatrix(Dokument &d, const Veranstaltung &v, const Turn
                 const Platzbereich &p = it->second.platz;
                 if (it->second.status == Ergebnisstatus::Disqualifiziert) { // WDSF: Letzter der Runde, sonst ohne Platz
                     const QString d = txk("Platzzelle", "D");
-                    return bis ? QString() : p.ohnePlatz() ? d : QStringLiteral("%1 %2").arg(p.von).arg(d);
+                    if (bis)
+                        return p.ohnePlatz() || p.von == p.bis ? QString() : QString::number(p.bis);
+                    return p.ohnePlatz() ? d : QStringLiteral("%1 %2").arg(p.von).arg(d);
                 }
                 if (p.ohnePlatz() || (bis && p.von == p.bis))
                     return QString();

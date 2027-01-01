@@ -7,6 +7,7 @@
 #include "kern/kombiniert.h"
 #include "kern/planregeln.h"
 #include "kern/regelfassung.h"
+#include "kern/rundenablauf.h"
 #include "kern/satz.h"
 #include "kern/stammdaten.h"
 #include "kern/startbuch.h"
@@ -228,9 +229,9 @@ private:
             dazu(t.id, Bereich::Regelwerk, Schwere::Hinweis, Stelle::Turnierdaten,
                  ableitbar ? satz("Die Wettbewerbsart „%1“ kennt das Regelwerk nicht; Klasse und Tänze sind nicht geprüft.", t.wettbewerbsart)
                            : satz("Die Wettbewerbsart „%1“ kennt das Regelwerk nicht; ob Solo, Paar oder Team, Klasse und Tänze sind nicht geprüft.", t.wettbewerbsart));
-        if (const Wettbewerbsart *w = regeln.wettbewerbsart(t.wettbewerbsart.empty() ? "Einzel" : t.wettbewerbsart); w && !t.turnierform.empty() && !w->turnierform(t.turnierform))
-            dazu(t.id, Bereich::Regelwerk, Schwere::Hinweis, Stelle::Turnierdaten,
-                 satz("Die Turnierform „%1“ kennt das Regelwerk nicht; die Zahl der Wertungsrichter ist nicht geprüft.", t.turnierform));
+        if (const Wettbewerbsart *w = regeln.wettbewerbsart(t.wettbewerbsart.empty() ? "Einzel" : t.wettbewerbsart))
+            if (const std::string x = turnierformHinweis(regeln, *w, t.turnierform); !x.empty())
+                dazu(t.id, Bereich::Regelwerk, Schwere::Hinweis, Stelle::Turnierdaten, x);
         const Schwere falsch = bekannt ? Schwere::Fehler : Schwere::Hinweis; // nur am Namen: kein sicherer Widerspruch
         if (ableitbar) {
             std::map<StarterArt, std::vector<int>> andere;

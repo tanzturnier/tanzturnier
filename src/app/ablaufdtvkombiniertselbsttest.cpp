@@ -790,8 +790,8 @@ void ablaufKombiniert(Hauptfenster &f, const Pruefer &pruefe, int fuehrt)
     b.kombiniere(partner);
 
     // --- Check-in: 207 (B) fehlt, 208 meldet zur A-Klasse nach, 209 zur B-Klasse ------------------------------
-    // Offen (P2): Die Klasse im Startbuch wird mit der des führenden Turniers verglichen, die Rückfrage nennt deshalb alle Paare des Partners.
-    b.weiter("Turnier beginnen", {"Startberechtigung prüfen"});
+    // Die Klasse im Startbuch zählt für das eigene Turnier: keine Rückfrage zu den Paaren des Partners (KO-5).
+    b.weiter("Turnier beginnen");
     for (int nr : nummern("101-107 201-207"))
         b.anwesend(nr, nr != 207);
     b.meldeNach(kA, "70208");

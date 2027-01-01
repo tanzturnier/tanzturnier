@@ -6,6 +6,7 @@
 #include "kern/auswertung.h"
 #include "kern/equality.h"
 #include "kern/fundstellen.h"
+#include "kern/kombiniert.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
@@ -180,10 +181,50 @@ Beschlussrahmen beschlussrahmen(const Turnier &t, const Regelwerk &regeln)
     return r;
 }
 
+Beschlussrahmen beschlussrahmen(const Veranstaltung &v, const Turnier &t)
+{
+    Beschlussrahmen r = beschlussrahmen(t, regelnDesTurniers(v, t));
+    if (!t.kombination.gesetzt())
+        return r;
+    for (const Turnier *p : partnerturniere(v, t)) {
+        const Beschlussrahmen x = beschlussrahmen(*p, regelnDesTurniers(v, *p));
+        if (!x.erlaubt)
+            continue;
+        if (!r.erlaubt)
+            r = x;
+        else if (x.text != r.text)
+            r.text += "\n" + x.text;
+        r.pflicht = r.pflicht || x.pflicht;
+    }
+    return r;
+}
+
 Beschlussangaben beschlussangaben(const Veranstaltung &v, const Turnier &t)
 {
     Beschlussangaben a(startnummernOhneAufstieg(v, t));
-    if (form(t.turnierform) != Form::LM)
+    bool lm = form(t.turnierform) == Form::LM;
+    if (t.kombination.gesetzt()) {
+        std::map<int, Beschlussrahmen> rahmen{{t.id, beschlussrahmen(t, regelnDesTurniers(v, t))}};
+        for (const Turnier *p : partnerturniere(v, t)) {
+            rahmen[p->id] = beschlussrahmen(*p, regelnDesTurniers(v, *p));
+            lm = lm || form(p->turnierform) == Form::LM;
+        }
+        const std::vector<Teilergebnis> teile = teilergebnisse(v, t);
+        for (const Meldung &m : t.meldungen) {
+            const int id = ursprungDerMeldung(t, m);
+            if (m.startnummer <= 0 || !rahmen.count(id))
+                continue;
+            Beschlussangaben::Eigenes e{id, rahmen[id], {}, false};
+            if (const Teilergebnis *te = teilergebnisVon(teile, id)) {
+                e.lautGesamt = te->lautGesamt;
+                for (const Teilzeile &z : te->zeilen)
+                    if (z.startnummer == m.startnummer)
+                        e.platz = z.turnier;
+            }
+            a.eigenes[m.startnummer] = e;
+        }
+    }
+    if (!lm)
         return a;
     std::set<std::string> verbaende;
     for (const Meldung &m : t.meldungen)
@@ -202,35 +243,62 @@ Platzbereich beschlussplatz(const Gesamtergebnis &g, int nr, const Beschlussanga
     const Ergebniszeile *z = zeile(g, nr);
     if (!z)
         return {};
+    const auto ich = a.eigenes.find(nr);
+    // Gemeinsam getanzt: der Platz im eigenen Turnier; außer bei Plätzen laut Gesamtergebnis zählen nur dessen Paare mit.
+    const bool nurEigene = ich != a.eigenes.end() && !ich->second.lautGesamt;
+    const auto platzVon = [&](const Ergebniszeile &x) {
+        const auto i = a.eigenes.find(x.startnummer);
+        return !nurEigene || i == a.eigenes.end() ? x.platz : i->second.platz;
+    };
+    const auto fremd = [&](int x) {
+        const auto i = a.eigenes.find(x);
+        return nurEigene && i != a.eigenes.end() && i->second.turnierId != ich->second.turnierId;
+    };
+    const Platzbereich meiner = platzVon(*z);
     const auto ltv = [&a](int x) {
         const auto i = a.ltv.find(x);
         return i == a.ltv.end() ? std::string() : i->second;
     };
     const std::string eigen = ltv(nr);
-    if (z->platz.ohnePlatz() || eigen.empty())
-        return z->platz;
+    if (meiner.ohnePlatz() || eigen.empty())
+        return meiner;
     int besser = 0, eigeneBesser = 0, eigeneGleich = 0, eigeneOhnePlatz = 0;
     for (const Ergebniszeile &x : g.zeilen) {
+        if (fremd(x.startnummer))
+            continue;
+        const Platzbereich platz = platzVon(x);
         const std::string l = ltv(x.startnummer);
         const bool dabei = l.empty() || l == eigen;
-        if (x.platz.ohnePlatz()) {
+        if (platz.ohnePlatz()) {
             eigeneOhnePlatz += dabei;
-        } else if (x.platz.von < z->platz.von) {
+        } else if (platz.von < meiner.von) {
             ++besser;
             eigeneBesser += dabei;
-        } else if (x.platz.von == z->platz.von) {
+        } else if (platz.von == meiner.von) {
             eigeneGleich += dabei;
         }
     }
     // Der Platz eines Disqualifizierten bleibt frei (C 19.1), auch im eigenen Landesverband.
-    eigeneBesser += std::min(std::max(0, z->platz.von - 1 - besser), eigeneOhnePlatz);
+    eigeneBesser += std::min(std::max(0, meiner.von - 1 - besser), eigeneOhnePlatz);
     return {eigeneBesser + 1, eigeneBesser + eigeneGleich};
+}
+
+static const Beschlussangaben::Eigenes *eigenes(const Beschlussangaben &a, int nr)
+{
+    const auto i = a.eigenes.find(nr);
+    return i == a.eigenes.end() ? nullptr : &i->second;
+}
+
+static Beschlussrahmen rahmenFuer(const Turnier &t, const Regelwerk &regeln, const Beschlussangaben &a, int nr)
+{
+    const auto *e = eigenes(a, nr);
+    return e ? e->rahmen : beschlussrahmen(t, regeln);
 }
 
 std::string beschlussUnzulaessig(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis &g, int nr,
                                  const Beschlussangaben &angaben)
 {
-    const Beschlussrahmen r = beschlussrahmen(t, regeln);
+    const Beschlussrahmen r = rahmenFuer(t, regeln, angaben, nr);
     if (!r.erlaubt)
         return r.text;
     if (!meldungMitNummer(t, nr))
@@ -252,8 +320,8 @@ std::string beschlussUnzulaessig(const Turnier &t, const Regelwerk &regeln, cons
     if (const Platzbereich p = beschlussplatz(g, nr, angaben); r.bisPlatz > 0 && p.von > r.bisPlatz)
         return !angaben.ltv.empty()
                    ? satz("Nr. %1 ist auf Platz %2, im eigenen Landesverband auf Platz %3; zulässig sind dort nur die Plätze 1 bis %4.", nr,
-                          platzText(z->platz), platzText(p), r.bisPlatz)
-                   : satz("Nr. %1 ist auf Platz %2; zulässig sind nur die Plätze 1 bis %3.", nr, platzText(z->platz), r.bisPlatz);
+                          platzText(eigenes(angaben, nr) ? eigenes(angaben, nr)->platz : z->platz), platzText(p), r.bisPlatz)
+                   : satz("Nr. %1 ist auf Platz %2; zulässig sind nur die Plätze 1 bis %3.", nr, platzText(p), r.bisPlatz);
     return {};
 }
 
@@ -261,11 +329,8 @@ std::vector<int> beschlussGeteilterGrenzplatz(const Turnier &t, const Regelwerk 
                                               const Beschlussangaben &angaben)
 {
     std::vector<int> l;
-    const int grenze = beschlussrahmen(t, regeln).bisPlatz;
-    if (grenze <= 0)
-        return l;
     for (const Ergebniszeile &z : g.zeilen)
-        if (beschlussplatz(g, z.startnummer, angaben).bis > grenze && beschlussUnzulaessig(t, regeln, g, z.startnummer, angaben).empty())
+        if (const int grenze = rahmenFuer(t, regeln, angaben, z.startnummer).bisPlatz; grenze > 0 && beschlussplatz(g, z.startnummer, angaben).bis > grenze && beschlussUnzulaessig(t, regeln, g, z.startnummer, angaben).empty())
             l.push_back(z.startnummer);
     return l;
 }
@@ -304,8 +369,9 @@ std::string setzeAufstiegDurchBeschluss(Turnier &t, const Regelwerk &regeln, con
     unterlagenVeraltet(t); // Ergebnisliste, Bericht und ESV-Datei nennen den Beschluss
     const Ergebniszeile *z = zeile(g, nr);
     vermerke(t, zeitpunkt, satz("Aufstieg durch Beschluss"),
-             satz("Nr. %1 (Platz %2): Aufstieg durch Beschluss erfasst (%3)%4", nr, (z ? platzText(z->platz) : std::string()),
-                  beschlussrahmen(t, regeln).fundstelle, (bemerkung.empty() ? "" : ": " + bemerkung)));
+             satz("Nr. %1 (Platz %2): Aufstieg durch Beschluss erfasst (%3)%4", nr,
+                  (!z ? std::string() : platzText(eigenes(angaben, nr) ? eigenes(angaben, nr)->platz : z->platz)),
+                  rahmenFuer(t, regeln, angaben, nr).fundstelle, (bemerkung.empty() ? "" : ": " + bemerkung)));
     return {};
 }
 
@@ -327,10 +393,10 @@ std::vector<int> fehlendePflichtaufstiege(const Turnier &t, const Regelwerk &reg
                                           const Beschlussangaben &angaben)
 {
     std::vector<int> l;
-    if (!beschlussrahmen(t, regeln).pflicht)
-        return l;
     for (int nr : beschlussKandidaten(t, regeln, g, angaben))
-        if (const Meldung *m = meldungMitNummer(t, nr); m && !m->beschluss.erfasst)
+        if (!rahmenFuer(t, regeln, angaben, nr).pflicht)
+            continue;
+        else if (const Meldung *m = meldungMitNummer(t, nr); m && !m->beschluss.erfasst)
             l.push_back(nr);
     return l;
 }

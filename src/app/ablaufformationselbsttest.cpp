@@ -448,7 +448,7 @@ QList<Ausgabe> Formationsbuehne::liesListen(int runde, bool englisch) const
                     bis = z;
             }
             for (int s = 1; istEndrunde(runden - 1) && s < t.kopf.size(); ++s) // davor vorläufige Plätze auch der noch Tanzenden
-                gesamt.platz(t.kopf[s].toInt(), bis.value(s).isEmpty() ? von.value(s) : von.value(s) + u'–' + bis[s]);
+                gesamt.platz(t.kopf[s].toInt(), bis.value(s).isEmpty() ? von.value(s) : von.value(s).replace(QRegularExpression(QStringLiteral("^(\\d+)")), QStringLiteral("\\1–") + bis[s])); // „8 D“ und „9“: „8–9 D“
         }
         fertig("Wertungstabelle gesamt", gesamt);
         return aus;

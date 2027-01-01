@@ -435,7 +435,7 @@ bool Tanzmaske::spalteFertig(int spalte) const
     if (spalte < 0 || spalte >= static_cast<int>(ids.size()))
         return false;
     const int id = ids[static_cast<std::size_t>(spalte)];
-    return art() == Art::Summen ? summenzettelErfasst(*d.r, id) : tanzzettelzustand(*d.t, *d.r, id, m_tanz) != Zettelzustand::Offen;
+    return art() == Art::Summen ? summenzettelErfasst(*d.t, *d.r, id) : tanzzettelzustand(*d.t, *d.r, id, m_tanz) != Zettelzustand::Offen;
 }
 
 bool Tanzmaske::allesErfasst() const
@@ -445,7 +445,7 @@ bool Tanzmaske::allesErfasst() const
         return false;
     const auto &ids = effektiveWertungsrichter(*d.t, *d.r);
     return !ids.empty() && std::all_of(ids.begin(), ids.end(), [&](int id) {
-        return art() == Art::Summen ? summenzettelErfasst(*d.r, id) : zettelErfasst(*d.t, *d.r, id);
+        return art() == Art::Summen ? summenzettelErfasst(*d.t, *d.r, id) : zettelErfasst(*d.t, *d.r, id);
     });
 }
 
@@ -633,7 +633,7 @@ void Tanzmaske::zeige()
         } else {
             const int soll = r.zuQualifizieren * (was == Art::Summen ? nt : 1), ist = spaltensumme[static_cast<std::size_t>(w)];
             const bool fehltZuRecht = was == Art::Summen && !r.ausfaelle.empty();
-            ab = ist > soll || (spalteFertig(w) && ist != soll && !fehltZuRecht);
+            ab = ist > soll || ((was == Art::Summen ? summenzettelVoll(r, ids[static_cast<std::size_t>(w)]) : spalteFertig(w)) && ist != soll && !fehltZuRecht);
             k->setText(tr("%1\n%2 von %3").arg(kopf[w]).arg(ist).arg(soll));
         }
         if (ab)
@@ -1225,6 +1225,9 @@ void Tanzmaske::uebernimm(bool trotzdem)
             halt(tr("⚠ Zusammen %1 Kreuze statt %2 (%3 Tänze × %4). Bitte nachsehen.").arg(summe).arg(soll).arg(nt).arg(r.zuQualifizieren) + zusatz);
             return;
         }
+        emit zettelUebernommen(id, -1);
+        if (!spalteFertig(sp))
+            return; // nur Ansicht
         m_papier.uebernommen(t, id, Papierstand::kSummen);
         break;
     }
