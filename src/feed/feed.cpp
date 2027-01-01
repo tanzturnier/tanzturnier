@@ -337,6 +337,8 @@ private:
             d.inhalt["judges"] = buchstaben(effektiveWertungsrichter(t_, r));
 
         std::vector<int> summen = finale || ajs ? std::vector<int>() : kreuzsummenDerRunde(r);
+        const bool summiert = !finale && !ajs && !r.kreuzeAusRunden.empty();
+        const std::vector<int> rang = summiert ? wertungskreuze(t_, r) : std::vector<int>();
         if (ajs && werte)
             for (const AjsPaarergebnis &p : punkte.paare)
                 summen.push_back(p.letzter ? 0 : p.gesamt);
@@ -350,7 +352,7 @@ private:
         const auto qualifiziert = [&](int nr) { return enthaelt(weiter, nr) && !enthaelt(hoffnung, nr); };
 
         QJsonArray results;
-        for (std::size_t i : reihenfolge(r, ri, zeigen, e, summen, qualifiziert)) {
+        for (std::size_t i : reihenfolge(r, ri, zeigen, e, summiert ? rang : summen, qualifiziert)) {
             const int nr = r.startnummern[i];
             QJsonObject z = zeile(nr, static_cast<int>(results.size()) + 1);
             if (zeigen) {
@@ -368,6 +370,8 @@ private:
                     setzeSkating(z, e.wertungen, e.ergebnis, i);
                 else if (werte) {
                     z["total"] = i < summen.size() ? summen[i] : 0;
+                    if (summiert)
+                        z["combinedTotal"] = i < rang.size() ? rang[i] : 0;
                     if (einzeln)
                         z["marks"] = wertungen(kreuze, i);
                 }

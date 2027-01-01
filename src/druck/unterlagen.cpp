@@ -682,7 +682,8 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         if (istPlatzierungsrunde(r))
             continue;
         const auto spaeter = weitergekommene(t, ri);
-        const auto summen = rundensummen(t, r);
+        const bool summiert = !r.kreuzeAusRunden.empty(); // Diamond Cup: beide Runden zusammen
+        const auto summen = summiert ? wertungskreuze(t, r) : rundensummen(t, r);
         const bool liegenVor = rundensummenLiegenVor(t, r);
         Abschnitt a;
         const bool hoffnung = folgtHoffnungsrunde(t, ri);
@@ -707,7 +708,9 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
         if (!r.schnittBegruendung.empty())
             a.kopfzeilen << (verbandDesTurniers(t) == Verband::TAF ? tx("Begründung des Supervisors: ") : verbandDesTurniers(t) == Verband::WDSF ? tx("Begründung der Chairperson: ") : tx("Begründung des Turnierleiters: ")) + q(r.schnittBegruendung);
         a.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4}, {tx("Verein"), 3.2},
-                     {tx("Kreuze"), 0.9, true}, {tx("Ergebnis"), 3}};
+                     {tx("Kreuze"), summiert ? 1.6 : 0.9, true}, {tx("Ergebnis"), 3}};
+        if (summiert)
+            a.hinweise << tx("In Klammern stehen die Kreuze der einzelnen Runden; für Weiterkommen und Platz zählt die Summe.");
         std::vector<std::size_t> idx(r.startnummern.size());
         for (std::size_t i = 0; i < idx.size(); ++i)
             idx[i] = i;
@@ -739,7 +742,7 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
             const bool w = std::binary_search(spaeter.begin(), spaeter.end(), nr);
             Zeile z;
             z.zellen << QString::number(nr) << (s ? paar(*s) : QString()) << (s ? q(s->verein.name) : QString())
-                     << (liegenVor && i < summen.size() ? QString::number(summen[i]) : QStringLiteral("–"))
+                     << (liegenVor && i < summen.size() ? (summiert ? q(wertungskreuzeText(t, r, nr)) : QString::number(summen[i])) : QStringLiteral("–"))
                      << (w ? tx("weiter") : platzAus[nr]);
             z.hervorheben = w;
             a.zeilen << z;

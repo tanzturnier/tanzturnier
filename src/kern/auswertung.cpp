@@ -522,6 +522,8 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     if (folgtHoffnungsrunde(t, ri) || folgtKleinesFinale(t, ri))
         return direktschnitte(t, ri);
+    if (const Phase *p = zielzahlphase(t, ri, regeln))
+        return zielzahlschnitte(t, ri, *p, regeln);
     if (const Phase *p = kreuzphase(t, ri, regeln))
         return p->auswahl->kennung == kAufsteiger     ? aufsteigerschnitte(t, ri, *p)
                : p->auswahl->kennung == kBegegnung     ? begegnungsschnitte(t, ri, *p)
@@ -573,7 +575,7 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
 std::string kreuzvorgabeHinweis(const Turnier &t, int ri, const Regelwerk &regeln)
 {
     if (verbandDesTurniers(t) != Verband::DTV || ri < 0 || ri >= static_cast<int>(t.runden.size()) || folgtHoffnungsrunde(t, ri)
-        || folgtKleinesFinale(t, ri) || kreuzphase(t, ri, regeln))
+        || folgtKleinesFinale(t, ri) || kreuzphase(t, ri, regeln) || zielzahlphase(t, ri, regeln))
         return {};
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     const Schnittrahmen s = schnittrahmenNachTso(t, ri, regeln);

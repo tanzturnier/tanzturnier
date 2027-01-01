@@ -450,7 +450,7 @@ std::deque<Planungsbaustein> &planungen()
 std::deque<Auswahlbaustein> &auswahlen()
 {
     static std::deque<Auswahlbaustein> l{{"einzel-tso-schnitt@1", einzelSchnitt}, {kKreuzmehrheit, mehrheitAuswahl},
-                                         {kKreuzschnitt, kreuzschnittAuswahl}, {kAufsteiger, aufsteigerAuswahl},
+                                         {kKreuzschnitt, kreuzschnittAuswahl}, {kZielzahl, einzelSchnitt}, {kAufsteiger, aufsteigerAuswahl},
                                          {kRundenstaerke, mehrheitAuswahl}, {kBegegnung, mehrheitAuswahl},
                                          {kPunkteschnitt, punkteschnittAuswahl}, {"entscheidung@1", entscheidungAuswahl}};
     return l;
@@ -593,6 +593,9 @@ const AjsGeltung *ajsGeltungDesAblaufs(const Ablaufdaten &d, const Ablaufdefinit
         for (const auto &[form, ablauf] : art.ablaufJeForm)
             if (ablauf == a.name)
                 formen.push_back(form);
+        for (const Gruppenablauf &g : art.ablaufJeStartgruppe)
+            if (g.ablauf == a.name)
+                formen.insert(formen.end(), g.turnierformen.begin(), g.turnierformen.end());
     }
     const auto in = [](const std::vector<std::string> &l, const std::string &x) { return std::find(l.begin(), l.end(), x) != l.end(); };
     if (!formen.empty() && a.wertungswahl)
@@ -680,7 +683,7 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
             g.push_back(P + ".auswahl: Baustein " + p.auswahl->kennung + kann);
         if (p.kreuzvorgabe.art == "anteil" && p.kreuzvorgabe.rundung.empty())
             g.push_back(P + ".kreuzvorgabe.rundung: Anteil ohne Rundung" + kann);
-        if (p.typ == Phasentyp::Auswahl && p.auswahl && (p.auswahl->kennung == kKreuzmehrheit || p.auswahl->kennung == kKreuzschnitt || p.auswahl->kennung == kRundenstaerke)
+        if (p.typ == Phasentyp::Auswahl && p.auswahl && (p.auswahl->kennung == kKreuzmehrheit || p.auswahl->kennung == kKreuzschnitt || p.auswahl->kennung == kRundenstaerke || p.auswahl->kennung == kZielzahl)
             && (p.kreuzvorgabe.art.empty() || p.kreuzvorgabe.art == "tabelle"))
             g.push_back(P + ".kreuzvorgabe: " + p.auswahl->kennung + " ohne Vorgabe der Art „anteil“, „fest“ oder „stufen“" + kann);
         // Hoffnungsrunde: Feld und Schnitte rechnet kern/formation nur aus Kreuzen.
@@ -835,6 +838,23 @@ std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefi
     return g;
 }
 
+// Ablauf der Art für das Turnier. Hat es schon Runden, bleibt es bei dem Ablauf, nach dem die erste angelegt ist: Ein
+// Diamond-Turnier von vor Revision 18 geht nach dem Ablauf des Einzels weiter, und ein begonnenes wechselt auch dann
+// nicht, wenn jemand nachträglich Turnierform oder Startgruppe ändert.
+static std::string ablaufWieBegonnen(const Turnier &t, const Artablauf &art, const Ablaufdaten &d)
+{
+    if (t.runden.empty() || art.ablaufJeStartgruppe.empty())
+        return art.ablaufFuer(t.turnierform, t.startgruppe);
+    const std::string sonst = art.ablaufFuer(t.turnierform), &phase = t.runden.front().phase;
+    const Ablaufdefinition *a = d.ablaufdefinition(sonst);
+    if (phase.empty() || (a && a->phase(phase)))
+        return sonst;
+    for (const Gruppenablauf &g : art.ablaufJeStartgruppe)
+        if (const Ablaufdefinition *x = d.ablaufdefinition(g.ablauf); x && x->phase(phase))
+            return g.ablauf;
+    return sonst;
+}
+
 Ablaufbezug ablaufDesTurniers(const Turnier &t, const Regelwerk &regeln, bool pruefen)
 {
     Ablaufbezug b;
@@ -889,7 +909,7 @@ Ablaufbezug ablaufDesTurniers(const Turnier &t, const Regelwerk &regeln, bool pr
             b.sperrgruende.push_back(satz("Wettbewerbsart %1 hat im Regelwerk keinen Ablauf", q(t.wettbewerbsart)));
             return b;
         }
-        name = b.art->ablaufFuer(t.turnierform);
+        name = ablaufWieBegonnen(t, *b.art, d);
         if (name.empty()) {
             b.sperrgruende.push_back(
                 satz("Wettbewerbsart %1: kein Ablauf für die Turnierform %2", q(b.art->art), q(t.turnierform)));
@@ -1292,7 +1312,7 @@ Engineschritt naechsterSchritt(const Turnier &t, const Regelwerk &regeln, const 
         }
         // Der Ablauf sieht keine Zwischenrunde mehr vor, die Turnierleitung verlangt aber eine (Sackgasse nach Gleichstand,
         // kreuzschnitte): Die Phase wird wiederholt.
-        if (ph->auswahl && ph->auswahl->kennung == kKreuzschnitt && w.ausgang == "zwischenrunde" && !fuehrtInAuswahl(abl, *ph)) {
+        if (ph->auswahl && (ph->auswahl->kennung == kKreuzschnitt || ph->auswahl->kennung == kZielzahl) && w.ausgang == "zwischenrunde" && !fuehrtInAuswahl(abl, *ph)) {
             Ablaufdefinition kopie = abl;
             for (Phase &x : kopie.phasen)
                 if (x.id == phase) {
@@ -1515,6 +1535,7 @@ void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const st
     t.id = 1;
     t.wettbewerbsart = b.wettbewerbsart;
     t.turnierform = b.turnierform;
+    t.startgruppe = b.startgruppe;
     std::size_t taenze = 1;
     for (const Beispielrunde &br : b.runden)
         if (!br.wertungen.empty()) {

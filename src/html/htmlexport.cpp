@@ -1907,7 +1907,8 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
     // Bis die nächste Runde feststeht, keine Kreuze und keine Teilsummen –
     // auch dann nicht, wenn schon alle Zettel eingegeben sind.
     const bool ajs = istAjsRunde(r);
-    std::vector<int> summen = kreuzsummenDerRunde(r);
+    std::vector<int> summen = wertungskreuze(t, r); // entscheidet; beim Diamond Cup mit der Runde davor
+    const bool summiert = !ajs && !r.kreuzeAusRunden.empty();
     const bool punkte = ajs && !ajsMitSkating(r.ajs.regeln); // AJS 24 zählt Kreuze
     const bool battle = r.begegnungen; // K.-o.: Stimmen je Paarung (TAF E.1.7.4)
     const auto kreuzwort = [&] { return battle ? T("Stimmen", "Votes") : T("Kreuze", "Marks"); };
@@ -2020,7 +2021,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
                         .arg(!weiterBekannt || zweiteRunde >= 0 ? QString() : weiter ? QStringLiteral(" class=\"weiter\"") : QStringLiteral(" class=\"aus\""));
         z += paarZelle(t, nr, weiter ? QString() : vermerkVon(vm, nr));
         if (kreuze)
-            z += td(ajs ? (hinten[i] ? QStringLiteral("–") : punkte ? h(ajsPunkteText(summeVon(i))) : QString::number(summeVon(i))) : QString::number(summeVon(i)), QStringLiteral("zahl"));
+            z += td(ajs ? (hinten[i] ? QStringLiteral("–") : punkte ? h(ajsPunkteText(summeVon(i))) : QString::number(summeVon(i))) : q(wertungskreuzeText(t, r, nr)), QStringLiteral("zahl"));
         if (platzSpalte) {
             const auto p = plaetze.find(nr);
             z += td(weiter ? T("weiter", "advanced") : zweiteRunde >= 0 ? h(rundenName(t, zweiteRunde)) : p == plaetze.end() ? QStringLiteral("–") : h(platzOderStrich(p->second)),
@@ -2044,6 +2045,10 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
                         "The marks will be shown here once the next round has been decided."));
     else if (!kreuze)
         s += QStringLiteral("<p class=\"hinweis\">%1</p>\n").arg(T("Die Wertungen dieser Runde liegen nicht vor.", "The marks of this round are not available."));
+    if (kreuze && summiert)
+        s += hinweis(T("Für Weiterkommen und Platz zählen die Kreuze aus %1 Runden zusammen. In Klammern stehen die der einzelnen Runden.",
+                       "The marks of %1 rounds count together for qualifying and ranking. The marks of each round are given in brackets.")
+                         .arg(r.kreuzeAusRunden.size() + 1));
     s += tabelle(kreuze ? punkte ? T("Punkte je Paar", "Points per couple") : battle ? T("Stimmen je Paar", "Votes per couple") : T("Kreuze je Paar", "Marks per couple") : T("Paare der Runde", "Couples of the round"), kopf, rumpf, QStringLiteral("eng"));
     if (weiterBekannt && !liegenVor && letzteGruppe == gruppeAus)
         s += hinweis(T("Die ausgeschiedenen Paare teilen sich den Platzbereich der Runde.",
@@ -2126,6 +2131,7 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
         QStringList kennung;
         std::vector<std::vector<std::vector<int>>> w;
         std::vector<int> summen;
+        std::vector<int> rang; // wonach entschieden wurde: summen, beim Diamond Cup mit der Runde davor
         Endrundenauswertung e;
     };
     std::vector<Sicht> sichten;
@@ -2148,6 +2154,7 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
             if (!zeigt(l, o_.phasen.runden) || !rundeEntschieden(t, l, ri) || !kreuzeLiegenVor(r))
                 continue;
             x.summen = kreuzsummenDerRunde(r);
+            x.rang = wertungskreuze(t, r);
             if (r.eingabeart == Eingabeart::Einzelkreuze)
                 x.w = effektiveKreuze(r);
         }
@@ -2190,9 +2197,9 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
             return -1; // je Paarung, keine gemeinsame Grenze
         const std::vector<int> weiter = feldDerGewaehlten(t, x.ri);
         int grenze = -1;
-        for (std::size_t i = 0; i < r.startnummern.size() && i < x.summen.size(); ++i)
-            if (std::find(weiter.begin(), weiter.end(), r.startnummern[i]) != weiter.end() && (grenze < 0 || x.summen[i] < grenze))
-                grenze = x.summen[i];
+        for (std::size_t i = 0; i < r.startnummern.size() && i < x.rang.size(); ++i)
+            if (std::find(weiter.begin(), weiter.end(), r.startnummern[i]) != weiter.end() && (grenze < 0 || x.rang[i] < grenze))
+                grenze = x.rang[i];
         return grenze;
     };
     const bool battle = istBattle(t);
@@ -2267,13 +2274,15 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
                             QStringLiteral("mitte"));
             }
             zeile += td((x.endrunde ? h(zahl(x.e.ergebnis.plaetze[i].summe)) : QString::number(i < x.summen.size() ? x.summen[i] : 0))
-                            + QStringLiteral("<br><span class=\"einzeln\">") + (x.endrunde ? T("Plätze", "places") : battle ? T("Stimmen", "votes") : T("Kreuze", "marks")) + QStringLiteral("</span>"),
+                            + QStringLiteral("<br><span class=\"einzeln\">") + (x.endrunde ? T("Plätze", "places") : battle ? T("Stimmen", "votes") : T("Kreuze", "marks"))
+                            + (!x.endrunde && !r.kreuzeAusRunden.empty() && i < x.rang.size() ? QStringLiteral("<br>") + T("zusammen %1", "total %1").arg(x.rang[i]) : QString()) + QStringLiteral("</span>"),
                         QStringLiteral("zahl"));
             rumpf += zeile + QStringLiteral("</tr>\n");
-            const int summe = i < x.summen.size() ? x.summen[i] : 0;
+            const int summe = i < x.rang.size() ? x.rang[i] : 0;
             if (const int grenze = noch || z.letzteRunde != x.ri ? -1 : noetig(x); grenze > summe)
                 rumpf += QStringLiteral("<tr class=\"aus\"><td colspan=\"%1\">").arg(taenze.size() + 2)
-                         + h(T("Ausgeschieden %1: %2 Kreuze, zum Weiterkommen waren %3 nötig.", "Eliminated %1: %2 marks, %3 were needed to advance.")
+                         + h((r.kreuzeAusRunden.empty() ? T("Ausgeschieden %1: %2 Kreuze, zum Weiterkommen waren %3 nötig.", "Eliminated %1: %2 marks, %3 were needed to advance.")
+                                                        : T("Ausgeschieden %1: zusammen %2 Kreuze, zum Weiterkommen waren %3 nötig.", "Eliminated %1: %2 marks in total, %3 were needed to advance."))
                                  .arg(inRunde(t, x.ri)).arg(summe).arg(grenze))
                          + QStringLiteral("</td></tr>\n");
         }

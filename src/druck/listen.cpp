@@ -1940,7 +1940,7 @@ Dokument ausgeschiedenePaareDok(const Veranstaltung &v, const Druckauftrag &a)
                  {tx("Nr."), 0.7, true},
                  {tx("Paar"), 5},
                  {tx("Verein"), 4},
-                 {istAjsRunde(*r) && !ajsMitSkating(r->ajs.regeln) ? tx("Punkte") : tx("Kreuze"), 0.9, true},
+                 {istAjsRunde(*r) && !ajsMitSkating(r->ajs.regeln) ? tx("Punkte") : tx("Kreuze"), r->kreuzeAusRunden.empty() ? 0.9 : 1.6, true},
                  {tx("Geschl."), 1.0, true}};
     const auto aus = ausgeschiedenePaare(t, a.rundenIndex);
     const auto stand = ergebnisstand(v, t);
@@ -1950,7 +1950,8 @@ Dokument ausgeschiedenePaareDok(const Veranstaltung &v, const Druckauftrag &a)
                           st ? paar(*st) : QString(), vereinUndLtv(t, st),
                           p.ohneKreuze                     ? QStringLiteral("–")
                           : istAjsRunde(*r) && !ajsMitSkating(r->ajs.regeln) ? dezimal(ajsPunkteText(p.kreuze)) // AJS: Punkte
-                                                           : QString::number(p.kreuze),
+                                                           : r->kreuzeAusRunden.empty() ? QString::number(p.kreuze)
+                                                           : q(wertungskreuzeText(t, *r, p.startnummer)),
                           geschlagenText(stand, p.startnummer)}});
     }
     if (!aus.empty())
@@ -1963,6 +1964,8 @@ Dokument ausgeschiedenePaareDok(const Veranstaltung &v, const Druckauftrag &a)
                                 : tx("%1 Paare ausgeschieden; gleich viele Kreuze ergeben denselben "
                                                  "Platzbereich.")
                                       .arg(aus.size()));
+    if (!r->kreuzeAusRunden.empty())
+        s.hinweise << tx("In Klammern stehen die Kreuze der einzelnen Runden; für Weiterkommen und Platz zählt die Summe.");
     d.abschnitte << s;
     return d;
 }
@@ -2040,12 +2043,14 @@ Dokument wertungenDerRunde(const Veranstaltung &v, const Druckauftrag &a)
     g.spalten = {{tx("Nr."), 0.7, true}, {tx("Paar"), 5}};
     for (const auto &tanz : taenze)
         g.spalten.append({tanzKuerzel(tanz), 0.6, true});
-    g.spalten.append({tx("Summe"), 0.9, true});
+    const bool summiert = !r->kreuzeAusRunden.empty();
+    const std::vector<int> rang = wertungskreuze(t, *r);
+    g.spalten.append({tx("Summe"), summiert ? 1.6 : 0.9, true});
     if (weiterBekannt)
         g.spalten.append({tx("weiter"), 0.9, false, true});
     std::vector<std::pair<int, std::size_t>> nachSumme;
     for (std::size_t i : ordnung)
-        nachSumme.push_back({kreuzeVon(t, *r, r->startnummern[i]), i});
+        nachSumme.push_back({summiert && i < rang.size() ? rang[i] : kreuzeVon(t, *r, r->startnummern[i]), i});
     std::stable_sort(nachSumme.begin(), nachSumme.end(),
                      [](const auto &x, const auto &y) { return x.first > y.first; });
     for (const auto &[summe, i] : nachSumme) {
@@ -2061,7 +2066,7 @@ Dokument wertungenDerRunde(const Veranstaltung &v, const Druckauftrag &a)
                     k += x ? 1 : 0;
             z.zellen << QString::number(k);
         }
-        z.zellen << QString::number(summe);
+        z.zellen << (summiert ? q(wertungskreuzeText(t, *r, nr)) : QString::number(summe));
         if (weiterBekannt) {
             const bool weiter = std::find(naechste.begin(), naechste.end(), nr) != naechste.end();
             z.zellen << (weiter ? QStringLiteral("✓") : QString());
@@ -2075,6 +2080,8 @@ Dokument wertungenDerRunde(const Veranstaltung &v, const Druckauftrag &a)
     g.hinweise << tx("Wertungsrichter: ") + l.join(QStringLiteral(", "));
     if (r->zuQualifizieren > 0)
         g.hinweise << tx("Kreuzvorgabe: %1 Kreuze je Wertungsrichter und Tanz.").arg(r->zuQualifizieren);
+    if (summiert)
+        g.hinweise << tx("In Klammern stehen die Kreuze der einzelnen Runden; für Weiterkommen und Platz zählt die Summe.");
     if (nurSummen)
         g.hinweise << tx("Eingabe als Kreuzsumme je Paar; Einzelkreuze liegen nicht vor.");
     if (!r->ausfaelle.empty())

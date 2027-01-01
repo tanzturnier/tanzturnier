@@ -167,6 +167,8 @@ Tritt ein Paar in der Runde nicht an, steht hinter seiner Startnummer „(A)“.
 
 Nach einer Kreuzrunde wählen Sie im Schritt „Qualifikation“, wie viele Paare weiterkommen. Haben mehrere Paare an der Grenze gleich viele Kreuze, sind nur Zahlen möglich, die diese Paare nicht trennen. Manche Entscheidungen verlangen eine Begründung für den Turnierbericht. Fehlt sie, bleibt der Knopf grau. Wählen Sie danach eine andere Zahl, verfällt die Begründung. Ist eine Zahl nicht zulässig, nennt das Programm die zulässigen. Bleibt bei einem WDSF-Turnier wegen des Gleichstands gar keine Zahl für das Finale, bietet das Programm eine weitere Runde mit allen Gleichstehenden an; die Chairperson entscheidet mit Begründung.
 
+Beim Diamond Cup (Startgruppe „Senioren Diamond“) tanzen alle Paare die Vorrunde und die 1. Zwischenrunde. Danach zählen die Kreuze beider Runden zusammen: Die besten 14 kommen weiter, bei Gleichstand auf Platz 14 alle Gleichstehenden. In Klammern stehen die Kreuze der einzelnen Runden, zum Beispiel „23 (12 + 11)“. Bei höchstens sechs Paaren wählen Sie vor dem Start, ob Vorrunden getanzt werden oder gleich die Endrunde.
+
 Korrigieren Sie nach der Qualifikation noch eine Wertung und ergibt sich dadurch ein anderes Feld, tragen die Listen „Qualifizierte Paare“ und „Ausgeschiedene Paare“ und die Qualifikationsübersicht einen Warnsatz, in der Vorschau und auf dem Papier. Hängen Sie solche Blätter nicht aus. Gehen Sie zur Runde zurück und legen Sie mit „Weiter“ die nächste Runde neu an, oder behalten Sie deren Feld mit einer Begründung. Danach drucken Sie die Listen neu.
 
 Ist nach der Endrunde Platz 1 geteilt und sieht das Regelwerk eine Stichrunde vor, muss erst darüber entschieden werden. Dazu dient „Stichrunde um Platz 1 …“.

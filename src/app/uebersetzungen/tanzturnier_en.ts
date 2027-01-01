@@ -3885,6 +3885,34 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation>%1: note missing from the backup: %2</translation>
     </message>
     <message>
+        <source>.kreuzeAusRunden: keine frühere Runde (%1)</source>
+        <translation>.kreuzeAusRunden: no earlier round (%1)</translation>
+    </message>
+    <message>
+        <source>.zielzahl: weder -1 noch eine Zahl ab 1 (%1)</source>
+        <translation>.zielzahl: neither -1 nor a number from 1 (%1)</translation>
+    </message>
+    <message>
+        <source>Abweichend von den vorgesehenen %1%2: Entscheidung der Turnierleitung mit Begründung.</source>
+        <translation>Differs from the prescribed %1%2: decision of the tournament management, with a reason.</translation>
+    </message>
+    <message>
+        <source>Gleichstand auf Platz %1: alle Gleichstehenden kommen weiter</source>
+        <translation>Tie for place %1: all tied couples advance</translation>
+    </message>
+    <message>
+        <source>Nach dieser Runde scheidet niemand aus</source>
+        <translation>Nobody is eliminated after this round</translation>
+    </message>
+    <message>
+        <source>Nicht mehr als %1 in der Runde: alle kommen weiter</source>
+        <translation>No more than %1 in the round: all advance</translation>
+    </message>
+    <message>
+        <source>die ersten %1 nach der Summe der Kreuze aus %2 Runden</source>
+        <translation>the first %1 by the total of marks from %2 rounds</translation>
+    </message>
+    <message>
         <source>Die Datei ist keine Layout-Vorlage.</source>
         <translation>The file is not a layout template.</translation>
     </message>
@@ -14023,6 +14051,10 @@ Really draw again?</translation>
     <message>
         <source>Schon verwarnt (%1). Beim zweiten Verstoß folgt die Disqualifikation: Sonderfall „Ausfall / Disqualifikation …“.</source>
         <translation>Already warned (%1). A second offence means disqualification: special case “Withdrawal / disqualification …”.</translation>
+    </message>
+    <message>
+        <source>Kreuze gesamt</source>
+        <translation>Total marks</translation>
     </message>
     <message>
         <source>%1 im Großen Finale, %2 im Kleinen Finale</source>
@@ -29205,10 +29237,6 @@ The round is created once the previous round has been evaluated.</translation>
     <message>
         <source>Turnier löschen</source>
         <translation>Delete competition</translation>
-    </message>
-    <message>
-        <source>„%1“ mit Startliste und allen Wertungen löschen? Die Starter bleiben in der zentralen Liste.</source>
-        <translation>Delete “%1” with start list and all marks? The entrants stay in the central list.</translation>
     </message>
     <message>
         <source>–</source>

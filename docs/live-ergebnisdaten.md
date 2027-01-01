@@ -95,6 +95,10 @@ Werden Turniere gemeinsam getanzt, gibt es Dokumente nur für das führende, `co
 
 Namen stehen voll darin. Für Kurzformen sind `entry.nameShort` und `short` je Person vorgesehen, geschrieben werden sie noch nicht.
 
+## Kreuze aus mehreren Runden
+
+Zählen für Weiterkommen und Platz die Kreuze mehrerer Runden zusammen (Diamond Cup, 1. Zwischenrunde), steht die Summe in `combinedTotal`. `total` bleibt die Kreuzsumme dieser Runde und `advance` ihre Kreuzvorgabe. Geordnet ist nach `combinedTotal`. Fehlt das Feld, zählt nur diese Runde.
+
 ## Absolute Wertung
 
 Jede Runde mit absoluter Wertung trägt `"scoring": "absolute"`, auch die Vorrunde; `advance` fehlt dort. `total` sind die Punkte mit drei Nachkommastellen nach Abzügen, mehr ist besser. In der Endrunde nennt `dancePoints` sie zusätzlich je Tanz, in Vor- und Zwischenrunden nicht. Wer vor der Runde zurückzieht oder disqualifiziert wird, hat keine Punkte. Einzeln getanzte Tänze sind in `dances` mit `solo` gekennzeichnet.

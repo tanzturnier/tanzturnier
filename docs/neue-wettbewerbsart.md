@@ -17,7 +17,7 @@ Grundsatz: Der Ablauf (Phasen, Übergänge, Wahl der Bausteine) steht als Daten 
 - Kopf und `regeln` wie Schema 1, dazu `"schema": 2`.
 - `wertungen`: je Wertungsschema Erfassung, Einheit, Auswertungsbaustein, Rang, Sonderfälle, Gleichstand.
 - `ablaeufe`: Phasen mit Typ (`sichtung`/`auswahl`/`platzierung`), Wertung, Auswahlbaustein, Übergängen (`weiter`) und Platzbereich (`plaetze`). Darf eine Runde verschieden gewertet werden: weitere zulässige Wertungen in `weitereWertungen`, Übergänge danach mit `"wenn": {"wertung": [...]}`. Entscheidungen der Turnierleitung als Ziel `entscheidung` mit `optionen` und ggf. `begruendungPflicht` (im Programm: Entscheidungsdialog, Vermerk im Turnierbericht).
-- `wettbewerbsarten[]`: `teilnehmer`, `ablauf` bzw. `ablaufJeForm`, `bezeichnungen` (z. B. „Mannschaft/Mannschaften“, englisch „team/teams“ – erscheint in Druck, HTML und Oberfläche statt „Paar“), `esv`, `fundstellen`.
+- `wettbewerbsarten[]`: `teilnehmer`, `ablauf` bzw. `ablaufJeForm` (eigener Ablauf einer Startgruppe: `ablaufJeStartgruppe`), `bezeichnungen` (z. B. „Mannschaft/Mannschaften“, englisch „team/teams“ – erscheint in Druck, HTML und Oberfläche statt „Paar“), `esv`, `fundstellen`.
 - `bausteine.erfordert`: genau die verwendeten Bausteine.
 - `fundstellen` an Art, Ablauf, Phase und Bausteinverweis eintragen (Fundstelle des Regeltexts, z. B. „TSO 2027 G I 15.3“).
 - Turniere wählen die Art über `Turnier::wettbewerbsart`. Ist der Name leer: genau eine Art → diese, sonst „Einzel“, sonst gesperrt.

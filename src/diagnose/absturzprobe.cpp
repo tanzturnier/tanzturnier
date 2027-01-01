@@ -1,5 +1,5 @@
 // Testprogramm für den Wächter: führt den Flugschreiber wie Tanzturnier und endet auf die gewünschte Art.
-//   absturzprobe geordnet|absturz|abort|startabbruch|speicher|weg|haenger|angehalten|term
+//   absturzprobe geordnet|absturz|abort|startabbruch|speicher|weg|haenger|angehalten|ueberlast|term
 #include "diagnose/bericht.h"
 #include "diagnose/flugschreiber.h"
 #include "diagnose/waechter.h"
@@ -84,6 +84,15 @@ int main(int argc, char *argv[])
                 const QByteArray weiter = "(sleep 6; kill -CONT " + QByteArray::number(qint64(::getpid())) + ") &";
                 if (std::system(weiter.constData()) == 0)
                     ::raise(SIGSTOP);
+                QTimer::singleShot(2500, &app, &QCoreApplication::quit);
+                return;
+            } else if (art == QLatin1String("ueberlast")) {
+                // Das Programm hängt, und der Wächter (Kindprozess desselben Namens) bekommt
+                // einen Teil der Zeit keine Rechenzeit.
+                const QByteArray ziel = "-P " + QByteArray::number(qint64(::getpid())) + " absturzprobe";
+                const QByteArray bremse = "(sleep 1; pkill -STOP " + ziel + "; sleep 5; pkill -CONT " + ziel + ") &";
+                if (std::system(bremse.constData()) == 0)
+                    QThread::sleep(13);
                 QTimer::singleShot(2500, &app, &QCoreApplication::quit);
                 return;
 #endif

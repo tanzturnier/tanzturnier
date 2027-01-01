@@ -8,8 +8,8 @@
  "quelle": "DTV TSO Fassung ab 01.01.2027 (PDF, Stand Dezember 2026); Online-TSO https://tso.turnierprotokoll.de/",
  "basiertAuf": "",
  "bezeichnung": "DTV Turnier- und Sportordnung, Fassung ab 01.01.2027 – Einzelwettbewerbe Paartanz (Standard, Latein, Kombination), Solo und Synchro Duo (Standard, Latein), Formation und Solo-Formation",
- "stand": "2026-12-31",
- "revision": 17,
+ "stand": "2027-01-01",
+ "revision": 18,
  "hinweis": "Gelesen am 2026-12-19 auf https://tso.turnierprotokoll.de/ (Titel: Turnier und Sportordnung 2026), Teile C, D, F Teil I, Anhang 2 und 5. Fundstellen und alles, was dieses Schema nicht abbilden kann (Tänze je Startklasse, Rundenablauf, Aufstiegspunkte, Wertungsrichterzahlen im Detail), stehen in docs/regelwerk-quellen.md. Kürzel der Turnierformen sind eigene Bezeichner, keine TSO-Begriffe. Die Wettbewerbsart Mannschaft ist noch nicht erfasst. Ergänzt 2026-12-19: wertungsrichterSoll (D 8.1), taenzeJeKlasse (F I 3.2, D ohne Wiener Walzer/Paso Doble; E ein Tanz über anzahl), startklassenJeGruppe (F I 2.1; Senioren V nur Standard nicht abgebildet). Abgeglichen am 2026-12-19 mit der TSO-Fassung ab 01.01.2027 (Stand Dezember 2026): Werte unverändert gültig; Fundstellen nach der neuen Nummerierung in docs/regelwerk-quellen.md, Abgleich in docs/tso-2027-abgleich.md. Fassung 2027 (gültig ab 01.01.2027); die Fassung bis 31.12.2026 steht daneben in dtv-tso-2026.json. Revision 3 (2026-12-24): Formation (Teil G I) und Solo-Formation (Teil G II) als eigene Abläufe; Einzel unverändert. Auslegungen, wo die TSO nichts sagt: docs/wettbewerbsarten/formation.md Abschnitt 10. Revision 4 (2026-12-26): Jazz und Modern/Contemporary (Teil I) mit Formation, Small Group, Solo und Duo; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/jmc.md. Revision 6 (2026-12-27): E-Klasse mit einem Tanz (F I 3.2, 4.9.2); alles andere unverändert. Revision 7 (2026-12-27): Solo und Synchro Duo Standard/Latein (F Teil III) mit eigenen Regeln an der Art; alles andere unverändert. Auslegungen: docs/wettbewerbsarten/solo-synchro-dtv.md. Ebenfalls Revision 7: Mindestanteil deutscher Startender in der 1. Bundesliga (G I 11.12, G II 61.12) und Trickbegrenzung (G I 8.3) für Formationen, Ligarangliste JMC (I 23.1), vierte Zwischenrunde ab 80 statt ab 97 Paaren (F I 6.5.1.1), errechnete Kombination (F I 4.2.2, 6.8.3.2). Revision 8 (2026-12-29): Formation als Breitensportwettbewerb (Hobbyliga) ohne Wertungsrichter-Gruppen, Annahme F-B1 in docs/wettbewerbsarten/formation.md; alles andere unverändert. Einzel zusätzlich als Breitensportwettbewerb (BSW): Abläufe wie jedes Einzelturnier, nie aus der ESV. Revision 9 (2026-12-29): Formationen beginnen immer mit einer Vorrunde, nie mit einer Zwischenrunde; bei höchstens 5 (Liga, Breitensport) bzw. 6 Formationen (DM) kann die Turnierleitung darauf verzichten.",
  "regeln": {
   "runden": {
@@ -238,7 +238,6 @@
    "F I 6.5.1.2 gegen 6.5.1.1: Kombination höchstens vier Runden, ab 49 Paaren aber eine dritte Zwischenrunde.",
    "F I 6.5.4.6: Für mehr als 192 Paare fehlt die Kreuzvorgabe; nach Rückmeldung vom 30.12.2026 von 193 bis 241 Paaren 144, von 242 bis 288 Paaren 192, danach jeweils Annahme 96.",
    "F I 6.5.4.4: Gleichstand nach der zweiten Zwischenrunde, der keine Endrunde mit zwei bis sechs Paaren zulässt.",
-   "D 8.1: Zahl der Wertungsrichter bei Senioren Gold und Diamond Cup.",
    "G I 15.3.4: Zwischenrunde, wenn weniger als acht Formationen die Mehrheit haben und damit das ganze Feld weiterkäme.",
    "G I 15.3.1 gegen 15.3.5, G II 65.3.1 gegen 65.3.5: Nach einer Zwischenrunde höchstens sechs in der Endrunde, aber mindestens die Hälfte; was gilt, wenn wegen Gleichstands nur eines von beiden möglich ist?",
    "F III 73.2 gegen D 8.1.2.1: Die Deutsche Meisterschaft Synchro Duo nennt nur D 8.1.2.1. Angenommen nach Rückmeldung vom 30.12.2026; C 12.4.1 (Doppelstarter bei Meisterschaften) gilt dann auch für sie.",
@@ -246,7 +245,6 @@
    "I 19.4: höchstens sechs Kreuze auch in einer Zwischenrunde, auf die eine weitere Zwischenrunde folgt?"
   ],
   "nichtUmgesetzt": [
-   "F I 4.12.3, 4.13.1.3: zwei Vorrunden mit addiertem Ergebnis bei Turnierserien.",
    "F I 4.12.5 bis 4.12.7, 4.13: Serienwertung und Startrecht zum Abschlussturnier.",
    "F I 2.6: gemeinsame Anmeldung Senioren IV Latein und Senioren V Standard.",
    "F I 6.5.4.5: geteilte Endrunde bei Einladungsturnieren.",
@@ -349,6 +347,9 @@
   {
    "name": "Einzel",
    "ablauf": "einzel",
+   "ablaufJeStartgruppe": [
+    {"startgruppe": "Senioren Diamond", "turnierformen": ["SQ", "SA", "EL"], "ablauf": "diamond-cup", "fundstellen": ["TSO F I 4.12.3", "TSO F I 4.13.1.3"], "kommentar": "EL: Die ESV kennt für die Cup-Turniere keine eigene Turnierform und liefert sie als Einladungsturnier."}
+   ],
    "teilnehmer": {"art": "paar"},
    "startgruppen": [
     "Kinder I",
@@ -594,7 +595,7 @@
      "klassen": [
       {"turnierarten": ["Standard"], "startgruppen": ["Senioren Gold", "Senioren Diamond"], "klassen": ["A/S", "A", "S"]}
      ],
-     "kommentar": "F I 4.12; II. Ordnung. In D 8.1 fehlt die Zahl der Wertungsrichter; Annahme fünf wie beim offenen Turnier."
+     "kommentar": "F I 4.12; II. Ordnung. In D 8.1 fehlt die Zahl der Wertungsrichter; fünf nach der Ausschreibung der Senioren-Turnierserie 2027."
     },
     {
      "kuerzel": "SA",
@@ -606,7 +607,7 @@
      "klassen": [
       {"turnierarten": ["Standard"], "startgruppen": ["Senioren Gold", "Senioren Diamond"], "klassen": ["A/S", "A", "S"]}
      ],
-     "kommentar": "F I 4.13; II. Ordnung. In D 8.1 fehlt die Zahl der Wertungsrichter; Annahme fünf wie beim offenen Turnier."
+     "kommentar": "F I 4.13; II. Ordnung. In D 8.1 fehlt die Zahl der Wertungsrichter; fünf nach der Ausschreibung der Senioren-Turnierserie 2027."
     },
     {
      "kuerzel": "BSW",
@@ -1820,6 +1821,7 @@
    "folge-gelost-je-runde@1",
    "kreuzmehrheit@1",
    "kreuzschnitt@1",
+   "zielzahl@1",
    "folge-auf-absteigend@1"
   ]
  },
@@ -2006,6 +2008,64 @@
     {"zweck": "meisterschaft", "baustein": "stichrunde-skating@1"}
    ],
    "kommentar": "Grundregeln der Rundenfolge: TSO F I. Die Rundentabelle, Freilose und Sternchenpaare rechnet der Baustein der Planung; „fuehrung“: „einzel“ lässt die Turnierleitung den Schnitt frei wählen."
+  },
+  "diamond-cup": {
+   "start": [
+    {"wenn": {"starter": {"bis": 6}}, "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "optionen": ["diamond-vorrunde", "endrunde"], "begruendungPflicht": false}]},
+    {"sonst": true, "ziele": [{"ziel": "diamond-vorrunde", "feld": "alle"}]}
+   ],
+   "phasen": [
+    {
+     "id": "diamond-vorrunde",
+     "name": "Vorrunde",
+     "typ": "auswahl",
+     "wertung": "kreuze",
+     "startfolge": "gruppen-gelost@1",
+     "kreuzvorgabe": {"art": "anteil", "zaehler": 2, "nenner": 3, "rundung": "kaufmaennisch"},
+     "auswahl": {"baustein": "zielzahl@1", "fundstellen": ["TSO F I 4.12.3"]},
+     "weiter": [
+      {"sonst": true, "ziele": [{"ziel": "diamond-zwischenrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}
+     ]
+    },
+    {
+     "id": "diamond-zwischenrunde",
+     "name": "1. Zwischenrunde",
+     "typ": "auswahl",
+     "wertung": "kreuze",
+     "startfolge": "gruppen-gelost@1",
+     "kreuzvorgabe": {"art": "anteil", "zaehler": 1, "nenner": 2, "rundung": "kaufmaennisch"},
+     "auswahl": {"baustein": "zielzahl@1", "parameter": {"weiter": 14, "runden": 2}, "fundstellen": ["TSO F I 4.12.3"]},
+     "weiter": [
+      {"wenn": {"ausgang": "entscheidung"}, "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "begruendungPflicht": true}]},
+      {"wenn": {"gewaehlt": {"bis": 6}}, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}},
+      {"sonst": true, "ziele": [{"ziel": "diamond-zwischenrunde-2", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}
+     ]
+    },
+    {
+     "id": "diamond-zwischenrunde-2",
+     "name": "2. Zwischenrunde",
+     "typ": "auswahl",
+     "wertung": "kreuze",
+     "startfolge": "gruppen-gelost@1",
+     "kreuzvorgabe": {"art": "fest", "fest": 6},
+     "auswahl": {"baustein": "zielzahl@1", "parameter": {"weiter": 6, "hoechstens": 7}, "fundstellen": ["TSO F I 4.12.3", "TSO F I 6.5.4.4"]},
+     "weiter": [
+      {"wenn": {"ausgang": "entscheidung"}, "ziele": [{"ziel": "entscheidung", "durch": "turnierleiter", "begruendungPflicht": true}]},
+      {"sonst": true, "ziele": [{"ziel": "endrunde", "feld": "gewaehlte"}], "uebrige": {"baustein": "platz-nach-rangschluessel@1"}}
+     ]
+    },
+    {
+     "id": "endrunde",
+     "name": "Endrunde",
+     "typ": "platzierung",
+     "wertung": "plaetze-skating",
+     "plaetze": {"ab": 1}
+    }
+   ],
+   "stichrunde": [
+    {"zweck": "platzEins", "baustein": "stichrunde-skating@1", "durch": "gleichstandPlatzEins"}
+   ],
+   "kommentar": "F I 4.12.3, 4.13.1.3 und Ausschreibung Senioren-Turnierserie 2027: Vorrunde und 1. Zwischenrunde mit allen Paaren, danach die besten 14 nach der Summe beider Runden. Brüche der Kreuzvorgabe kaufmännisch gerundet, bei höchstens sechs Paaren entscheidet die Turnierleitung über den Beginn: Annahmen, docs/wettbewerbsarten/diamond-cup.md."
   },
   "formation-liga": {
    "start": [
@@ -3028,6 +3088,26 @@
   }
  },
  "beispiele": [
+  {
+   "name": "Diamond Cup: 16 Paare, 5 WR, Summe aus zwei Runden",
+   "ablauf": "diamond-cup",
+   "wettbewerbsart": "Einzel",
+   "turnierform": "SQ",
+   "startgruppe": "Senioren Diamond",
+   "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+   "wertungsrichter": 5,
+   "runden": [
+    {"phase": "diamond-vorrunde", "wertungen": [[[1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 0], [1, 1, 0, 0, 1], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 1, 1, 1], [0, 0, 0, 0, 0]]]},
+    {"phase": "diamond-zwischenrunde", "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], "wertungen": [[[1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [0, 0, 0, 1, 0], [0, 0, 0, 0, 1], [0, 0, 0, 0, 1], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [1, 1, 1, 1, 0], [1, 1, 1, 0, 0], [0, 0, 1, 1, 1], [0, 0, 0, 0, 0], [1, 1, 0, 0, 0]]]},
+    {"phase": "diamond-zwischenrunde-2", "starter": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], "wertungen": [[[1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 0, 0], [0, 0, 0, 1, 1], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]]},
+    {"phase": "endrunde", "starter": [1, 2, 3, 4, 5, 6], "wertungen": [[[1, 1, 1, 1, 1], [2, 2, 2, 2, 2], [3, 3, 3, 3, 3], [4, 4, 4, 4, 4], [5, 5, 5, 5, 5], [6, 6, 6, 6, 6]]]}
+   ],
+   "erwartet": {
+    "folge": ["diamond-vorrunde", "diamond-zwischenrunde", "diamond-zwischenrunde-2", "endrunde"],
+    "plaetze": [{"startnummer": 1, "platz": 1}, {"startnummer": 2, "platz": 2}, {"startnummer": 3, "platz": 3}, {"startnummer": 4, "platz": 4}, {"startnummer": 5, "platz": 5}, {"startnummer": 6, "platz": 6}, {"startnummer": 7, "platz": 7}, {"startnummer": 8, "platz": 11.5}, {"startnummer": 9, "platz": 11.5}, {"startnummer": 10, "platz": 11.5}, {"startnummer": 11, "platz": 11.5}, {"startnummer": 12, "platz": 11.5}, {"startnummer": 13, "platz": 11.5}, {"startnummer": 14, "platz": 11.5}, {"startnummer": 15, "platz": 11.5}, {"startnummer": 16, "platz": 16}]
+   },
+   "kommentar": "Je Wertungsrichter 11 und 8 Kreuze (2/3 und 1/2 von 16). Summen: Nr. 1 bis 5 je 10, Nr. 6 bis 8 je 6, Nr. 9 fünf, Nr. 10 und 12 je 4, Nr. 11, 13, 14 und 15 je 3, Nr. 16 zwei. Gleichstand auf Platz 14: 15 Paare kommen weiter. Nr. 16 hat in der 1. Zwischenrunde mehr Kreuze als Nr. 9, 10, 11 und 15 und scheidet nach der Summe trotzdem aus. 2. Zwischenrunde: Nr. 7 mit zwei Kreuzen auf Platz 7, Nr. 8 bis 15 ohne Kreuz teilen die Plätze 8 bis 15."
+  },
   {
    "name": "Einzel: 8 Paare, 5 WR, Vorrunde und Endrunde mit 6",
    "ablauf": "einzel",
