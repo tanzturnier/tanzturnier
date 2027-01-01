@@ -16,3 +16,6 @@ lizenzen.csv
 
 # Lokale Einstellungen, z. B. TANZTURNIER_LIZENZ_GEHEIMNIS (docs/lizenzschluessel.md)
 .env
+
+# Wissensgraph von graphify (lokal erzeugt)
+/graphify-out/
