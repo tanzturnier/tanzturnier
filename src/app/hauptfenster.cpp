@@ -3602,10 +3602,7 @@ void Hauptfenster::zeigeBefund(const Veranstaltungsbefund &b)
         break;
     case Pruefstelle::Personalplanung: zeigeSeite(Seitenart::Personalplan); break;
     }
-    if (isMinimized())
-        showNormal();
-    raise();
-    activateWindow();
+    holeNachVorn(this);
 }
 
 void Hauptfenster::zeigeLigatabelle()
@@ -3617,7 +3614,7 @@ void Hauptfenster::zeigeLigatabelle()
     auto *f = new LigaFenster(m_pfad.isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(m_pfad), this);
     machFrei(f);
     f->setAttribute(Qt::WA_DeleteOnClose);
-    f->show();
+    holeNachVorn(f);
 }
 
 void Hauptfenster::oeffne()
