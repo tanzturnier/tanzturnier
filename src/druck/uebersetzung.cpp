@@ -326,6 +326,7 @@ const std::unordered_map<std::string_view, const char *> &tabelle()
         {"Rundenauslosung für die %1", "Heats for the %1"},
         {"Startfolge der Solotänze: %1", "Solo starting order: %1"},
         {"Tanzfolge: ", "Order of dances: "},
+        {"Platz eigene Gruppe", "Rank own group"},
         {"Baustein|absolute Wertung nach Regelwerk", "absolute judging as ruled"},
         {"Baustein|absolute Wertung mit Skating", "absolute judging with skating"},
         {"Baustein|Aufsteiger", "promoted couples"},

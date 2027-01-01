@@ -3777,6 +3777,16 @@ private slots:
         const int pi = static_cast<int>(w.turniere.size()) - 1;
         const Dokument deP = erzeuge(v, {Liste::Ergebnisliste, pi});
         QVERIFY2(deF.fehler.isEmpty() && deP.fehler.isEmpty(), qPrintable(deF.fehler + deP.fehler));
+        // R2-DTV-Z-02: Teilergebnis mit geschlagenen Paaren, Aushang mit dem Platz in der eigenen Startgruppe.
+        for (const Abschnitt &a : deP.abschnitte)
+            if (a.ueberschrift.startsWith(QStringLiteral("Teilergebnis"))) {
+                QCOMPARE(a.spalten.last().titel, QStringLiteral("Geschl."));
+                QCOMPARE(a.zeilen.last().zellen.last(), QStringLiteral("0"));
+            }
+        const Dokument aus = erzeuge(v, {Liste::AusgeschiedenePaare, 0, 0});
+        QCOMPARE(aus.abschnitte[0].spalten.last().titel, QStringLiteral("Platz eigene Gruppe"));
+        QCOMPARE(aus.abschnitte[0].zeilen[1].zellen[1], QStringLiteral("107"));
+        QCOMPARE(aus.abschnitte[0].zeilen[1].zellen.last(), QStringLiteral("4.–5."));
         const QString textF = ::textabzug(deF), textP = ::textabzug(deP);
         QVERIFY(textF.contains(QStringLiteral("Teilergebnis Hgr D Standard")));
         QVERIFY(textF.contains(QStringLiteral("Teilergebnis Hgr II D Standard")));

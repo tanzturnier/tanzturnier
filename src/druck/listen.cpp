@@ -1982,6 +1982,18 @@ Dokument ausgeschiedenePaareDok(const Veranstaltung &v, const Druckauftrag &a)
                                                            : q(wertungskreuzeText(t, *r, p.startnummer)),
                           geschlagenText(stand, p.startnummer)}});
     }
+    // R2-DTV-Z-02: bei gemeinsam getanzten Turnieren auch der Platz in der eigenen Startgruppe
+    if (!t.kombination.mitTurnierIds.empty()) {
+        std::map<int, QString> eigen;
+        for (const Turnier &x : v.turniere)
+            if (x.id == t.id || fuehrendesTurnier(v, x) == &t)
+                for (const Ergebniszeile &z : endstandDesTurniers(v, x).ergebnis.zeilen)
+                    if (!z.platz.ohnePlatz())
+                        eigen[z.startnummer] = platzBereich(z.platz.von, z.platz.bis);
+        s.spalten.append({tx("Platz eigene Gruppe"), 1.4, true});
+        for (std::size_t i = 0; i < aus.size(); ++i)
+            s.zeilen[static_cast<qsizetype>(i)].zellen << (eigen.count(aus[i].startnummer) ? eigen[aus[i].startnummer] : QStringLiteral("–"));
+    }
     if (!aus.empty())
         s.hinweise << geschlagenHinweisText(regelnDesTurniers(v, t));
     const bool ohneKreuze = !aus.empty() && aus.front().ohneKreuze;
@@ -2525,12 +2537,19 @@ Abschnitt teilergebnisAbschnitt(const Veranstaltung &v, const Turnier &fuehrend,
     Abschnitt a;
     a.ueberschrift = tx("Teilergebnis %1").arg(druckName(v, te.turnierId));
     a.spalten = {{tx("Platz"), 0.9, true}, {tx("Gesamt"), 1.1, true}, {tx("Nr."), 0.6, true}, {tx("Paar"), 4.6},
-                 {tx("Verein"), 3.6}};
+                 {tx("Verein"), 3.6}, {tx("Geschl."), 1.0, true}};
+    // R2-DTV-Z-02: geschlagene Paare je Teilliste (F I 7.1.10.x.3/4)
+    std::map<int, int> geschlagen;
+    for (const Turnier &x : v.turniere)
+        if (x.id == te.turnierId)
+            for (const Ergebniszeile &z : endstandDesTurniers(v, x).ergebnis.zeilen)
+                geschlagen[z.startnummer] = z.geschlagen;
     for (const Teilzeile &z : te.zeilen) {
         const Starter *s = starterMitNummer(v, fuehrend, z.startnummer);
         a.zeilen.append({{z.turnier.ohnePlatz() ? txk("Platzzelle", "D") : platzBereich(z.turnier.von, z.turnier.bis),
                           z.gesamt.ohnePlatz() ? txk("Platzzelle", "D") : platzBereich(z.gesamt.von, z.gesamt.bis),
-                          QString::number(z.startnummer), s ? paar(*s) : QString(), s ? q(s->verein.name) : QString()}});
+                          QString::number(z.startnummer), s ? paar(*s) : QString(), s ? q(s->verein.name) : QString(),
+                          geschlagen.count(z.startnummer) && geschlagen[z.startnummer] >= 0 ? QString::number(geschlagen[z.startnummer]) : QStringLiteral("–")}});
     }
     a.hinweise << (te.lautGesamt ? tx("Plätze laut Gesamtergebnis (%1).")
                                  : tx("Plätze nach der Platzierung in der eigenen Startgruppe bzw. Startklasse, neu "
