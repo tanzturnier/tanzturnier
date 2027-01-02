@@ -12,7 +12,13 @@
 #include "eingabetabelle.h"
 #include "kern/personalplan.h"
 #include "kern/ablauf.h"
+#include "auslosungstext.h"
 #include "papierstand.h"
+#include "unterlagenliste.h"
+#include "zettelpruefung.h"
+#include "wrausfalldialog.h"
+#include "statuszeile.h"
+#include "zetteltabelle.h"
 #include "seiten.h"
 #include "vorschau.h"
 
@@ -33,6 +39,7 @@ class QCheckBox;
 class QComboBox;
 class QFormLayout;
 class QGroupBox;
+class QHBoxLayout;
 class QLabel;
 class QLineEdit;
 class QListWidget;
@@ -46,102 +53,19 @@ class QTimer;
 namespace tz {
 
 class DigiSeite;
+enum class Farbrolle;
+struct AjsZettelstand;
+struct Beschlussrahmen;
+struct Nachmeldung;
+struct Stichrundenanlass;
 
 class RundenSeite;
 class Tanzmaske;
 class ZettelLeiste;
 class WrAnwesenheitsliste;
 class AjsRundenDialog;
+class AufstellungsDialog;
 enum class AjsDialogSeite;
-
-const char *ausfallName(Ausfallart a); // Kernsatz, anzeigen mit kernText
-
-// Eingabe eines Wertungszettels: Zeilen = Paare, Spalten = Tänze.
-// Kreuzrunde: x, 1, + oder Leertaste setzen das Kreuz, -, 0, / oder Entf
-// löschen es. Endrunde: Ziffern tragen den Platz ein (ab 10 Paaren zwei
-// Ziffern oder Eingabetaste), L = Lift, Entf löscht; einen Platz, den es
-// nicht gibt, nimmt die Tabelle nicht an. Danach geht es zum nächsten Paar,
-// nach dem letzten Paar zum ersten des nächsten Tanzes. Der gedruckte Zettel
-// ist in druck.h aufgeteilt (zettelaufteilung): Stehen alle Tänze auf einem
-// Zettel, läuft die Eingabe in Blöcken zu 15 Paaren, erst alle Tänze des
-// Blocks, dann der nächste; hat jeder Tanz seinen Zettel, Tanz für Tanz über
-// das ganze Feld. Am letzten Feld bleibt die Auswahl stehen.
-// Rücktaste gleich nach einer Eingabe nimmt diese zurück und geht dorthin;
-// sonst leert sie das gewählte Feld. Tasten ohne Bedeutung piepen, damit beim
-// Abtippen mit Blick aufs Papier keine Eingabe unbemerkt fehlt.
-// B5: Strg+Eingabe = Zettel fertig, nächster Wertungsrichter (fertigUndWeiter);
-// Bild ab/auf = nächster/voriger Wertungsrichter (blaettern); Eingabe am
-// letzten Feld meldet amZettelende.
-class ZettelTabelle : public QTableWidget {
-    Q_OBJECT
-public:
-    explicit ZettelTabelle(QWidget *eltern = nullptr);
-    void setzeModus(bool platz, int paare) { m_platz = platz; m_paare = paare; }
-    // Zeilen in dieser Folge zeigen und durchlaufen (Startfolge bei Einzelvorträgen, wie gedruckt); leer: von oben.
-    void setzeZeilenfolge(const std::vector<int> &zeilen);
-    void setzeAufteilung(const Zettelaufteilung &a) { m_aufteilung = a; } // ohne: Tanz für Tanz
-    const Zettelaufteilung &aufteilung() const { return m_aufteilung; }
-    int zettelseite() const;  // Seite des gedruckten Zettels, auf der das gewählte Feld steht (ab 0)
-    int zettelseiten() const;
-    // Für Tastatur und Selbsttest: Wert eintragen (-1 = Lift, 0 = leer).
-    void trageEin(int zeile, int spalte, int wert);
-    // Erstes Feld wählen, Fokus setzen, angefangene Zifferneingabe verwerfen. Auf einem halb
-    // eingegebenen Platzzettel das erste leere Feld.
-    // `angefangen`: auf einem Kreuzzettel hinter das letzte Kreuz; liefert, ob es dort weitergeht.
-    bool setzeAnfang(bool angefangen = false);
-    // Eingabe übernimmt aus jedem Feld (nach einer berichtigten Abweichung), nicht erst am letzten.
-    void setzeUeberallUebernehmen(bool an) { m_ueberall = an; }
-    // Anfangsbuchstaben der Wertungsrichter: Alt + Buchstabe holt den Zettel.
-    void setzeKennungen(const QString &buchstaben) { m_kennungen = buchstaben; }
-    bool voll() const { return m_voll; } // das letzte Feld ist ausgefüllt, die Marke steht darauf
-    void setzeLiftErlaubt(bool an) { m_lift = an; } // Stichrunde: kein Lift
-    // Kreuzzettel: Zeilen, die auf dem Papier fehlen. Die Marke überspringt sie, sonst rutschten alle folgenden Kreuze.
-    void setzeOhneZeile(std::vector<bool> zeilen) { m_ohneZeile = std::move(zeilen); }
-    void verlasseAusfall(); // Platzzettel: von einem ausgefallenen Feld zum nächsten
-    int papierzeilen() const; // ohne die fehlenden
-    int ersteZeile() const; // erste Zeile, die auf dem Papier steht
-    int letzteZeile() const; // -1: keine
-    bool blattVoll() const { return papierzeilen() % block() == 0; } // eine Zeile mehr stünde auf dem nächsten Blatt
-
-signals:
-    void wertGeaendert(int zeile, int spalte, int wert);
-    void fertigUndWeiter();
-    void blaettern(int richtung);
-    void amZettelende();
-    void letztesFeld();             // das letzte Feld ist getippt; weitere Werte nimmt der Zettel nicht an
-    void kennungGewaehlt(QChar kennung);
-    void ungueltigerPlatz(int platz); // nichts eingetragen, die Marke bleibt stehen
-    void ohneZeileGetippt(int zeile); // Kreuz in einer Zeile, die auf dem Papier fehlt: nichts eingetragen
-    void zuvielGetippt();             // Taste nach dem letzten Feld; danach kommt letztesFeld()
-
-protected:
-    bool event(QEvent *e) override; // Alt + Kennbuchstabe vor den Menükürzeln
-    void keyPressEvent(QKeyEvent *e) override;
-    void paintEvent(QPaintEvent *e) override; // Trennlinie zwischen den Zettelseiten
-    void resizeEvent(QResizeEvent *e) override; // eine Meldung unter dem Zettel verdeckt nie das gewählte Feld
-
-private:
-    // Feld nach (richtung 1) oder vor (-1) dem gewählten in Zettelfolge; {-1, -1}: keins.
-    std::pair<int, int> nachbar(int richtung) const;
-    bool ausgefallen(int zeile, int spalte) const;
-    bool ohneZeile(int zeile) const { return !m_platz && zeile >= 0 && zeile < static_cast<int>(m_ohneZeile.size()) && m_ohneZeile[static_cast<std::size_t>(zeile)]; }
-    void weiter();
-    void eingetragen(int wert); // Wert ins gewählte Feld, dann weiter; Rücktaste nimmt ihn zurück
-    bool amLetztenFeld() const { return nachbar(1).first < 0; }
-    int block() const { return m_aufteilung.nummern > 0 ? m_aufteilung.block() : std::max(rowCount(), 1); }
-    bool m_platz = false;
-    int m_paare = 0;
-    Zettelaufteilung m_aufteilung;
-    std::vector<bool> m_ohneZeile; // je Zeile (Modell)
-    int m_puffer = 0;                       // erste Ziffer eines zweistelligen Platzes, steht schon im Feld
-    std::pair<int, int> m_pufferFeld{-1, -1};
-    bool m_voll = false;     // letztes Feld getippt: eine Taste zu viel darf es nicht überschreiben
-    bool m_ueberall = false;
-    bool m_lift = true;
-    QString m_kennungen;
-    QElapsedTimer m_gewechselt; // läuft ab dem Zettelwechsel bis zur ersten Eingabe
-    std::pair<int, int> m_nachEingabe{-1, -1}; // Feld, in das die letzte Eingabe weitergesprungen ist
-};
 
 class AblaufSeite : public Seite {
     Q_OBJECT
@@ -294,13 +218,8 @@ public:
     // Kleines und Großes Finale nach dieser Kreuzrunde festlegen oder ändern (TAF K.8); false: abgebrochen.
     bool legeFinaleFest(bool ersetzenBestaetigt = false);
     bool nimmFinaleWeg();
-    // Unterlage des Schritts: je Eintrag eine Zeile mit Name und Druckknopf, der direkt die Vorschau öffnet.
-    struct Unterlage {
-        QString name;
-        int code = 0;   // Liste oder Sonderfall (Startnummern, Urkunden, Paket)
-        int runde = -1; // Runde bzw. Stichrunde, -1: Turnier
-        bool operator==(const Unterlage &) const = default;
-    };
+    // Je Eintrag eine Zeile mit Name und Druckknopf, der direkt die Vorschau öffnet (unterlagenliste.h).
+    using Unterlage = tz::Unterlage;
     void druckeUnterlage(const Unterlage &u, Vorschauweg weg = Vorschauweg::Ansehen); // immer erst die Vorschau
     // Liste des Turniers in der Vorschau öffnen (vermerkt Ergebnisliste/Turnierbericht als erstellt).
     void zeigeListe(Liste liste, int runde = -1);
@@ -401,6 +320,83 @@ public:
     static QString weiterText(Ablaufschritt schritt, bool trotzdem = false);
 
 private:
+    struct Ajsstelle {
+        int tanz = 0, startnummer = 0, wertungsrichterId = 0; // Wertungsrichter < 0 = Abzug
+    };
+    void zeigeBeschluss(const Turnier &t); // Aufstieg durch Beschluss
+    void zeigeGerichtswechsel(const Turnier &t, bool moeglich);
+    void zeigeKombieintraege(const Turnier &t);
+    QString pruefinfo(const Turnier &t) const;
+    void zeigeGenehmigung(const Turnier &t);
+    void ordneRollen(const Turnier &t);
+    std::pair<QString, Farbrolle> ajsZelle(const Runde &r, int wertungsrichterId, const AjsZettelstand &s, bool unklar) const; // Stand eines Zettels
+    void fuelleKombipartner(const Turnier &t, const Turnier *fuehrend);
+    void ersterOffenerAjsZettel(const Turnier &t, const Runde &r, int &wertungsrichterId, int &tanz) const;
+    bool speichereAjsWert(AjsRunde &beginn, int turnierId, int ri, const AjsRunde &stand, const Ajsstelle &stelle); // sofort in die Veranstaltung
+    void vermerkeAjsKorrektur(Turnier &t, int ri, const AjsRunde &ziel, const AjsRunde &stand, const Ajsstelle &stelle);
+    static std::string ajsFeldtext(const AjsRunde &a, const Ajsstelle &stelle); // alle Werte dieses Felds
+    bool ajsEingabenFreigegeben(const AjsRunde &beginn, const AjsRunde &neu, int ri);
+    bool testRundenermittlung(); // falsch = angehalten
+    void baueKopf(QVBoxLayout *l);
+    void baueLaufzeile(QVBoxLayout *l);
+    void baueWarnkasten(QVBoxLayout *l);
+    void baueUnterlagenfeld();
+    QVBoxLayout *baueUnterlagenspalte();
+    void baueFusszeile(QVBoxLayout *l);
+    void baueSperreintraege(); // und das Löschen von Runden, im Menü „Sonderfall …“
+    void verbindeWeiter();
+    QHBoxLayout *bauePruefknoepfe(QWidget *w);
+    void baueGenehmigung(QWidget *w);
+    void baueKombination(QWidget *w);
+    void aendereAusfall(); // Turnier fällt aus oder doch nicht
+    void aendereTanzfolge();
+    void baueRundenform(QWidget *w);
+    void baueLosung(QWidget *w);
+    void baueSpaetereLosung(QWidget *w);
+    void waehleRueckzugZurueck();
+    void baueRueckzugzeile(QWidget *w, QVBoxLayout *l);
+    void verbindeRunde();
+    void baueTestleiste(QWidget *w, QVBoxLayout *seite);
+    void baueAnsichtleiste(QWidget *w, QVBoxLayout *seite);
+    void baueAjsWertung(QWidget *w, QVBoxLayout *seite);
+    QWidget *baueZettelseite(QWidget *w); // Zettel je Wertungsrichter
+    void maskensumme(int starter, int spalte, int summe);
+    void verbindeMaske();
+    void notiereVorkommnis();
+    void baueWertungseintraege(); // im Menü „Sonderfall …“
+    void bauePapierwahl(QWidget *w);
+    void holeZettel(QChar k); // Alt + Kennbuchstabe
+    void zettelHaken(bool an); // „Zettel vollständig“
+    void kreuzsummeGetippt(QTableWidgetItem *i);
+    void entferneVermerk(); // den gewählten
+    void verbindeZettel();
+    void entferneSonstigenVermerk(Runde &r, int z); // Schritt-, Trickvermerk oder Verwarnung
+    void entferneAusfall(Runde *r, int z);
+    void genehmigtHaken(bool an);
+    void frageTrotzdemAb();
+    void frageWiederOeffnen();
+    void verbindeEnde();
+    void fuelleWertungsverfahren(const Turnier &t, const Runde &r);
+    void zeigeRundeninfo(const Turnier &t, const Runde &r, const Regelwerk &regeln);
+    void fuelleEingabeart(const Turnier &t, const Runde &r, bool kreuz);
+    void zeigeLosung(const Turnier &t, const Runde &r);
+    void zeigeGruppenwahl(const Turnier &t, const Runde &r, bool gelost, bool partner);
+    QString losTitel(const Turnier &t, const Runde &r) const;
+    void zeigeNachruecken(const Turnier &t);
+    void zeigePaarfaelle(const Turnier &t, const Runde *r, bool wertung); // Ausfall, nicht angetreten, Kreuze umsetzen
+    void uebernimmAufstellungen(Turnier &t, const AufstellungsDialog &d);
+    int ersterOffenerZettel(const Turnier &t, const Runde &r) const; // Platz in der Leiste, dahinter: alle erfasst
+    bool nachmeldungenGeklaert();
+    std::optional<QList<Dokument>> dokumenteZu(Turnier &t, const Unterlage &u); // leer: abgebrochen
+    QString nachtragFrage(const Turnier &t, const std::vector<int> &fehlen, int kreuze) const;
+    void meldeNachtrag(const Turnier &t, const std::vector<int> &fehlen, bool digital); // nach der Aufnahme in eine ausgeloste Runde
+    void ordneStichrundeAn(const Stichrundenanlass &a, bool platzEins, const QString &titel); // mit Rückfrage
+    Dokument erzeugeListe(Turnier &t, Liste liste, int ri); // merkt Bericht und Ergebnisliste als erstellt
+    void mahneNeuenUpload(Turnier &t, const Regelwerk &regeln);
+    std::map<int, Teamaenderung> uebernimmStammdaten(const Turnier &t, const AufstellungsDialog &d);
+    void zeigeSperreintraege(const Turnier &t);
+    bool legeKreuzzettelAb(); // falsch = bleibt liegen
+    void zeigePlatzluecke(const Turnier &t, const Runde &r);
     Ablaufkontext kontext() const;
     std::string jetzt() const;
     // verb = Beschriftung des bestätigenden Knopfs, z. B. „Neu auslosen“ (daneben „Abbrechen“);
@@ -425,17 +421,24 @@ private:
     void aktualisiere();       // alles neu aus dem Modell
     void aktualisiereStart();  // „Start der Runde melden“ (docs/zeitplan.md)
     void aktualisiereStatus(); // nur Kopf, Hinweise, Sperrgrund
+    void zeigeKopf(const Turnier &t);
+    void zeigeSchritthinweise(const Turnier &t, const Ablaufkontext &k, const std::vector<Startwarnung> &warnungen);
+    struct Weiterlage { // „Weiter“ geht, ist aber noch nicht dran
+        bool startfehler = false, paareOffen = false, summenFalsch = false;
+    };
+    Weiterlage weiterlage(const Turnier &t, const std::vector<Startwarnung> &warnungen) const;
+    void zeigeWeiter(const Turnier &t, const Ablaufkontext &k, bool frei, const Weiterlage &lage);
+    void zeigeReparatur(const Turnier &t, const Ablaufkontext &k, const Hindernis &hindernis); // Knöpfe neben dem Sperrgrund
+    void zeigeStatuszeile(const Statuszeile &s, const Hindernis &hindernis);
     void fuelleSchritt();
     void hideEvent(QHideEvent *e) override;
     void showEvent(QShowEvent *e) override;
     void fuelleUnterlagen();
+    void baueUnterlagenzeile(const Unterlage &u, int zeile);
     void fuelleUnterlagenWahl(const Turnier &t); // nach einem Schrittwechsel wieder „Aktueller Schritt“
     void fuellePruefung();
     void fuelleCheckin();
     void fuelleRundenermittlung();
-    QString auslosungHtml(const Turnier &t, const Runde &r) const;
-    QString startfolgeHtml(const Turnier &t, const std::vector<int> &folge) const;
-    QString solofolgenHtml(const Turnier &t, const Runde &r) const;
     void waehleWertungsverfahren();
     // Erfassung ab dem Zettel des Wertungsrichters im Tanz; 0 = erster offener Zettel.
     bool ajsDialog(AjsDialogSeite seite, int wertungsrichterId = 0, int tanz = 0);
@@ -444,19 +447,37 @@ private:
     bool testWertung();        // Testmodus: Wertungen füllen, bis ein Schnitt möglich ist
     void testSchnitt();        // Testmodus: zulässigen Schnitt wählen
     void fuelleWertung();
+    void zeigeGesperrte(const Turnier &t, const Runde &r);
+    void fuelleSummen(const Turnier &t, const Runde &r);
+    void fuelleZettelleiste(const Turnier &t, const Runde &r);
     void holeBeginnNach();
     void beginneErfassung(); // Eintritt in den Schritt: erster offener Zettel, Fokus in die Tabelle
     void fuelleZettel();
+    struct Zettelzahlen { // je Tanz, wie auf dem Zettel
+        std::vector<int> kreuze, ausgefallen;
+    };
+    void beschrifteZettel(const Turnier &t, const Runde &r);
+    QTableWidgetItem *zettelfeld(const Turnier &t, const Runde &r, int s, int d, int spalte, int x) const;
+    Zettelzahlen fuelleZettelfelder(const Turnier &t, const Runde &r, int spalte);
+    void ordneZettel(const Turnier &t, const Runde &r);
+    void zeigeKreuzstand(const Turnier &t, const Runde &r, const Zettelzahlen &zahlen, bool fertig);
+    void zeigePlatzstand(const Turnier &t, const Runde &r);
     bool springeZumOffenenFeld(); // Platzierungsrunde: Hinweis auf offene Felder; false: keine
     void fuelleQualifikation();
-    QString nameMitSperre(const Starter &s) const; // Paarname, bei vorläufiger Sperre mit Zusatz
+    void fuelleQualifikationstabelle(const Turnier &t, const Runde &r, const std::vector<Qualifikationszeile> &zeilen);
+    void fuelleSchnittwahl(const Turnier &t, const Runde &r, const Schnittanalyse &a);
+    void zeigeSonderrunden(const Turnier &t, const Runde &r); // Hoffnungsrunde, Kleines und Großes Finale, Redance
+    void zeigeSchnittbegruendung(const Turnier &t, const Runde &r, const Schnittanalyse &a);
+    void fuelleErgebnis(const Turnier &t);
     QLabel *m_sperrHinweis = nullptr;
     QLabel *m_paarungen = nullptr; // K.-o.: wer gegen wen, über der Erfassung
-    QStringList begegnungsZeilen(const Runde &r) const;
-    QString partnerHtml(const Turnier &t, const Turnier &anderes, const Runde &r) const;
     QAction *m_nachmeldenSonder = nullptr;
     void passeOffeneAn(); // Zeilenhöhen der offenen Abschlusspunkte
     void fuelleEnde();
+    void fuelleAngaben(const Turnier &t);
+    void baueOffenenPunkt(const Turnier &t, const Abschlusspunkt &p);
+    QString abschlussaktionText(const Abschlusspunkt &p) const; // leer = kein Knopf
+    void fuehreAbschlussaktionAus(Abschlussaktion art, bool zuteilung, int turnierId);
     void geaendert();
 
     void zettelWert(int zeile, int spalte, int wert);
@@ -465,6 +486,7 @@ private:
     bool maskeOffen() const; // Tanzmaske statt Zettel oder Kreuzsummen
     void zettelEnde();
     void pruefeNachEingabe(int spalte); // Ton und Text zum eben geänderten Zettel
+    void pruefePlatzNachEingabe(const Turnier &t, const Runde &r, int spalte);
     bool zettelLeer() const;
     void beginneZettel();
     bool zeigePlatzmangel(); // springt zum Tanz mit doppeltem oder unmöglichem Platz
@@ -478,6 +500,8 @@ private:
     int papierfrage() const; // Startnummer, nach der zu fragen ist, sonst 0
     bool papierTaste(QKeyEvent *e); // J und N beantworten die Frage, F8 stellt sie neu
     void meldePapierfrage();
+    Zettelpruefung zettelpruefung(const Turnier &t, const Runde &r) const; // der gewählte Zettel
+    Zettelpruefung::Tippstand tippstand(const Turnier &t, const Runde &r) const;
     bool zettelVeraltet(int tanz = -1) const; // ohne Tanz: der ganze Zettel
     QString zettelEndeOffen() const; // Stapel aus verschiedenen Ausdrucken, Zettel nicht bis zum letzten Feld getippt
     void meldeAbweichung();              // hält an; der nächste Druck auf Strg+Eingabe übernimmt wie abgegeben
@@ -491,7 +515,6 @@ private:
     void wertungGeaendert();
     void fokusErfassung(); // nach einem Dialog zurück auf den Zettel
     void meldeNurAnsicht();
-    std::string streicheInDieserRunde(int wrId); // streicht und liefert den Satz für den Vermerk; leer: nicht möglich
     void fokusAjs(); // „Wertungen erfassen …“, wenn alles da ist „Weiter“
     int schnittvorschlag() const; // Paare des Vorschlags, 0 = keiner
     // Nach dem Schrittwechsel: Fokus auf die nächste Hauptaktion; ein zweiter Druck im selben Zug gilt nicht.
@@ -503,25 +526,31 @@ private:
     void schrittDialog();
     void verwarnungDialog(); // TAF H.9
     void trickGeaendert(int runde);
+    bool beschlussErlaubt(const Turnier &t, const Beschlussrahmen &rahmen, const QString &titel); // sonst mit Meldung
+    using Beschlusswahl = std::vector<std::pair<int, bool>>; // Startnummer, angekreuzt
+    // Rückfrage, wenn sich bei einem geteilten Platz an der Grenze etwas ändert.
+    bool geteilterPlatzBestaetigt(const Turnier &t, const Beschlusswahl &wahl, const std::vector<int> &geteilt, const Beschlussrahmen &rahmen, const QString &titel);
     void beschlussDialog(); // Aufstieg durch Beschluss (TSO D 5.5.6, F I 7.2.4)
     void aktualisiereSonderfaelle(); // Einträge im Menü „Sonderfall …“ nach Schritt und Runde
     void wrAusfallDialog();
-    bool gerichtswechselAbDieserRunde() const;
-    bool hatInDerRundeGewertet(int wrId) const; // von ihm ist in der laufenden Runde schon etwas erfasst
-    bool letzteRunde() const; // nach der laufenden Runde folgt keine mehr
-    QString wrWechselText() const; // letzter Ausfall oder Ersatz in Worten; leer = keiner
+    bool frageOhneErsatzWeiter(const Turnier &t, const WrAusfallDialog::Auswahl &a, const QString &folge);
+    bool uebernimmWrAusfall(const WrAusfallDialog::Auswahl &a); // false: bei der Rückfrage abgebrochen
+    Ablaufzugriff zugriff(); // für die Dialoge des Ablaufs
     void nachrueckDialog();
     enum class Folgerunde { Ersetzen, Behalten, Abbruch };
     Folgerunde frageFolgerunde(int rundenIndex, const std::vector<int> &soll); // Folgerunde passt nach einer Korrektur nicht mehr
     void sperreSchritte();
     void rueckzugDialog(); // Paar tritt zur noch nicht begonnenen Runde nicht an
-    void direktHinweis(QFormLayout *form, QDialog &d);
     void startfolgeDialog(int ri);
     void solofolgenDialog();
-    QString vortragLosHtml(const Turnier &t, const Runde &r) const; // Startfolge und WR-Gruppen einer Runde
+    Auslosungstext auslosungstext(const Turnier &t) const; // mit Schrift und Farben der Seite
     void fuelleSpaetereLosung();
     void wrGruppenDialog();            // WR-Gruppen von Hand (Formation, TSO G I 18.1)
     QString wrName(int id) const;      // "A Nachname" im Wertungsgericht der Runde
+    bool nachmeldenGesperrt(); // mit Meldung
+    // Spricht nichts gegen die Meldung eines schon geführten Starters? Sonst mit Meldung.
+    bool vorhandenerMeldbar(const Turnier &t, const Turnier &zu, const Starter &vorhanden, bool wechselt, bool arbeitsplatz);
+    int uebernimmStarter(const Turnier &t, const Nachmeldung &n, Starter *vorhanden, bool arbeitsplatz); // Id des Starters
     void nachmeldeDialog();
     void rolleGewaehlt(Planrolle rolle);
 
@@ -579,7 +608,6 @@ private:
     QString regelsatz(const QString &deutsch) const;
     QString regelsatz(const std::string &deutsch) const;
     QString zahltext(const Hindernis &h) const; // Kopf: „3 von 5 Zettel erfasst“
-    QString folgerundenText(const Turnier &t) const; // Knopf „Weiter“ in der Qualifikation
     void zeigeStartwarnungen(const std::vector<Startwarnung> &warnungen);
     void pulse(bool an);
     QLabel *m_warnung;

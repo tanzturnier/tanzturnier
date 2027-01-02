@@ -210,7 +210,7 @@ Was daraus für die Umsetzung folgt:
 Wiederverwendbar:
 - die gesamte Auswertung
 - Starter-Modell (zwei Personen)
-- Prüfrahmen in `ablauf.cpp` (Hinweisliste vor dem Start, siehe `klasseZulaessig`-Prüfung bei `ablauf.cpp:690`)
+- Prüfrahmen in `ablaufhinweise.cpp` (Hinweisliste vor dem Start, siehe `klasseZulaessig`-Prüfung in `klasseUndForm`)
 
 Neu:
 - Starter-Kennzeichen „Zulassung über DVET“ (allgemeiner: Herkunft und Aufstiegswertung ja/nein)
@@ -376,7 +376,7 @@ Was daraus für die Umsetzung folgt:
 ### 4.3 Was der Code heute kann
 - `Starter::startbuch` (`modell.h:70`) mit `Startbuchstand::startgruppe` (`modell.h:46`): Die eigene Startgruppe je Turnierart kann aus der Quelle schon vorliegen.
 - `src/kern/startbuch.cpp:118-119`: Die Check-in-Kontrolle vergleicht nur die **Klasse** (`KlasseWeichtAb`), nicht die Startgruppe. Einen Doppelstarthinweis gibt es nicht.
-- `src/kern/ablauf.cpp:85` `sonderstartDoppelmeldungen`: Das betrifft **mittanzende Sieger und Aufsteiger** (F I 6.6), nicht den Doppelstart. Nicht verwechseln.
+- `src/kern/ablaufhinweise.cpp` `sonderstartDoppelmeldungen`: Das betrifft **mittanzende Sieger und Aufsteiger** (F I 6.6), nicht den Doppelstart. Nicht verwechseln.
 - `Sonderstart` (`modell.h:78`) kennt nur Keine, MittanzenderSieger, Aufsteiger, keinen Doppelstart.
 - `src/esv/ergebnis.cpp:744-753`: Gruppe und Klasse je Starter = die des Turniers. Für Doppelstarter ist das falsch, wenn die ESV die eigene Gruppe erwartet.
 - `src/kern/aufstieg.h:24`: Doppelstart (7.1.4) „nicht abgedeckt“. Seit 2027 rechnet die ESV.
@@ -538,7 +538,7 @@ Algorithmus „errechnet“ (zur Umsetzung, Lesart):
 - `regelwerk/dtv-tso-2027.json`: Kombination nur mit zehn Tänzen.
   - `taenzeJeKlasse` (derzeit bei Z. 383) kennt nur Standard-D (ohne WW) und Latein-D (ohne PD).
   - Ein Eintrag „D, Kombination, ohne WW und PD“ fehlt.
-  - Prüfung der Tänze gegen das Regelwerk: `ablauf.cpp:693` mit `taenzeFuer` (`regelwerk.h:68`). Ein D-Kombinationsturnier mit acht Tänzen würde heute die Warnung „Tänze weichen vom Regelwerk ab“ auslösen.
+  - Prüfung der Tänze gegen das Regelwerk: `tanzabweichung` in `ablaufhinweise.cpp` mit `taenzeFuer` (`regelwerk.h:68`). Ein D-Kombinationsturnier mit acht Tänzen würde heute die Warnung „Tänze weichen vom Regelwerk ab“ auslösen.
 - Klassenpaare D/D, D/C, C/D, C/C: nicht abbildbar (siehe 5.3).
 - Turnierform LM/OT als einzige zulässige Form für Basic Kombination: keine Regel je Turnierart in den Daten.
 - „Errechnet“ (6.8.3.2): umgesetzt am 2026-12-27, siehe 6.6. Die D-Kombination entsteht damit aus zwei D-Turnieren.

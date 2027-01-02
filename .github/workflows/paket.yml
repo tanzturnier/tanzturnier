@@ -70,7 +70,7 @@ jobs:
     name: Codegröße
     if: github.event_name == 'push' || inputs.system == 'alle'
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -81,7 +81,8 @@ jobs:
           cmake --preset mac
           # Nur die erzeugten Köpfe, kein voller Bau
           ninja -C build/mac $(ninja -C build/mac -t targets all | sed -n 's/^\(src\/.*_autogen\): phony$/\1/p')
-          werkzeuge/codegroesse.py
+          # Das Skript lässt sonst zwei Kerne frei, hier bliebe nur einer: über 40 Minuten
+          JOBS=$(sysctl -n hw.ncpu) werkzeuge/codegroesse.py
 
   mac:
     name: macOS

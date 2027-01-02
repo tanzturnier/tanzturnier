@@ -13,8 +13,8 @@ Stände: **erfüllt** (mit Beleg) · **teilweise** (was fehlt, steht dabei) · *
 | | **Vorbereitung** | | | |
 | 1 | Veranstaltung anlegen (Titel, Datum, Ort, Veranstalter, Ausrichter) | C 15.1.1 | erfüllt | Selbsttest `stammdatenTest`; `tst_speicher::rundreiseJson` |
 | 2 | Turnier anlegen: Startgruppe, Startklasse, Turnierart, Turnierform | F I 1.1, 2.1, 3.1, 4.8 | erfüllt | `src/app/seiten.cpp` (Auswahlfelder); `tst_stammdaten::turnierDuplizieren` |
-| 3 | Tänze je Startklasse vorbelegen (D ohne Wiener Walzer / Paso Doble, E ein Tanz) | F I 3.2 | erfüllt: Vorbelegung beim Anlegen, beim Klassenwechsel und beim ESV-Import; eine Abweichung meldet der Schritt Prüfung | `kern/stammdaten.cpp` `vorlageTurnier`, `wechsleStartklasse`; `kern/ablauf.cpp` `schrittHinweise` (`taenzeFuer`), Daten `regelwerk/dtv-tso-*.json`; `tst_speicher::regelwerkErgaenzungen`, `tst_eklasse` |
-| 4 | Zulässige Startklassen je Startgruppe prüfen | F I 2.1, 4.8 | teilweise: Hinweis im Schritt Prüfung, keine Sperre bei der Eingabe | `kern/ablauf.cpp` `schrittHinweise` (`klasseZulaessig`) |
+| 3 | Tänze je Startklasse vorbelegen (D ohne Wiener Walzer / Paso Doble, E ein Tanz) | F I 3.2 | erfüllt: Vorbelegung beim Anlegen, beim Klassenwechsel und beim ESV-Import; eine Abweichung meldet der Schritt Prüfung | `kern/stammdaten.cpp` `vorlageTurnier`, `wechsleStartklasse`; `kern/ablaufhinweise.cpp` `schrittHinweise` (`taenzeFuer`), Daten `regelwerk/dtv-tso-*.json`; `tst_speicher::regelwerkErgaenzungen`, `tst_eklasse` |
+| 4 | Zulässige Startklassen je Startgruppe prüfen | F I 2.1, 4.8 | teilweise: Hinweis im Schritt Prüfung, keine Sperre bei der Eingabe | `kern/ablaufhinweise.cpp` `schrittHinweise` (`klasseZulaessig`) |
 | 5 | Turnierrang I./II. Ordnung je Turnierform | F I 4.2–4.15 | entfällt (ab 2027 rechnet die ESV) – nur für Aufstiegspunkte nötig; Lader und Kern bleiben | `tst_speicher::aufstiegstabelleLaedt`, `turnierrangImTurnier` |
 | | **Meldung, Check-in, Startnummern** | | | |
 | 6 | Starter und Meldungen erfassen, Nachmeldungen kennzeichnen | C 12.4 | erfüllt | Selbsttest `stammdatenTest`, `checkinTest` (Nachmeldung als Entwurf); `tst_checkin::nachmeldungNachEinstellung` |
@@ -22,7 +22,7 @@ Stände: **erfüllt** (mit Beleg) · **teilweise** (was fehlt, steht dabei) · *
 | 8 | Unentschuldigtes Fehlen als Verstoß für den Turnierbericht vormerken | C 12.5, 16.2 | erfüllt | `src/druck/unterlagen.cpp` (Zählung im Turnierbericht), `src/druck/listen.cpp` |
 | 9 | Startnummern vergeben und drucken | – (keine TSO-Vorgabe) | erfüllt | `tst_stammdaten::startnummernEinheitlich`, `::startnummernJeTurnier`; `tst_druck::turnierunterlagen`; Selbsttest „Speichern und Startnummer drucken" → Vorschau |
 | 10 | Startliste / Turnierprogramm mit Turnierleitung, WR, Paaren und Vereinen | C 15.1.1–15.1.4 | erfüllt | `tst_druck::pdfStartlisteMitUmbruch`, `::veranstaltungslisten` |
-| 11 | Turnierbeginn nur vorverlegen, wenn alle startbereit | C 17.1 | erfüllt als Hinweis (früherer Beginn und offene Anwesenheit werden im Schritt Check-in angezeigt) | `tst_auswertung::fruehererBeginnWirdAngezeigt`; `kern/ablauf.cpp` |
+| 11 | Turnierbeginn nur vorverlegen, wenn alle startbereit | C 17.1 | erfüllt als Hinweis (früherer Beginn und offene Anwesenheit werden im Schritt Check-in angezeigt) | `tst_auswertung::fruehererBeginnWirdAngezeigt`; `kern/ablaufhinweise.cpp` |
 | | **Turnierleitung und Wertungsgericht** | | | |
 | 12 | Turnierleiter und Beisitzer benennen | D 2.1 | erfüllt | `tst_auswertung::pruefungSperrtOhneTurnierleiter`; Hinweis „Kein Beisitzer benannt" in `schrittHinweise` |
 | 13 | Turnierleiter/Beisitzer während des Turniers nicht auswechseln | D 2.2 | erfüllt: nach Turnierbeginn Wechsel nur nach Rückfrage mit Begründung (leer = Abbruch), Vermerk „Turnierleitung“ im Turnierbericht; auf der Turnierseite und im Ablauf | `app/seiten.cpp` `leitungswechselBestaetigt` (`pruefeLeitungswechsel`, `turnierHatBegonnen`); Selbsttest „Leitungswechsel nach Beginn …“ |
@@ -37,7 +37,7 @@ Stände: **erfüllt** (mit Beleg) · **teilweise** (was fehlt, steht dabei) · *
 | 21 | Qualifizierte schriftlich bekanntgeben | C 16.2.1, D 4.5.4 | erfüllt | `tst_druck::qualifizierteUndAusgeschiedene` |
 | 22 | Gruppen je Tanz auslosen, ab 96er-Runde für alle Tänze (wählbar, nicht automatisch) | F I 6.5.3 | erfüllt | `tst_rundenablauf::jeTanzNeuGemischt`, `::auslosungDerRunde`, `::jedesPaarGenauEinmalJeTanz` |
 | 23 | Vorhandene Auslosung nicht stillschweigend ersetzen, externe Auslosung übernehmen | – (Nutzervorgabe) | erfüllt | `tst_rundenablauf::externeAuslosung`; Selbsttest „abgelehntes Neulosen lässt Auslosung unverändert" |
-| 24 | Pause zwischen Runden (10 Minuten Pflicht bei DM/DC/RLT, sonst Empfehlung; 5 nach General Look) | F I 6.5.1.4, 6.5.5 | teilweise: Hinweis im Schritt Rundenermittlung nach Fassung der Veranstaltung; keine Zeitplansteuerung | `kern/auswertung.cpp` `pausenvorgabe`, `kern/ablauf.cpp` `schrittHinweise`; `tst_auswertung` |
+| 24 | Pause zwischen Runden (10 Minuten Pflicht bei DM/DC/RLT, sonst Empfehlung; 5 nach General Look) | F I 6.5.1.4, 6.5.5 | teilweise: Hinweis im Schritt Rundenermittlung nach Fassung der Veranstaltung; keine Zeitplansteuerung | `kern/auswertung.cpp` `pausenvorgabe`, `kern/ablaufhinweise.cpp` `schrittHinweise`; `tst_auswertung` |
 | | **Wertungseingabe** | | | |
 | 25 | Kreuze je WR und Tanz eingeben (Papierzettel) | F I 6.7.4 | erfüllt | Selbsttest `ablaufTest` (Tastatureingabe, Tanzwechsel); `tst_auswertung::siebenPaareVonPruefungBisEnde` |
 | 26 | Kreuzzahl je WR und Tanz gegen die Vorgabe prüfen | F I 6.7.3 (D 5.6) | erfüllt als Warnung, Zettel wird wie abgegeben gewertet (F11) | `tst_sonderfaelle::kreuzzahlJeWertungsrichter` |

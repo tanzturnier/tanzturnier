@@ -3,35 +3,16 @@
 #include "kern/ablauf_intern.h"
 #include "kern/satz.h"
 #include "kern/ajs.h"
-#include "kern/stichrunde.h"
-#include "kern/trickbegrenzung.h"
 
-#include "kern/annahmen.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
-#include "kern/eingabemaske.h"
-#include "kern/checkin.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
-#include "kern/equality.h"
-#include "kern/doppelstart.h"
-#include "kern/kombiniert.h"
-#include "kern/nachtrag.h"
-#include "kern/partnerlosung.h"
-#include "kern/personalplan.h"
-#include "kern/fundstellen.h"
-#include "kern/paarsperre.h"
-#include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
-#include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
-#include <charconv>
 #include <algorithm>
-#include <cstdio>
-#include <map>
-#include <set>
 
 namespace tz {
 
@@ -355,6 +336,32 @@ bool folgerundeWeichtAb(const Turnier &t, int ri, int anzahl, const Regelwerk &r
     return !feldPasst(folge, feld);
 }
 
+// feldNachKorrekturOffen für eine Auswahlrunde mit absoluter Wertung.
+static bool ajsFeldOffen(const Turnier &t, int ri, const Regelwerk &regeln)
+{
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)], &folge = t.runden[static_cast<std::size_t>(ri) + 1];
+    if (!istAuswahlrunde(r) || r.schnitt < 2 || r.beendet.empty())
+        return false;
+    const AjsAuswertung e = werteAjsRunde(t, r);
+    if (!e.auswertbar || r.schnitt > static_cast<int>(e.rangfolge.size()))
+        return false;
+    std::vector<int> feld;
+    for (std::size_t i = 0; i < static_cast<std::size_t>(r.schnitt); ++i)
+        feld.push_back(e.paare[e.rangfolge[i]].startnummer);
+    if (ajsMitSkating(r.ajs.regeln)) // Freilose, wie beim Anlegen (legeFolgerundeNachAjsAn)
+        for (int nr : wdsfGesetzteInFolgerunde(t, ri, regeln))
+            if (std::find(feld.begin(), feld.end(), nr) == feld.end())
+                feld.push_back(nr);
+    const AjsAuswahl w = ajsWeiterkommende(e, r.schnitt, istPlatzierungsrunde(folge));
+    std::sort(feld.begin(), feld.end());
+    // Alle weiter geht nur bei Gleichstand bis zum letzten Paar (legeFolgerundeNachAjsAn). Löst eine Korrektur ihn auf, gibt es
+    // hinter dem letzten keine Grenze mehr, an der es sonst auffiele.
+    if (r.zuQualifizieren > 0 && r.schnitt > r.zuQualifizieren && r.schnitt == static_cast<int>(r.startnummern.size())
+        && !punkteschnittphase(t, ri, regeln) && !ajsAlleGleichstehend(r, e, istPlatzierungsrunde(folge)))
+        return folge.feldBehalten != feld;
+    return !(w.mitAllen == r.schnitt || (w.wahl && w.ohne == r.schnitt)) ? folge.feldBehalten != feld : !feldPasst(folge, feld);
+}
+
 bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln)
 {
     if (ri < 0 || ri + 1 >= static_cast<int>(t.runden.size()))
@@ -362,29 +369,8 @@ bool feldNachKorrekturOffen(const Turnier &t, int ri, const Regelwerk &regeln)
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     if (r.siegerWeiter)
         return !r.beendet.empty() && siegerFehltImGrossenFinale(t, ri);
-    if (istAjsRunde(r)) {
-        if (!istAuswahlrunde(r) || r.schnitt < 2 || r.beendet.empty())
-            return false;
-        const AjsAuswertung e = werteAjsRunde(t, r);
-        if (!e.auswertbar || r.schnitt > static_cast<int>(e.rangfolge.size()))
-            return false;
-        const Runde &folge = t.runden[static_cast<std::size_t>(ri) + 1];
-        std::vector<int> feld;
-        for (std::size_t i = 0; i < static_cast<std::size_t>(r.schnitt); ++i)
-            feld.push_back(e.paare[e.rangfolge[i]].startnummer);
-        if (ajsMitSkating(r.ajs.regeln)) // Freilose, wie beim Anlegen (legeFolgerundeNachAjsAn)
-            for (int nr : wdsfGesetzteInFolgerunde(t, ri, regeln))
-                if (std::find(feld.begin(), feld.end(), nr) == feld.end())
-                    feld.push_back(nr);
-        const AjsAuswahl w = ajsWeiterkommende(e, r.schnitt, istPlatzierungsrunde(folge));
-        std::sort(feld.begin(), feld.end());
-        // Alle weiter geht nur bei Gleichstand bis zum letzten Paar (legeFolgerundeNachAjsAn). Löst eine Korrektur ihn auf, gibt es
-        // hinter dem letzten keine Grenze mehr, an der es sonst auffiele.
-        if (r.zuQualifizieren > 0 && r.schnitt > r.zuQualifizieren && r.schnitt == static_cast<int>(r.startnummern.size())
-            && !punkteschnittphase(t, ri, regeln) && !ajsAlleGleichstehend(r, e, istPlatzierungsrunde(folge)))
-            return folge.feldBehalten != feld;
-        return !(w.mitAllen == r.schnitt || (w.wahl && w.ohne == r.schnitt)) ? folge.feldBehalten != feld : !feldPasst(folge, feld);
-    }
+    if (istAjsRunde(r))
+        return ajsFeldOffen(t, ri, regeln);
     if (folgtHoffnungsrunde(t, ri))
         return istKreuzrunde(r) && !r.beendet.empty() && hoffnungsrundeWeichtAb(t, ri);
     // Eine nur aus den Starterfeldern erkannte Hoffnungsrunde (Import) nennt ihre Zahlen nicht.

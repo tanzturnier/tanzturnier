@@ -226,7 +226,7 @@ Seit 2027-01-01 haben nur F4, F10 und F11 einen Schalter; die übrigen sind in `
    - Turnierbericht: Anlage Protokoll der Kontrollkommission.
    - Hinweis, wenn bei E/D/C ohne Vorrunde oder General Look direkt ins Finale gegangen wird.
    - ESV `vd` 1/2.
-   - Dateien: `src/kern/modell.h` (Ausfallart/Vermerk), `sonderfaelle.*`, `esv/zuordnung.*`, `druck/unterlagen.cpp`, `kern/ablauf.cpp`.
+   - Dateien: `src/kern/modell.h` (Ausfallart/Vermerk), `sonderfaelle.*`, `esv/zuordnung.*`, `druck/unterlagen.cpp`, `kern/ablaufhinweise.cpp`.
    - Tests:
      - zweite Verwarnung derselben Runde wird abgelehnt
      - DQ wegen Schrittbegrenzung → Status D wie C 19.1, ESV `vd` = 2
@@ -243,7 +243,7 @@ Seit 2027-01-01 haben nur F4, F10 und F11 einen Schalter; die übrigen sind in `
 7. **Aufstieg durch Beschluss** (D 5.5.6, F I 7.2.4): Erfassungsmaske je Paar, nur bei LM (D/C/B: Endrundenteilnehmer, A: Plätze 1–3) und DC Hgr A (1–3 Pflicht); Turnierbericht; ESV `aufstieg` = 2.
    - Test: Beschluss bei Platz 4 einer LM A → abgelehnt; bei Platz 2 → ESV 2.
 8. **Pausenhinweis** (6.5.1.4, 6.5.5): 10 Minuten als Regel nur bei vom DTV vergebenen Turnierformen (DM, DC, RLT, IT); 5 Minuten nach General Look; beim OT nur Empfehlung.
-   - Dateien: `annahmen.h` (Kommentar), `kern/ablauf.cpp`.
+   - Dateien: `annahmen.h` (Kommentar), `kern/ablaufhinweise.cpp`.
    - Test: OT mit 8 Minuten → kein Regelverstoß, nur Hinweis.
 9. **F7a-Text:** „Veranstalter entscheidet: Stichrunde oder geteilter Platz“ (Anhang 2 Regel 11).
    - Datei: `ablaufseite.cpp`.
