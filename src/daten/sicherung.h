@@ -105,12 +105,13 @@ Sicherungsergebnis sichereDateistand(const QString &veranstaltungsPfad, Sicherun
                                      const Sicherungseinstellungen &e,
                                      const QDateTime &zeit = QDateTime::currentDateTime());
 
-// Alle Sicherungen der Datei, neueste zuerst, mit Kurzstand.
+// Alle Sicherungen der Datei, neueste zuerst, mit Kurzstand. Mit einer Zeit in der Zukunft stehen sie am Ende: Die Uhr ging vor
+// und wurde zurückgestellt, wie alt sie wirklich sind, ist nicht bekannt.
 QList<Sicherungseintrag> sicherungen(const QString &veranstaltungsPfad);
 // Dasselbe ohne den Inhalt (`geprueft` = false): Bei einer großen Veranstaltung dauert das Lesen je Datei über 100 ms.
 QList<Sicherungseintrag> sicherungsliste(const QString &veranstaltungsPfad);
 Sicherungseintrag pruefeSicherung(const QString &pfad);
-// Neueste Sicherung, die sich lesen lässt; ohne eine: lesbar = false.
+// Die erste davon, die sich lesen lässt; ohne eine: lesbar = false.
 Sicherungseintrag letzteLesbareSicherung(const QString &veranstaltungsPfad);
 
 // Aufräumregel: alle der letzten Stunde, danach je Stunde die neueste, älter als

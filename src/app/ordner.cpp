@@ -368,7 +368,10 @@ bool benenneUm(const QString &pfad, const QString &titel, QString *fehler)
     o[QLatin1String("titel")] = titel.trimmed();
     const QByteArray inhalt = QJsonDocument(o).toJson(QJsonDocument::Indented);
     QSaveFile datei(pfad);
-    if (!datei.open(QIODevice::WriteOnly) || datei.write(inhalt) != inhalt.size() || !datei.commit())
+    const bool offen = datei.open(QIODevice::WriteOnly);
+    if (offen)
+        nurFuerBesitzer(datei); // wie speichere()
+    if (!offen || datei.write(inhalt) != inhalt.size() || !datei.commit())
         return scheitert(datei.errorString());
     return true;
 }
@@ -399,7 +402,10 @@ bool exportiere(const QString &ordner, const QString &pfad, const QString &ziel,
         return scheitert(quelle.errorString());
     const QByteArray inhalt = quelle.readAll();
     QSaveFile datei(ziel);
-    if (!datei.open(QIODevice::WriteOnly) || datei.write(inhalt) != inhalt.size() || !datei.commit())
+    const bool offen = datei.open(QIODevice::WriteOnly);
+    if (offen)
+        nurFuerBesitzer(datei); // die Kopie enthält dieselben Personendaten
+    if (!offen || datei.write(inhalt) != inhalt.size() || !datei.commit())
         return scheitert(datei.errorString());
     if (fremdesBild)
         *fremdesBild = QString::fromStdString(v.urkunden.bildPfad);

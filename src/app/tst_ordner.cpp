@@ -10,6 +10,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QScopeGuard>
 #include <QSemaphore>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -18,6 +19,9 @@
 #include <QtTest>
 
 #include <limits>
+#ifndef Q_OS_WIN
+#include <sys/stat.h>
+#endif
 
 using namespace tz;
 
@@ -272,6 +276,27 @@ private slots:
             QVERIFY(ordner::importiere(t2.path(), datei, false, &fehler).isEmpty() && !fehler.isEmpty());
         }
         QCOMPARE(QDir(t2.path()).entryList(QDir::AllEntries | QDir::NoDotAndDotDot).size(), 1);
+    }
+
+    // Prüfrunde 4, R4-DS-1: Der Export enthält die ganze Veranstaltung und war für andere Konten lesbar.
+    void exportNurFuerDasEigeneKonto()
+    {
+#ifdef Q_OS_WIN
+        QSKIP("Unter Windows regeln das die Rechte des Ordners.");
+#else
+        const mode_t maske = umask(022); // sonst verdeckt eine strengere Vorgabe des Kontos den Fehler
+        const auto zurueck = qScopeGuard([maske] { umask(maske); });
+        QTemporaryDir t, post;
+        const QString a = ordner::neu(t.path(), "Ball", "2026-05-01", "Ort");
+        const QString datei = QDir(post.path()).filePath("Ball.json");
+        const QFileDevice::Permissions fremde = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ReadOther | QFileDevice::WriteOther;
+        QVERIFY(ordner::exportiere(t.path(), a, datei));
+        QVERIFY(!(QFile::permissions(datei) & fremde));
+        // Umbenennen über eine früher offen abgelegte Datei.
+        QVERIFY(QFile::setPermissions(a, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ReadGroup | QFileDevice::ReadOther));
+        QVERIFY(ordner::benenneUm(a, "Anders"));
+        QVERIFY(!(QFile::permissions(a) & fremde));
+#endif
     }
 
     void listeLiestBeideAblagen()

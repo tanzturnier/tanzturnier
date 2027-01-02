@@ -2245,7 +2245,6 @@
        Überweisung | 0,00 €
        sonstige | 0,00 €
     *  Summe | 0,00 €
-    h Rücknahmen sind bei der Zahlart der zurückgenommenen Buchung abgezogen.
   -- Offene Beträge
     k Keine offenen Beträge.
     h Abrechnung ohne Unterschrift; maßgeblich sind die gespeicherten Buchungen.

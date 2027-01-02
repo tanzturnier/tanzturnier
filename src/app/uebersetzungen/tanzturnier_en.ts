@@ -16244,6 +16244,10 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         <translation>As of %1</translation>
     </message>
     <message>
+        <source>Ihr Zeitpunkt liegt in der Zukunft: Die Uhr dieses Rechners ging beim Sichern vermutlich vor. Andere lesbare Sicherungen gibt es nicht.</source>
+        <translation>Its time is in the future: the clock of this computer was probably fast when the backup was made. There are no other readable backups.</translation>
+    </message>
+    <message>
         <source>Neue Veranstaltung</source>
         <translation>New event</translation>
     </message>
@@ -16747,6 +16751,10 @@ The program sends nothing from a test event to the ESV or the WDSF. An active we
     <message>
         <source>–</source>
         <translation>–</translation>
+    </message>
+    <message>
+        <source>„Nur offene“ blendet hier aus, wer schon eingecheckt oder als fehlend vermerkt ist (%1). Zum Anzeigen den Haken entfernen.</source>
+        <translation>“Open only” hides those already checked in or marked as missing (%1). Clear the checkbox to show them.</translation>
     </message>
     <message>
         <source>Nachname (Teil), Kennbuchstabe oder gescannter Code – Pfeil runter zu den Treffern, Eingabe öffnet</source>
@@ -28196,6 +28204,10 @@ Differences:
         <translation>No payment yet – a receipt is only available after a payment has been recorded.</translation>
     </message>
     <message>
+        <source>Ausgezahlt als</source>
+        <translation>Paid out by</translation>
+    </message>
+    <message>
         <source>Die Buchung ist nicht vorhanden.</source>
         <translation>The payment does not exist.</translation>
     </message>
@@ -30262,6 +30274,10 @@ Reason for the competition report:</translation>
         <translation>%1 entries will be removed; the entrants stay in the central list.</translation>
     </message>
     <message>
+        <source>Das Turnier wird gemeinsam mit „%1“ getanzt. Seine %2 Meldungen stehen dort und bleiben dort stehen; seine eigenen Plätze gibt es danach nicht mehr. Sollen die Meldungen wegfallen, bitte zuerst dort die Kombination lösen. Das Startgeld dieser Paare bleibt so hoch wie bisher.</source>
+        <translation>The competition is danced together with “%1”. Its %2 entries are there and stay there; it will no longer have places of its own. To drop the entries, first undo the combination there. The entry fee of these couples stays as it was.</translation>
+    </message>
+    <message>
         <source>Das Turnier enthält schon Wertungen – sie gehen verloren.</source>
         <translation>The competition already contains marks – they will be lost.</translation>
     </message>
@@ -30296,10 +30312,6 @@ Reason for the competition report:</translation>
     <message>
         <source>Das Turnier ist mit „%1“ kombiniert. Dessen %2 Meldungen gehen dorthin zurück und bleiben erhalten.</source>
         <translation>The competition is combined with “%1”. Its %2 entries go back there and are kept.</translation>
-    </message>
-    <message>
-        <source>Das Turnier wird gemeinsam mit „%1“ getanzt. Seine %2 Meldungen stehen dort und bleiben dort stehen; seine eigenen Plätze gibt es danach nicht mehr. Sollen die Meldungen wegfallen, bitte zuerst dort die Kombination lösen.</source>
-        <translation>The competition is danced together with “%1”. Its %2 entries are there and stay there; it will no longer have places of its own. To drop the entries, first undo the combination there.</translation>
     </message>
 </context>
 <context>

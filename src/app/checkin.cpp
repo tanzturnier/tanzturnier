@@ -1697,10 +1697,7 @@ CheckinFenster::CheckinFenster(Veranstaltung &v, std::function<void()> geaendert
     m_rundenhinweis->hide();
     l->addWidget(m_rundenhinweis);
     connect(m_suche, &QLineEdit::textEdited, m_bestaetigung, &QWidget::hide);
-    m_leer = new Umbruchtext(this);
-    m_leer->setText(tr("Nichts gefunden. Schreibweise prüfen oder „Alle Tage“ wählen. Wer nicht gemeldet ist, mit einem anderen Partner startet oder "
-                       "mit falschem Namen oder Verein geführt wird, geht zur Turnierleitung: Neue Paare und Stammdaten werden am Hauptrechner "
-                       "erfasst, danach findet die Suche sie hier."));
+    m_leer = new Umbruchtext(this); // Text: suche()
     m_leer->setObjectName(QStringLiteral("warnung"));
     m_leer->hide();
     l->addWidget(m_leer);
@@ -1942,13 +1939,15 @@ void CheckinFenster::suche(const QString &text)
         m_aehnlich = !treffer.empty() && treffer.front().aehnlich;
     }
     // Ein gescannter Code öffnet immer, auch wenn das Paar schon da ist.
+    size_t ausgeblendet = 0;
     if (m_nurOffene->isChecked())
-        std::erase_if(treffer, [&](const Checkintreffer &t) {
+        ausgeblendet = std::erase_if(treffer, [&](const Checkintreffer &t) {
             if (t.perCode || t.wertungsrichterId)
                 return false;
             const auto zeilen = meldungenZumCheckin(m_v, b, t.starterId);
             return std::none_of(zeilen.begin(), zeilen.end(), [](const Checkinzeile &z) { return z.anwesenheit == Anwesenheit::Offen; });
         });
+    m_aehnlich = m_aehnlich && !treffer.empty();
     const Tabellenaufbau aufbau(m_treffer);
     m_treffer->setRowCount(static_cast<int>(treffer.size()));
     for (int z = 0; z < static_cast<int>(treffer.size()); ++z) {
@@ -2050,7 +2049,12 @@ void CheckinFenster::suche(const QString &text)
                 idsDa = !i->text().trimmed().isEmpty();
         m_treffer->setColumnHidden(3, !idsDa);
     }
-    m_leer->setVisible(treffer.empty() && !text.trimmed().isEmpty());
+    // Wen nur der Haken ausblendet, der ist gemeldet: Mit „Nichts gefunden“ schickte ihn der Helfer zur Turnierleitung (R4-CH-1).
+    m_leer->setText(ausgeblendet > 0 ? tr("„Nur offene“ blendet hier aus, wer schon eingecheckt oder als fehlend vermerkt ist (%1). Zum Anzeigen den Haken entfernen.").arg(ausgeblendet)
+                                     : tr("Nichts gefunden. Schreibweise prüfen oder „Alle Tage“ wählen. Wer nicht gemeldet ist, mit einem anderen Partner startet oder "
+                                          "mit falschem Namen oder Verein geführt wird, geht zur Turnierleitung: Neue Paare und Stammdaten werden am Hauptrechner "
+                                          "erfasst, danach findet die Suche sie hier."));
+    m_leer->setVisible((treffer.empty() || ausgeblendet > 0) && !text.trimmed().isEmpty());
     if (m_aehnlich) {
         m_treffer->setCurrentCell(-1, -1); // nichts vorgewählt
         meldeAehnliche();

@@ -72,7 +72,7 @@ struct StartgeldSumme {
     Cent bezahlt = 0;    // alle Buchungen (Kasse), inkl. Überzahlungen
     Cent offen = 0;
     Cent ueberzahlt = 0;
-    Cent bar = 0;        // Buchungen nach Zahlart (Rücknahmen mit der Zahlart der zurückgenommenen)
+    Cent bar = 0;        // Buchungen nach Zahlart (Rücknahmen mit der Zahlart der Auszahlung)
     Cent ueberweisung = 0;
     Cent sonstige = 0;
     int starterMitOffen = 0;
@@ -113,7 +113,8 @@ StartgeldStarter startgeldDesStarters(const Veranstaltung &v, int starterId);
 // vorhandenen Zahlung desselben Starters, negativ und höchstens bis zu dem, was
 // davon noch nicht zurückgegeben ist (Teilerstattung, R2-KW-5).
 std::string bucheZahlung(Veranstaltung &v, const Zahlung &z, bool *neu = nullptr);
-// Gegenbuchung über den ganzen Betrag von `original` (negativ, gleiche Zahlart); für eine Teilerstattung den Betrag ändern.
+// Gegenbuchung über den ganzen Betrag von `original` (negativ); für eine Teilerstattung den Betrag ändern, für eine
+// Auszahlung auf anderem Weg (Überweisung bar erstattet, R4-KW-2) die Zahlart.
 Zahlung ruecknahmeVon(const Zahlung &original, const std::string &kennung, const std::string &zeitpunkt,
                       const std::string &rechner, const std::string &benutzer);
 const Zahlung *findeZahlung(const Veranstaltung &v, const std::string &kennung);
@@ -121,7 +122,7 @@ bool istZurueckgenommen(const Veranstaltung &v, const std::string &kennung); // 
 // Was von der Zahlung noch zurückgegeben werden kann; 0 bei einer Rücknahme oder unbekannter Kennung.
 Cent nochRuecknehmbar(const Veranstaltung &v, const std::string &kennung);
 // Von den Buchungen, die `stand` fehlen, die nicht nachzutragen sind (Kennungen): Zahlung samt vollständiger Rücknahme
-// hebt sich auf; eine Rücknahme, deren Zahlung weder im Stand noch unter den fehlenden ist, ginge allein nicht zu buchen.
+// in derselben Zahlart hebt sich auf; eine Rücknahme, deren Zahlung weder im Stand noch unter den fehlenden ist, ginge allein nicht zu buchen.
 std::set<std::string> nichtNachzutragen(const std::vector<Zahlung> &fehlend, const Veranstaltung &stand);
 // Buchungen eines Starters in Buchungsreihenfolge.
 std::vector<const Zahlung *> zahlungenDesStarters(const Veranstaltung &v, int starterId);

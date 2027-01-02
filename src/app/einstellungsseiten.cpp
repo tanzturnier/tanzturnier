@@ -320,7 +320,7 @@ bool TurniereSeite::darfLoeschen(Kontext &k, QWidget *fenster, int i)
                                          .arg(std::count_if(t.meldungen.begin(), t.meldungen.end(), [p](const Meldung &m) { return m.ursprungTurnierId == p->id; }));
     if (const Turnier *f = fuehrendesTurnier(*k.v, t))
         frage += QLatin1Char('\n') + tr("Das Turnier wird gemeinsam mit „%1“ getanzt. Seine %2 Meldungen stehen dort und bleiben dort stehen; seine eigenen Plätze "
-                                         "gibt es danach nicht mehr. Sollen die Meldungen wegfallen, bitte zuerst dort die Kombination lösen.")
+                                         "gibt es danach nicht mehr. Sollen die Meldungen wegfallen, bitte zuerst dort die Kombination lösen. Das Startgeld dieser Paare bleibt so hoch wie bisher.")
                                          .arg(anzeigeTitel(*f, static_cast<int>(f - k.v->turniere.data())))
                                          .arg(std::count_if(f->meldungen.begin(), f->meldungen.end(), [&](const Meldung &m) { return m.ursprungTurnierId == t.id; }));
     if (hatWertungen(t))

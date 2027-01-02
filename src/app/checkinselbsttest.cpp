@@ -30,6 +30,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QFileInfo>
 #include <QGroupBox>
@@ -40,6 +41,7 @@
 #include <QScrollArea>
 #include <QStandardPaths>
 #include <QTableWidget>
+#include <QTimer>
 
 #include <algorithm>
 #include <functional>
@@ -133,6 +135,35 @@ void p2Tests(const std::function<void(bool, const QString &)> &pruefe)
                    && g.buchungen()->item(1, 4)->text() == QStringLiteral("Teilerstattung: zu viel kassiert"),
                QStringLiteral("R2-KW-5: Buchungsliste nennt Teilerstattung und Grund"));
     }
+    { // R4-KW-2: am echten Fenster, die Auszahlung in anderer Zahlart als die Zahlung
+        Veranstaltung v = kleineVeranstaltung(1);
+        StartgeldBereich g(v, 1);
+        g.setzeZahlungsweg(kasse(v));
+        g.betragFeld()->setText(QStringLiteral("12,00"));
+        g.zahlartWahl()->setCurrentIndex(g.zahlartWahl()->findData(static_cast<int>(Zahlart::Ueberweisung)));
+        g.buche();
+        int vorgabe = -1;
+        QTimer::singleShot(0, &g, [&] {
+            auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+            if (!d)
+                return;
+            if (auto *art = d->findChild<QComboBox *>()) {
+                vorgabe = art->currentData().toInt();
+                art->setCurrentIndex(art->findData(static_cast<int>(Zahlart::Bar)));
+            }
+            for (QLineEdit *x : d->findChildren<QLineEdit *>())
+                if (x->text().isEmpty())
+                    x->setText(QStringLiteral("Turnier abgesagt"));
+            if (auto *b = d->findChild<QDialogButtonBox *>(); b && b->button(QDialogButtonBox::Ok))
+                b->button(QDialogButtonBox::Ok)->click();
+            if (d->isVisible()) // nicht angenommen: schließen, sonst wartet der Selbsttest endlos
+                d->reject();
+        });
+        g.zuruecknehmenKnopf()->click();
+        const StartgeldSumme s = berechneStartgeld(v).gesamt;
+        pruefe(vorgabe == static_cast<int>(Zahlart::Ueberweisung) && v.zahlungen.size() == 2 && s.bar == -1200 && s.ueberweisung == 1200,
+               QStringLiteral("R4-KW-2: Überweisung bar erstattet, die Zahlart der Auszahlung ist wählbar"));
+    }
     { // R2-KW-10
         Veranstaltung v = kleineVeranstaltung(1);
         StartgeldStarterDialog d(v, 1, {}, false);
@@ -185,6 +216,28 @@ void p2Tests(const std::function<void(bool, const QString &)> &pruefe)
         pruefe(alle == 3 && c.treffer()->rowCount() == 2, QStringLiteral("R2-UX-8: „Nur offene“ zeigt, wer noch fehlt"));
         pruefe(erstes.contains(QStringLiteral("10:00")) && zweites.contains(QStringLiteral("14:00")),
                QStringLiteral("R2-UX-8: gleichnamige Turniere mit Uhrzeit (%1 | %2)").arg(erstes, zweites));
+    }
+    { // R4-CH-1: Wen „Nur offene“ ausblendet, der ist nicht „nicht gemeldet“
+        Veranstaltung v = kleineVeranstaltung(3);
+        v.turniere[0].meldungen[0].anwesenheit = Anwesenheit::Anwesend;
+        CheckinFenster c(v, [] {}, {});
+        c.setzeBereich({"", -1});
+        const auto hinweis = [&](const QString &suche) {
+            c.suche(suche);
+            QStringList l;
+            for (const QLabel *x : c.findChildren<QLabel *>(QStringLiteral("warnung")))
+                if (!x->isHidden() && (x->text().contains(QStringLiteral("Nichts gefunden")) || x->text().contains(QStringLiteral("„Nur offene“"))))
+                    l << x->text();
+            return l.join(QLatin1Char('|'));
+        };
+        const QString ohneFilter = hinweis(QStringLiteral("Muster1"));
+        c.nurOffene()->setChecked(true);
+        const QString eingecheckt = hinweis(QStringLiteral("Muster1")), teils = hinweis(QStringLiteral("Muster"));
+        const int zeilen = c.treffer()->rowCount();
+        const QString unbekannt = hinweis(QStringLiteral("Xylophon")), leer = hinweis({});
+        pruefe(ohneFilter.isEmpty() && eingecheckt.contains(QStringLiteral("„Nur offene“")) && !eingecheckt.contains(QStringLiteral("Nichts gefunden"))
+                   && zeilen == 2 && teils.contains(QStringLiteral("„Nur offene“")) && unbekannt.contains(QStringLiteral("Nichts gefunden")) && leer.isEmpty(),
+               QStringLiteral("R4-CH-1: Suche nennt Treffer, die „Nur offene“ ausblendet (%1 | %2 | %3)").arg(eingecheckt, teils, unbekannt));
     }
     { // R2-CH-2
         Veranstaltung v = kleineVeranstaltung(2);

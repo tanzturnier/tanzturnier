@@ -85,8 +85,9 @@ public:
     // Feld leer: Ein zweites Enter bucht nicht den Rest.
     bool buche(QString *fehler = nullptr);
     // Nimmt die Buchung zurück (Gegenbuchung); `betrag` 0 = alles, was noch offen ist.
-    bool nimmZurueck(const std::string &kennung, QString *fehler = nullptr, Cent betrag = 0, const QString &grund = {});
-    // Rückfrage des Knopfs: Betrag (höchstens der genannte) und Grund; leer = abgebrochen (Vorgabe: Fenster, R2-KW-5).
+    bool nimmZurueck(const std::string &kennung, QString *fehler = nullptr, Cent betrag = 0, const QString &grund = {},
+                     std::optional<Zahlart> art = {}); // leer = wie gezahlt
+    // Rückfrage des Knopfs: Betrag (höchstens der genannte) und Grund; leer = abgebrochen (Vorgabe: Fenster, dort auch die Zahlart).
     using Ruecknahmefrage = std::function<std::optional<std::pair<Cent, QString>>(Cent hoechstens)>;
     void setzeRuecknahmefrage(Ruecknahmefrage f) { m_ruecknahmefrage = std::move(f); }
     // Quittung des Starters in die Vorschau (nur mit mindestens einer Buchung
@@ -121,7 +122,12 @@ private:
     QString m_gestellt;           // Betrag der gestellten Buchung, wie eingegeben; leer bei einer Rücknahme
     bool m_leerNachBuchung = false, m_unbestaetigt = false, m_bucht = false;
     std::function<bool(const QString &)> m_rueckfrage;
-    std::optional<std::pair<Cent, QString>> frageRuecknahme(Cent hoechstens);
+    struct Ruecknahmewahl {
+        Cent betrag = 0;
+        QString grund;
+        Zahlart art = Zahlart::Bar; // der Auszahlung
+    };
+    std::optional<Ruecknahmewahl> frageRuecknahme(Cent hoechstens, Zahlart gezahlt);
     Ruecknahmefrage m_ruecknahmefrage;
     const Veranstaltung &m_v;
     int m_starter;
