@@ -46,6 +46,8 @@ public:
     static constexpr int kLeer = -2, kLift = -1;
 
     explicit MaskenTabelle(QWidget *eltern = nullptr);
+    QSize minimumSizeHint() const override;
+    QSize sizeHint() const override { return {QTableWidget::sizeHint().width(), minimumSizeHint().height()}; } // wächst mit dem Platz, sonst rollte der Schritt zu früh
     // `hoechstens` = größter Platz bzw. größte Summe; `richter` = Spalten zur Eingabe, dahinter wird nur angezeigt.
     void setze(Art art, bool quer, int hoechstens, int richter, const std::vector<bool> &gesperrt);
     void setzeKennungen(const QString &buchstaben) { m_kennungen = buchstaben; }
@@ -68,6 +70,7 @@ signals:
 protected:
     bool event(QEvent *e) override;
     void keyPressEvent(QKeyEvent *e) override;
+    void resizeEvent(QResizeEvent *e) override;
     void paintEvent(QPaintEvent *e) override; // Trennlinie nach je 15 Paaren wie auf dem Zettel
 
 private:

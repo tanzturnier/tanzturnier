@@ -233,6 +233,11 @@ QString vereinUndLtv(const Turnier &t, const Starter *s)
     return l.join(QStringLiteral(", "));
 }
 
+QString vereinUndNation(const Turnier &t, const Starter *s)
+{
+    return verbandDesTurniers(t) == Verband::WDSF ? vereinUndLtv(t, s) : s ? q(s->verein.name) : QString();
+}
+
 Dokument kopf(const Veranstaltung &v, int turnierIndex, Liste liste)
 {
     Dokument d;
@@ -1795,7 +1800,7 @@ Dokument auslosungPaare(const Veranstaltung &v, const Druckauftrag &a)
         const Starter *st = starterMitNummer(v, t, nr);
         Zeile z;
         z.zellen << QString::number(nr) << (st ? paar(*st) : QString())
-                 << (verbandDesTurniers(t) == Verband::WDSF ? vereinUndLtv(t, st) : st ? q(st->verein.name) : QString());
+                 << vereinUndNation(t, st);
         for (std::size_t ti = 0; ti < los->size(); ++ti) {
             const auto &tanz = (*los)[ti];
             QString g;
@@ -1969,7 +1974,17 @@ Dokument ausgeschiedenePaareDok(const Veranstaltung &v, const Druckauftrag &a)
                  {istAjsRunde(*r) && !ajsMitSkating(r->ajs.regeln) ? tx("Punkte") : tx("Kreuze"), r->kreuzeAusRunden.empty() ? 0.9 : 1.6, true},
                  {tx("Geschl."), 1.0, true}};
     const auto aus = ausgeschiedenePaare(t, a.rundenIndex);
-    const auto stand = ergebnisstand(v, t);
+    auto stand = ergebnisstand(v, t);
+    // R2-DTV-Z-02, R4-DTV-Z-01: bei gemeinsam getanzten Turnieren Platz und geschlagene Paare wie im Teilergebnis
+    std::map<int, QString> eigen;
+    if (!t.kombination.mitTurnierIds.empty())
+        for (const Turnier &x : v.turniere)
+            if (x.id == t.id || fuehrendesTurnier(v, x) == &t)
+                for (const Ergebniszeile &z : endstandDesTurniers(v, x).ergebnis.zeilen) {
+                    stand[z.startnummer].geschlagen = z.geschlagen;
+                    if (!z.platz.ohnePlatz())
+                        eigen[z.startnummer] = platzBereich(z.platz.von, z.platz.bis);
+                }
     for (const auto &p : aus) {
         const Starter *st = starterMitNummer(v, t, p.startnummer);
         const QString d5 = txk("Platzzelle", "D"); // R2-AG-5: WDSF-Disqualifikation am Platz
@@ -1982,14 +1997,7 @@ Dokument ausgeschiedenePaareDok(const Veranstaltung &v, const Druckauftrag &a)
                                                            : q(wertungskreuzeText(t, *r, p.startnummer)),
                           geschlagenText(stand, p.startnummer)}});
     }
-    // R2-DTV-Z-02: bei gemeinsam getanzten Turnieren auch der Platz in der eigenen Startgruppe
     if (!t.kombination.mitTurnierIds.empty()) {
-        std::map<int, QString> eigen;
-        for (const Turnier &x : v.turniere)
-            if (x.id == t.id || fuehrendesTurnier(v, x) == &t)
-                for (const Ergebniszeile &z : endstandDesTurniers(v, x).ergebnis.zeilen)
-                    if (!z.platz.ohnePlatz())
-                        eigen[z.startnummer] = platzBereich(z.platz.von, z.platz.bis);
         s.spalten.append({tx("Platz eigene Gruppe"), 1.4, true});
         for (std::size_t i = 0; i < aus.size(); ++i)
             s.zeilen[static_cast<qsizetype>(i)].zellen << (eigen.count(aus[i].startnummer) ? eigen[aus[i].startnummer] : QStringLiteral("–"));
@@ -2260,7 +2268,7 @@ Dokument korrigierteStartliste(const Veranstaltung &v, int ti)
                           : m->anwesenheit == Anwesenheit::FehltEntschuldigt   ? tx("entschuldigt")
                           : m->anwesenheit == Anwesenheit::FehltUnentschuldigt ? tx("fehlt unentschuldigt")
                                                                                : tx("startet nicht");
-        fehlt.zeilen.append({{QString::number(m->startnummer), p, verein, vermerk}});
+        fehlt.zeilen.append({{QString::number(m->startnummer), p, vereinUndNation(t, s), vermerk}}); // R4-WC-2
     }
     if (da.zeilen.isEmpty()) {
         d.fehler = mitBezeichnung(QSATZ("Im Turnier startet kein Paar."));

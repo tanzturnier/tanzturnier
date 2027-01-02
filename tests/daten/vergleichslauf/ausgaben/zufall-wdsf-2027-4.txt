@@ -575,7 +575,7 @@
 === veranstaltung gesamte-startliste
   kopf Gesamte Startliste | Vergleichslauf | 01.01.2027 |  |  |  |  |  | hoch
   -- 
-    s Nr. | Paar | Verein | LTV | Turniere
+    s Nr. | Paar | Verein | Nation | Turniere
        100 |  |  |  | 1
        101 |  |  |  | 1
        102 |  |  |  | 1

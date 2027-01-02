@@ -795,6 +795,10 @@ bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::strin
         return nicht(satz("In der Runde sind schon AJS-Wertungen erfasst; das Verfahren kann nicht mehr gewechselt werden."));
     if (!ohneWertungen(r) || !r.zettelsummen.empty() || std::any_of(r.kreuzsummen.begin(), r.kreuzsummen.end(), [](int summe) { return summe >= 0; }))
         return nicht(satz("In der Runde sind schon Wertungen erfasst; das Verfahren kann nicht mehr gewechselt werden."));
+    // R4-TL-3: Wechselt im Finale nur die Fassung, bleiben Solotänze, Tanzfolge und Startfolge stehen.
+    const bool nurFassung = istAjsRunde(r) && istPlatzierungsrunde(r) && !r.ajs.regeln.immerZweiWerte && !g.immerZweiWerte
+                            && r.ajs.tanzarten.size() == effektiveTaenze(t, r).size();
+    const auto tanzarten = r.ajs.tanzarten;
     r.verfahren = Wertungsverfahren::Ajs;
     r.schnappschuss = {}; // Auswertung gewechselt: Schnappschuss neu (Schritt 6)
     r.ajs = AjsRunde{};
@@ -810,10 +814,10 @@ bool stelleRundeAufAjsUm(Turnier &t, int ri, const Regelwerk &regeln, std::strin
     for (int id : t.ablauf.ajsAusgefallen)
         if (ajsGruppeVon(r.ajs, id) >= 0)
             setzeAjsAusgefallen(r.ajs, id, true);
-    r.ajs.tanzarten = tanzartenFuer(g, istPlatzierungsrunde(r), effektiveTaenze(t, r).size());
+    r.ajs.tanzarten = nurFassung ? tanzarten : tanzartenFuer(g, istPlatzierungsrunde(r), effektiveTaenze(t, r).size());
     if (ajsMitSkating(g) && !istPlatzierungsrunde(r) && r.zuQualifizieren <= 0) // z. B. nach einer Runde AJS 3.0, die keine Kreuze kennt
         r.zuQualifizieren = zielgroesseFolgerunde(t, ri - 1, static_cast<int>(r.startnummern.size()), regeln);
-    if (istPlatzierungsrunde(r) && !g.immerZweiWerte) {
+    if (istPlatzierungsrunde(r) && !g.immerZweiWerte && !nurFassung) {
         r.solotaenze.clear(); // gelten nur unter Skating
         r.auslosung = {};
         belegeAjsFinaltaenzeVor(t, r, regeln);
