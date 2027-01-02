@@ -364,6 +364,13 @@ private slots:
             "10: Herr P1 / Dame P1 Nr. 21 Status 0 Anwesenheit 0 ESV 1/0",
             "10: Herr P2 / Dame P2 Nr. 22 Status 0 Anwesenheit 0 ESV 1/0",
             "10: Herr P3 / Dame P3 Nr. 23 Status 0 Anwesenheit 0 ESV 1/0"}));
+        QStringList tanzen;
+        for (const Aktiver &a : v.starter.back().aufstellung)
+            tanzen << QStringLiteral("%1 %2").arg(qs(a.person.dtvId)).arg(a.startet);
+        GLEICH(tanzen, (QStringList{
+            "DE71 0",
+            "DE72 1",
+            "DE73 1"}));
     }
 
     // Gemeinsam getanzt: Die Meldungen stehen im führenden Turnier mit ihrem Ursprung.
