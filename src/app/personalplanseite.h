@@ -7,6 +7,7 @@
 #pragma once
 
 #include "kern/personalplan.h"
+#include "personalplantexte.h" // Urteile und Listen als Text
 #include "seiten.h"
 
 #include <QDialog>
@@ -15,6 +16,7 @@
 #include <memory>
 
 class QTreeWidget;
+class QTreeWidgetItem;
 
 namespace tz {
 
@@ -22,17 +24,7 @@ namespace tz {
 // gelesen, wenn eine Prüfung sie braucht. `v` muss die Quellen überleben.
 Lizenzquellen lizenzquellen(const Veranstaltung &v);
 
-// „✓“, „?“ und „✕“, dazu die Farbe der Stufe.
-QString eignungszeichen(Eignungsstufe s);
 QColor eignungsfarbe(Eignungsstufe s);
-// Was gegen die Person spricht, das Schwerste zuerst; ohne Einwand „passt“.
-QString eignungstext(const Eignung &e);
-// Alle Befunde, je Zeile einer (Tooltip).
-QString eignungsliste(const Eignung &e);
-
-// Tage der Veranstaltung und ihrer Turniere (ISO), aufsteigend.
-std::vector<std::string> veranstaltungstage(const Veranstaltung &v);
-QString verfuegbarkeitstext(const Verfuegbarkeit &x); // „Sa. 13.03. 09:00–18:00“
 
 class PersonalplanSeite : public Seite {
     Q_OBJECT
@@ -75,14 +67,23 @@ protected:
 
 private:
     void baueTurniere(QWidget *seite);
+    void baueTurnierliste(QWidget *teiler);
+    void baueBesetzung(QWidget *senkrecht);
+    void baueKandidaten(QWidget *senkrecht);
+    void verbindeTurniere();
+    void verbindeKandidaten();
     void bauePersonen(QWidget *seite);
     void aktualisiere();
     void rechne();
     void fuelleTage();
     void fuelleTurniere();
+    void waehleTurnierzeile();
     void zeigeTurnier(); // rechte Seite
+    QTreeWidgetItem *zeigeEingeteilten(const Turnier &t, Planrolle r, int id, const QString &aufgabe);
     void fuelleBesetzung();
+    template <typename P> void zeigeKandidat(const P &p, const Eignung &e, const Turnier &t, const QDate &lizenztag);
     void fuelleKandidaten();
+    template <typename P> int zeigePerson(const P &p, bool richter, const QString &aufgabe, const QStringList &wo, const QDate &lizenztag);
     void fuellePersonen();
     void stelleKnoepfe();
     void bearbeiteVerfuegbarkeit(const QList<Wer> &wer);

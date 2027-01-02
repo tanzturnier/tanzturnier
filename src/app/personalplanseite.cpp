@@ -74,19 +74,9 @@ QTableWidget *tabelle(QWidget *eltern, const QStringList &kopf, const QString &n
     return t;
 }
 
-QString uhr(const std::string &iso) { return iso.size() >= 16 ? qs(iso.substr(11, 5)) : QString(); }
-
 QString vereinText(const Verein &v)
 {
     return v.ltv.empty() ? qs(v.name) : QStringLiteral("%1 (%2)").arg(qs(v.name), qs(v.ltv));
-}
-
-QString angabenText(const std::vector<Verfuegbarkeit> &l)
-{
-    QStringList t;
-    for (const Verfuegbarkeit &x : l)
-        t << verfuegbarkeitstext(x);
-    return t.join(QStringLiteral(", "));
 }
 
 // Zeile zu einer ID; -1 = nicht (mehr) da.
@@ -110,6 +100,105 @@ template <typename P> QString lizenzenText(const P &p, const QDate &tag)
 
 } // namespace
 
+namespace {
+
+// Der an der Person gespeicherte Stand (mit Ablauf und Sperren) gilt so lange wie ein Bestand und geht einem älteren vor.
+template <typename P> bool wdsfFrisch(const P &p)
+{
+    return wdsfStandGilt(p) && QDate::fromString(QString::fromStdString(p.wdsfLizenzen.abgerufen), Qt::ISODate).addDays(WdsfBestand::gueltigTage) >= QDate::currentDate();
+}
+
+EsvLizenzstand esvLizenzstand(const EsvBestand &b, const std::string &dtvId, int jahr)
+{
+    EsvLizenzstand s;
+    if (!b.hatLizenztraeger() || (jahr > 0 && b.lizenzjahr() != jahr))
+        return s;
+    s.abgerufen = b.lizenzstand().toString(Qt::ISODate).toStdString();
+    s.jahr = b.lizenzjahr();
+    const EsvLizenztraeger *l = b.lizenztraeger(QString::fromStdString(dtvId).trimmed());
+    s.unbekannt = !l;
+    if (l)
+        for (const QString &x : l->lizenzen)
+            s.lizenzen.push_back(x.toStdString());
+    return s;
+}
+
+// Der gültige Bestand der WDSF auf diesem Rechner; leer = keiner.
+std::shared_ptr<WdsfBestand> wdsfBestandVonHier()
+{
+    const auto ort = wdsfBestandDatei();
+    auto wdsf = std::make_shared<WdsfBestand>();
+    if (!QFile::exists(ort) || !ladeWdsfBestand(*wdsf, ort) || wdsf->abgelaufen())
+        wdsf.reset();
+    return wdsf;
+}
+
+// Eine Probe nur mit dieser Person: Die Prüfung der WDSF arbeitet auf Turnieren.
+struct WdsfProbe {
+    Veranstaltung v;
+    WdsfBestand einzeln;
+    bool eigener = false; // der Stand an der Person gilt, nicht der Bestand
+
+    template <typename P> void nimm(const P &p, const WdsfBestand *wdsf)
+    {
+        eigener = wdsfFrisch(p) && (!wdsf || QDate::fromString(QString::fromStdString(p.wdsfLizenzen.abgerufen), Qt::ISODate) >= wdsf->stand.date());
+        if (eigener && !p.wdsfLizenzen.unbekannt)
+            einzeln.personen << wdsfPersonAus(p.wdsfLizenzen, QString::fromStdString(p.name));
+        einzeln.indiziere();
+    }
+};
+
+WdsfProbe wdsfProbe(const Veranstaltung &v, const Turnier &t, Planrolle r, int id, const WdsfBestand *wdsf)
+{
+    WdsfProbe w;
+    w.einzeln.vollstaendig = false;
+    Turnier probe;
+    probe.id = t.id;
+    probe.turnierform = t.turnierform;
+    probe.zulassung = t.zulassung;
+    probe.datum = t.datum;
+    if (r == Planrolle::Wertungsrichter) {
+        if (const Wertungsrichter *x = findeWertungsrichter(v, id)) {
+            w.v.wertungsrichter.push_back(*x);
+            w.nimm(*x, wdsf);
+        }
+        probe.wertungsrichterIds = {id};
+    } else {
+        if (const Funktionaer *x = findeFunktionaer(v, id)) {
+            w.v.funktionaere.push_back(*x);
+            w.nimm(*x, wdsf);
+        }
+        if (r == Planrolle::Chairperson)
+            probe.rollen.chairmanId = id;
+        else
+            probe.rollen.musikIds.push_back(id);
+    }
+    w.v.turniere.push_back(probe);
+    return w;
+}
+
+Eignungsbefund wdsfBefund(const Veranstaltung &v, const Turnier &t, Planrolle r, int id, const WdsfBestand *wdsf)
+{
+    const WdsfProbe w = wdsfProbe(v, t, r, id, wdsf);
+    Eignungsbefund b;
+    if (!w.eigener && !wdsf) {
+        b.stufe = Eignungsstufe::Klaeren;
+        b.text = satz("WDSF-Lizenz nicht geprüft: kein gültiger Bestand der WDSF auf diesem Rechner");
+        return b;
+    }
+    b.text = satz("WDSF-Lizenz gültig");
+    for (const WdsfLizenzbefund &f : pruefeWdsfLizenzen(w.v, {}, w.eigener ? w.einzeln : *wdsf).befunde) {
+        b.stufe = f.stufe == WdsfBefundstufe::Fehler    ? Eignungsstufe::Nein
+                  : f.stufe == WdsfBefundstufe::Hinweis ? Eignungsstufe::Klaeren
+                                                        : Eignungsstufe::Passt;
+        if (!f.texte.isEmpty())
+            b.text = f.texte.join(QLatin1Char(' ')).toStdString();
+    }
+    return b;
+}
+
+} // namespace
+
 Lizenzquellen lizenzquellen(const Veranstaltung &v)
 {
     Lizenzquellen q;
@@ -117,134 +206,22 @@ Lizenzquellen lizenzquellen(const Veranstaltung &v)
     q.esv = [esv](const std::string &dtvId, int jahr) {
         if (!*esv)
             *esv = esvBestand();
-        const EsvBestand &b = **esv;
-        EsvLizenzstand s;
-        if (!b.hatLizenztraeger() || (jahr > 0 && b.lizenzjahr() != jahr))
-            return s;
-        s.abgerufen = b.lizenzstand().toString(Qt::ISODate).toStdString();
-        s.jahr = b.lizenzjahr();
-        const EsvLizenztraeger *l = b.lizenztraeger(QString::fromStdString(dtvId).trimmed());
-        s.unbekannt = !l;
-        if (l)
-            for (const QString &x : l->lizenzen)
-                s.lizenzen.push_back(x.toStdString());
-        return s;
+        return esvLizenzstand(**esv, dtvId, jahr);
     };
     if (wdsfTurniereZurPruefung(v).isEmpty())
         return q;
-    // Der an der Person gespeicherte Stand (mit Ablauf und Sperren) gilt so lange wie ein Bestand und geht einem älteren vor.
-    const auto frisch = [](const auto &p) {
-        return wdsfStandGilt(p) && QDate::fromString(QString::fromStdString(p.wdsfLizenzen.abgerufen), Qt::ISODate).addDays(WdsfBestand::gueltigTage) >= QDate::currentDate();
-    };
-    const auto ort = wdsfBestandDatei();
-    auto wdsf = std::make_shared<WdsfBestand>();
-    if (!QFile::exists(ort) || !ladeWdsfBestand(*wdsf, ort) || wdsf->abgelaufen())
-        wdsf.reset();
+    const auto wdsf = wdsfBestandVonHier();
+    const auto frisch = [](const auto &p) { return wdsfFrisch(p); };
     if (!wdsf && std::none_of(v.wertungsrichter.begin(), v.wertungsrichter.end(), frisch)
         && std::none_of(v.funktionaere.begin(), v.funktionaere.end(), frisch))
         return q;
-    q.wdsf = [wdsf, frisch, &v](const Turnier &t, Planrolle r, int id) {
-        WdsfBestand einzeln;
-        einzeln.vollstaendig = false;
-        bool eigener = false;
-        const auto nimm = [&](const auto &p) {
-            eigener = frisch(p) && (!wdsf || QDate::fromString(QString::fromStdString(p.wdsfLizenzen.abgerufen), Qt::ISODate) >= wdsf->stand.date());
-            if (eigener && !p.wdsfLizenzen.unbekannt)
-                einzeln.personen << wdsfPersonAus(p.wdsfLizenzen, QString::fromStdString(p.name));
-            einzeln.indiziere();
-        };
-        // Eine Probe nur mit dieser Person: Die Prüfung der WDSF arbeitet auf Turnieren.
-        Veranstaltung w;
-        Turnier probe;
-        probe.id = t.id;
-        probe.turnierform = t.turnierform;
-        probe.zulassung = t.zulassung;
-        probe.datum = t.datum;
-        if (r == Planrolle::Wertungsrichter) {
-            if (const Wertungsrichter *x = findeWertungsrichter(v, id))
-                w.wertungsrichter.push_back(*x), nimm(*x);
-            probe.wertungsrichterIds = {id};
-        } else {
-            if (const Funktionaer *x = findeFunktionaer(v, id))
-                w.funktionaere.push_back(*x), nimm(*x);
-            (r == Planrolle::Chairperson ? probe.rollen.chairmanId = id : (probe.rollen.musikIds.push_back(id), 0));
-        }
-        w.turniere.push_back(probe);
-        Eignungsbefund b;
-        if (!eigener && !wdsf) {
-            b.stufe = Eignungsstufe::Klaeren;
-            b.text = satz("WDSF-Lizenz nicht geprüft: kein gültiger Bestand der WDSF auf diesem Rechner");
-            return b;
-        }
-        b.text = satz("WDSF-Lizenz gültig");
-        for (const WdsfLizenzbefund &f : pruefeWdsfLizenzen(w, {}, eigener ? einzeln : *wdsf).befunde) {
-            b.stufe = f.stufe == WdsfBefundstufe::Fehler    ? Eignungsstufe::Nein
-                      : f.stufe == WdsfBefundstufe::Hinweis ? Eignungsstufe::Klaeren
-                                                            : Eignungsstufe::Passt;
-            if (!f.texte.isEmpty())
-                b.text = f.texte.join(QLatin1Char(' ')).toStdString();
-        }
-        return b;
-    };
+    q.wdsf = [wdsf, &v](const Turnier &t, Planrolle r, int id) { return wdsfBefund(v, t, r, id, wdsf.get()); };
     return q;
-}
-
-QString eignungszeichen(Eignungsstufe s)
-{
-    return s == Eignungsstufe::Passt ? QStringLiteral("✓") : s == Eignungsstufe::Klaeren ? QStringLiteral("?") : QStringLiteral("✕");
 }
 
 QColor eignungsfarbe(Eignungsstufe s)
 {
     return farbe(s == Eignungsstufe::Passt ? Farbrolle::Erfolg : s == Eignungsstufe::Klaeren ? Farbrolle::Wartet : Farbrolle::Fehler);
-}
-
-QString eignungstext(const Eignung &e)
-{
-    QStringList l;
-    for (const Eignungsstufe s : {Eignungsstufe::Nein, Eignungsstufe::Klaeren})
-        for (const Eignungsbefund &b : e.befunde)
-            if (b.stufe == s)
-                l << kernText(b.text);
-    return l.isEmpty() ? PersonalplanSeite::tr("passt") : l.join(QStringLiteral(" · "));
-}
-
-QString eignungsliste(const Eignung &e)
-{
-    QStringList l;
-    for (const Eignungsbefund &b : e.befunde)
-        l << eignungszeichen(b.stufe) + QLatin1Char(' ') + kernText(b.text);
-    return l.join(QLatin1Char('\n'));
-}
-
-std::vector<std::string> veranstaltungstage(const Veranstaltung &v)
-{
-    std::set<std::string> tage;
-    for (const Turnier &t : v.turniere)
-        if (!t.datum.empty())
-            tage.insert(t.datum.substr(0, 10));
-    for (const Zeitplantag &t : v.zeitplan.tage)
-        if (!t.positionen.empty())
-            tage.insert(t.tag);
-    const QDate von = QDate::fromString(qs(v.datumVon), Qt::ISODate), bis = QDate::fromString(qs(v.datumBis), Qt::ISODate);
-    if (von.isValid())
-        for (QDate d = von; d <= (bis.isValid() ? bis : von) && d < von.addDays(31); d = d.addDays(1))
-            tage.insert(d.toString(Qt::ISODate).toStdString());
-    return {tage.begin(), tage.end()};
-}
-
-QString verfuegbarkeitstext(const Verfuegbarkeit &x)
-{
-    const QString tag = tagFilterText(x.tag);
-    if (x.abwesend)
-        return PersonalplanSeite::tr("%1 nicht").arg(tag);
-    if (x.von.empty() && x.bis.empty())
-        return PersonalplanSeite::tr("%1 ganztägig").arg(tag);
-    if (x.bis.empty())
-        return PersonalplanSeite::tr("%1 ab %2").arg(tag, qs(x.von));
-    if (x.von.empty())
-        return PersonalplanSeite::tr("%1 bis %2").arg(tag, qs(x.bis));
-    return QStringLiteral("%1 %2–%3").arg(tag, qs(x.von), qs(x.bis));
 }
 
 // ---------------------------------------------------------------------------
@@ -283,7 +260,37 @@ void PersonalplanSeite::baueTurniere(QWidget *seite)
     auto *teiler = new QSplitter(Qt::Horizontal, seite);
     teiler->setChildrenCollapsible(false);
     layout->addWidget(teiler);
+    baueTurnierliste(teiler);
 
+    auto *rechts = new QWidget(teiler);
+    auto *rl = new QVBoxLayout(rechts);
+    rl->setContentsMargins(abstand::kKlein, 0, 0, 0);
+    m_titel = new QLabel(rechts);
+    m_titel->setWordWrap(true);
+    setzeTextrolle(m_titel, Farbrolle::Keine, true);
+    rl->addWidget(m_titel);
+    m_bedarf = new QLabel(rechts);
+    m_bedarf->setObjectName(QStringLiteral("personalBedarf"));
+    m_bedarf->setWordWrap(true);
+    rl->addWidget(m_bedarf);
+    auto *senkrecht = new QSplitter(Qt::Vertical, rechts);
+    senkrecht->setChildrenCollapsible(false);
+    rl->addWidget(senkrecht, 1);
+    baueBesetzung(senkrecht);
+    baueKandidaten(senkrecht);
+
+    teiler->setStretchFactor(0, 1);
+    teiler->setStretchFactor(1, 1);
+    teiler->setSizes({520, 480});
+    senkrecht->setStretchFactor(0, 2);
+    senkrecht->setStretchFactor(1, 3);
+
+    verbindeTurniere();
+    verbindeKandidaten();
+}
+
+void PersonalplanSeite::baueTurnierliste(QWidget *teiler)
+{
     auto *links = new QWidget(teiler);
     auto *ll = new QVBoxLayout(links);
     ll->setContentsMargins(0, 0, abstand::kKlein, 0);
@@ -300,22 +307,10 @@ void PersonalplanSeite::baueTurniere(QWidget *seite)
     m_turniere->horizontalHeaderItem(TRichter)->setToolTip(tr("Eingeteilte Wertungsrichter von der vorgesehenen Zahl"));
     m_turniere->horizontalHeaderItem(TBeginn)->setToolTip(tr("Aus dem Zeitplan; „~“: noch nicht eingeplant, Dauer geschätzt"));
     ll->addWidget(m_turniere, 1);
+}
 
-    auto *rechts = new QWidget(teiler);
-    auto *rl = new QVBoxLayout(rechts);
-    rl->setContentsMargins(abstand::kKlein, 0, 0, 0);
-    m_titel = new QLabel(rechts);
-    m_titel->setWordWrap(true);
-    setzeTextrolle(m_titel, Farbrolle::Keine, true);
-    rl->addWidget(m_titel);
-    m_bedarf = new QLabel(rechts);
-    m_bedarf->setObjectName(QStringLiteral("personalBedarf"));
-    m_bedarf->setWordWrap(true);
-    rl->addWidget(m_bedarf);
-    auto *senkrecht = new QSplitter(Qt::Vertical, rechts);
-    senkrecht->setChildrenCollapsible(false);
-    rl->addWidget(senkrecht, 1);
-
+void PersonalplanSeite::baueBesetzung(QWidget *senkrecht)
+{
     auto *oben = new QWidget(senkrecht);
     auto *ol = new QVBoxLayout(oben);
     ol->setContentsMargins(0, 0, 0, 0);
@@ -331,7 +326,10 @@ void PersonalplanSeite::baueTurniere(QWidget *seite)
     oz->addWidget(m_herausnehmen);
     oz->addStretch();
     ol->addLayout(oz);
+}
 
+void PersonalplanSeite::baueKandidaten(QWidget *senkrecht)
+{
     auto *unten = new QWidget(senkrecht);
     auto *ul = new QVBoxLayout(unten);
     ul->setContentsMargins(0, 0, 0, 0);
@@ -370,13 +368,10 @@ void PersonalplanSeite::baueTurniere(QWidget *seite)
     uz->addWidget(m_zeiten);
     uz->addStretch();
     ul->addLayout(uz);
+}
 
-    teiler->setStretchFactor(0, 1);
-    teiler->setStretchFactor(1, 1);
-    teiler->setSizes({520, 480});
-    senkrecht->setStretchFactor(0, 2);
-    senkrecht->setStretchFactor(1, 3);
-
+void PersonalplanSeite::verbindeTurniere()
+{
     connect(m_tag, &QComboBox::currentIndexChanged, this, [this] {
         if (!m_fuellt)
             fuelleTurniere();
@@ -405,6 +400,10 @@ void PersonalplanSeite::baueTurniere(QWidget *seite)
         m_statt = id;
         fuelleKandidaten();
     });
+}
+
+void PersonalplanSeite::verbindeKandidaten()
+{
     connect(m_rolle, &QComboBox::currentIndexChanged, this, [this] { setzeRolle(static_cast<Planrolle>(m_rolle->currentData().toInt())); });
     connect(m_suche, &QLineEdit::textChanged, this, &PersonalplanSeite::fuelleKandidaten);
     connect(m_nurGeeignete, &QCheckBox::toggled, this, &PersonalplanSeite::fuelleKandidaten);
@@ -527,76 +526,44 @@ void PersonalplanSeite::fuelleTage()
 
 void PersonalplanSeite::fuelleTurniere()
 {
-    const Veranstaltung &v = *m_k.v;
-    struct Zeile {
-        const Turnier *t;
-        int index;
-        std::string von, bis;
-        bool geschaetzt;
-    };
-    std::vector<Zeile> zeilen;
-    const std::string tag = m_tag->currentData().toString().toStdString();
-    int offen = 0, alle = 0;
-    for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
-        const Turnier &t = v.turniere[static_cast<size_t>(i)];
-        // Aufgegangene Turniere tanzen im führenden mit, ausgefallene brauchen niemanden.
-        if (fuehrendesTurnier(v, t) || t.ablauf.zustand == Ablaufzustand::Ausgefallen)
-            continue;
-        const Personalplan::Besetzung b = m_plan->besetzung(t);
-        const bool fertig = b.vollstaendig() && b.nein == 0;
-        ++alle;
-        offen += !fertig;
-        if ((!tag.empty() && t.datum.substr(0, 10) != tag) || (m_nurOffene->isChecked() && fertig))
-            continue;
-        Zeile z{&t, i, t.datum.substr(0, 10) + (t.uhrzeit.empty() ? std::string() : "T" + t.uhrzeit), {}, false};
-        if (const Einsatzzeit *e = m_plan->zeit(t.id); e && !e->mitEhrung.empty())
-            z = {&t, i, e->mitEhrung.front().von, e->mitEhrung.back().bis, e->geschaetzt};
-        zeilen.push_back(z);
-    }
-    std::stable_sort(zeilen.begin(), zeilen.end(), [](const Zeile &a, const Zeile &b) {
-        return a.von.empty() != b.von.empty() ? !a.von.empty() : a.von < b.von;
-    });
-    m_stand->setText(alle == 0 ? QString() : offen == 0 ? tr("Alle %1 Turniere besetzt").arg(alle) : tr("%1 von %2 Turnieren noch offen").arg(offen).arg(alle));
-
+    const auto l = Personalplantexte::turnierliste(*m_k.v, *m_plan, m_tag->currentData().toString().toStdString(), m_nurOffene->isChecked());
+    m_stand->setText(l.stand);
     {
         const QScopedValueRollback f(m_fuellt, true);
         const Tabellenaufbau aufbau(m_turniere);
-        m_turniere->setRowCount(static_cast<int>(zeilen.size()));
+        m_turniere->setRowCount(static_cast<int>(l.zeilen.size()));
         for (int z = 0; z < m_turniere->rowCount(); ++z) {
-            const Zeile &x = zeilen[static_cast<size_t>(z)];
-            const Turnier &t = *x.t;
-            const Personalplan::Besetzung b = m_plan->besetzung(t);
-            const QString vor = tag.empty() && x.von.size() >= 10 ? tagFilterText(x.von.substr(0, 10)) + QLatin1Char(' ') : QString();
-            const QString ca = x.geschaetzt ? QStringLiteral("~") : QString();
-            auto *beginn = zelle(vor + uhr(x.von));
-            beginn->setData(RolleId, t.id);
+            const auto &x = l.zeilen[static_cast<size_t>(z)];
+            auto *beginn = zelle(x.beginn);
+            beginn->setData(RolleId, x.turnierId);
             m_turniere->setItem(z, TBeginn, beginn);
-            m_turniere->setItem(z, TEnde, zelle(x.bis.empty() ? QString() : ca + uhr(x.bis)));
-            const Flaeche *fl = findeFlaeche(v, t.flaecheId);
-            m_turniere->setItem(z, TFlaeche, zelle(fl ? qs(fl->kuerzel) : QString(), Qt::AlignCenter));
-            m_turniere->setItem(z, TTurnier, zelle(anzeigeTitel(t, x.index)));
-            m_turniere->setItem(z, TRichter, zelle(b.soll > 0 ? QStringLiteral("%1/%2").arg(b.ist).arg(b.soll) : QString::number(b.ist), Qt::AlignCenter));
-            m_turniere->setItem(z, TLeitung, zelle(b.ohneLeitung ? tr("fehlt") : QStringLiteral("✓"), Qt::AlignCenter));
-            const Eignungsstufe s = b.nein > 0 || !b.vollstaendig() ? Eignungsstufe::Nein : b.klaeren > 0 ? Eignungsstufe::Klaeren : Eignungsstufe::Passt;
-            auto *stand = zelle(b.nein > 0             ? tr("✕ %1 passt nicht").arg(b.nein)
-                                : !b.vollstaendig()    ? tr("offen")
-                                : b.klaeren > 0        ? tr("? %1 klären").arg(b.klaeren)
-                                                       : tr("✓ besetzt"));
-            stand->setForeground(b.nein == 0 && !b.vollstaendig() ? farbe(Farbrolle::Gedaempft) : eignungsfarbe(s));
+            m_turniere->setItem(z, TEnde, zelle(x.ende));
+            m_turniere->setItem(z, TFlaeche, zelle(x.flaeche, Qt::AlignCenter));
+            m_turniere->setItem(z, TTurnier, zelle(x.titel));
+            m_turniere->setItem(z, TRichter, zelle(x.richter, Qt::AlignCenter));
+            m_turniere->setItem(z, TLeitung, zelle(x.leitung, Qt::AlignCenter));
+            auto *stand = zelle(x.stand);
+            stand->setForeground(x.gedaempft ? farbe(Farbrolle::Gedaempft) : eignungsfarbe(x.stufe));
             m_turniere->setItem(z, TStand, stand);
         }
-        const int z = zeileMit(m_turniere, m_turnierId);
-        if (z >= 0)
-            m_turniere->selectRow(z);
-        else if (m_turniere->rowCount() > 0 && !gewaehltes()) {
-            m_turniere->selectRow(0);
-            m_turnierId = m_turniere->item(0, 0)->data(RolleId).toInt();
-            m_statt = 0;
-        } else {
-            m_turniere->clearSelection(); // durch den Filter gefallen: rechts bleibt es stehen
-        }
+        waehleTurnierzeile();
     }
     zeigeTurnier();
+}
+
+// Die Auswahl bleibt beim Turnier; ist es nicht mehr da, gilt die erste Zeile.
+void PersonalplanSeite::waehleTurnierzeile()
+{
+    const int z = zeileMit(m_turniere, m_turnierId);
+    if (z >= 0)
+        m_turniere->selectRow(z);
+    else if (m_turniere->rowCount() > 0 && !gewaehltes()) {
+        m_turniere->selectRow(0);
+        m_turnierId = m_turniere->item(0, 0)->data(RolleId).toInt();
+        m_statt = 0;
+    } else {
+        m_turniere->clearSelection(); // durch den Filter gefallen: rechts bleibt es stehen
+    }
 }
 
 void PersonalplanSeite::zeigeTurnier()
@@ -615,6 +582,18 @@ void PersonalplanSeite::zeigeTurnier()
     fuelleKandidaten();
 }
 
+QTreeWidgetItem *PersonalplanSeite::zeigeEingeteilten(const Turnier &t, Planrolle r, int id, const QString &aufgabe)
+{
+    const Eignung e = m_plan->pruefe(t, r, id);
+    auto *x = new QTreeWidgetItem(m_besetzung, {QStringLiteral("%1: %2").arg(aufgabe, personName(r, id)), eignungszeichen(e.stufe()), eignungstext(e)});
+    x->setData(0, RolleId, id);
+    x->setData(0, RollePlan, static_cast<int>(r));
+    x->setForeground(1, eignungsfarbe(e.stufe()));
+    for (int s = 0; s < 3; ++s)
+        x->setToolTip(s, eignungsliste(e));
+    return x;
+}
+
 void PersonalplanSeite::fuelleBesetzung()
 {
     const QScopedValueRollback f(m_fuellt, true);
@@ -625,15 +604,8 @@ void PersonalplanSeite::fuelleBesetzung()
     bool da = false;
     for (int i = 0; i < m_rolle->count(); ++i) {
         const auto r = static_cast<Planrolle>(m_rolle->itemData(i).toInt());
-        const auto ids = eingeteilte(*t, r);
-        for (int id : ids) {
-            const Eignung e = m_plan->pruefe(*t, r, id);
-            auto *x = new QTreeWidgetItem(m_besetzung, {QStringLiteral("%1: %2").arg(m_rolle->itemText(i), personName(r, id)), eignungszeichen(e.stufe()), eignungstext(e)});
-            x->setData(0, RolleId, id);
-            x->setData(0, RollePlan, static_cast<int>(r));
-            x->setForeground(1, eignungsfarbe(e.stufe()));
-            for (int s = 0; s < 3; ++s)
-                x->setToolTip(s, eignungsliste(e));
+        for (int id : eingeteilte(*t, r)) {
+            QTreeWidgetItem *x = zeigeEingeteilten(*t, r, id, m_rolle->itemText(i));
             if (r == m_planrolle && id == m_statt) {
                 x->setSelected(true);
                 m_besetzung->setCurrentItem(x);
@@ -641,9 +613,7 @@ void PersonalplanSeite::fuelleBesetzung()
             }
         }
         // Lücken stehen da, wo jemand hingehört; ein Klick zeigt gleich, wer passt.
-        const bool leitung = verbandDesTurniers(*t) == Verband::WDSF ? r == Planrolle::Chairperson : r == Planrolle::Turnierleiter || (r == Planrolle::Beisitzer && beisitzerVorgesehen(*t));
-        const int soll = r == Planrolle::Wertungsrichter ? besetzungssoll(*m_k.v, *t) : leitung ? 1 : 0;
-        if (const int fehlt = soll - static_cast<int>(ids.size()); fehlt > 0) {
+        if (const int fehlt = fehlendePersonen(*m_k.v, *t, r); fehlt > 0) {
             auto *x = new QTreeWidgetItem(m_besetzung, {r == Planrolle::Wertungsrichter ? tr("%1: noch %2 gesucht").arg(m_rolle->itemText(i)).arg(fehlt)
                                                                                        : tr("%1: noch offen").arg(m_rolle->itemText(i))});
             x->setData(0, RolleId, 0);
@@ -657,6 +627,28 @@ void PersonalplanSeite::fuelleBesetzung()
     m_besetzung->resizeColumnToContents(1);
 }
 
+template <typename P> void PersonalplanSeite::zeigeKandidat(const P &p, const Eignung &e, const Turnier &t, const QDate &lizenztag)
+{
+    const QString name = personName(m_planrolle, e.personId), verein = vereinText(p.verein), lizenz = lizenzenText(p, lizenztag);
+    if (!passtZurSuche(m_suche->text().trimmed(), name, verein, lizenz))
+        return;
+    const int z = m_kandidaten->rowCount();
+    m_kandidaten->insertRow(z);
+    auto *urteil = zelle(eignungszeichen(e.stufe()), Qt::AlignCenter);
+    urteil->setData(RolleId, e.personId);
+    urteil->setForeground(eignungsfarbe(e.stufe()));
+    m_kandidaten->setItem(z, KUrteil, urteil);
+    m_kandidaten->setItem(z, KName, zelle(e.anwesend ? tr("%1 (anwesend)").arg(name) : name));
+    m_kandidaten->setItem(z, KVerein, zelle(verein));
+    m_kandidaten->setItem(z, KLizenz, zelle(lizenz));
+    const Verfuegbarkeit *a = verfuegbarkeitAm(p.verfuegbar, t.datum.substr(0, 10));
+    m_kandidaten->setItem(z, KZeit, zelle(a ? verfuegbarkeitstext(*a) : QString()));
+    m_kandidaten->setItem(z, KEinsaetze, zelle(QString::number(e.einsaetze), Qt::AlignCenter));
+    m_kandidaten->setItem(z, KBemerkung, zelle(eignungstext(e)));
+    for (int s = 0; s < KAnzahl; ++s)
+        m_kandidaten->item(z, s)->setToolTip(eignungsliste(e));
+}
+
 void PersonalplanSeite::fuelleKandidaten()
 {
     if (m_fuellt)
@@ -667,103 +659,70 @@ void PersonalplanSeite::fuelleKandidaten()
     const Turnier *t = gewaehltes();
     if (t && m_plan) {
         const Veranstaltung &v = *m_k.v;
-        const bool richter = m_planrolle == Planrolle::Wertungsrichter;
-        const QString suche = m_suche->text().trimmed();
         const QDate tag = wdsfLizenztag(v);
         for (const Eignung &e : m_plan->kandidaten(*t, m_planrolle, m_statt)) {
             if (m_nurGeeignete->isChecked() && e.stufe() == Eignungsstufe::Nein)
                 continue;
-            const auto zeile = [&](const auto *p) {
-                const QString name = personName(m_planrolle, e.personId), verein = vereinText(p->verein), lizenz = lizenzenText(*p, tag);
-                if (!suche.isEmpty() && !(name + u'\n' + verein + u'\n' + lizenz).contains(suche, Qt::CaseInsensitive))
-                    return;
-                const int z = m_kandidaten->rowCount();
-                m_kandidaten->insertRow(z);
-                auto *urteil = zelle(eignungszeichen(e.stufe()), Qt::AlignCenter);
-                urteil->setData(RolleId, e.personId);
-                urteil->setForeground(eignungsfarbe(e.stufe()));
-                m_kandidaten->setItem(z, KUrteil, urteil);
-                m_kandidaten->setItem(z, KName, zelle(e.anwesend ? tr("%1 (anwesend)").arg(name) : name));
-                m_kandidaten->setItem(z, KVerein, zelle(verein));
-                m_kandidaten->setItem(z, KLizenz, zelle(lizenz));
-                const Verfuegbarkeit *a = verfuegbarkeitAm(p->verfuegbar, t->datum.substr(0, 10));
-                m_kandidaten->setItem(z, KZeit, zelle(a ? verfuegbarkeitstext(*a) : QString()));
-                m_kandidaten->setItem(z, KEinsaetze, zelle(QString::number(e.einsaetze), Qt::AlignCenter));
-                m_kandidaten->setItem(z, KBemerkung, zelle(eignungstext(e)));
-                for (int s = 0; s < KAnzahl; ++s)
-                    m_kandidaten->item(z, s)->setToolTip(eignungsliste(e));
-            };
-            if (richter)
-                zeile(findeWertungsrichter(v, e.personId));
+            if (m_planrolle == Planrolle::Wertungsrichter)
+                zeigeKandidat(*findeWertungsrichter(v, e.personId), e, *t, tag);
             else
-                zeile(findeFunktionaer(v, e.personId));
+                zeigeKandidat(*findeFunktionaer(v, e.personId), e, *t, tag);
         }
     }
     stelleKnoepfe();
 }
 
+// Zeile im Reiter „Personen“; -1 = durch die Suche gefallen.
+template <typename P> int PersonalplanSeite::zeigePerson(const P &p, bool richter, const QString &aufgabe, const QStringList &wo, const QDate &lizenztag)
+{
+    const QString name = personName(richter ? Planrolle::Wertungsrichter : Planrolle::Turnierleiter, p.id);
+    const QString verein = vereinText(p.verein), lizenz = lizenzenText(p, lizenztag);
+    if (!passtZurSuche(m_personenSuche->text().trimmed(), name, verein, lizenz))
+        return -1;
+    const int z = m_personen->rowCount();
+    m_personen->insertRow(z);
+    auto *n = zelle(name);
+    n->setData(RolleId, p.id);
+    n->setData(RollePlan, richter);
+    m_personen->setItem(z, PName, n);
+    m_personen->setItem(z, PAufgabe, zelle(aufgabe));
+    m_personen->setItem(z, PVerein, zelle(verein));
+    auto *l = zelle(lizenz);
+    QStringList woher;
+    if (!p.esvLizenzen.abgerufen.empty())
+        woher << esvLizenzherkunft(p.esvLizenzen);
+    if (wdsfStandGilt(p))
+        woher << wdsfLizenzherkunft(p.wdsfLizenzen);
+    l->setToolTip(woher.join(QLatin1Char('\n')));
+    m_personen->setItem(z, PLizenz, l);
+    m_personen->setItem(z, PZeit, zelle(angabenText(p.verfuegbar)));
+    auto *e = zelle(QString::number(wo.size()), Qt::AlignCenter);
+    e->setToolTip(wo.join(QLatin1Char('\n')));
+    m_personen->setItem(z, PEinsaetze, e);
+    return z;
+}
+
 void PersonalplanSeite::fuellePersonen()
 {
     const Veranstaltung &v = *m_k.v;
-    std::set<std::pair<bool, int>> gewaehlt;
+    std::set<Planperson> gewaehlt;
     for (const Wer &w : gewaehltePersonen())
         gewaehlt.insert({w.richter, w.id});
     const QScopedValueRollback f(m_fuellt, true);
     m_personen->clearSelection();
     const Tabellenaufbau aufbau(m_personen);
     m_personen->setRowCount(0);
-    const QString suche = m_personenSuche->text().trimmed();
     const QDate tag = wdsfLizenztag(v);
-    const auto zeige = [&](const auto &p, bool richter, const QString &aufgabe, int einsaetze, const QStringList &wo) {
-        const QString name = personName(richter ? Planrolle::Wertungsrichter : Planrolle::Turnierleiter, p.id);
-        const QString verein = vereinText(p.verein), lizenz = lizenzenText(p, tag);
-        if (!suche.isEmpty() && !(name + u'\n' + verein + u'\n' + lizenz).contains(suche, Qt::CaseInsensitive))
-            return;
-        const int z = m_personen->rowCount();
-        m_personen->insertRow(z);
-        auto *n = zelle(name);
-        n->setData(RolleId, p.id);
-        n->setData(RollePlan, richter);
-        m_personen->setItem(z, PName, n);
-        m_personen->setItem(z, PAufgabe, zelle(aufgabe));
-        m_personen->setItem(z, PVerein, zelle(verein));
-        auto *l = zelle(lizenz);
-        QStringList woher;
-        if (!p.esvLizenzen.abgerufen.empty())
-            woher << esvLizenzherkunft(p.esvLizenzen);
-        if (wdsfStandGilt(p))
-            woher << wdsfLizenzherkunft(p.wdsfLizenzen);
-        l->setToolTip(woher.join(QLatin1Char('\n')));
-        m_personen->setItem(z, PLizenz, l);
-        m_personen->setItem(z, PZeit, zelle(angabenText(p.verfuegbar)));
-        auto *e = zelle(QString::number(einsaetze), Qt::AlignCenter);
-        e->setToolTip(wo.join(QLatin1Char('\n')));
-        m_personen->setItem(z, PEinsaetze, e);
-        if (gewaehlt.count({richter, p.id}))
+    auto wo = einsaetzeJePerson(v, m_plan.get());
+    const auto zeige = [&](const auto &p, bool richter, const QString &aufgabe) {
+        const int z = zeigePerson(p, richter, aufgabe, wo[{richter, p.id}], tag);
+        if (z >= 0 && gewaehlt.count({richter, p.id}))
             m_personen->selectionModel()->select(m_personen->model()->index(z, 0), QItemSelectionModel::Select | QItemSelectionModel::Rows);
     };
-    // Einsätze je Person: ein Turnier zählt einmal, auch bei zwei Aufgaben darin.
-    std::map<std::pair<bool, int>, QStringList> wo;
-    for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
-        const Turnier &t = v.turniere[static_cast<size_t>(i)];
-        if (fuehrendesTurnier(v, t) || t.ablauf.zustand == Ablaufzustand::Ausgefallen)
-            continue;
-        std::set<std::pair<bool, int>> hier;
-        for (int k = 0; k < m_rolle->count(); ++k) {
-            const auto r = static_cast<Planrolle>(m_rolle->itemData(k).toInt());
-            for (int id : eingeteilte(t, r))
-                hier.insert({r == Planrolle::Wertungsrichter, id});
-        }
-        const Einsatzzeit *z = m_plan ? m_plan->zeit(t.id) : nullptr;
-        const QString wann = z && !z->mitEhrung.empty() ? QStringLiteral("%1 %2–%3 ").arg(tagFilterText(z->mitEhrung.front().tag), uhr(z->mitEhrung.front().von), uhr(z->mitEhrung.back().bis))
-                                                        : QString();
-        for (const auto &x : hier)
-            wo[x] << wann + anzeigeTitel(t, i);
-    }
     for (const Wertungsrichter &w : v.wertungsrichter)
-        zeige(w, true, tr("Wertungsrichter"), static_cast<int>(wo[{true, w.id}].size()), wo[{true, w.id}]);
+        zeige(w, true, tr("Wertungsrichter"));
     for (const Funktionaer &x : v.funktionaere)
-        zeige(x, false, x.funktion.empty() ? tr("Turnierleitung") : kernText(x.funktion), static_cast<int>(wo[{false, x.id}].size()), wo[{false, x.id}]);
+        zeige(x, false, x.funktion.empty() ? tr("Turnierleitung") : kernText(x.funktion));
     stelleKnoepfe();
 }
 
@@ -888,51 +847,26 @@ int PersonalplanSeite::ersetzeAmTag(int neuId)
         };
         return planeSammelersatz(*m_k.v, tag, alt, neuId, bei, m_quellen, jetzt());
     };
-    const auto titel = [this](int id) {
-        for (const Turnier &x : m_k.v->turniere)
-            if (x.id == id)
-                return qs(titelOderArt(x));
-        return QString::number(id);
-    };
-    QStringList ersetzt, bleibt;
-    std::set<int> vorgesehen;
-    for (const Ersatzzeile &z : plane()) {
-        const QString name = titel(z.turnierId);
-        if (z.stand == Ersatzzeile::Stand::Uebernehmen) {
-            vorgesehen.insert(z.turnierId);
-            ersetzt << name;
-            for (const std::string &b : z.bedenken)
-                ersetzt << QStringLiteral("    ! ") + kernText(b);
-        } else if (z.stand == Ersatzzeile::Stand::Begonnen)
-            bleibt << tr("%1: hat begonnen, Ersatz im Turnierfenster").arg(name);
-        else if (z.stand == Ersatzzeile::Stand::Gesperrt)
-            bleibt << tr("%1: wird gerade an Rechner „%2“ bearbeitet").arg(name, qs(z.rechner));
-        else
-            bleibt << tr("%1: %2 wertet dort schon").arg(name, personName(m_planrolle, neuId));
-    }
-    const QString wer = tr("%1 statt %2").arg(personName(m_planrolle, neuId), personName(m_planrolle, alt));
-    QStringList text{wer};
-    if (!ersetzt.isEmpty())
-        text << QString() << tr("Wird ersetzt:") << ersetzt;
-    if (!bleibt.isEmpty())
-        text << QString() << tr("Bleibt unverändert:") << bleibt;
-    if (vorgesehen.empty()) {
-        melde(bleibt.isEmpty() ? tr("An diesem Tag gibt es kein Turnier, in dem ersetzt werden kann.") : text.join(u'\n'));
+    const QString ersatz = personName(m_planrolle, neuId);
+    const auto vorschau = Personalplantexte::ersatzvorschau(*m_k.v, plane(), ersatz);
+    const QString wer = tr("%1 statt %2").arg(ersatz, personName(m_planrolle, alt)), text = vorschau.text(wer);
+    if (vorschau.vorgesehen.empty()) {
+        melde(vorschau.bleibt.isEmpty() ? tr("An diesem Tag gibt es kein Turnier, in dem ersetzt werden kann.") : text);
         return 0;
     }
     const QString frage = tr("Für den ganzen Tag ersetzen?");
-    if (!(m_frage ? m_frage(frage, text.join(u'\n')) : Systemmeldung::bestaetige(this, frage, text.join(u'\n'), tr("Ersetzen"), QMessageBox::Question)))
+    if (!(m_frage ? m_frage(frage, text) : Systemmeldung::bestaetige(this, frage, text, tr("Ersetzen"), QMessageBox::Question)))
         return 0;
     int n = 0;
     for (const Ersatzzeile &z : plane()) { // im Netz kann während der Frage ein neuer Stand gekommen sein
-        if (z.stand != Ersatzzeile::Stand::Uebernehmen || !vorgesehen.count(z.turnierId))
+        if (z.stand != Ersatzzeile::Stand::Uebernehmen || !vorschau.vorgesehen.count(z.turnierId))
             continue;
         for (Turnier &x : m_k.v->turniere)
             if (x.id == z.turnierId && aendereZuteilung(x, wertungsgerichtMit(*m_k.v, x, neuId, alt)))
                 ++n;
     }
     m_statt = 0;
-    melde(tr("%1: in %2 Turnieren eingeteilt.").arg(wer).arg(n) + (bleibt.isEmpty() ? QString() : QStringLiteral("\n") + bleibt.join(u'\n')), false);
+    melde(tr("%1: in %2 Turnieren eingeteilt.").arg(wer).arg(n) + (vorschau.bleibt.isEmpty() ? QString() : QStringLiteral("\n") + vorschau.bleibt.join(u'\n')), false);
     {
         const QScopedValueRollback a(m_aendert, true);
         m_k.geaendert();
@@ -998,38 +932,19 @@ int PersonalplanSeite::setzeVerfuegbarkeiten(const QList<Wer> &wer, const std::v
     }
     aktualisiere();
     // Wer jetzt nicht mehr kann, aber noch eingeteilt ist, braucht Ersatz.
-    QStringList wo;
-    int zahl = 0;
-    for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i) {
-        const Turnier &t = m_k.v->turniere[static_cast<size_t>(i)];
-        if (fuehrendesTurnier(*m_k.v, t) || t.ablauf.zustand == Ablaufzustand::Ausgefallen || t.ablauf.zustand == Ablaufzustand::Abgeschlossen)
-            continue;
-        bool betroffen = false;
-        for (int k = 0; k < m_rolle->count(); ++k) {
-            const auto r = static_cast<Planrolle>(m_rolle->itemData(k).toInt());
-            for (int id : eingeteilte(t, r))
-                for (const Wer &w : wer)
-                    betroffen = betroffen
-                                || (w.id == id && w.richter == (r == Planrolle::Wertungsrichter)
-                                    && m_plan->pruefe(t, r, id).stufe(Eignungsbefund::Art::Zeit) == Eignungsstufe::Nein);
-        }
-        if (betroffen) {
-            ++zahl;
-            if (wo.size() < 5)
-                wo << anzeigeTitel(t, i);
-        }
-    }
-    if (zahl > wo.size())
-        wo << QStringLiteral("…");
-    melde(zahl == 0 ? QString() : tr("Ersatz nötig in %1 Turnieren: %2. Im Reiter „Turniere“ die Person anklicken, darunter steht, wer passt.").arg(zahl).arg(wo.join(QStringLiteral(", "))));
-    return zahl;
+    std::set<Planperson> personen;
+    for (const Wer &w : wer)
+        personen.insert({w.richter, w.id});
+    const auto bedarf = Personalplantexte::ersatzbedarf(*m_k.v, *m_plan, personen);
+    melde(bedarf.meldung);
+    return bedarf.zahl;
 }
 
 void PersonalplanSeite::bearbeiteVerfuegbarkeit(const QList<Wer> &wer)
 {
     if (wer.isEmpty() || gesperrt(nullptr))
         return;
-    std::optional<std::vector<Verfuegbarkeit>> gemeinsam;
+    std::vector<std::vector<Verfuegbarkeit>> angaben;
     for (const Wer &w : wer) {
         std::vector<Verfuegbarkeit> l;
         if (w.richter) {
@@ -1038,14 +953,11 @@ void PersonalplanSeite::bearbeiteVerfuegbarkeit(const QList<Wer> &wer)
         } else if (const Funktionaer *x = findeFunktionaer(*m_k.v, w.id)) {
             l = x->verfuegbar;
         }
-        if (!gemeinsam)
-            gemeinsam = l;
-        else
-            std::erase_if(*gemeinsam, [&](const Verfuegbarkeit &x) { return std::find(l.begin(), l.end(), x) == l.end(); });
+        angaben.push_back(std::move(l));
     }
     const QString name = wer.size() == 1 ? personName(wer.first().richter ? Planrolle::Wertungsrichter : Planrolle::Turnierleiter, wer.first().id)
                                          : tr("%1 Personen").arg(wer.size());
-    VerfuegbarkeitDialog d(name, veranstaltungstage(*m_k.v), *gemeinsam, this);
+    VerfuegbarkeitDialog d(name, veranstaltungstage(*m_k.v), gemeinsameAngaben(angaben), this);
     if (d.exec() == QDialog::Accepted)
         setzeVerfuegbarkeiten(wer, d.angaben(), d.ohneAngabe());
 }

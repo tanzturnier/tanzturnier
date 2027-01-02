@@ -377,6 +377,9 @@ target_sources(ablauflogik PRIVATE kreuzrundenstand.h kreuzrundenstand.cpp auslo
 # Anteil der Eingabemaske „alle Wertungsrichter nebeneinander“
 target_sources(ablauflogik PRIVATE maskeninhalt.h maskeninhalt.cpp)
 
+# Anteil der Personalplanung
+target_sources(ablauflogik PRIVATE personalplantexte.h personalplantexte.cpp)
+
 # Liste der Unterlagen: eigene Bibliothek, weil sie bei den Ausdrucken nachfragt (druck braucht Qt6::PrintSupport).
 add_library(unterlagen STATIC druckauswahl.h druckauswahl.cpp unterlagenliste.h unterlagenliste.cpp)
 target_link_libraries(unterlagen PUBLIC ablauflogik druck)
@@ -448,7 +451,7 @@ if(BUILD_TESTING)
     add_test(NAME tst_ablaufdialoge COMMAND tst_ablaufdialoge)
     set_tests_properties(tst_ablaufdialoge PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Was Zeitplan und Turnierseiten zeigen und ablegen, ohne Oberfläche.
-    foreach(t tst_zeitplanseite tst_turnierseiten tst_checkinseiten tst_stammseiten tst_ajslogik tst_rundenseiten tst_maskeninhalt)
+    foreach(t tst_zeitplanseite tst_turnierseiten tst_checkinseiten tst_stammseiten tst_ajslogik tst_rundenseiten tst_maskeninhalt tst_personalplantexte)
         add_executable(${t} ${t}.cpp)
         target_include_directories(${t} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
         target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)
