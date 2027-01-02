@@ -1,6 +1,7 @@
 #include "problemdialog.h"
 
 #include "diagnoseanbindung.h"
+#include "daten/speicher.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
 
@@ -187,7 +188,10 @@ void ProblemDialog::speichere(QString pfad)
     stelleZusammen([ich = QPointer(this), pfad, zu](const Bericht &b) {
         const QByteArray d = zu ? verschlossen(b) : b.zip();
         QSaveFile f(pfad);
-        const bool ok = f.open(QIODevice::WriteOnly) && f.write(d) == d.size() && f.commit();
+        bool ok = f.open(QIODevice::WriteOnly);
+        if (ok)
+            nurFuerBesitzer(f); // ohne Schlüssel liegt er offen da (R4-DS-1)
+        ok = ok && f.write(d) == d.size() && f.commit();
         if (ich)
             ich->zeigeErgebnis(b.nummer, ok ? tr("Gespeichert: %1").arg(QDir::toNativeSeparators(pfad)) : tr("Der Bericht ließ sich nicht speichern: %1").arg(f.errorString()));
     });

@@ -757,7 +757,8 @@ QJsonValue Erzeuger::kreuzrunde(const Runde &r, int idx, int startnummer)
     double gesamt = 0;
     if (r.eingabeart == Eingabeart::Kreuzsumme) {
         for (size_t w = 0; w < wrIds_.size(); ++w) { // die Summe je Wertungsrichter kennt nur der Summenzettel
-            const int summe = r.maske == Eingabemaske::Summenzettel && abTanz > 0 ? zettelsumme(r, wrIds_[w], startnummer) : -1;
+            // Wer mitten in der Runde ausfiel, steht nicht mehr in ihrem Gericht: Seine Summe zählt nicht mit, wie seine Einzelkreuze.
+            const int summe = r.maske == Eingabemaske::Summenzettel && abTanz > 0 && spalteInRunde(r, w) >= 0 ? zettelsumme(r, wrIds_[w], startnummer) : -1;
             jeWr.push_back({std::vector<std::optional<double>>(t_.taenze.size()), summe < 0 ? std::nullopt : std::optional<double>(summe)});
         }
         // Gerechnet wird wie im Programm: Wer nicht antritt, darf leer bleiben und zählt 0.

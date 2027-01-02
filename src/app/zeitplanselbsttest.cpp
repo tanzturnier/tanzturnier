@@ -551,7 +551,7 @@ void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString 
         s->tabelle()->item(zeileVon(er), 7)->setText(QStringLiteral("10:05"));
         QApplication::processEvents();
         const bool mit = s->regelknopf()->text() == QStringLiteral("Regeln: 1 Hinweis") && s->regelliste()->topLevelItem(6)->childCount() == 1;
-        pruefe(leerAus && gut && regeln == 9 && mit, QStringLiteral("Zeitplan: Regelprüfung läuft nach jeder Änderung mit (%1)").arg(s->regelknopf()->text()));
+        pruefe(leerAus && gut && regeln == 10 && mit, QStringLiteral("Zeitplan: Regelprüfung läuft nach jeder Änderung mit (%1)").arg(s->regelknopf()->text()));
         s->verlauf()->undo();
         s->regelliste()->window()->close();
         s->tabelle()->item(zeileVon(idVon(v, 3, "vorrunde")), 7)->setText(QStringLiteral("12:00"));
