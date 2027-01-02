@@ -68,6 +68,7 @@
 #include "netzablage.h"
 #include "netzeinstellungen.h"
 #include "netzteile.h" // sperrbereichName, kopfteil, wendeKopfteilAn, kSperre…
+#include "netzhauptrechner.h"
 #include "netzkopfverlauf.h"
 #include "netzvergleich.h"
 
@@ -115,7 +116,6 @@ struct Netzziel {
     bool nurAnzeige() const { return !vereinbar() && programm.isEmpty(); }
 };
 
-struct Auftragsumfeld; // netzauftrag.h
 struct Netzlage; // netzstatus.h
 
 class Netzbetrieb final : public QObject {
@@ -551,22 +551,10 @@ private:
     void melde(Fehlerart art, const QString &text);
     // Stufe 2b
     void verdichtenWennNoetig();
-    void verteileTeile(const QJsonObject &doc, bool erzwingen);
-    void verteileVollstaendig(const QJsonObject &doc, const QJsonObject &kopf, const QMap<int, QJsonObject> &teile, const QElapsedTimer &uhr);
-    void zaehleKopfausschnitte(const QJsonObject &kopf);
-    void meldeNichtVerteilt(int turnierId, const QJsonObject &teil, const QString &inhaber);
     QString kopplungscodeFuer(const QString &kennung);
     void uebernimmFruehereSperren(const QString &kennung);
-    void beginneNetzstand(const Veranstaltung &v);
     void verknuepfeDienst(const netz::HauptrechnerDienst *dienst);
     void apSenden();
-    void fremdeAenderungAmHauptrechner(const netz::Aenderung &a);
-    void fremdeZahlung(const netz::Aenderung &a);
-    void fremderCheckin(const netz::Aenderung &a);
-    void fremderKopfteil(const netz::Aenderung &a);
-    void fremdesTurnier(int id, const netz::Aenderung &a);
-    bool trageOffeneCheckinsNach(Turnier &t, const QJsonArray &kennt); // kennt: Kennungen, die schon darin sind
-    void meldeDoppelteNummer(int id);
     void sendeKopfteile(const Veranstaltung &v, const QJsonObject &kopf);
     void gebeWartendeFrei();
     void sendeTurnier(int id, const QJsonObject &teil, const QJsonArray &starter, const QElapsedTimer &uhr);
@@ -631,7 +619,6 @@ private:
     void checkinBeantwortet(const QString &kennung, bool gebucht, const QString &grund);
     // Hatte der Hauptrechner diesen bestätigten Stand schon, als er bereitgestellt hat?
     bool hauptrechnerHatte(int turnierId, const QJsonObject &teil, quint64 auftrag) const; // auftrag 0: nicht bekannt
-    void merkeNetzstand(int turnierId, const QString &rechner, const QString &summe);
     void vorErteilung(const QString &bereich, const QString &rechner);
     void merkeAmtszeiten();
     void fordereLaufende();
@@ -665,11 +652,12 @@ private:
     QByteArray arbeitsstandVon(const QString &bereich) const;
     void pruefeintragFrei(const QString &bereich);
     QStringList gehalteneKopfbereiche() const;
-    QString pruefeAuftrag(netz::Auftrag &a);
-    Auftragsumfeld auftragsumfeld(const Veranstaltung &v, const QString &absender) const;
     void checkinsEintragen(int turnierId); // AP: noch nicht eingetragene Buchungen des gehaltenen Turniers
     // HR: Turniere der Nachmeldungen, die ein anderer Rechner gerade hält, als Sätze.
     std::optional<Veranstaltung> zusammenbauen(QString *fehler = nullptr) const;
+
+    friend class Hauptrechnerseite;
+    Hauptrechnerseite m_hr{*this};
 
     Netzeinstellungen m_e;
     netz::Systemuhr m_uhr;               // vor dem Knoten: er hält eine Referenz
@@ -728,8 +716,6 @@ private:
     std::function<const Veranstaltung *()> m_arbeit;
     int m_verdichtenAb = 64;
     qint64 m_letzteNutzlastBytes = 0;
-    QHash<QString, QByteArray> m_verteilt;   // HR: Teil -> zuletzt verteilter Inhalt (kompaktes JSON)
-    QSet<int> m_hinweisGegeben;              // HR: fremd gesperrt, schon gemeldet
     QJsonObject m_kopf;                      // AP: empfangener Kopf
     QMap<int, QJsonObject> m_teile;          // AP: empfangene Turniere
     Empfangsverlauf m_verlauf;               // AP
@@ -772,7 +758,6 @@ private:
     QString sichereOffeneTeams(int id, const QMap<int, Teamstand> &offen);
     QString sichereFehlendeTeams(int id, const QMap<int, Teamstand> &teams, const QJsonObject &dort);
     QHash<int, QMap<int, Teamstand>> m_teams;
-    bool m_kopfErneut = false; // Hauptrechner: den Kopf beim nächsten Verteilen auch unverändert senden
     QHash<QString, QByteArray> m_kopfLaufendStand; // AP: ebenso je Kopf-Ausschnitt, nur in dieser Teilnahme geschrieben
     QHash<int, QStringList> m_gestellt;      // AP: Prüfsummen der letzten Aufträge
     struct Bestaetigt {
@@ -784,8 +769,6 @@ private:
     QHash<int, QJsonObject> m_unterwegsTeil; // AP: Inhalt des Auftrags in m_unterwegs
     QString m_bestaetigtGeprueft;            // AP: Bereitstellung, gegen die `bestaetigt/` schon verglichen ist
     quint64 m_beginnNummer = 0;              // HR: Stand gleich nach dem Bereitstellen
-    QJsonObject m_netzHuelle;                // HR: Netzstand bei der Bereitstellung, geht mit jedem Kopf hinaus
-    QSet<int> m_doppelteNummer;              // HR: Turnierauftrag mit anderweitig vergebener Nummer angenommen
     bool m_wechselt = false;
     std::function<bool()> m_aufschub;
     QElapsedTimer m_sperrenMerkUhr;
@@ -805,7 +788,6 @@ private:
     QSet<QString> m_kopfNeuAngefragt;        // AP: nach Wiederverbinden erneut angefragt
     QSet<QString> m_kopfFreigebenNach;       // AP: freigeben, sobald bestätigt
     QHash<QString, quint64> m_kopfUnterwegs; // AP: Bereich -> Auftragsnummer
-    QHash<QString, QByteArray> m_kopfVonAuftrag; // HR: zuletzt aus einem kopf:-Auftrag angewendeter Ausschnitt
     QHash<QString, QByteArray> m_kopfGesendet; // AP: zuletzt gestellter Ausschnitt
     QSet<QString> m_kopfSchmutzig;           // AP: bearbeitet, noch nicht gestellt
     QHash<QString, QString> m_pruefOffen;    // AP: Sperrbereich -> Datei der Prüfliste in Übernahme
