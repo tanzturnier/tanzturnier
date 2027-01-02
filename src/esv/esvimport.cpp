@@ -212,6 +212,61 @@ bool esvTurnierUebernehmbar(const EsvTurnier &t, QString *grund)
 
 namespace {
 
+Person personAus(const EsvPerson &p)
+{
+    return Person{ss(QStringList{p.titel, p.vorname}.join(QLatin1Char(' ')).simplified()), ss(p.nachname), ss(p.id), ss(p.wdsfMin)};
+}
+
+// Name, Musik und Aufstellung eines Teams; `vorher` ist der bisherige Stand.
+void fuelleTeam(Starter &s, const EsvStarter &es, const Starter &vorher)
+{
+    s.teamname = ss(es.teamName.isEmpty() ? es.club.name : es.teamName);
+    s.trainer = es.trainer.isEmpty() ? vorher.trainer : ss(es.trainer);
+    s.musikthema = es.musikTitel.isEmpty() ? vorher.musikthema : ss(es.musikTitel);
+    for (const EsvPerson &p : es.personen)
+        s.aufstellung.push_back({personAus(p), ss(p.geschlecht), ss(p.nationalitaet), p.startaufstellung, false});
+    if (es.personen.isEmpty() && aktiveBearbeitbar(vorher))
+        s.aufstellung = vorher.aufstellung; // von Hand eingetragen
+    s.aufstellungMin = es.aufstellungMin;
+    s.aufstellungMax = es.aufstellungMax;
+    s.aufstellungAusland = es.aufstellungAusland;
+    // Die geprüfte Startkarte bleibt, auch wenn die ESV inzwischen eine neuere führt.
+    if (const bool dieselbe = vorher.paarId == std::to_string(es.id); !dieselbe || vorher.startkarte < 0)
+        s.startkarte = es.aufstellungVersion;
+    s.startkarteEsv = es.aufstellungVersion;
+}
+
+void fuellePersonen(Starter &s, const EsvStarter &es, const Starter &vorher)
+{
+    // Reihenfolge der ESV; bei einem gemischten Paar der Herr zuerst.
+    EsvPerson erste = es.personen.first(), zweite = es.personen.value(1);
+    if (es.personen.size() == 2 && erste.geschlecht == QLatin1String("w") && zweite.geschlecht == QLatin1String("m"))
+        std::swap(erste, zweite);
+    s.partner = personAus(erste);
+    if (es.personen.size() == 2)
+        s.partnerin = personAus(zweite);
+    for (const auto &[neu, alt] : {std::pair{&s.partner, &vorher.partner}, std::pair{&s.partnerin, &vorher.partnerin}})
+        if (neu->wdsfId.empty() && neu->dtvId == alt->dtvId)
+            neu->wdsfId = alt->wdsfId;
+}
+
+Startbuchstand startbuchAus(const EsvStartbuch &sb)
+{
+    Startbuchstand st;
+    st.turnierart = ss(esvTurnierartLang(sb.turnierart));
+    st.startgruppe = ss(esvStartgruppeLang(sb.startgruppe));
+    st.startklasse = ss(sb.startklasse.isEmpty() ? esvLigaLang(sb.startliga) : sb.startklasse); // Formation: die Liga
+    st.punkte = sb.punkteIst;
+    st.platzierungen = sb.platzierungenIst;
+    st.zielPunkte = sb.punkteZiel;
+    st.zielPlatzierungen = sb.platzierungenZiel;
+    st.platzierungBis = std::max(0, sb.platzierungBis);
+    st.quelle = "Startliste ESV";
+    st.stand = ss(QDate::currentDate().toString(Qt::ISODate));
+    st.verwarnungSchritt = sb.verwarnungSchrittbegrenzung;
+    return st;
+}
+
 // Stammdaten, Startbuch und Aufstellung eines Starters der ESV; id, Nummer und Meldungen bleiben, wie sie sind.
 // `gruppenturnier`: gemeldet zu Formation oder Small Group. false: ohne Personen und ohne Team geliefert.
 bool fuelleStarter(Starter &s, const EsvStarter &es, bool gruppenturnier)
@@ -221,59 +276,20 @@ bool fuelleStarter(Starter &s, const EsvStarter &es, bool gruppenturnier)
         return false;
     s.ausEsv = true;
     s.art = gruppe ? StarterArt::Team : es.personen.size() == 1 ? StarterArt::Einzel : StarterArt::Paar;
-    const auto person = [](const EsvPerson &p) {
-        return Person{ss(QStringList{p.titel, p.vorname}.join(QLatin1Char(' ')).simplified()), ss(p.nachname), ss(p.id), ss(p.wdsfMin)};
-    };
     const Starter vorher = s; // was die ESV nicht nennt, darf ein erneuter Abruf nicht löschen
     s.partner = {};
     s.partnerin = {};
     s.aufstellung.clear();
     s.aufstellungMin = s.aufstellungMax = s.aufstellungAusland = -1;
-    if (gruppe) {
-        s.teamname = ss(es.teamName.isEmpty() ? es.club.name : es.teamName);
-        s.trainer = es.trainer.isEmpty() ? vorher.trainer : ss(es.trainer);
-        s.musikthema = es.musikTitel.isEmpty() ? vorher.musikthema : ss(es.musikTitel);
-        for (const EsvPerson &p : es.personen)
-            s.aufstellung.push_back({person(p), ss(p.geschlecht), ss(p.nationalitaet), p.startaufstellung, false});
-        if (es.personen.isEmpty() && aktiveBearbeitbar(vorher))
-            s.aufstellung = vorher.aufstellung; // von Hand eingetragen
-        s.aufstellungMin = es.aufstellungMin;
-        s.aufstellungMax = es.aufstellungMax;
-        s.aufstellungAusland = es.aufstellungAusland;
-        // Die geprüfte Startkarte bleibt, auch wenn die ESV inzwischen eine neuere führt.
-        if (const bool dieselbe = vorher.paarId == std::to_string(es.id); !dieselbe || vorher.startkarte < 0)
-            s.startkarte = es.aufstellungVersion;
-        s.startkarteEsv = es.aufstellungVersion;
-    } else {
-        // Reihenfolge der ESV; bei einem gemischten Paar der Herr zuerst.
-        EsvPerson erste = es.personen.first(), zweite = es.personen.value(1);
-        if (es.personen.size() == 2 && erste.geschlecht == QLatin1String("w") && zweite.geschlecht == QLatin1String("m"))
-            std::swap(erste, zweite);
-        s.partner = person(erste);
-        if (es.personen.size() == 2)
-            s.partnerin = person(zweite);
-        for (const auto &[neu, alt] : {std::pair{&s.partner, &vorher.partner}, std::pair{&s.partnerin, &vorher.partnerin}})
-            if (neu->wdsfId.empty() && neu->dtvId == alt->dtvId)
-                neu->wdsfId = alt->wdsfId;
-    }
+    if (gruppe)
+        fuelleTeam(s, es, vorher);
+    else
+        fuellePersonen(s, es, vorher);
     s.verein = vereinAus(es.club, es.staat.isEmpty() ? QStringLiteral("GER") : es.staat);
     s.paarId = std::to_string(es.id);
     s.startbuch.clear();
-    for (const EsvStartbuch &sb : es.startbuch) {
-        Startbuchstand st;
-        st.turnierart = ss(esvTurnierartLang(sb.turnierart));
-        st.startgruppe = ss(esvStartgruppeLang(sb.startgruppe));
-        st.startklasse = ss(sb.startklasse.isEmpty() ? esvLigaLang(sb.startliga) : sb.startklasse); // Formation: die Liga
-        st.punkte = sb.punkteIst;
-        st.platzierungen = sb.platzierungenIst;
-        st.zielPunkte = sb.punkteZiel;
-        st.zielPlatzierungen = sb.platzierungenZiel;
-        st.platzierungBis = std::max(0, sb.platzierungBis);
-        st.quelle = "Startliste ESV";
-        st.stand = ss(QDate::currentDate().toString(Qt::ISODate));
-        st.verwarnungSchritt = sb.verwarnungSchrittbegrenzung;
-        s.startbuch.push_back(st);
-    }
+    for (const EsvStartbuch &sb : es.startbuch)
+        s.startbuch.push_back(startbuchAus(sb));
     return true;
 }
 
