@@ -240,7 +240,7 @@ QString rundenErsetzenText(const Kontext &k, const Turnier &t, int ab, bool erst
 static bool chairGibtFrei(QWidget *eltern, Veranstaltung &v, int turnierId, int ab)
 {
     for (Turnier &x : v.turniere) {
-        if (x.id != turnierId || verbandDesTurniers(x) != Verband::WDSF)
+        if (x.id != turnierId || verbandDesTurniers(x) != Verband::WDSF) // nur WDSF
             continue;
         for (std::size_t i = static_cast<std::size_t>(ab); i < x.runden.size(); ++i)
             for (int id : effektiveWertungsrichter(x, x.runden[i]))

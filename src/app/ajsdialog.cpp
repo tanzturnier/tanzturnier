@@ -776,7 +776,8 @@ void AjsRundenDialog::grundGeaendert(int zeile)
 
 AjsZettel AjsRundenDialog::zettel()
 {
-    return AjsZettel(m_t, m_ri, m_tanz->currentData().toInt(), m_wr->currentData().toInt(), m_erfassung->columnCount() - 1);
+    const int tanz = m_tanz->currentData().toInt(), wr = m_wr->currentData().toInt();
+    return AjsZettel(m_t, m_ri, tanz, wr, m_erfassung->columnCount() - 1);
 }
 
 bool AjsRundenDialog::waehleAnGrenze(int spalte, const std::vector<int> &startnummern)

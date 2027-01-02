@@ -34,7 +34,7 @@ Veranstaltung veranstaltung(Rundenart art = Rundenart::Zwischenrunde)
     }
     Runde r;
     r.art = art;
-    r.zuQualifizieren = art == Rundenart::Endrunde ? 0 : 6;
+    r.zuQualifizieren = art == Rundenart::Zwischenrunde ? 6 : 0;
     for (int i = 1; i <= 8; ++i) {
         Meldung m;
         m.starterId = i;
