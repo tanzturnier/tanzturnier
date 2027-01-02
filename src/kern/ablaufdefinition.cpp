@@ -4,8 +4,8 @@
 #include "kern/verfahren.h"
 
 #include <algorithm>
-#include <functional>
 #include <map>
+#include <optional>
 #include <set>
 
 namespace tz {
@@ -138,6 +138,30 @@ int endrundengroesse(const Bausteinbezug &b)
     return 0;
 }
 
+namespace {
+
+// „6,5,8“ zwischen den Klammern; leer, wenn falsch aufgebaut.
+std::vector<int> leseZahlen(const std::string &text, std::size_t ab, std::size_t ende)
+{
+    std::vector<int> zahlen{0};
+    for (std::size_t i = ab; i < ende; ++i) {
+        if (text[i] == ',')
+            zahlen.push_back(0);
+        else if (text[i] == '[' || zahlen.back() > 999)
+            return {};
+        else
+            zahlen.back() = zahlen.back() * 10 + (text[i] - '0');
+    }
+    return zahlen;
+}
+
+bool steigtAn(const Rundenstaerke &vorher, const Rundenstaerke &s)
+{
+    return s.ziel > vorher.ziel && s.mindestens >= vorher.mindestens && s.hoechstens >= vorher.hoechstens;
+}
+
+} // namespace
+
 std::vector<Rundenstaerke> rundenstaerken(const Bausteinbezug &b)
 {
     std::string text;
@@ -152,19 +176,11 @@ std::vector<Rundenstaerke> rundenstaerken(const Bausteinbezug &b)
         const std::size_t ende = text.find(']', p);
         if (ende == std::string::npos)
             return {};
-        std::vector<int> zahlen{0};
-        for (std::size_t i = p + 1; i < ende; ++i) {
-            if (text[i] == ',')
-                zahlen.push_back(0);
-            else if (text[i] == '[' || zahlen.back() > 999)
-                return {};
-            else
-                zahlen.back() = zahlen.back() * 10 + (text[i] - '0');
-        }
+        const std::vector<int> zahlen = leseZahlen(text, p + 1, ende);
         if (zahlen.size() != 3)
             return {};
         const Rundenstaerke s{zahlen[0], zahlen[1], zahlen[2]};
-        if (s.mindestens < 2 || s.ziel < s.mindestens || s.hoechstens < s.ziel || (!l.empty() && (s.ziel <= l.back().ziel || s.mindestens < l.back().mindestens || s.hoechstens < l.back().hoechstens)))
+        if (s.mindestens < 2 || s.ziel < s.mindestens || s.hoechstens < s.ziel || (!l.empty() && !steigtAn(l.back(), s)))
             return {};
         l.push_back(s);
         p = ende + 1;
@@ -410,6 +426,167 @@ std::string liste(const std::vector<std::string> &l)
 
 std::string q(const std::string &s) { return "„" + s + "“"; }
 
+bool nennt(const std::vector<std::string> &l, const std::string &x) { return std::find(l.begin(), l.end(), x) != l.end(); }
+
+// Führt einer der Übergänge in die Phase `id`, unmittelbar oder als Option einer Entscheidung?
+bool fuehrtHinein(const std::vector<Uebergang> &l, const std::string &id)
+{
+    for (const Uebergang &u : l)
+        for (const Ziel &z : u.ziele)
+            if (z.ziel == id || nennt(z.optionen, id))
+                return true;
+    return false;
+}
+
+// Phasen eines Ablaufs als Graph; Knoten sind die Stellen in `phasen`.
+class Ablaufgraph
+{
+public:
+    explicit Ablaufgraph(const Ablaufdefinition &a) : m_a(a), m_n(a.phasen.size()), m_kanten(m_n), m_endetInEntscheidung(m_n, false)
+    {
+        for (const Uebergang &u : a.start)
+            sammleZiele(u, m_start, m_startEntscheidung);
+        for (const auto &folge : a.planungsfolgen)
+            nimmPlanungsfolge(folge);
+        if (a.start.empty() && a.planungsfolgen.empty())
+            m_start.push_back(0); // ohne Einstieg und Planungsfolgen: erste Phase
+        for (std::size_t i = 0; i < m_n; ++i)
+            nimmPhase(i);
+    }
+
+    bool ohneStart() const { return m_start.empty(); }
+    bool startEntscheidung() const { return m_startEntscheidung; }
+
+    std::vector<bool> erreichbare() const
+    {
+        std::vector<bool> erreicht(m_n, false);
+        std::vector<int> stapel = m_start;
+        while (!stapel.empty()) {
+            const int x = stapel.back();
+            stapel.pop_back();
+            if (erreicht[x])
+                continue;
+            erreicht[x] = true;
+            for (int y : m_kanten[x])
+                stapel.push_back(y);
+        }
+        return erreicht;
+    }
+
+    // Phasen, die zu einem Ende führen (Platzierung oder Entscheidung).
+    std::vector<bool> mitEnde() const
+    {
+        std::vector<bool> ende(m_n, false);
+        for (std::size_t i = 0; i < m_n; ++i)
+            ende[i] = m_a.phasen[i].typ == Phasentyp::Platzierung || m_endetInEntscheidung[i];
+        for (bool weiterSuchen = true; weiterSuchen;) {
+            weiterSuchen = false;
+            for (std::size_t i = 0; i < m_n; ++i)
+                if (!ende[i] && std::any_of(m_kanten[i].begin(), m_kanten[i].end(), [&](int k) { return ende[k]; })) {
+                    ende[i] = true;
+                    weiterSuchen = true;
+                }
+        }
+        return ende;
+    }
+
+    // Erster Kreis über mehrere Phasen: {letzte Phase darin, „a → b → a“}. Die Wiederholung einer Phase (Selbstkante) zählt nicht.
+    std::optional<std::pair<std::size_t, std::string>> kreis() const
+    {
+        Suche s{std::vector<int>(m_n, 0), {}, {}};
+        for (std::size_t i = 0; i < m_n && !s.kreis; ++i)
+            if (s.farbe[i] == 0)
+                besuche(static_cast<int>(i), s);
+        return s.kreis;
+    }
+
+private:
+    struct Suche
+    {
+        std::vector<int> farbe; // 0 neu, 1 auf dem Stapel, 2 fertig
+        std::vector<int> weg;
+        std::optional<std::pair<std::size_t, std::string>> kreis;
+    };
+
+    int index(const std::string &id) const
+    {
+        for (std::size_t i = 0; i < m_n; ++i)
+            if (m_a.phasen[i].id == id)
+                return static_cast<int>(i);
+        return -1;
+    }
+
+    void sammleZiele(const Uebergang &u, std::vector<int> &aus, bool &entscheidung) const
+    {
+        for (const Ziel &z : u.ziele) {
+            if (z.ziel == kZielEntscheidung) {
+                entscheidung = true;
+                for (const auto &o : z.optionen)
+                    if (int k = index(o); k >= 0)
+                        aus.push_back(k);
+            } else if (int k = index(z.ziel); k >= 0) {
+                aus.push_back(k);
+            }
+        }
+    }
+
+    void nimmPlanungsfolge(const std::vector<std::string> &folge)
+    {
+        if (!folge.empty())
+            if (int k = index(folge.front()); k >= 0)
+                m_start.push_back(k);
+        for (std::size_t i = 1; i < folge.size(); ++i) {
+            const int x = index(folge[i - 1]), y = index(folge[i]);
+            if (x >= 0 && y >= 0)
+                m_kanten[x].insert(y);
+        }
+    }
+
+    void nimmPhase(std::size_t i)
+    {
+        const Phase &p = m_a.phasen[i];
+        for (const Uebergang &u : p.weiter) {
+            std::vector<int> aus;
+            bool entscheidung = false;
+            sammleZiele(u, aus, entscheidung);
+            m_endetInEntscheidung[i] = m_endetInEntscheidung[i] || entscheidung;
+            m_kanten[i].insert(aus.begin(), aus.end());
+        }
+        for (const std::string &f : {p.hoffnungsrunde, p.finalaufteilung.kleinesFinale, p.finalaufteilung.grossesFinale})
+            if (const int k = f.empty() ? -1 : index(f); k >= 0)
+                m_kanten[i].insert(k);
+    }
+
+    void besuche(int x, Suche &s) const
+    {
+        s.farbe[x] = 1;
+        s.weg.push_back(x);
+        for (int y : m_kanten[x]) {
+            if (s.kreis)
+                return;
+            if (y == x)
+                continue;
+            if (s.farbe[y] == 1) {
+                std::string text;
+                for (auto it = std::find(s.weg.begin(), s.weg.end(), y); it != s.weg.end(); ++it)
+                    text += m_a.phasen[*it].id + " → ";
+                s.kreis = {static_cast<std::size_t>(x), text + m_a.phasen[y].id};
+            } else if (s.farbe[y] == 0) {
+                besuche(y, s);
+            }
+        }
+        s.weg.pop_back();
+        s.farbe[x] = 2;
+    }
+
+    const Ablaufdefinition &m_a;
+    std::size_t m_n;
+    std::vector<std::set<int>> m_kanten;
+    std::vector<bool> m_endetInEntscheidung;
+    std::vector<int> m_start;
+    bool m_startEntscheidung = false;
+};
+
 class Pruefung
 {
 public:
@@ -559,7 +736,7 @@ private:
         for (std::size_t i = 0; i < art.ablaufJeStartgruppe.size(); ++i) {
             const Gruppenablauf &g = art.ablaufJeStartgruppe[i];
             const std::string G = W + ".ablaufJeStartgruppe[" + std::to_string(i) + "]";
-            if (w && std::find(w->startgruppen.begin(), w->startgruppen.end(), g.startgruppe) == w->startgruppen.end())
+            if (w && !nennt(w->startgruppen, g.startgruppe))
                 fehl(G + ".startgruppe", "Startgruppe " + q(g.startgruppe) + " gibt es in dieser Wettbewerbsart nicht");
             const Ablaufdefinition *a = d.ablaufdefinition(g.ablauf);
             if (!a)
@@ -568,15 +745,20 @@ private:
                 if (w && !w->turnierform(f))
                     fehl(G + ".turnierformen", "Turnierform " + q(f) + " gibt es in dieser Wettbewerbsart nicht");
                 for (std::size_t k = 0; k < i; ++k)
-                    if (const Gruppenablauf &x = art.ablaufJeStartgruppe[k];
-                        x.startgruppe == g.startgruppe && std::find(x.turnierformen.begin(), x.turnierformen.end(), f) != x.turnierformen.end())
+                    if (const Gruppenablauf &x = art.ablaufJeStartgruppe[k]; x.startgruppe == g.startgruppe && nennt(x.turnierformen, f))
                         fehl(G + ".turnierformen", "Turnierform " + q(f) + " steht für " + q(g.startgruppe) + " schon in Eintrag " + std::to_string(k));
-                const Ablaufdefinition *sonst = d.ablaufdefinition(art.ablaufFuer(f));
-                for (const Phase &p : a && sonst && sonst != a ? a->phasen : std::vector<Phase>{})
-                    if (p.typ != Phasentyp::Platzierung && sonst->phase(p.id))
-                        fehl(G + ".ablauf", "Phase " + q(p.id) + " heißt im Ablauf " + q(sonst->name) + " genauso; laufende Turniere wären nicht zu unterscheiden");
+                pruefeUnterscheidbar(a, d.ablaufdefinition(art.ablaufFuer(f)), G);
             }
         }
+    }
+
+    void pruefeUnterscheidbar(const Ablaufdefinition *a, const Ablaufdefinition *sonst, const std::string &G)
+    {
+        if (!a || !sonst || sonst == a)
+            return;
+        for (const Phase &p : a->phasen)
+            if (p.typ != Phasentyp::Platzierung && sonst->phase(p.id))
+                fehl(G + ".ablauf", "Phase " + q(p.id) + " heißt im Ablauf " + q(sonst->name) + " genauso; laufende Turniere wären nicht zu unterscheiden");
     }
 
     void pruefeBezug(const Bausteinbezug &b, const std::string &pfad, Facette erwartet, bool kontextOffen)
@@ -646,23 +828,7 @@ private:
             if (std::none_of(l.begin(), l.end(), [&](const Phase *v) { return v->wertung == b.wertungen[i]; }))
                 fehl(W, "Wertung " + q(b.wertungen[i]) + " ist in Phase " + q(von->id) + " nicht zugelassen");
         }
-        // Eine andere Wertung kann eine eigene Auswahl mit eigenen Ausgängen haben.
-        bool ausAlternative = false;
-        if (von)
-            for (const Phase &v : von->alternativen)
-                if (const Bausteinbeschreibung *x = v.auswahl ? findeBaustein(v.auswahl->kennung) : nullptr)
-                    ausAlternative = ausAlternative || std::find(x->ausgaenge.begin(), x->ausgaenge.end(), b.ausgang) != x->ausgaenge.end();
-        if (!b.ausgang.empty() && !ausAlternative) {
-            if (!ausgangsquelle) {
-                if (quellenText.empty())
-                    fehl(pfad + ".ausgang", "Bedingung „ausgang“ braucht einen Baustein, der Ausgänge liefert (hier keiner)");
-            } else if (std::find(ausgangsquelle->ausgaenge.begin(), ausgangsquelle->ausgaenge.end(), b.ausgang)
-                       == ausgangsquelle->ausgaenge.end()) {
-                fehl(pfad + ".ausgang", "Ausgang " + q(b.ausgang) + " liefert " + ausgangsquelle->kennung + " nicht (liefert: "
-                                            + (ausgangsquelle->ausgaenge.empty() ? std::string("keine") : liste(ausgangsquelle->ausgaenge))
-                                            + ")");
-            }
-        }
+        pruefeAusgang(b, pfad, ausgangsquelle, quellenText, von);
         if (istStart && (b.gewaehlt.gesetzt() || b.uebrige.gesetzt()))
             fehl(pfad, "„gewaehlt“ und „uebrige“ gibt es erst nach einer Auswahl, nicht beim Einstieg");
         if (!b.getanztPhase.empty() && !a.phase(b.getanztPhase))
@@ -671,10 +837,29 @@ private:
             pruefeForm(pfad + ".turnierform[" + std::to_string(i) + "]", b.turnierformen[i]);
     }
 
+    void pruefeAusgang(const Bedingung &b, const std::string &pfad, const Bausteinbeschreibung *ausgangsquelle, const std::string &quellenText,
+                       const Phase *von)
+    {
+        if (b.ausgang.empty())
+            return;
+        // Eine andere Wertung kann eine eigene Auswahl mit eigenen Ausgängen haben.
+        if (von)
+            for (const Phase &v : von->alternativen)
+                if (const Bausteinbeschreibung *x = v.auswahl ? findeBaustein(v.auswahl->kennung) : nullptr; x && nennt(x->ausgaenge, b.ausgang))
+                    return;
+        if (!ausgangsquelle) {
+            if (quellenText.empty())
+                fehl(pfad + ".ausgang", "Bedingung „ausgang“ braucht einen Baustein, der Ausgänge liefert (hier keiner)");
+        } else if (!nennt(ausgangsquelle->ausgaenge, b.ausgang)) {
+            fehl(pfad + ".ausgang", "Ausgang " + q(b.ausgang) + " liefert " + ausgangsquelle->kennung + " nicht (liefert: "
+                                        + (ausgangsquelle->ausgaenge.empty() ? std::string("keine") : liste(ausgangsquelle->ausgaenge))
+                                        + ")");
+        }
+    }
+
     void pruefeUebergaenge(const std::vector<Uebergang> &l, const std::string &pfad, const Ablaufdefinition &a, const Phase *von,
                            bool kontextOffen, const std::optional<Bausteinbezug> &ausgangsbezug)
     {
-        const bool istStart = von == nullptr;
         const Bausteinbeschreibung *quelle = nullptr;
         std::string quellenText;
         if (ausgangsbezug && !ausgangsbezug->kennung.empty()) {
@@ -693,30 +878,32 @@ private:
                 pruefeBedingung(u.wenn, U + ".wenn", a, quelle, quellenText, von);
             if (u.uebrige)
                 pruefeBezug(*u.uebrige, U + ".uebrige", Facette::Platzierung, kontextOffen);
-            for (std::size_t k = 0; k < u.ziele.size(); ++k) {
-                const Ziel &z = u.ziele[k];
-                const std::string Z = U + ".ziele[" + std::to_string(k) + "]";
-                if (z.ziel == kZielEntscheidung) {
-                    if (z.durch.empty())
-                        fehl(Z + ".durch", "fehlt (Pflichtfeld bei Ziel „entscheidung“)");
-                    pruefeDurch(Z + ".durch", z.durch);
-                    for (std::size_t o = 0; o < z.optionen.size(); ++o)
-                        if (!a.phase(z.optionen[o]))
-                            fehl(Z + ".optionen[" + std::to_string(o) + "]", "Phase " + q(z.optionen[o]) + " gibt es im Ablauf nicht");
-                    continue;
-                }
-                const Phase *p = a.phase(z.ziel);
-                if (!p)
-                    fehl(Z + ".ziel", "Phase " + q(z.ziel) + " gibt es im Ablauf nicht");
-                if (istStart && z.feld != "alle")
-                    fehl(Z + ".feld", "beim Einstieg nur „alle“");
-                if (von && p == von && !von->wiederholbar)
-                    fehl(Z + ".ziel", "Phase " + q(von->id) + " zeigt auf sich selbst, ist aber nicht „wiederholbar“");
-            }
+            for (std::size_t k = 0; k < u.ziele.size(); ++k)
+                pruefeZiel(u.ziele[k], U + ".ziele[" + std::to_string(k) + "]", a, von);
         }
         if (!l.empty() && !l.back().wenn.sonst)
             fehl(pfad + "[" + std::to_string(l.size() - 1) + "]",
                  "der letzte Eintrag muss {\"sonst\": true} sein (erster Treffer gilt; ohne „sonst“ bliebe ein Fall offen)");
+    }
+
+    void pruefeZiel(const Ziel &z, const std::string &Z, const Ablaufdefinition &a, const Phase *von)
+    {
+        if (z.ziel == kZielEntscheidung) {
+            if (z.durch.empty())
+                fehl(Z + ".durch", "fehlt (Pflichtfeld bei Ziel „entscheidung“)");
+            pruefeDurch(Z + ".durch", z.durch);
+            for (std::size_t o = 0; o < z.optionen.size(); ++o)
+                if (!a.phase(z.optionen[o]))
+                    fehl(Z + ".optionen[" + std::to_string(o) + "]", "Phase " + q(z.optionen[o]) + " gibt es im Ablauf nicht");
+            return;
+        }
+        const Phase *p = a.phase(z.ziel);
+        if (!p)
+            fehl(Z + ".ziel", "Phase " + q(z.ziel) + " gibt es im Ablauf nicht");
+        if (!von && z.feld != "alle")
+            fehl(Z + ".feld", "beim Einstieg nur „alle“");
+        if (von && p == von && !von->wiederholbar)
+            fehl(Z + ".ziel", "Phase " + q(von->id) + " zeigt auf sich selbst, ist aber nicht „wiederholbar“");
     }
 
     // Platzbereiche: Ziele, die gemeinsam erreicht werden (ein Übergang, oder
@@ -755,40 +942,35 @@ private:
     // muss die Regel für jede Starterzahl mindestens eine Zwischenrunde erlauben.
     void pruefeHoechstensAusRegeln(const Ablaufdefinition &a)
     {
-        auto schnitt = [](const Phase &p) { return p.auswahl && p.auswahl->kennung == "einzel-tso-schnitt@1"; };
         const auto &grenzen = r.regeln.runden.zwischenrundenHoechstens;
-        bool immerEine = !grenzen.empty() && grenzen.front().abPaare <= 0;
-        for (const auto &g : grenzen)
-            immerEine = immerEine && g.hoechstens >= 1;
-        auto fuehrtHinein = [](const std::vector<Uebergang> &l, const std::string &id) {
-            for (const Uebergang &u : l)
-                for (const Ziel &z : u.ziele)
-                    if (z.ziel == id || std::find(z.optionen.begin(), z.optionen.end(), id) != z.optionen.end())
-                        return true;
-            return false;
-        };
+        const bool immerEine = !grenzen.empty() && grenzen.front().abPaare <= 0
+                               && std::all_of(grenzen.begin(), grenzen.end(), [](const auto &g) { return g.hoechstens >= 1; });
         for (std::size_t i = 0; i < a.phasen.size(); ++i) {
             const Phase &p = a.phasen[i];
             if (!p.hoechstensAusRegeln)
                 continue;
             const std::string P = phasenPfad(a, i) + ".hoechstens";
-            if (!schnitt(p)) {
+            if (!nachEinzelschnitt(p)) {
                 fehl(P, "„ausRegeln“ nur mit Auswahl einzel-tso-schnitt@1 (nur dessen Schnittanalyse rechnet "
                         "regeln.runden.zwischenrundenHoechstens)");
                 continue;
             }
-            if (immerEine)
-                continue;
-            std::string von;
-            if (fuehrtHinein(a.start, p.id))
-                von = "dem Einstieg";
-            for (const Phase &x : a.phasen)
-                if (von.empty() && x.id != p.id && !schnitt(x) && fuehrtHinein(x.weiter, p.id))
-                    von = "Phase " + q(x.id);
-            if (!von.empty())
+            if (const std::string von = immerEine ? std::string() : eingangOhneEinzelschnitt(a, p); !von.empty())
                 fehl(P, "„ausRegeln“: von " + von + " führt ein Übergang ohne einzel-tso-schnitt@1 hinein, aber "
                         "regeln.runden.zwischenrundenHoechstens erlaubt nicht für jede Starterzahl eine Zwischenrunde");
         }
+    }
+
+    static bool nachEinzelschnitt(const Phase &p) { return p.auswahl && p.auswahl->kennung == "einzel-tso-schnitt@1"; }
+
+    static std::string eingangOhneEinzelschnitt(const Ablaufdefinition &a, const Phase &p)
+    {
+        if (fuehrtHinein(a.start, p.id))
+            return "dem Einstieg";
+        for (const Phase &x : a.phasen)
+            if (x.id != p.id && !nachEinzelschnitt(x) && fuehrtHinein(x.weiter, p.id))
+                return "Phase " + q(x.id);
+        return {};
     }
 
     // „finalaufteilung“: zwei Platzierungsphasen, das Kleine Finale schließt an das Große an und wird nur so erreicht.
@@ -811,13 +993,6 @@ private:
     // „hoffnungsrunde“: eigene Auswahlphase mit aufsteiger@1, die nur auf diesem Weg erreicht wird.
     void pruefeHoffnungsrunde(const Ablaufdefinition &a, const Phase &p, const std::string &P)
     {
-        const auto fuehrtHin = [&](const std::vector<Uebergang> &l, const std::string &id) {
-            for (const Uebergang &u : l)
-                for (const Ziel &z : u.ziele)
-                    if (z.ziel == id || std::find(z.optionen.begin(), z.optionen.end(), id) != z.optionen.end())
-                        return true;
-            return false;
-        };
         if (p.auswahl && p.auswahl->kennung == kAufsteiger) {
             const auto von = std::count_if(a.phasen.begin(), a.phasen.end(), [&](const Phase &x) { return x.hoffnungsrunde == p.id; });
             if (von != 1)
@@ -833,23 +1008,29 @@ private:
         const Phase *h = a.phase(p.hoffnungsrunde);
         if (!h || h == &p)
             return fehl(H, h ? "eine andere Phase erwartet" : "Phase " + q(p.hoffnungsrunde) + " gibt es im Ablauf nicht");
-        if (h->typ != Phasentyp::Auswahl || !h->auswahl || h->auswahl->kennung != kAufsteiger)
-            fehl(H, "Phase " + q(h->id) + " braucht Typ auswahl und die Auswahl " + kAufsteiger);
-        if (h->wiederholbar || !h->hoffnungsrunde.empty())
-            fehl(H, "Phase " + q(h->id) + " darf weder wiederholbar sein noch selbst eine Hoffnungsrunde nennen");
-        if (!h->kreuzvorgabe.art.empty() || !h->kreuzvorgabe.jeForm.empty())
-            fehl(H, "Phase " + q(h->id) + ": „kreuzvorgabe“ nicht zulässig, verlangt werden so viele Kreuze wie Aufsteiger");
-        for (const Uebergang &u : h->weiter)
-            for (const Ziel &z : u.ziele)
-                if (z.ziel != kZielEntscheidung && z.feld != "gewaehlte")
-                    fehl(H, "Phase " + q(h->id) + ": als Feld nur „gewaehlte“ (direkt Qualifizierte und Aufsteiger)");
-        bool sonst = fuehrtHin(a.start, h->id);
+        pruefeAlsHoffnungsrunde(*h, H);
+        bool sonst = fuehrtHinein(a.start, h->id);
         for (const Phase &x : a.phasen)
-            sonst = sonst || fuehrtHin(x.weiter, h->id);
+            sonst = sonst || fuehrtHinein(x.weiter, h->id);
         for (const auto &folge : a.planungsfolgen)
-            sonst = sonst || std::find(folge.begin(), folge.end(), h->id) != folge.end();
+            sonst = sonst || nennt(folge, h->id);
         if (sonst)
             fehl(H, "in die Phase " + q(h->id) + " führt außerdem ein Übergang; sie wird nur auf Wunsch der Turnierleitung eingeschoben");
+    }
+
+    // Was in der Phase `h` stehen muss, die als Hoffnungsrunde dient.
+    void pruefeAlsHoffnungsrunde(const Phase &h, const std::string &H)
+    {
+        if (h.typ != Phasentyp::Auswahl || !h.auswahl || h.auswahl->kennung != kAufsteiger)
+            fehl(H, "Phase " + q(h.id) + " braucht Typ auswahl und die Auswahl " + kAufsteiger);
+        if (h.wiederholbar || !h.hoffnungsrunde.empty())
+            fehl(H, "Phase " + q(h.id) + " darf weder wiederholbar sein noch selbst eine Hoffnungsrunde nennen");
+        if (!h.kreuzvorgabe.art.empty() || !h.kreuzvorgabe.jeForm.empty())
+            fehl(H, "Phase " + q(h.id) + ": „kreuzvorgabe“ nicht zulässig, verlangt werden so viele Kreuze wie Aufsteiger");
+        for (const Uebergang &u : h.weiter)
+            for (const Ziel &z : u.ziele)
+                if (z.ziel != kZielEntscheidung && z.feld != "gewaehlte")
+                    fehl(H, "Phase " + q(h.id) + ": als Feld nur „gewaehlte“ (direkt Qualifizierte und Aufsteiger)");
     }
 
     // rundenstaerke@1 rechnet nur mit den Stärken und der größten Endrunde.
@@ -904,74 +1085,8 @@ private:
                 fehl(A + ".start", "fehlt: die Planung " + a.planung->kennung + " liefert Ausgänge (" + liste(pb->ausgaenge)
                                        + "), ohne „start“ würden sie übergangen");
 
-        for (std::size_t i = 0; i < a.phasen.size(); ++i) {
-            const Phase &p = a.phasen[i];
-            const std::string P = phasenPfad(a, i);
-            const bool offen = phaseOffen[ai][i];
-            if (p.typ == Phasentyp::Sichtung) {
-                if (!p.wertung.empty() && !d.wertung(p.wertung))
-                    fehl(P + ".wertung", "Wertungsschema " + q(p.wertung) + " gibt es nicht");
-            } else if (p.wertung.empty()) {
-                fehl(P + ".wertung", "fehlt (Pflichtfeld bei Typ " + std::string(phasentypName(p.typ)) + ")");
-            } else if (!d.wertung(p.wertung)) {
-                fehl(P + ".wertung", "Wertungsschema " + q(p.wertung) + " gibt es nicht");
-            }
-            if (p.typ == Phasentyp::Auswahl && !p.auswahl)
-                fehl(P + ".auswahl", "fehlt (Pflichtfeld bei Typ auswahl)");
-            if (p.typ != Phasentyp::Auswahl && p.auswahl)
-                fehl(P + ".auswahl", "nur bei Typ auswahl");
-            if (p.typ == Phasentyp::Platzierung) {
-                if (!p.weiter.empty())
-                    fehl(P + ".weiter", "eine Phase vom Typ platzierung ist ein Ende; „weiter“ nicht zulässig");
-                if (p.plaetzeAb <= 0 && p.anschliessendAn.empty())
-                    fehl(P + ".plaetze", "fehlt (Pflichtfeld bei Typ platzierung)");
-                if (!p.anschliessendAn.empty()) {
-                    const Phase *b = a.phase(p.anschliessendAn);
-                    if (!b)
-                        fehl(P + ".plaetze.anschliessendAn", "Phase " + q(p.anschliessendAn) + " gibt es im Ablauf nicht");
-                    else if (b->typ != Phasentyp::Platzierung)
-                        fehl(P + ".plaetze.anschliessendAn", "Phase " + q(p.anschliessendAn) + " vergibt keine Plätze");
-                }
-            } else {
-                if (p.weiter.empty())
-                    fehl(P + ".weiter", "fehlt (Pflichtfeld bei Typ " + std::string(phasentypName(p.typ)) + ")");
-                if (p.plaetzeAb > 0 || !p.anschliessendAn.empty())
-                    fehl(P + ".plaetze", "nur bei Typ platzierung");
-            }
-            pruefeHoffnungsrunde(a, p, P);
-            pruefeFinalaufteilung(a, p, P);
-            pruefeRundenstaerke(p, P);
-            pruefePhasentaenze(a, p, P);
-            if (p.wiederholbar && p.hoechstens <= 0 && !p.hoechstensAusRegeln)
-                fehl(P + ".hoechstens", "fehlt (Pflichtfeld bei „wiederholbar“: Zahl oder „ausRegeln“)");
-            if (!p.wiederholbar && (p.hoechstens > 0 || p.hoechstensAusRegeln))
-                fehl(P + ".hoechstens", "nur bei „wiederholbar“");
-            if (p.startfolge)
-                pruefeBezug(*p.startfolge, P + ".startfolge", Facette::Startfolge, offen);
-            if (p.auswahl)
-                pruefeBezug(*p.auswahl, P + ".auswahl", Facette::Auswahl, offen);
-            if (p.ausgeschiedene)
-                pruefeBezug(*p.ausgeschiedene, P + ".ausgeschiedene", Facette::Platzierung, offen);
-            for (std::size_t k = 0; k < p.kreuzvorgabe.jeForm.size(); ++k)
-                pruefeForm(P + ".kreuzvorgabe.jeForm." + p.kreuzvorgabe.jeForm[k].first, p.kreuzvorgabe.jeForm[k].first);
-            pruefeUebergaenge(p.weiter, P + ".weiter", a, &p, offen, p.auswahl);
-            if (!p.alternativen.empty() && p.typ == Phasentyp::Sichtung)
-                fehl(P + ".weitereWertungen", "nicht bei Typ sichtung");
-            std::set<std::string> zugelassen{p.wertung};
-            for (std::size_t k = 0; k < p.alternativen.size(); ++k) {
-                const Phase &v = p.alternativen[k];
-                const std::string V = P + ".weitereWertungen[" + std::to_string(k) + "]";
-                if (!d.wertung(v.wertung))
-                    fehl(V, "Wertungsschema " + q(v.wertung) + " gibt es nicht");
-                if (!zugelassen.insert(v.wertung).second)
-                    fehl(V, "Wertung " + q(v.wertung) + " ist in dieser Phase schon zugelassen");
-                if (v.auswahl && (!p.auswahl || v.auswahl->kennung != p.auswahl->kennung)) {
-                    if (p.typ != Phasentyp::Auswahl)
-                        fehl(V + ".auswahl", "nur bei Typ auswahl");
-                    pruefeBezug(*v.auswahl, V + ".auswahl", Facette::Auswahl, offen);
-                }
-            }
-        }
+        for (std::size_t i = 0; i < a.phasen.size(); ++i)
+            pruefePhase(a, a.phasen[i], phasenPfad(a, i), phaseOffen[ai][i]);
         for (std::size_t i = 0; i < a.stichrunde.size(); ++i) {
             const Stichrundenregel &s = a.stichrunde[i];
             const std::string S = A + ".stichrunde[" + std::to_string(i) + "]";
@@ -993,159 +1108,128 @@ private:
             fehl(A, "wird von keiner Wettbewerbsart verwendet");
     }
 
+    void pruefePhase(const Ablaufdefinition &a, const Phase &p, const std::string &P, bool offen)
+    {
+        pruefePflichtfelder(a, p, P);
+        pruefeHoffnungsrunde(a, p, P);
+        pruefeFinalaufteilung(a, p, P);
+        pruefeRundenstaerke(p, P);
+        pruefePhasentaenze(a, p, P);
+        if (p.wiederholbar && p.hoechstens <= 0 && !p.hoechstensAusRegeln)
+            fehl(P + ".hoechstens", "fehlt (Pflichtfeld bei „wiederholbar“: Zahl oder „ausRegeln“)");
+        if (!p.wiederholbar && (p.hoechstens > 0 || p.hoechstensAusRegeln))
+            fehl(P + ".hoechstens", "nur bei „wiederholbar“");
+        if (p.startfolge)
+            pruefeBezug(*p.startfolge, P + ".startfolge", Facette::Startfolge, offen);
+        if (p.auswahl)
+            pruefeBezug(*p.auswahl, P + ".auswahl", Facette::Auswahl, offen);
+        if (p.ausgeschiedene)
+            pruefeBezug(*p.ausgeschiedene, P + ".ausgeschiedene", Facette::Platzierung, offen);
+        for (std::size_t k = 0; k < p.kreuzvorgabe.jeForm.size(); ++k)
+            pruefeForm(P + ".kreuzvorgabe.jeForm." + p.kreuzvorgabe.jeForm[k].first, p.kreuzvorgabe.jeForm[k].first);
+        pruefeUebergaenge(p.weiter, P + ".weiter", a, &p, offen, p.auswahl);
+        pruefeWeitereWertungen(p, P, offen);
+    }
+
+    void pruefePflichtfelder(const Ablaufdefinition &a, const Phase &p, const std::string &P)
+    {
+        if (p.typ == Phasentyp::Sichtung) {
+            if (!p.wertung.empty() && !d.wertung(p.wertung))
+                fehl(P + ".wertung", "Wertungsschema " + q(p.wertung) + " gibt es nicht");
+        } else if (p.wertung.empty()) {
+            fehl(P + ".wertung", "fehlt (Pflichtfeld bei Typ " + std::string(phasentypName(p.typ)) + ")");
+        } else if (!d.wertung(p.wertung)) {
+            fehl(P + ".wertung", "Wertungsschema " + q(p.wertung) + " gibt es nicht");
+        }
+        if (p.typ == Phasentyp::Auswahl && !p.auswahl)
+            fehl(P + ".auswahl", "fehlt (Pflichtfeld bei Typ auswahl)");
+        if (p.typ != Phasentyp::Auswahl && p.auswahl)
+            fehl(P + ".auswahl", "nur bei Typ auswahl");
+        if (p.typ == Phasentyp::Platzierung) {
+            pruefePlaetze(a, p, P);
+        } else {
+            if (p.weiter.empty())
+                fehl(P + ".weiter", "fehlt (Pflichtfeld bei Typ " + std::string(phasentypName(p.typ)) + ")");
+            if (p.plaetzeAb > 0 || !p.anschliessendAn.empty())
+                fehl(P + ".plaetze", "nur bei Typ platzierung");
+        }
+    }
+
+    void pruefePlaetze(const Ablaufdefinition &a, const Phase &p, const std::string &P)
+    {
+        if (!p.weiter.empty())
+            fehl(P + ".weiter", "eine Phase vom Typ platzierung ist ein Ende; „weiter“ nicht zulässig");
+        if (p.plaetzeAb <= 0 && p.anschliessendAn.empty())
+            fehl(P + ".plaetze", "fehlt (Pflichtfeld bei Typ platzierung)");
+        if (p.anschliessendAn.empty())
+            return;
+        const Phase *b = a.phase(p.anschliessendAn);
+        if (!b)
+            fehl(P + ".plaetze.anschliessendAn", "Phase " + q(p.anschliessendAn) + " gibt es im Ablauf nicht");
+        else if (b->typ != Phasentyp::Platzierung)
+            fehl(P + ".plaetze.anschliessendAn", "Phase " + q(p.anschliessendAn) + " vergibt keine Plätze");
+    }
+
+    void pruefeWeitereWertungen(const Phase &p, const std::string &P, bool offen)
+    {
+        if (!p.alternativen.empty() && p.typ == Phasentyp::Sichtung)
+            fehl(P + ".weitereWertungen", "nicht bei Typ sichtung");
+        std::set<std::string> zugelassen{p.wertung};
+        for (std::size_t k = 0; k < p.alternativen.size(); ++k) {
+            const Phase &v = p.alternativen[k];
+            const std::string V = P + ".weitereWertungen[" + std::to_string(k) + "]";
+            if (!d.wertung(v.wertung))
+                fehl(V, "Wertungsschema " + q(v.wertung) + " gibt es nicht");
+            if (!zugelassen.insert(v.wertung).second)
+                fehl(V, "Wertung " + q(v.wertung) + " ist in dieser Phase schon zugelassen");
+            if (v.auswahl && (!p.auswahl || v.auswahl->kennung != p.auswahl->kennung)) {
+                if (p.typ != Phasentyp::Auswahl)
+                    fehl(V + ".auswahl", "nur bei Typ auswahl");
+                pruefeBezug(*v.auswahl, V + ".auswahl", Facette::Auswahl, offen);
+            }
+        }
+    }
+
     // Graph (Entwurf 4.5): Start vorhanden, Erreichbarkeit, Ende, Kreise.
     void pruefeGraph(std::size_t ai)
     {
         const Ablaufdefinition &a = d.ablaeufe[ai];
         const std::string A = ablaufPfad(a);
-        const std::size_t n = a.phasen.size();
-        auto index = [&a](const std::string &id) -> int {
-            for (std::size_t i = 0; i < a.phasen.size(); ++i)
-                if (a.phasen[i].id == id)
-                    return static_cast<int>(i);
-            return -1;
-        };
-        std::vector<std::set<int>> kanten(n);
-        std::vector<bool> endetInEntscheidung(n, false);
-        auto zieleVon = [&](const Uebergang &u, std::vector<int> &aus, bool &entscheidung) {
-            for (const Ziel &z : u.ziele) {
-                if (z.ziel == kZielEntscheidung) {
-                    entscheidung = true;
-                    for (const auto &o : z.optionen)
-                        if (int k = index(o); k >= 0)
-                            aus.push_back(k);
-                } else if (int k = index(z.ziel); k >= 0) {
-                    aus.push_back(k);
-                }
-            }
-        };
-        // Start
-        std::vector<int> start;
-        bool startEntscheidung = false;
-        for (const Uebergang &u : a.start)
-            zieleVon(u, start, startEntscheidung);
-        for (const auto &folge : a.planungsfolgen) {
-            if (!folge.empty())
-                if (int k = index(folge.front()); k >= 0)
-                    start.push_back(k);
-            for (std::size_t i = 1; i < folge.size(); ++i) {
-                const int x = index(folge[i - 1]), y = index(folge[i]);
-                if (x >= 0 && y >= 0)
-                    kanten[x].insert(y);
-            }
-        }
-        if (a.start.empty() && a.planungsfolgen.empty())
-            start.push_back(0); // ohne Einstieg und Planungsfolgen: erste Phase
-        if (start.empty())
-            fehl(A + ".start", startEntscheidung ? "keine Startphase (eine Entscheidung ohne Optionen ist kein Einstieg)"
-                                                 : "keine Startphase");
-        for (std::size_t i = 0; i < n; ++i)
-            for (const Uebergang &u : a.phasen[i].weiter) {
-                std::vector<int> aus;
-                bool ent = false;
-                zieleVon(u, aus, ent);
-                endetInEntscheidung[i] = endetInEntscheidung[i] || ent;
-                for (int k : aus)
-                    kanten[i].insert(k);
-            }
-        for (std::size_t i = 0; i < n; ++i)
-            if (const int h = a.phasen[i].hoffnungsrunde.empty() ? -1 : index(a.phasen[i].hoffnungsrunde); h >= 0)
-                kanten[i].insert(h);
-        for (std::size_t i = 0; i < n; ++i)
-            for (const std::string &f : {a.phasen[i].finalaufteilung.kleinesFinale, a.phasen[i].finalaufteilung.grossesFinale})
-                if (const int k = f.empty() ? -1 : index(f); k >= 0)
-                    kanten[i].insert(k);
-        // Erreichbarkeit
-        std::vector<bool> erreicht(n, false);
-        std::vector<int> stapel = start;
-        while (!stapel.empty()) {
-            const int x = stapel.back();
-            stapel.pop_back();
-            if (erreicht[x])
-                continue;
-            erreicht[x] = true;
-            for (int y : kanten[x])
-                stapel.push_back(y);
-        }
+        const Ablaufgraph graph(a);
+        if (graph.ohneStart())
+            fehl(A + ".start", graph.startEntscheidung() ? "keine Startphase (eine Entscheidung ohne Optionen ist kein Einstieg)"
+                                                         : "keine Startphase");
+        const std::vector<bool> erreicht = graph.erreichbare(), fuehrtZumEnde = graph.mitEnde();
         bool endeErreichbar = false;
-        for (std::size_t i = 0; i < n; ++i) {
+        for (std::size_t i = 0; i < a.phasen.size(); ++i) {
             if (!erreicht[i])
                 fehl(phasenPfad(a, i), "Phase " + q(a.phasen[i].id) + " ist vom Start aus nicht erreichbar");
             endeErreichbar = endeErreichbar || (erreicht[i] && a.phasen[i].typ == Phasentyp::Platzierung);
         }
         if (!endeErreichbar)
             fehl(A + ".phasen", "kein Ende: keine erreichbare Phase vom Typ platzierung");
-        // Jede Phase führt zu einem Ende (Platzierung oder Entscheidung).
-        std::vector<bool> fuehrtZumEnde(n, false);
-        for (bool weiterSuchen = true; weiterSuchen;) {
-            weiterSuchen = false;
-            for (std::size_t i = 0; i < n; ++i) {
-                if (fuehrtZumEnde[i])
-                    continue;
-                bool e = a.phasen[i].typ == Phasentyp::Platzierung || endetInEntscheidung[i];
-                for (int k : kanten[i])
-                    e = e || fuehrtZumEnde[k];
-                if (e) {
-                    fuehrtZumEnde[i] = true;
-                    weiterSuchen = true;
-                }
-            }
-        }
-        for (std::size_t i = 0; i < n; ++i)
+        for (std::size_t i = 0; i < a.phasen.size(); ++i)
             if (erreicht[i] && !fuehrtZumEnde[i])
                 fehl(phasenPfad(a, i), "von Phase " + q(a.phasen[i].id) + " führt kein Weg zu einer Platzierung oder Entscheidung");
         // Kreise: nur die Wiederholung einer Phase mit „wiederholbar“ (Selbstkante).
-        std::vector<int> farbe(n, 0); // 0 neu, 1 auf dem Stapel, 2 fertig
-        std::vector<int> weg;
-        bool gemeldet = false;
-        std::function<void(int)> besuche = [&](int x) {
-            farbe[x] = 1;
-            weg.push_back(x);
-            for (int y : kanten[x]) {
-                if (y == x)
-                    continue;
-                if (farbe[y] == 1 && !gemeldet) {
-                    std::string kreis;
-                    auto it = std::find(weg.begin(), weg.end(), y);
-                    for (; it != weg.end(); ++it)
-                        kreis += a.phasen[*it].id + " → ";
-                    kreis += a.phasen[y].id;
-                    fehl(phasenPfad(a, x) + ".weiter", "Kreis über die Phasen " + kreis
-                                                           + "; erlaubt ist nur die Wiederholung einer Phase mit „wiederholbar“");
-                    gemeldet = true;
-                } else if (farbe[y] == 0) {
-                    besuche(y);
-                }
-            }
-            weg.pop_back();
-            farbe[x] = 2;
-        };
-        for (std::size_t i = 0; i < n; ++i)
-            if (farbe[i] == 0)
-                besuche(static_cast<int>(i));
-        // Platzbereiche je gemeinsam erreichter Zielgruppe.
-        auto gruppen = [&](const std::vector<Uebergang> &l, const std::string &pfad) {
-            for (std::size_t i = 0; i < l.size(); ++i) {
-                std::vector<std::string> ziele;
-                for (const Ziel &z : l[i].ziele) {
-                    if (z.ziel == kZielEntscheidung)
-                        for (std::size_t o = 0; o < z.optionen.size(); ++o)
-                            pruefePlatzgruppe(a, {z.optionen[o]}, pfad + "[" + std::to_string(i) + "].ziele");
-                    else
-                        ziele.push_back(z.ziel);
-                }
-                pruefePlatzgruppe(a, ziele, pfad + "[" + std::to_string(i) + "].ziele");
-            }
-        };
-        gruppen(a.start, A + ".start");
-        for (std::size_t i = 0; i < n; ++i)
-            gruppen(a.phasen[i].weiter, phasenPfad(a, i) + ".weiter");
+        if (const auto kreis = graph.kreis())
+            fehl(phasenPfad(a, kreis->first) + ".weiter", "Kreis über die Phasen " + kreis->second
+                                                              + "; erlaubt ist nur die Wiederholung einer Phase mit „wiederholbar“");
+        pruefePlatzbereiche(a);
+    }
+
+    // Platzbereiche je gemeinsam erreichter Zielgruppe, „anschliessendAn“ ohne Kreis.
+    void pruefePlatzbereiche(const Ablaufdefinition &a)
+    {
+        const std::string A = ablaufPfad(a);
+        pruefeZielgruppen(a, a.start, A + ".start");
+        for (std::size_t i = 0; i < a.phasen.size(); ++i)
+            pruefeZielgruppen(a, a.phasen[i].weiter, phasenPfad(a, i) + ".weiter");
         for (std::size_t i = 0; i < a.planungsfolgen.size(); ++i)
             if (!a.planungsfolgen[i].empty())
                 pruefePlatzgruppe(a, {a.planungsfolgen[i].back()},
                                   A + ".planung.parameter.tabelle[" + std::to_string(i) + "].folge");
-        // anschliessendAn ohne Kreis
-        for (std::size_t i = 0; i < n; ++i) {
+        for (std::size_t i = 0; i < a.phasen.size(); ++i) {
             std::set<std::string> gesehen;
             const Phase *p = &a.phasen[i];
             while (p && !p->anschliessendAn.empty()) {
@@ -1155,6 +1239,22 @@ private:
                 }
                 p = a.phase(p->anschliessendAn);
             }
+        }
+    }
+
+    void pruefeZielgruppen(const Ablaufdefinition &a, const std::vector<Uebergang> &l, const std::string &pfad)
+    {
+        for (std::size_t i = 0; i < l.size(); ++i) {
+            const std::string Z = pfad + "[" + std::to_string(i) + "].ziele";
+            std::vector<std::string> ziele;
+            for (const Ziel &z : l[i].ziele) {
+                if (z.ziel == kZielEntscheidung)
+                    for (const std::string &o : z.optionen)
+                        pruefePlatzgruppe(a, {o}, Z);
+                else
+                    ziele.push_back(z.ziel);
+            }
+            pruefePlatzgruppe(a, ziele, Z);
         }
     }
 
@@ -1178,26 +1278,32 @@ private:
             for (const auto &f : w->turnierformen)
                 if (art.ablaufFuer(f.kuerzel).empty())
                     fehl(W + ".ablaufJeForm", "Turnierform " + q(f.kuerzel) + " hat keinen Ablauf (weder „ablauf“ noch „ablaufJeForm“)");
-        for (const auto &f : w->turnierformen) {
-            const Ablaufdefinition *a = d.ablaufdefinition(art.ablaufFuer(f.kuerzel));
-            for (int z : f.wertungsrichterZulaessig) {
-                if (art.wrGerade && z % 2 != 0)
-                    fehl(W + ".wertungsrichter.gerade", "Turnierform " + q(f.kuerzel) + " lässt " + std::to_string(z)
-                                                            + " Wertungsrichter zu; verlangt ist eine gerade Zahl");
-                if (!a || z % 2 == 0)
-                    continue;
-                std::vector<const Phase *> alle;
-                for (const Phase &p : a->phasen)
-                    for (const Phase *v : phasenvarianten(p))
-                        alle.push_back(v);
-                for (const Phase *p : alle)
-                    if (const Wertungsschema *ws = d.wertung(p->wertung); ws && ws->wrGruppen && ws->wrGruppen->gleichGross) {
-                        fehl(W + ".turnierformen", "Turnierform " + q(f.kuerzel) + " lässt " + std::to_string(z)
-                                                       + " Wertungsrichter zu, Wertung " + q(ws->name)
-                                                       + " verlangt gleich große WR-Gruppen (nur mit gerader Zahl)");
-                        break;
-                    }
-            }
+        for (const auto &f : w->turnierformen)
+            pruefeWertungsrichterzahl(art, f, W);
+    }
+
+    // Erste Wertung des Ablaufs, die gleich große WR-Gruppen verlangt.
+    const Wertungsschema *mitGleichenGruppen(const Ablaufdefinition &a) const
+    {
+        for (const Phase &p : a.phasen)
+            for (const Phase *v : phasenvarianten(p))
+                if (const Wertungsschema *ws = d.wertung(v->wertung); ws && ws->wrGruppen && ws->wrGruppen->gleichGross)
+                    return ws;
+        return nullptr;
+    }
+
+    void pruefeWertungsrichterzahl(const Artablauf &art, const Turnierform &f, const std::string &W)
+    {
+        const Ablaufdefinition *a = d.ablaufdefinition(art.ablaufFuer(f.kuerzel));
+        const Wertungsschema *ws = a ? mitGleichenGruppen(*a) : nullptr;
+        for (int z : f.wertungsrichterZulaessig) {
+            if (art.wrGerade && z % 2 != 0)
+                fehl(W + ".wertungsrichter.gerade", "Turnierform " + q(f.kuerzel) + " lässt " + std::to_string(z)
+                                                        + " Wertungsrichter zu; verlangt ist eine gerade Zahl");
+            if (ws && z % 2 != 0)
+                fehl(W + ".turnierformen", "Turnierform " + q(f.kuerzel) + " lässt " + std::to_string(z)
+                                               + " Wertungsrichter zu, Wertung " + q(ws->name)
+                                               + " verlangt gleich große WR-Gruppen (nur mit gerader Zahl)");
         }
     }
 
@@ -1286,74 +1392,79 @@ private:
 
     void berechneStartbarkeit()
     {
-        for (std::size_t ai = 0; ai < d.ablaeufe.size(); ++ai) {
-            Ablaufdefinition &a = d.ablaeufe[ai];
-            const std::string A = ablaufPfad(a);
-            std::vector<std::string> g;
-            if (a.offen)
-                g.push_back(A + ": status offen");
-            for (const auto &o : a.offenePunkte)
-                g.push_back(A + "." + o.feld + ": status offen");
-            sammleOffenesBezug(a.planung, A + ".planung", g);
-            sammleOffenesBezug(a.wertungswahl, A + ".wertungswahl", g);
-            for (std::size_t i = 0; i < a.stichrunde.size(); ++i)
-                sammleOffenesBezug(a.stichrunde[i].baustein, A + ".stichrunde[" + std::to_string(i) + "]", g);
-            std::set<std::string> wertungen;
-            for (std::size_t i = 0; i < a.phasen.size(); ++i) {
-                const Phase &p = a.phasen[i];
-                const std::string P = phasenPfad(a, i);
-                if (p.offen)
-                    g.push_back(P + ": status offen");
-                sammleOffenesBezug(p.startfolge, P + ".startfolge", g);
-                sammleOffenesBezug(p.auswahl, P + ".auswahl", g);
-                sammleOffenesBezug(p.ausgeschiedene, P + ".ausgeschiedene", g);
-                if (p.kreuzvorgabe.offen)
-                    g.push_back(P + ".kreuzvorgabe: status offen");
-                if (p.kreuzvorgabe.rundungOffen)
-                    g.push_back(P + ".kreuzvorgabe.rundung: status offen");
-                for (std::size_t k = 0; k < p.weiter.size(); ++k)
-                    sammleOffenesBezug(p.weiter[k].uebrige, P + ".weiter[" + std::to_string(k) + "].uebrige", g);
-                for (const Phase *v : phasenvarianten(p))
-                    if (!v->wertung.empty())
-                        wertungen.insert(v->wertung);
-                for (std::size_t k = 0; k < p.alternativen.size(); ++k) {
-                    const Phase &v = p.alternativen[k];
-                    const std::string V = P + ".weitereWertungen[" + std::to_string(k) + "]";
-                    if (v.auswahl && (!p.auswahl || v.auswahl->kennung != p.auswahl->kennung))
-                        sammleOffenesBezug(v.auswahl, V + ".auswahl", g);
-                    if (v.kreuzvorgabe.offen && !p.kreuzvorgabe.offen)
-                        g.push_back(V + ".kreuzvorgabe: status offen");
-                    if (v.kreuzvorgabe.rundungOffen && !p.kreuzvorgabe.rundungOffen)
-                        g.push_back(V + ".kreuzvorgabe.rundung: status offen");
-                }
-            }
-            for (const auto &n : wertungen)
-                if (const Wertungsschema *w = d.wertung(n))
-                    sammleOffenesWertung(*w, g);
-            a.sperrgruende = g;
-            a.startbar = g.empty();
-            if (a.startbar && !d.implizit && !a.implizit) {
-                bool hatBeispiel = false;
-                for (const auto &b : d.beispiele)
-                    hatBeispiel = hatBeispiel || b.ablauf == a.name;
-                if (!hatBeispiel)
-                    fehl(A, "startbarer Ablauf ohne Beispielrechnung (beispiele; Entwurf 4.5, Entscheidung 10)");
-            }
+        for (Ablaufdefinition &a : d.ablaeufe) {
+            a.sperrgruende = offenes(a);
+            a.startbar = a.sperrgruende.empty();
+            const bool hatBeispiel = std::any_of(d.beispiele.begin(), d.beispiele.end(), [&](const Beispielrechnung &b) { return b.ablauf == a.name; });
+            if (a.startbar && !d.implizit && !a.implizit && !hatBeispiel)
+                fehl(ablaufPfad(a), "startbarer Ablauf ohne Beispielrechnung (beispiele; Entwurf 4.5, Entscheidung 10)");
         }
-        for (auto &art : d.arten) {
-            bool s = !art.offen;
-            std::set<std::string> namen;
-            if (!art.ablauf.empty())
-                namen.insert(art.ablauf);
-            for (const auto &[f, a] : art.ablaufJeForm)
-                namen.insert(a);
-            for (const Gruppenablauf &g : art.ablaufJeStartgruppe)
-                namen.insert(g.ablauf);
-            for (const auto &n : namen) {
-                const Ablaufdefinition *a = d.ablaufdefinition(n);
-                s = s && a && a->startbar;
-            }
-            art.startbar = s && !namen.empty();
+        for (auto &art : d.arten)
+            art.startbar = !art.offen && alleStartbar(art);
+    }
+
+    bool alleStartbar(const Artablauf &art) const
+    {
+        std::set<std::string> namen;
+        if (!art.ablauf.empty())
+            namen.insert(art.ablauf);
+        for (const auto &[f, a] : art.ablaufJeForm)
+            namen.insert(a);
+        for (const Gruppenablauf &g : art.ablaufJeStartgruppe)
+            namen.insert(g.ablauf);
+        return !namen.empty() && std::all_of(namen.begin(), namen.end(), [&](const std::string &n) {
+            const Ablaufdefinition *a = d.ablaufdefinition(n);
+            return a && a->startbar;
+        });
+    }
+
+    std::vector<std::string> offenes(const Ablaufdefinition &a)
+    {
+        const std::string A = ablaufPfad(a);
+        std::vector<std::string> g;
+        if (a.offen)
+            g.push_back(A + ": status offen");
+        for (const auto &o : a.offenePunkte)
+            g.push_back(A + "." + o.feld + ": status offen");
+        sammleOffenesBezug(a.planung, A + ".planung", g);
+        sammleOffenesBezug(a.wertungswahl, A + ".wertungswahl", g);
+        for (std::size_t i = 0; i < a.stichrunde.size(); ++i)
+            sammleOffenesBezug(a.stichrunde[i].baustein, A + ".stichrunde[" + std::to_string(i) + "]", g);
+        std::set<std::string> wertungen;
+        for (std::size_t i = 0; i < a.phasen.size(); ++i) {
+            sammleOffenesPhase(a.phasen[i], phasenPfad(a, i), g);
+            for (const Phase *v : phasenvarianten(a.phasen[i]))
+                if (!v->wertung.empty())
+                    wertungen.insert(v->wertung);
+        }
+        for (const auto &n : wertungen)
+            if (const Wertungsschema *w = d.wertung(n))
+                sammleOffenesWertung(*w, g);
+        return g;
+    }
+
+    void sammleOffenesPhase(const Phase &p, const std::string &P, std::vector<std::string> &g)
+    {
+        if (p.offen)
+            g.push_back(P + ": status offen");
+        sammleOffenesBezug(p.startfolge, P + ".startfolge", g);
+        sammleOffenesBezug(p.auswahl, P + ".auswahl", g);
+        sammleOffenesBezug(p.ausgeschiedene, P + ".ausgeschiedene", g);
+        if (p.kreuzvorgabe.offen)
+            g.push_back(P + ".kreuzvorgabe: status offen");
+        if (p.kreuzvorgabe.rundungOffen)
+            g.push_back(P + ".kreuzvorgabe.rundung: status offen");
+        for (std::size_t k = 0; k < p.weiter.size(); ++k)
+            sammleOffenesBezug(p.weiter[k].uebrige, P + ".weiter[" + std::to_string(k) + "].uebrige", g);
+        for (std::size_t k = 0; k < p.alternativen.size(); ++k) {
+            const Phase &v = p.alternativen[k];
+            const std::string V = P + ".weitereWertungen[" + std::to_string(k) + "]";
+            if (v.auswahl && (!p.auswahl || v.auswahl->kennung != p.auswahl->kennung))
+                sammleOffenesBezug(v.auswahl, V + ".auswahl", g);
+            if (v.kreuzvorgabe.offen && !p.kreuzvorgabe.offen)
+                g.push_back(V + ".kreuzvorgabe: status offen");
+            if (v.kreuzvorgabe.rundungOffen && !p.kreuzvorgabe.rundungOffen)
+                g.push_back(V + ".kreuzvorgabe.rundung: status offen");
         }
     }
 
@@ -1364,6 +1475,24 @@ private:
         const Ablaufdefinition *a = d.ablaufdefinition(b.ablauf);
         if (!a)
             fehl(B + ".ablauf", "Ablauf " + q(b.ablauf) + " gibt es nicht");
+        pruefeBeispielturnier(b, B);
+        std::set<int> starter;
+        for (std::size_t i = 0; i < b.starter.size(); ++i)
+            if (b.starter[i] < 1 || !starter.insert(b.starter[i]).second)
+                fehl(B + ".starter[" + std::to_string(i) + "]", "Startnummer ab 1 und ohne Doppel erwartet");
+        if (b.starter.empty())
+            fehl(B + ".starter", "mindestens ein Starter erwartet");
+        if (b.wertungsrichter < 1)
+            fehl(B + ".wertungsrichter", "mindestens 1 erwartet");
+        if (b.runden.empty())
+            fehl(B + ".runden", "mindestens eine Runde erwartet");
+        for (std::size_t ri = 0; ri < b.runden.size(); ++ri)
+            pruefeBeispielrunde(b, b.runden[ri], a, starter, B + ".runden[" + std::to_string(ri) + "]");
+        pruefeErwartetes(b, a, starter, B);
+    }
+
+    void pruefeBeispielturnier(const Beispielrechnung &b, const std::string &B)
+    {
         const Wettbewerbsart *w = nullptr;
         if (!b.wettbewerbsart.empty()) {
             w = r.wettbewerbsart(b.wettbewerbsart);
@@ -1383,67 +1512,67 @@ private:
         }
         if (!b.startgruppe.empty() && (!w || std::find(w->startgruppen.begin(), w->startgruppen.end(), b.startgruppe) == w->startgruppen.end()))
             fehl(B + ".startgruppe", "Startgruppe " + q(b.startgruppe) + " gibt es in dieser Wettbewerbsart nicht");
-        std::set<int> starter;
-        for (std::size_t i = 0; i < b.starter.size(); ++i)
-            if (b.starter[i] < 1 || !starter.insert(b.starter[i]).second)
-                fehl(B + ".starter[" + std::to_string(i) + "]", "Startnummer ab 1 und ohne Doppel erwartet");
-        if (b.starter.empty())
-            fehl(B + ".starter", "mindestens ein Starter erwartet");
-        if (b.wertungsrichter < 1)
-            fehl(B + ".wertungsrichter", "mindestens 1 erwartet");
-        if (b.runden.empty())
-            fehl(B + ".runden", "mindestens eine Runde erwartet");
-        for (std::size_t ri = 0; ri < b.runden.size(); ++ri) {
-            const Beispielrunde &br = b.runden[ri];
-            const std::string R = B + ".runden[" + std::to_string(ri) + "]";
-            const Phase *p = a ? a->phase(br.phase) : nullptr;
-            if (a && !p)
-                fehl(R + ".phase", "Phase " + q(br.phase) + " gibt es im Ablauf nicht");
-            for (std::size_t i = 0; i < br.starter.size(); ++i)
-                if (!starter.count(br.starter[i]))
-                    fehl(R + ".starter[" + std::to_string(i) + "]", "Startnummer " + std::to_string(br.starter[i])
-                                                                         + " steht nicht in beispiel.starter");
-            if (!br.entscheidung.empty() && a && !a->phase(br.entscheidung))
-                fehl(R + ".entscheidung", "Phase " + q(br.entscheidung) + " gibt es im Ablauf nicht");
-            const std::size_t zahl = br.starter.empty() ? b.starter.size() : br.starter.size();
-            const Phase *gewaehlt = p;
-            if (p && !br.wertung.empty()) {
-                gewaehlt = nullptr;
-                for (const Phase *v : phasenvarianten(*p))
-                    if (v->wertung == br.wertung)
-                        gewaehlt = v;
-                if (!gewaehlt)
-                    fehl(R + ".wertung", "Wertung " + q(br.wertung) + " ist in Phase " + q(p->id) + " nicht zugelassen");
+    }
+
+    void pruefeBeispielrunde(const Beispielrechnung &b, const Beispielrunde &br, const Ablaufdefinition *a, const std::set<int> &starter,
+                             const std::string &R)
+    {
+        const Phase *p = a ? a->phase(br.phase) : nullptr;
+        if (a && !p)
+            fehl(R + ".phase", "Phase " + q(br.phase) + " gibt es im Ablauf nicht");
+        for (std::size_t i = 0; i < br.starter.size(); ++i)
+            if (!starter.count(br.starter[i]))
+                fehl(R + ".starter[" + std::to_string(i) + "]", "Startnummer " + std::to_string(br.starter[i])
+                                                                     + " steht nicht in beispiel.starter");
+        if (!br.entscheidung.empty() && a && !a->phase(br.entscheidung))
+            fehl(R + ".entscheidung", "Phase " + q(br.entscheidung) + " gibt es im Ablauf nicht");
+        const std::size_t zahl = br.starter.empty() ? b.starter.size() : br.starter.size();
+        const Phase *gewaehlt = p && !br.wertung.empty() ? gewaehlteVariante(*p, br.wertung, R) : p;
+        const Wertungsschema *schema = gewaehlt ? d.wertung(gewaehlt->wertung) : nullptr;
+        if (schema && schema->erfassung == "ajsWerte" && !schema->ajs.regeln.vorhanden)
+            fehl(R + ".wertung", "die absolute Wertung nach regeln.ajs kann ein Beispiel nicht erfassen");
+        const int jeWr = schema && schema->ajs.regeln.vorhanden ? schema->ajs.regeln.werteJeWrSolo : 1; // absolute Wertung eines Vortrags
+        if (br.wertungen.empty() && p && p->typ != Phasentyp::Sichtung)
+            fehl(R + ".wertungen", "fehlt (Pflichtfeld außer bei Typ sichtung)");
+        for (std::size_t t = 0; t < br.wertungen.size(); ++t) {
+            const std::string T = R + ".wertungen[" + std::to_string(t) + "]";
+            if (br.wertungen[t].size() != zahl) {
+                fehl(T, std::to_string(zahl) + " Zeilen (je Starter) erwartet, gefunden " + std::to_string(br.wertungen[t].size()));
+                continue;
             }
-            const Wertungsschema *schema = gewaehlt ? d.wertung(gewaehlt->wertung) : nullptr;
-            if (schema && schema->erfassung == "ajsWerte" && !schema->ajs.regeln.vorhanden)
-                fehl(R + ".wertung", "die absolute Wertung nach regeln.ajs kann ein Beispiel nicht erfassen");
-            const int jeWr = schema && schema->ajs.regeln.vorhanden ? schema->ajs.regeln.werteJeWrSolo : 1; // absolute Wertung eines Vortrags
-            if (br.wertungen.empty() && p && p->typ != Phasentyp::Sichtung)
-                fehl(R + ".wertungen", "fehlt (Pflichtfeld außer bei Typ sichtung)");
-            for (std::size_t t = 0; t < br.wertungen.size(); ++t) {
-                const std::string T = R + ".wertungen[" + std::to_string(t) + "]";
-                if (br.wertungen[t].size() != zahl) {
-                    fehl(T, std::to_string(zahl) + " Zeilen (je Starter) erwartet, gefunden " + std::to_string(br.wertungen[t].size()));
-                    continue;
-                }
-                for (std::size_t s = 0; s < zahl; ++s) {
-                    const auto &zeile = br.wertungen[t][s];
-                    if (static_cast<int>(zeile.size()) != b.wertungsrichter * jeWr)
-                        fehl(T + "[" + std::to_string(s) + "]", std::to_string(b.wertungsrichter * jeWr)
-                                                                    + (jeWr == 1   ? std::string(" Werte (je Wertungsrichter)")
-                                                                       : jeWr == 2 ? std::string(" Werte (zwei je Wertungsrichter)")
-                                                                                   : " Werte (" + std::to_string(jeWr) + " je Wertungsrichter)")
-                                                                    + " erwartet, gefunden "
-                                                                    + std::to_string(zeile.size()));
-                    for (int x : zeile)
-                        if (x < 0) {
-                            fehl(T + "[" + std::to_string(s) + "]", "keine negativen Werte");
-                            break;
-                        }
-                }
-            }
+            for (std::size_t s = 0; s < zahl; ++s)
+                pruefeZeile(br.wertungen[t][s], b.wertungsrichter, jeWr, T + "[" + std::to_string(s) + "]");
         }
+    }
+
+    // Die in der Phase zugelassene Variante mit dieser Wertung.
+    const Phase *gewaehlteVariante(const Phase &p, const std::string &wertung, const std::string &R)
+    {
+        const Phase *gewaehlt = nullptr;
+        for (const Phase *v : phasenvarianten(p))
+            if (v->wertung == wertung)
+                gewaehlt = v;
+        if (!gewaehlt)
+            fehl(R + ".wertung", "Wertung " + q(wertung) + " ist in Phase " + q(p.id) + " nicht zugelassen");
+        return gewaehlt;
+    }
+
+    // Werte eines Starters, je Wertungsrichter `jeWr`.
+    void pruefeZeile(const std::vector<int> &zeile, int wertungsrichter, int jeWr, const std::string &Z)
+    {
+        const int soll = wertungsrichter * jeWr;
+        if (static_cast<int>(zeile.size()) != soll)
+            fehl(Z, std::to_string(soll)
+                        + (jeWr == 1   ? std::string(" Werte (je Wertungsrichter)")
+                           : jeWr == 2 ? std::string(" Werte (zwei je Wertungsrichter)")
+                                       : " Werte (" + std::to_string(jeWr) + " je Wertungsrichter)")
+                        + " erwartet, gefunden " + std::to_string(zeile.size()));
+        if (std::any_of(zeile.begin(), zeile.end(), [](int x) { return x < 0; }))
+            fehl(Z, "keine negativen Werte");
+    }
+
+    void pruefeErwartetes(const Beispielrechnung &b, const Ablaufdefinition *a, const std::set<int> &starter, const std::string &B)
+    {
         if (!b.erwarteteFolge.empty()) {
             bool gleich = b.erwarteteFolge.size() == b.runden.size();
             for (std::size_t i = 0; gleich && i < b.runden.size(); ++i)
