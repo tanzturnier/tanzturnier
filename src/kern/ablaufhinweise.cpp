@@ -302,107 +302,148 @@ std::vector<std::string> starterzahlHinweise(const Veranstaltung &v, const Turni
 
 } // namespace
 
-std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
+namespace {
+
+using Starthinweisliste = std::vector<Starthinweis>;
+
+void dazu(Starthinweisliste &h, Startthema thema, std::string text)
 {
-    std::vector<Starthinweis> h;
-    using Thema = Startthema;
-    const auto dazu = [&h](Thema thema, std::string text, Pruefhinweis::Schwere schwere = Pruefhinweis::Schwere::Warnung) {
-        h.push_back({thema, schwere, std::move(text), false});
-    };
-    if (const std::string m = rundenfolgeNichtUmgesetzt(regelnDesTurniers(v, t), t, static_cast<int>(nummernErsteRunde(t, false).size()));
-        !m.empty())
-        dazu(Thema::Turnierdaten, m);
-    if (const Stichrundenregel *q = qualifikationsregel(t, regelnDesTurniers(v, t));
-        q && q->zweck == "qualifikation" && t.meisterschaftsplaetze == 0) // TSO I 21.3
-        dazu(Thema::Turnierdaten, satz("Bei den Turnierdaten fehlt, wie viele Plätze zur Deutschen Meisterschaft berechtigen. Ohne diese Zahl "
-                                       "erkennt das Programm nicht, ob eine Platzierungsrunde zur Qualifikation nötig ist."));
-    if (relegationsregel(t, regelnDesTurniers(v, t)) && t.relegation.empty()) // TSO I 24.5, 25.5
-        dazu(Thema::Turnierdaten, satz("Bei dieser Meisterschaft tanzen die Plätze 7 und 8 der 1. Bundesliga und die Plätze 2 und 3 der beiden "
-                                       "2. Bundesligen die Relegation. Ihre Startnummern fehlen noch („Sonderfall …“, „Relegation …“)."));
-    // Veranstaltung über einen Fassungswechsel (Silvester): Die Fassung gilt je Veranstaltung, bestimmt aus dem ersten Tag.
-    if (const Verband verband = verbandDesTurniers(t); t.datum.size() >= 10) {
-        const std::string gewaehlt = fassungDerVeranstaltung(v, verband);
-        const Fassungswahl tag = waehleFassungFuerDatum(verband, t.datum);
-        if (!tag.ersatz && !tag.kennung.empty() && tag.kennung != gewaehlt && tag.kennung != fassungFuerDatum(verband, bezugsdatum(v))
-            && mitgelieferteFassung(v, t))
-            dazu(Thema::Turnierdaten, satz("Am Turniertag gilt die %1, eingestellt ist die %2. Die Fassung gilt für die ganze Veranstaltung; für eine andere "
-                                           "das Turnier in einer eigenen Veranstaltung anlegen.",
-                                           fassungsName(verband, tag.kennung), fassungsName(verband, gewaehlt)));
-    }
+    h.push_back({thema, Pruefhinweis::Schwere::Warnung, std::move(text), false});
+}
+
+void dazu(Starthinweisliste &h, Startthema thema, const std::vector<std::string> &texte)
+{
+    for (const std::string &x : texte)
+        dazu(h, thema, x);
+}
+
+void rundenfolgeUndPlaetze(Starthinweisliste &h, const Turnier &t, const Regelwerk &regeln)
+{
+    if (const std::string m = rundenfolgeNichtUmgesetzt(regeln, t, static_cast<int>(nummernErsteRunde(t, false).size())); !m.empty())
+        dazu(h, Startthema::Turnierdaten, m);
+    if (const Stichrundenregel *q = qualifikationsregel(t, regeln); q && q->zweck == "qualifikation" && t.meisterschaftsplaetze == 0) // TSO I 21.3
+        dazu(h, Startthema::Turnierdaten, satz("Bei den Turnierdaten fehlt, wie viele Plätze zur Deutschen Meisterschaft berechtigen. Ohne diese Zahl "
+                                               "erkennt das Programm nicht, ob eine Platzierungsrunde zur Qualifikation nötig ist."));
+    if (relegationsregel(t, regeln) && t.relegation.empty()) // TSO I 24.5, 25.5
+        dazu(h, Startthema::Turnierdaten, satz("Bei dieser Meisterschaft tanzen die Plätze 7 und 8 der 1. Bundesliga und die Plätze 2 und 3 der beiden "
+                                               "2. Bundesligen die Relegation. Ihre Startnummern fehlen noch („Sonderfall …“, „Relegation …“)."));
+}
+
+// Veranstaltung über einen Fassungswechsel (Silvester): Die Fassung gilt je Veranstaltung, bestimmt aus dem ersten Tag.
+void fassungswechsel(Starthinweisliste &h, const Veranstaltung &v, const Turnier &t)
+{
+    if (t.datum.size() < 10)
+        return;
+    const Verband verband = verbandDesTurniers(t);
+    const std::string gewaehlt = fassungDerVeranstaltung(v, verband);
+    const Fassungswahl tag = waehleFassungFuerDatum(verband, t.datum);
+    if (!tag.ersatz && !tag.kennung.empty() && tag.kennung != gewaehlt && tag.kennung != fassungFuerDatum(verband, bezugsdatum(v))
+        && mitgelieferteFassung(v, t))
+        dazu(h, Startthema::Turnierdaten, satz("Am Turniertag gilt die %1, eingestellt ist die %2. Die Fassung gilt für die ganze Veranstaltung; für eine andere "
+                                               "das Turnier in einer eigenen Veranstaltung anlegen.",
+                                               fassungsName(verband, tag.kennung), fassungsName(verband, gewaehlt)));
+}
+
+void gerichtUndAnwesenheit(Starthinweisliste &h, const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
+{
     // Die bestätigte Genehmigung der Wertungsrichterzahl steht im Prüfpunkt der Seite
     // (wer, wann); ein zweiter Hinweis darunter wiederholte sie nur.
     for (const Pruefhinweis &p : gerichtshinweise(v, t, k))
-        h.push_back({Thema::Wertungsgericht, p.schwere, gerichtstext(p), p.abweichung});
+        h.push_back({Startthema::Wertungsgericht, p.schwere, gerichtstext(p), p.abweichung});
     if (const std::string w = wrAnwesenheitsHinweis(v, t, t.wertungsrichterIds); !w.empty())
-        dazu(Thema::Anwesenheit, w);
+        dazu(h, Startthema::Anwesenheit, w);
     if (const std::string a = ajsWertungsrichterHinweis(regelnDesTurniers(v, t), t); !a.empty())
-        dazu(Thema::Wertungsgericht, a);
-    if (const Wettbewerbsart *w = k.wettbewerbsart) {
-        if (!t.startgruppe.empty() && !t.startklasse.empty() && !w->klasseZulaessig(t.startgruppe, t.startklasse, t.turnierart))
-            dazu(Thema::Turnierdaten, satz("Klasse %1 ist in der Startgruppe %2 nach dem Regelwerk nicht vorgesehen.", t.startklasse,
-                             t.startgruppe));
-        else if (!t.startklasse.empty() && !w->klasseInFormZulaessig(t.turnierform, t.startgruppe, t.startklasse, t.turnierart))
-            dazu(Thema::Turnierdaten, w->klasseInFormZulaessig(t.turnierform, t.startgruppe, t.startklasse)
-                                            ? satz("Klasse %1 der Startgruppe %2 ist für die Turnierform %3 in der Turnierart %4 nach dem "
-                                                   "Regelwerk nicht vorgesehen.",
-                                                   t.startklasse, t.startgruppe, t.turnierform, t.turnierart)
-                                            : satz("Klasse %1 der Startgruppe %2 ist für die Turnierform %3 nach dem Regelwerk nicht vorgesehen.",
-                                                   t.startklasse, t.startgruppe, t.turnierform));
-        // Aus dem Import kann eine Form kommen, die das Regelwerk nicht führt: keine Mindestzahl, Rundenfolge und Pausen wie im Regelfall.
-        if (const std::string x = turnierformHinweis(regelnDesTurniers(v, t), *w, t.turnierform); verbandDesTurniers(t) == Verband::WDSF && !x.empty()) // nur WDSF
-            dazu(Thema::Turnierdaten, x);
-        // Andere Form, weil dort eine andere Zahl der Wertungsrichter gilt (Formation, D 8.1.9).
-        const std::string praefix = regelnDesTurniers(v, t).regeln.fundstellenPraefix + " ";
-        const Turnierform *f = w->turnierform(t.turnierform);
-        if (const Turnierform *x = f && std::find(f->andereFormKlassen.begin(), f->andereFormKlassen.end(), t.startklasse) != f->andereFormKlassen.end()
-                                       ? w->turnierform(f->andereForm) : nullptr)
-            dazu(Thema::Turnierdaten, satz("Startklasse %1: Zu prüfen ist, ob die Turnierform „%2“ gemeint ist. Dort werten %3 statt %4 "
-                                           "Wertungsrichter (%5).", t.startklasse, x->name, x->wertungsrichterSoll, f->wertungsrichterSoll,
-                                           praefix + f->andereFormFundstelle));
-        for (const std::string &x : starterzahlHinweise(v, t, *w, praefix)) // I 5, 54.5.4
-            dazu(Thema::Meldungen, x);
-        // Zusammen durchzuführende Startgruppen und Startklassen (F III 70.6, 70.7, 71.6, 71.7).
-        const auto zusammen = [&](const Zusammenlegung *z, const std::string &was) {
-            if (z)
-                dazu(Thema::Turnierdaten, satz("%1 wird zusammen durchgeführt als „%2“; getrennt nur mit Genehmigung des LTV auf Antrag (%3).", was,
-                                 z->name, regelnDesTurniers(v, t).regeln.fundstellenPraefix + " " + z->fundstelle));
-        };
-        zusammen(Wettbewerbsart::zusammenMit(w->gruppenZusammen, t.startgruppe, t.turnierform), t.startgruppe);
-        if (const Zusammenlegung *z = Wettbewerbsart::zusammenMit(w->klassenZusammen, t.startklasse, t.turnierform, t.startgruppe, w))
-            zusammen(z, satz("Klasse %1", t.startklasse));
-        const auto soll = w->taenzeFuer(t.turnierart, t.startklasse, t.startgruppe);
-        if (!soll.empty() && !istBreitensportwettbewerb(t) && // dort legt die Ausschreibung die Tänze fest
-            !w->taenzeRegelgerecht(t.taenze, t.turnierart, t.startklasse, t.startgruppe)) {
-            if (const int n = w->tanzanzahl(t.turnierart, t.startklasse, t.startgruppe))
-                dazu(Thema::Taenze, satz("Tänze weichen vom Regelwerk ab (%1 %2: Anzahl %3, wählbar %4).", t.startklasse, t.turnierart, n,
-                                 verbinde(soll, ", ")));
-            else
-                dazu(Thema::Taenze, satz("Tänze weichen vom Regelwerk ab (%1 %2: %3).", t.startklasse, t.turnierart, verbinde(soll, ", ")));
-        }
-    }
-    if (t.rollen.beisitzerIds.empty() && beisitzerVorgesehen(t))
-        dazu(Thema::Turnierleitung, satz("Kein Beisitzer benannt."));
-    for (const std::string &x : sonderstartDoppelmeldungen(v, t))
-        dazu(Thema::Meldungen, x);
+        dazu(h, Startthema::Wertungsgericht, a);
+}
+
+void klasseUndForm(Starthinweisliste &h, const Turnier &t, const Wettbewerbsart &w, const Regelwerk &regeln, const std::string &praefix)
+{
+    if (!t.startgruppe.empty() && !t.startklasse.empty() && !w.klasseZulaessig(t.startgruppe, t.startklasse, t.turnierart))
+        dazu(h, Startthema::Turnierdaten, satz("Klasse %1 ist in der Startgruppe %2 nach dem Regelwerk nicht vorgesehen.", t.startklasse,
+                                               t.startgruppe));
+    else if (!t.startklasse.empty() && !w.klasseInFormZulaessig(t.turnierform, t.startgruppe, t.startklasse, t.turnierart))
+        dazu(h, Startthema::Turnierdaten, w.klasseInFormZulaessig(t.turnierform, t.startgruppe, t.startklasse)
+                                              ? satz("Klasse %1 der Startgruppe %2 ist für die Turnierform %3 in der Turnierart %4 nach dem "
+                                                     "Regelwerk nicht vorgesehen.",
+                                                     t.startklasse, t.startgruppe, t.turnierform, t.turnierart)
+                                              : satz("Klasse %1 der Startgruppe %2 ist für die Turnierform %3 nach dem Regelwerk nicht vorgesehen.",
+                                                     t.startklasse, t.startgruppe, t.turnierform));
+    // Aus dem Import kann eine Form kommen, die das Regelwerk nicht führt: keine Mindestzahl, Rundenfolge und Pausen wie im Regelfall.
+    if (const std::string x = turnierformHinweis(regeln, w, t.turnierform); verbandDesTurniers(t) == Verband::WDSF && !x.empty()) // nur WDSF
+        dazu(h, Startthema::Turnierdaten, x);
+    // Andere Form, weil dort eine andere Zahl der Wertungsrichter gilt (Formation, D 8.1.9).
+    const Turnierform *f = w.turnierform(t.turnierform);
+    if (const Turnierform *x = f && std::find(f->andereFormKlassen.begin(), f->andereFormKlassen.end(), t.startklasse) != f->andereFormKlassen.end()
+                                   ? w.turnierform(f->andereForm) : nullptr)
+        dazu(h, Startthema::Turnierdaten, satz("Startklasse %1: Zu prüfen ist, ob die Turnierform „%2“ gemeint ist. Dort werten %3 statt %4 "
+                                               "Wertungsrichter (%5).", t.startklasse, x->name, x->wertungsrichterSoll, f->wertungsrichterSoll,
+                                               praefix + f->andereFormFundstelle));
+}
+
+// Zusammen durchzuführende Startgruppen und Startklassen (F III 70.6, 70.7, 71.6, 71.7).
+void zusammenlegungen(Starthinweisliste &h, const Turnier &t, const Wettbewerbsart &w, const std::string &praefix)
+{
+    const auto zusammen = [&](const Zusammenlegung &z, const std::string &was) {
+        dazu(h, Startthema::Turnierdaten, satz("%1 wird zusammen durchgeführt als „%2“; getrennt nur mit Genehmigung des LTV auf Antrag (%3).", was,
+                                               z.name, praefix + z.fundstelle));
+    };
+    if (const Zusammenlegung *z = Wettbewerbsart::zusammenMit(w.gruppenZusammen, t.startgruppe, t.turnierform))
+        zusammen(*z, t.startgruppe);
+    if (const Zusammenlegung *z = Wettbewerbsart::zusammenMit(w.klassenZusammen, t.startklasse, t.turnierform, t.startgruppe, &w))
+        zusammen(*z, satz("Klasse %1", t.startklasse));
+}
+
+void tanzabweichung(Starthinweisliste &h, const Turnier &t, const Wettbewerbsart &w)
+{
+    const auto soll = w.taenzeFuer(t.turnierart, t.startklasse, t.startgruppe);
+    if (soll.empty() || istBreitensportwettbewerb(t) // dort legt die Ausschreibung die Tänze fest
+        || w.taenzeRegelgerecht(t.taenze, t.turnierart, t.startklasse, t.startgruppe))
+        return;
+    if (const int n = w.tanzanzahl(t.turnierart, t.startklasse, t.startgruppe))
+        dazu(h, Startthema::Taenze, satz("Tänze weichen vom Regelwerk ab (%1 %2: Anzahl %3, wählbar %4).", t.startklasse, t.turnierart, n,
+                                         verbinde(soll, ", ")));
+    else
+        dazu(h, Startthema::Taenze, satz("Tänze weichen vom Regelwerk ab (%1 %2: %3).", t.startklasse, t.turnierart, verbinde(soll, ", ")));
+}
+
+void meldungenUndNummern(Starthinweisliste &h, const Veranstaltung &v, const Turnier &t, const Regelwerk &regeln)
+{
+    dazu(h, Startthema::Meldungen, sonderstartDoppelmeldungen(v, t));
     for (const std::string &n : {wdsfNummernHinweis(v, t), nummernkonfliktHinweis(v, t)})
         if (!n.empty())
-            dazu(Thema::Startnummern, n);
+            dazu(h, Startthema::Startnummern, n);
     // Equality-Paare (TSO 2027 Anhang 8): Zulassung nur als Hinweis.
-    for (const std::string &x : zulassungshinweiseImTurnier(v, t))
-        dazu(Thema::Meldungen, x);
+    dazu(h, Startthema::Meldungen, zulassungshinweiseImTurnier(v, t));
     // Doppelstart (TSO F I 5.3): nur Auffälliges, als Hinweis.
-    for (const std::string &x : doppelstarthinweiseImTurnier(v, t))
-        dazu(Thema::Meldungen, x);
+    dazu(h, Startthema::Meldungen, doppelstarthinweiseImTurnier(v, t));
     // Kombiniertes Turnier (TSO F I 6.1/6.2): Zulässigkeit, Genehmigung.
-    for (const std::string &x : kombinationshinweise(v, t))
-        dazu(Thema::Kombination, x);
+    dazu(h, Startthema::Kombination, kombinationshinweise(v, t));
     // Rundenfolge, zu der die TSO schweigt oder sich widerspricht (F I 6.5.1.2, 6.5.4.6).
     if (verbandDesTurniers(t) == Verband::DTV && !istBreitensportwettbewerb(t))
-        for (const std::string &x : rundenfolgeHinweise(t, static_cast<int>(nummernErsteRunde(t, false).size()), regelnDesTurniers(v, t)))
-            dazu(Thema::Meldungen, x);
+        dazu(h, Startthema::Meldungen, rundenfolgeHinweise(t, static_cast<int>(nummernErsteRunde(t, false).size()), regeln));
     // Sternchenpaare (F I 4.2.4, 4.4.4, 6.5.4.7): Schwelle, Tabelle 4.2.4.5, Kreuzvorgabe.
-    for (const std::string &x : sternchenHinweise(t, regelnDesTurniers(v, t)))
-        dazu(Thema::Meldungen, x);
+    dazu(h, Startthema::Meldungen, sternchenHinweise(t, regeln));
+}
+
+} // namespace
+
+std::vector<Starthinweis> starthinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k)
+{
+    Starthinweisliste h;
+    const Regelwerk &regeln = regelnDesTurniers(v, t);
+    rundenfolgeUndPlaetze(h, t, regeln);
+    fassungswechsel(h, v, t);
+    gerichtUndAnwesenheit(h, v, t, k);
+    if (const Wettbewerbsart *w = k.wettbewerbsart) {
+        const std::string praefix = regeln.regeln.fundstellenPraefix + " ";
+        klasseUndForm(h, t, *w, regeln, praefix);
+        dazu(h, Startthema::Meldungen, starterzahlHinweise(v, t, *w, praefix)); // I 5, 54.5.4
+        zusammenlegungen(h, t, *w, praefix);
+        tanzabweichung(h, t, *w);
+    }
+    if (t.rollen.beisitzerIds.empty() && beisitzerVorgesehen(t))
+        dazu(h, Startthema::Turnierleitung, satz("Kein Beisitzer benannt."));
+    meldungenUndNummern(h, v, t, regeln);
     return h;
 }
 
