@@ -368,6 +368,8 @@ target_sources(ablauflogik PRIVATE ergebniszeilen.h ergebniszeilen.cpp endrunden
     fassungstext.h fassungstext.cpp)
 # Anteil des Check-ins: der Entwurf je Paar, Texte und Trefferliste.
 target_sources(ablauflogik PRIVATE checkintexte.h checkintexte.cpp paarcheckin.h paarcheckin.cpp)
+# Anteil der Seiten „Starter“ und „Wertungsrichter“
+target_sources(ablauflogik PRIVATE starterauskunft.h starterauskunft.cpp zweabgleich.h zweabgleich.cpp)
 
 # Liste der Unterlagen: eigene Bibliothek, weil sie bei den Ausdrucken nachfragt (druck braucht Qt6::PrintSupport).
 add_library(unterlagen STATIC druckauswahl.h druckauswahl.cpp unterlagenliste.h unterlagenliste.cpp)
@@ -440,7 +442,7 @@ if(BUILD_TESTING)
     add_test(NAME tst_ablaufdialoge COMMAND tst_ablaufdialoge)
     set_tests_properties(tst_ablaufdialoge PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Was Zeitplan und Turnierseiten zeigen und ablegen, ohne Oberfläche.
-    foreach(t tst_zeitplanseite tst_turnierseiten tst_checkinseiten)
+    foreach(t tst_zeitplanseite tst_turnierseiten tst_checkinseiten tst_stammseiten)
         add_executable(${t} ${t}.cpp)
         target_include_directories(${t} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
         target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)

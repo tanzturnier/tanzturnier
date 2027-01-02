@@ -6,7 +6,10 @@
 #include <QHash>
 #include <QPair>
 
+#include "esvlizenzen.h"
 #include "seiten.h"
+#include "wdsflizenzen.h"
+#include "zweabgleich.h"
 
 #include <functional>
 
@@ -19,12 +22,11 @@ class QLineEdit;
 class QListWidget;
 class QListWidgetItem;
 class QSpinBox;
+class QSplitter;
 class QStackedWidget;
+class QVBoxLayout;
 
 namespace tz {
-
-class EsvIdPruefer;
-class WdsfMinPruefer;
 
 // Spalte „Lizenzen (WDSF)“ der Seiten Wertungsrichter und Turnierleitung samt
 // Abfrage: von selbst, sobald eine MIN eingetragen ist, oder für die ganze Liste.
@@ -50,6 +52,10 @@ private:
         bool bestandZuerst = true;
     };
     void frage(const QList<Frage> &wen, bool vonHand);
+    // Antwort zu einer eben eingetragenen MIN bzw. aus dem Abruf der ganzen Liste
+    void uebernimmEinzelne(int personId, int min, const WdsfMinPruefer::Ergebnis &e);
+    void uebernimmAusListe(int personId, int min, const WdsfMinPruefer::Ergebnis &e);
+    void zeigeStammdaten(int zeile, const QString &name, const QString &nation);
     template <typename F> bool mit(int personId, F f); // f(person, zeile)
     void melde(const QString &text, bool fehler);
     void beende();
@@ -89,6 +95,15 @@ private:
     void pruefeEsv(int personId);
     void zeigeEsvStand(int zeile);
     void gleicheMitEsvAb(const std::vector<int> &personen, const QString &importtext, bool auffaellig);
+    struct Importlauf {
+        Zweabgleich abgleich;
+        QString importtext;
+        bool auffaellig = false; // schon der Import hatte Hinweise
+        bool geaendert = false;
+    };
+    void meldeImport(const Importlauf &lauf, const QString &zusatz, bool rot);
+    void uebernimmAbgleich(Importlauf &lauf, const QString &dtvId, const EsvIdPruefer::Ergebnis &e);
+    void beendeAbgleich(const Importlauf &lauf);
     QTableWidget *m_tabelle;
     QLabel *m_zaehler;
     EsvIdPruefer *m_abgleich; // Eingelesene bei der ESV gegenprüfen; eigener, damit eine einzelne Prüfung ihn nicht abbricht
@@ -179,6 +194,18 @@ public:
     QComboBox *disziplinWahl() const { return m_disziplin; }
 
 private:
+    void baueNachTurnieren();
+    void baueListe(QSplitter *split);
+    void baueFilter(QWidget *links);
+    void baueDetail(QSplitter *split);
+    QLineEdit *feld(const QString &platzhalter);
+    QGridLayout *personZeile(QLineEdit *&vor, QLineEdit *&nach, QLineEdit *&dtv, QLineEdit *&wdsf);
+    void baueFormular();
+    void baueVerein();
+    void baueTeilnahme(QVBoxLayout *rl);
+    void verbinde();
+    QString teilnahmeAbgelehnt(int turnier, const Starter &s, bool melden) const; // Grund oder leer
+    bool darfHerausnehmen(const Turnier &t, int nummer);
     void fuelleTurnierWahl();
     void fuelleListe();
     void filtere();
