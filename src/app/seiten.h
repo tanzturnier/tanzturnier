@@ -47,6 +47,7 @@ namespace tz {
 
 class FormSpiegel;
 class Webserver;
+class Zuteilungsreiter;
 
 struct Teamaenderung; // kern/aufstellung.h
 struct Checkinbuchung; // kern/checkin.h
@@ -302,7 +303,7 @@ public:
 
     // Für den Selbsttest.
     QTabWidget *reiter() const { return m_reiter; }
-    QTableWidget *wertungsrichterTabelle() const { return m_wr; }
+    QTableWidget *wertungsrichterTabelle() const;
     // Zuteilung ohne Dialog in die Turniere `ziele` kopieren.
     void kopiereZuteilung(const std::vector<int> &ziele);
     // Wertungsrichter aus einem Panel übernehmen (ohne Rückfrage).
@@ -312,9 +313,9 @@ public:
     // Dialog „in andere Turniere kopieren“ für die Turnierleitung oder die Wertungsrichter; „Kopieren“ führt es aus.
     std::unique_ptr<QDialog> kopierdialog(bool leitung);
     QPushButton *leitungKopierenKnopf() const { return m_leitungKopieren; }
-    QPushButton *panelKnopf() const { return m_panelKnopf; }
+    QPushButton *panelKnopf() const;
     // Grund, warum die Zuteilung nur angezeigt wird (nach der ersten Wertung).
-    QLabel *zuteilungGesperrt() const { return m_wrGesperrt; }
+    QLabel *zuteilungGesperrt() const;
     // Ersatz für die Begründungsabfrage bei Leitungswechsel und Korrektur der Zuteilung (Selbsttest).
     void setzeBegruendungsabfrage(std::function<QString(const QString &, const QString &)> f) { m_abfrage = std::move(f); }
     QComboBox *turnierleiterWahl() const { return m_turnierleiter; }
@@ -353,7 +354,6 @@ private:
     void baueWettbewerb(QWidget *allgemein);
     void bauePlanung(QWidget *allgemein);
     void spiegeleAllgemein(FormSpiegel &f);
-    void baueWertungsrichter();
     void baueTurnierleitung();
     void baueStartgeld();
     // Je Zeile im Formular des Reiters ein Feld
@@ -368,14 +368,10 @@ private:
     void taenzeUebernehmen();
     void fuelleTaenze();
     int tanzanzahl() const; // > 0: so viele Tänze sind zu wählen (Klasse E)
-    void fuelleWertungsrichter();
-    void wrAngekreuzt(QTableWidgetItem *item);
-    void pruefeWertungsrichter();
     void fuelleRollen();
     void rolleGewaehlt();
     void waehlePersonen(const QString &rolle, std::vector<int> Rollen::*feld);
     std::optional<std::vector<int>> frageNachPersonen(const QString &rolle, const std::vector<int> &bisher);
-    void panelMenue();
     void beginnUebernehmen();
     void zeigeNummernHinweis();
     bool abgewiesen(const std::string &grund);
@@ -404,7 +400,6 @@ private:
     QLabel *m_kopf;
     QComboBox *m_verband = nullptr;
     QFormLayout *m_form = nullptr, *m_rollenForm = nullptr;
-    QLabel *m_wrGesperrt = nullptr;
     QTabWidget *m_reiter;
     QLineEdit *m_titel, *m_nummer, *m_wdsfNummer, *m_kuerzel, *m_zulassung;
     QDateEdit *m_datum;
@@ -415,10 +410,7 @@ private:
     QComboBox *m_wettbewerbsart, *m_turnierform, *m_startgruppe, *m_startklasse, *m_turnierart;
     QLabel *m_taenzeHinweis;
     QListWidget *m_taenze;
-    QTableWidget *m_wr;
-    QLabel *m_wrZaehler;
-    QLabel *m_wrWarnung;
-    QPushButton *m_panelKnopf;
+    Zuteilungsreiter *m_zuteilung = nullptr; // Reiter „Wertungsrichter“
     QPushButton *m_leitungKopieren;
     QComboBox *m_turnierleiter, *m_beisitzer, *m_chairman;
     QPushButton *m_protokoll, *m_musik; // mehrere Personen: Knopf mit den Namen, öffnet die Auswahl

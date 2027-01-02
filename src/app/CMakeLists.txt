@@ -83,6 +83,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     sprachmenue.cpp
     seiten.h
     seiten.cpp
+    zuteilungsreiter.h zuteilungsreiter.cpp
     paarsperre.h paarsperre.cpp
     expertenmodus.h expertenmodus.cpp
     stammseiten.h
@@ -389,7 +390,7 @@ target_sources(ablauflogik PRIVATE achsenblock.h zeitplantexte.h zeitplantexte.c
 # Anteil von Turnier, Startliste und Endrunde
 target_sources(ablauflogik PRIVATE ergebniszeilen.h ergebniszeilen.cpp endrundentext.h endrundentext.cpp startlistentext.h startlistentext.cpp
     leitungswechsel.h leitungswechsel.cpp turnierkopie.h turnierkopie.cpp turnierangaben.h turnierangaben.cpp
-    fassungstext.h fassungstext.cpp)
+    fassungstext.h fassungstext.cpp zuteilungstext.h zuteilungstext.cpp)
 # Anteil des Check-ins: der Entwurf je Paar, Texte und Trefferliste.
 target_sources(ablauflogik PRIVATE checkintexte.h checkintexte.cpp paarcheckin.h paarcheckin.cpp)
 # Anteil der Seiten „Starter“ und „Wertungsrichter“
