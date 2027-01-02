@@ -1088,53 +1088,195 @@ void pruefeErrechnetVerweise(Pruefer &p, const Regelwerk &r)
     }
 }
 
-void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &P = QStringLiteral("regeln"))
+// Weitere Fassungen neben regeln.ajs.
+void leseAjsWeitere(Pruefer &p, const QJsonObject &o, const QString &P, Regeldaten &d)
 {
-    p.nurBekannte(o, P, {"runden", "pausen", "sternchen", "zustaendig", "schalter", "startnummern", "fristen", "verfahren",
-                         "fundstellenPraefix", "fundstellen", "offen", "nichtUmgesetzt", "ajs", "ajsWeitere", "equality", "doppelstart", "turnierserien",
-                         "kombiniert", "errechneteKombination", "solofinale", "kommentar"});
-    if (o.contains(QLatin1String("solofinale")))
-        leseSolofinale(p, p.objekt(o, P, "solofinale"), P + QStringLiteral(".solofinale"), d.solofinale);
-    if (o.contains(QLatin1String("ajs")))
-        leseAjs(p, p.objekt(o, P, "ajs"), P + QStringLiteral(".ajs"), d.ajs);
-    d.ajsWeitere.clear();
-    if (o.contains(QLatin1String("ajsWeitere"))) {
-        const QString W = P + QStringLiteral(".ajsWeitere");
-        const QJsonArray l = p.liste(o, P, "ajsWeitere");
-        for (int i = 0; i < l.size(); ++i) {
-            const QString X = QStringLiteral("%1[%2]").arg(W).arg(i);
-            if (!l[i].isObject()) {
-                p.fehl(X, QStringLiteral("Objekt erwartet"));
-                continue;
-            }
-            AjsRegeln a;
-            leseAjs(p, l[i].toObject(), X, a);
-            const auto gleich = [&](const AjsRegeln &b) { return b.fassung == a.fassung; };
-            if (!d.ajs.vorhanden)
-                p.fehl(W, QStringLiteral("nur neben regeln.ajs"));
-            else if (gleich(d.ajs) || std::any_of(d.ajsWeitere.begin(), d.ajsWeitere.end(), gleich))
-                p.fehl(X + QStringLiteral(".fassung"), QStringLiteral("Fassung „%1“ kommt mehrfach vor").arg(QString::fromStdString(a.fassung)));
-            d.ajsWeitere.push_back(std::move(a));
+    const QString W = P + QStringLiteral(".ajsWeitere");
+    const QJsonArray l = p.liste(o, P, "ajsWeitere");
+    for (int i = 0; i < l.size(); ++i) {
+        const QString X = QStringLiteral("%1[%2]").arg(W).arg(i);
+        if (!l[i].isObject()) {
+            p.fehl(X, QStringLiteral("Objekt erwartet"));
+            continue;
         }
+        AjsRegeln a;
+        leseAjs(p, l[i].toObject(), X, a);
+        const auto gleich = [&](const AjsRegeln &b) { return b.fassung == a.fassung; };
+        if (!d.ajs.vorhanden)
+            p.fehl(W, QStringLiteral("nur neben regeln.ajs"));
+        else if (gleich(d.ajs) || std::any_of(d.ajsWeitere.begin(), d.ajsWeitere.end(), gleich))
+            p.fehl(X + QStringLiteral(".fassung"), QStringLiteral("Fassung „%1“ kommt mehrfach vor").arg(QString::fromStdString(a.fassung)));
+        d.ajsWeitere.push_back(std::move(a));
     }
-    if (o.contains(QLatin1String("equality")))
-        leseEquality(p, p.objekt(o, P, "equality"), P + QStringLiteral(".equality"), d.equality);
-    if (o.contains(QLatin1String("doppelstart")))
-        leseDoppelstart(p, p.objekt(o, P, "doppelstart"), P + QStringLiteral(".doppelstart"), d.doppelstart);
-    if (o.contains(QLatin1String("turnierserien")))
-        leseTurnierserien(p, p.objekt(o, P, "turnierserien"), P + QStringLiteral(".turnierserien"), d.turnierserien);
-    if (o.contains(QLatin1String("kombiniert")))
-        leseKombiniert(p, p.objekt(o, P, "kombiniert"), P + QStringLiteral(".kombiniert"), d.kombiniert);
-    if (o.contains(QLatin1String("errechneteKombination")))
-        leseErrechneteKombination(p, p.objekt(o, P, "errechneteKombination"), P + QStringLiteral(".errechneteKombination"),
-                                  d.errechneteKombination);
+}
 
-    // Runden
+void leseRundenzeile(Pruefer &p, const QJsonObject &z, const QString &Z, Rundenregeln &rr)
+{
+    p.nurBekannte(z, Z, {"von", "bis", "ersteRunde", "zweiteRunde", "annahme", "kommentar"});
+    Rundenzeile r{p.zahl(z, Z, "von", 1), p.zahl(z, Z, "bis", 1), p.zahl(z, Z, "ersteRunde", 1), p.zahl(z, Z, "zweiteRunde", 0)};
+    r.annahme = p.janein(z, Z, "annahme", false, false);
+    if (r.bis < r.von)
+        p.fehl(Z, QStringLiteral("bis (%1) kleiner als von (%2)").arg(r.bis).arg(r.von));
+    if (r.ersteRunde >= r.von)
+        p.fehl(Z + QStringLiteral(".ersteRunde"), QStringLiteral("muss kleiner als von sein"));
+    if (r.zweiteRunde >= r.ersteRunde && r.zweiteRunde != 0)
+        p.fehl(Z + QStringLiteral(".zweiteRunde"), QStringLiteral("muss kleiner als ersteRunde oder 0 sein"));
+    rr.tabelle.push_back(r);
+}
+
+// Die nach Paarzahl sortierte Tabelle muss lückenlos sein.
+void pruefeRundentabelle(Pruefer &p, const QString &R, const Rundenregeln &rr, const std::vector<Rundenzeile> &sortiert)
+{
+    if (!sortiert.empty() && sortiert.front().von != rr.endrundePaare + 1)
+        p.fehl(R + QStringLiteral(".tabelle"), QStringLiteral("Lücke: die Tabelle muss bei %1 Paaren (endrundePaare + 1) beginnen, beginnt bei %2")
+                                                     .arg(rr.endrundePaare + 1)
+                                                     .arg(sortiert.front().von));
+    for (std::size_t i = 1; i < sortiert.size(); ++i) {
+        const Rundenzeile &a = sortiert[i - 1], &b = sortiert[i];
+        if (b.von <= a.bis)
+            p.fehl(R + QStringLiteral(".tabelle"), QStringLiteral("Überlappung: %1–%2 und %3–%4 Paare").arg(a.von).arg(a.bis).arg(b.von).arg(b.bis));
+        else if (b.von != a.bis + 1)
+            p.fehl(R + QStringLiteral(".tabelle"), QStringLiteral("Lücke zwischen %1 und %2 Paaren").arg(a.bis).arg(b.von));
+    }
+}
+
+// Zielgrößen je Paarzahl (WDSF Competition Management); beide Listen gleich gebaut.
+void leseZielgroessen(Pruefer &p, const QJsonObject &ro, const QString &R, const char *feld, bool mitSternen, int endrundePaare, std::vector<WdsfOpenRundenzeile> &ziel)
+{
+    if (!ro.contains(QLatin1String(feld)))
+        return;
+    const QJsonArray liste = p.liste(ro, R, feld);
+    int erwartet = endrundePaare + 1;
+    for (int i = 0; i < liste.size(); ++i) {
+        const QString Z = QStringLiteral("%1.%2[%3]").arg(R, QLatin1String(feld)).arg(i);
+        if (!liste[i].isObject()) {
+            p.fehl(Z, QStringLiteral("Objekt erwartet"));
+            continue;
+        }
+        const QJsonObject z = liste[i].toObject();
+        if (mitSternen)
+            p.nurBekannte(z, Z, {"von", "bis", "zielgroessen", "sterne", "vorschlag"});
+        else
+            p.nurBekannte(z, Z, {"von", "bis", "zielgroessen", "vorschlag"});
+        WdsfOpenRundenzeile r{p.zahl(z, Z, "von", 1), p.zahl(z, Z, "bis", 1), p.zahlen(z, Z, "zielgroessen"),
+                              mitSternen ? p.zahl(z, Z, "sterne", 0) : 0, p.janein(z, Z, "vorschlag", false, false)};
+        if (r.von != erwartet || r.bis < r.von || r.bis > 999) {
+            p.fehl(Z, QStringLiteral("Lückenlose, aufsteigende Paarzahlbereiche erwartet"));
+            continue;
+        }
+        if (r.zielgroessen.empty() || r.zielgroessen.front() >= r.von
+            || r.zielgroessen.back() != endrundePaare
+            || std::adjacent_find(r.zielgroessen.begin(), r.zielgroessen.end(), std::less_equal<int>()) != r.zielgroessen.end())
+            p.fehl(Z, QStringLiteral("Zielgrößen müssen bis zur Finalgröße streng absteigen"));
+        erwartet = r.bis + 1;
+        ziel.push_back(std::move(r));
+    }
+}
+
+void leseZwischenrundengrenzen(Pruefer &p, const QJsonObject &ro, const QString &R, Rundenregeln &rr)
+{
+    rr.zwischenrundenHoechstens.clear();
+    const QJsonArray zl = p.liste(ro, R, "zwischenrundenHoechstens");
+    for (int i = 0; i < zl.size(); ++i) {
+        const QString Z = QStringLiteral("%1.zwischenrundenHoechstens[%2]").arg(R).arg(i);
+        if (!zl[i].isObject()) {
+            p.fehl(Z, QStringLiteral("Objekt erwartet"));
+            continue;
+        }
+        const QJsonObject z = zl[i].toObject();
+        p.nurBekannte(z, Z, {"abPaare", "hoechstens"});
+        Zwischenrundengrenze g{p.zahl(z, Z, "abPaare", 0), p.zahl(z, Z, "hoechstens", 0)};
+        if (!rr.zwischenrundenHoechstens.empty() && g.abPaare <= rr.zwischenrundenHoechstens.back().abPaare)
+            p.fehl(Z + QStringLiteral(".abPaare"), QStringLiteral("aufsteigend erwartet"));
+        rr.zwischenrundenHoechstens.push_back(g);
+    }
+}
+
+void leseRundenHoechstens(Pruefer &p, const QJsonObject &ro, const QString &R, Rundenregeln &rr)
+{
+    rr.rundenHoechstens.clear();
+    const QJsonArray rl = p.liste(ro, R, "rundenHoechstens");
+    for (int i = 0; i < rl.size(); ++i) {
+        const QString Z = QStringLiteral("%1.rundenHoechstens[%2]").arg(R).arg(i);
+        if (!rl[i].isObject()) {
+            p.fehl(Z, QStringLiteral("Objekt erwartet"));
+            continue;
+        }
+        const QJsonObject z = rl[i].toObject();
+        p.nurBekannte(z, Z, {"turnierart", "runden", "fundstelle", "kommentar"});
+        rr.rundenHoechstens.push_back({p.text(z, Z, "turnierart"), p.zahl(z, Z, "runden", 3), p.text(z, Z, "fundstelle")});
+    }
+}
+
+void leseHeatregel(Pruefer &p, const QJsonObject &z, const QString &Z, Rundenregeln &rr)
+{
+    p.nurBekannte(z, Z, {"wettbewerbsarten", "formen", "quadratmeterJePaar", "hoechstens", "hoechstensHalbfinale", "hoechstensAb48", "halbfinale", "halbfinaleEinHeatErlaubt", "einHeatAbQuadratmeter", "fundstelle", "kommentar"});
+    Heatregel h;
+    h.arten = p.texte(z, Z, "wettbewerbsarten", false);
+    const bool paare = h.arten.empty(); // nur sie richten sich nach der Fläche
+    h.formen = p.texte(z, Z, "formen", paare);
+    h.quadratmeterJePaar = p.zahl(z, Z, "quadratmeterJePaar", 1, 0, paare);
+    h.hoechstens = p.zahl(z, Z, "hoechstens", 1, 0, paare);
+    h.hoechstensHalbfinale = p.zahl(z, Z, "hoechstensHalbfinale", 1, h.hoechstens, false);
+    h.hoechstensAb48 = p.zahl(z, Z, "hoechstensAb48", 1, h.hoechstens, false);
+    h.halbfinale = p.zahl(z, Z, "halbfinale", 1, 1);
+    h.halbfinaleEinHeatErlaubt = p.janein(z, Z, "halbfinaleEinHeatErlaubt", false, false);
+    h.einHeatAbQuadratmeter = p.zahl(z, Z, "einHeatAbQuadratmeter", 1, 0, false);
+    h.fundstelle = p.text(z, Z, "fundstelle", false);
+    for (const std::string &f : h.formen)
+        if (paare && std::any_of(rr.heats.begin(), rr.heats.end(), [&](const Heatregel &x) { return x.arten.empty() && std::find(x.formen.begin(), x.formen.end(), f) != x.formen.end(); }))
+            p.fehl(Z + QStringLiteral(".formen"), QStringLiteral("Turnierform „%1“ steht schon in einem anderen Eintrag").arg(QString::fromStdString(f)));
+    rr.heats.push_back(std::move(h));
+}
+
+void leseTaenzeUndLosart(Pruefer &p, const QJsonObject &ro, const QString &R, Rundenregeln &rr)
+{
+    rr.vierTaenzeAbPaare = rr.alleTaenzeAb = 0;
+    if (ro.contains(QLatin1String("vierTaenze"))) {
+        const QString V = R + QStringLiteral(".vierTaenze");
+        const QJsonObject vo = p.objekt(ro, R, "vierTaenze");
+        p.nurBekannte(vo, V, {"abPaare", "alleTaenzeAb", "kommentar"});
+        rr.vierTaenzeAbPaare = p.zahl(vo, V, "abPaare", 2);
+        rr.alleTaenzeAb = p.zahl(vo, V, "alleTaenzeAb", 1);
+        if (rr.alleTaenzeAb >= rr.vierTaenzeAbPaare)
+            p.fehl(V + QStringLiteral(".alleTaenzeAb"), QStringLiteral("muss kleiner als abPaare sein"));
+    }
+    rr.alleTaenzeGleichAb = 0;
+    rr.alleTaenzeGleichNicht.clear();
+    if (ro.contains(QLatin1String("losart"))) {
+        const QString L = R + QStringLiteral(".losart");
+        const QJsonObject lo = p.objekt(ro, R, "losart");
+        p.nurBekannte(lo, L, {"alleTaenzeGleichAb", "nichtFormen", "kommentar"});
+        rr.alleTaenzeGleichAb = p.zahl(lo, L, "alleTaenzeGleichAb", 2);
+        rr.alleTaenzeGleichNicht = p.texte(lo, L, "nichtFormen");
+    }
+}
+
+void leseEndrundengleichstand(Pruefer &p, const QJsonObject &ro, const QString &R, Endrundengleichstand &g)
+{
+    const QString G = R + QStringLiteral(".gleichstand");
+    const QJsonObject go = p.objekt(ro, R, "gleichstand");
+    p.nurBekannte(go, G, {"erweiterungNachZwischenrunde", "erweiterungBeiVorrundeHoechstens", "zwischenrundeBeiVorrunde",
+                          "groesstmoeglicheNachZwischenrunden", "auswahlVon", "auswahlBis", "auswahlFormen", "kommentar"});
+    g.erweiterungNachZwischenrunde = p.janein(go, G, "erweiterungNachZwischenrunde", g.erweiterungNachZwischenrunde, false);
+    g.erweiterungBeiVorrundeHoechstens = p.zahl(go, G, "erweiterungBeiVorrundeHoechstens", 0, g.erweiterungBeiVorrundeHoechstens, false);
+    if (go.contains(QLatin1String("zwischenrundeBeiVorrunde")))
+        g.zwischenrundeBeiVorrunde = p.zahlen(go, G, "zwischenrundeBeiVorrunde");
+    g.groesstmoeglicheNachZwischenrunden = p.zahl(go, G, "groesstmoeglicheNachZwischenrunden", 0, g.groesstmoeglicheNachZwischenrunden, false);
+    g.auswahlVon = p.zahl(go, G, "auswahlVon", 1, g.auswahlVon, false);
+    g.auswahlBis = p.zahl(go, G, "auswahlBis", 1, g.auswahlBis, false);
+    if (g.auswahlBis < g.auswahlVon)
+        p.fehl(G + QStringLiteral(".auswahlBis"), QStringLiteral("kleiner als auswahlVon"));
+    if (go.contains(QLatin1String("auswahlFormen")))
+        g.auswahlFormen = p.texte(go, G, "auswahlFormen");
+}
+
+void leseRunden(Pruefer &p, const QJsonObject &o, const QString &P, Rundenregeln &rr)
+{
     const QString R = P + QStringLiteral(".runden");
     const QJsonObject ro = p.objekt(o, P, "runden");
     p.nurBekannte(ro, R, {"tabelle", "wdsfOpen", "wdsfTabelle", "fortsetzung", "teiler", "mindestpaare", "endrundePaare", "endrundeHoechstens",
                           "generalLook", "zwischenrundenHoechstens", "rundenHoechstens", "gleichstand", "heats", "vierTaenze", "losart", "mindestpaareTurniertag", "kommentar"});
-    Rundenregeln &rr = d.runden;
     rr.mindestpaare = p.zahl(ro, R, "mindestpaare", 1, 2);
     rr.mindestpaareTurniertag = p.zahl(ro, R, "mindestpaareTurniertag", 1, 2, false);
     rr.endrundePaare = p.zahl(ro, R, "endrundePaare", 1, 6);
@@ -1156,98 +1298,21 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &
             continue;
         }
         const QJsonObject z = tab[i].toObject();
-        p.nurBekannte(z, Z, {"von", "bis", "ersteRunde", "zweiteRunde", "annahme", "kommentar"});
-        Rundenzeile r{p.zahl(z, Z, "von", 1), p.zahl(z, Z, "bis", 1), p.zahl(z, Z, "ersteRunde", 1), p.zahl(z, Z, "zweiteRunde", 0)};
-        r.annahme = p.janein(z, Z, "annahme", false, false);
-        if (r.bis < r.von)
-            p.fehl(Z, QStringLiteral("bis (%1) kleiner als von (%2)").arg(r.bis).arg(r.von));
-        if (r.ersteRunde >= r.von)
-            p.fehl(Z + QStringLiteral(".ersteRunde"), QStringLiteral("muss kleiner als von sein"));
-        if (r.zweiteRunde >= r.ersteRunde && r.zweiteRunde != 0)
-            p.fehl(Z + QStringLiteral(".zweiteRunde"), QStringLiteral("muss kleiner als ersteRunde oder 0 sein"));
-        rr.tabelle.push_back(r);
+        leseRundenzeile(p, z, Z, rr);
     }
-    std::vector<Rundenzeile> sortiert = rr.tabelle;
-    std::sort(sortiert.begin(), sortiert.end(), [](const Rundenzeile &a, const Rundenzeile &b) { return a.von < b.von; });
-    if (!sortiert.empty() && sortiert.front().von != rr.endrundePaare + 1)
-        p.fehl(R + QStringLiteral(".tabelle"), QStringLiteral("Lücke: die Tabelle muss bei %1 Paaren (endrundePaare + 1) beginnen, beginnt bei %2")
-                                                     .arg(rr.endrundePaare + 1)
-                                                     .arg(sortiert.front().von));
-    for (std::size_t i = 1; i < sortiert.size(); ++i) {
-        const Rundenzeile &a = sortiert[i - 1], &b = sortiert[i];
-        if (b.von <= a.bis)
-            p.fehl(R + QStringLiteral(".tabelle"), QStringLiteral("Überlappung: %1–%2 und %3–%4 Paare").arg(a.von).arg(a.bis).arg(b.von).arg(b.bis));
-        else if (b.von != a.bis + 1)
-            p.fehl(R + QStringLiteral(".tabelle"), QStringLiteral("Lücke zwischen %1 und %2 Paaren").arg(a.bis).arg(b.von));
-    }
-    rr.tabelle = sortiert;
+    std::sort(rr.tabelle.begin(), rr.tabelle.end(), [](const Rundenzeile &a, const Rundenzeile &b) { return a.von < b.von; });
+    pruefeRundentabelle(p, R, rr, rr.tabelle);
 
-    // Zielgrößen je Paarzahl (WDSF Competition Management); beide Listen gleich gebaut.
-    const auto leseZielgroessen = [&](const char *feld, bool mitSternen, std::vector<WdsfOpenRundenzeile> &ziel) {
-        if (!ro.contains(QLatin1String(feld)))
-            return;
-        const QJsonArray liste = p.liste(ro, R, feld);
-        int erwartet = rr.endrundePaare + 1;
-        for (int i = 0; i < liste.size(); ++i) {
-            const QString Z = QStringLiteral("%1.%2[%3]").arg(R, QLatin1String(feld)).arg(i);
-            if (!liste[i].isObject()) {
-                p.fehl(Z, QStringLiteral("Objekt erwartet"));
-                continue;
-            }
-            const QJsonObject z = liste[i].toObject();
-            if (mitSternen)
-                p.nurBekannte(z, Z, {"von", "bis", "zielgroessen", "sterne", "vorschlag"});
-            else
-                p.nurBekannte(z, Z, {"von", "bis", "zielgroessen", "vorschlag"});
-            WdsfOpenRundenzeile r{p.zahl(z, Z, "von", 1), p.zahl(z, Z, "bis", 1), p.zahlen(z, Z, "zielgroessen"),
-                                  mitSternen ? p.zahl(z, Z, "sterne", 0) : 0, p.janein(z, Z, "vorschlag", false, false)};
-            if (r.von != erwartet || r.bis < r.von || r.bis > 999) {
-                p.fehl(Z, QStringLiteral("Lückenlose, aufsteigende Paarzahlbereiche erwartet"));
-                continue;
-            }
-            if (r.zielgroessen.empty() || r.zielgroessen.front() >= r.von
-                || r.zielgroessen.back() != rr.endrundePaare
-                || std::adjacent_find(r.zielgroessen.begin(), r.zielgroessen.end(), std::less_equal<int>()) != r.zielgroessen.end())
-                p.fehl(Z, QStringLiteral("Zielgrößen müssen bis zur Finalgröße streng absteigen"));
-            erwartet = r.bis + 1;
-            ziel.push_back(std::move(r));
-        }
-    };
-    leseZielgroessen("wdsfOpen", false, rr.wdsfOpen);
-    leseZielgroessen("wdsfTabelle", true, rr.wdsfTabelle);
+    leseZielgroessen(p, ro, R, "wdsfOpen", false, rr.endrundePaare, rr.wdsfOpen);
+    leseZielgroessen(p, ro, R, "wdsfTabelle", true, rr.endrundePaare, rr.wdsfTabelle);
 
     // Optional (seit 2026-12-19, vorher fest im Code): fehlt ein Feld, gilt die
     // Vorgabe aus kern/regelwerk.h, die dem bisherigen Verhalten entspricht.
     if (ro.contains(QLatin1String("zwischenrundenHoechstens"))) {
-        rr.zwischenrundenHoechstens.clear();
-        const QJsonArray zl = p.liste(ro, R, "zwischenrundenHoechstens");
-        for (int i = 0; i < zl.size(); ++i) {
-            const QString Z = QStringLiteral("%1.zwischenrundenHoechstens[%2]").arg(R).arg(i);
-            if (!zl[i].isObject()) {
-                p.fehl(Z, QStringLiteral("Objekt erwartet"));
-                continue;
-            }
-            const QJsonObject z = zl[i].toObject();
-            p.nurBekannte(z, Z, {"abPaare", "hoechstens"});
-            Zwischenrundengrenze g{p.zahl(z, Z, "abPaare", 0), p.zahl(z, Z, "hoechstens", 0)};
-            if (!rr.zwischenrundenHoechstens.empty() && g.abPaare <= rr.zwischenrundenHoechstens.back().abPaare)
-                p.fehl(Z + QStringLiteral(".abPaare"), QStringLiteral("aufsteigend erwartet"));
-            rr.zwischenrundenHoechstens.push_back(g);
-        }
+        leseZwischenrundengrenzen(p, ro, R, rr);
     }
     if (ro.contains(QLatin1String("rundenHoechstens"))) {
-        rr.rundenHoechstens.clear();
-        const QJsonArray rl = p.liste(ro, R, "rundenHoechstens");
-        for (int i = 0; i < rl.size(); ++i) {
-            const QString Z = QStringLiteral("%1.rundenHoechstens[%2]").arg(R).arg(i);
-            if (!rl[i].isObject()) {
-                p.fehl(Z, QStringLiteral("Objekt erwartet"));
-                continue;
-            }
-            const QJsonObject z = rl[i].toObject();
-            p.nurBekannte(z, Z, {"turnierart", "runden", "fundstelle", "kommentar"});
-            rr.rundenHoechstens.push_back({p.text(z, Z, "turnierart"), p.zahl(z, Z, "runden", 3), p.text(z, Z, "fundstelle")});
-        }
+        leseRundenHoechstens(p, ro, R, rr);
     }
     // Heats, Zahl der Tänze und Losart der WDSF (Competition Management 2027); alle drei freiwillig.
     rr.heats.clear();
@@ -1260,64 +1325,17 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &
                 continue;
             }
             const QJsonObject z = hl[i].toObject();
-            p.nurBekannte(z, Z, {"wettbewerbsarten", "formen", "quadratmeterJePaar", "hoechstens", "hoechstensHalbfinale", "hoechstensAb48", "halbfinale", "halbfinaleEinHeatErlaubt", "einHeatAbQuadratmeter", "fundstelle", "kommentar"});
-            Heatregel h;
-            h.arten = p.texte(z, Z, "wettbewerbsarten", false);
-            const bool paare = h.arten.empty(); // nur sie richten sich nach der Fläche
-            h.formen = p.texte(z, Z, "formen", paare);
-            h.quadratmeterJePaar = p.zahl(z, Z, "quadratmeterJePaar", 1, 0, paare);
-            h.hoechstens = p.zahl(z, Z, "hoechstens", 1, 0, paare);
-            h.hoechstensHalbfinale = p.zahl(z, Z, "hoechstensHalbfinale", 1, h.hoechstens, false);
-            h.hoechstensAb48 = p.zahl(z, Z, "hoechstensAb48", 1, h.hoechstens, false);
-            h.halbfinale = p.zahl(z, Z, "halbfinale", 1, 1);
-            h.halbfinaleEinHeatErlaubt = p.janein(z, Z, "halbfinaleEinHeatErlaubt", false, false);
-            h.einHeatAbQuadratmeter = p.zahl(z, Z, "einHeatAbQuadratmeter", 1, 0, false);
-            h.fundstelle = p.text(z, Z, "fundstelle", false);
-            for (const std::string &f : h.formen)
-                if (paare && std::any_of(rr.heats.begin(), rr.heats.end(), [&](const Heatregel &x) { return x.arten.empty() && std::find(x.formen.begin(), x.formen.end(), f) != x.formen.end(); }))
-                    p.fehl(Z + QStringLiteral(".formen"), QStringLiteral("Turnierform „%1“ steht schon in einem anderen Eintrag").arg(QString::fromStdString(f)));
-            rr.heats.push_back(std::move(h));
+            leseHeatregel(p, z, Z, rr);
         }
     }
-    rr.vierTaenzeAbPaare = rr.alleTaenzeAb = 0;
-    if (ro.contains(QLatin1String("vierTaenze"))) {
-        const QString V = R + QStringLiteral(".vierTaenze");
-        const QJsonObject vo = p.objekt(ro, R, "vierTaenze");
-        p.nurBekannte(vo, V, {"abPaare", "alleTaenzeAb", "kommentar"});
-        rr.vierTaenzeAbPaare = p.zahl(vo, V, "abPaare", 2);
-        rr.alleTaenzeAb = p.zahl(vo, V, "alleTaenzeAb", 1);
-        if (rr.alleTaenzeAb >= rr.vierTaenzeAbPaare)
-            p.fehl(V + QStringLiteral(".alleTaenzeAb"), QStringLiteral("muss kleiner als abPaare sein"));
-    }
-    rr.alleTaenzeGleichAb = 0;
-    rr.alleTaenzeGleichNicht.clear();
-    if (ro.contains(QLatin1String("losart"))) {
-        const QString L = R + QStringLiteral(".losart");
-        const QJsonObject lo = p.objekt(ro, R, "losart");
-        p.nurBekannte(lo, L, {"alleTaenzeGleichAb", "nichtFormen", "kommentar"});
-        rr.alleTaenzeGleichAb = p.zahl(lo, L, "alleTaenzeGleichAb", 2);
-        rr.alleTaenzeGleichNicht = p.texte(lo, L, "nichtFormen");
-    }
+    leseTaenzeUndLosart(p, ro, R, rr);
     if (ro.contains(QLatin1String("gleichstand"))) {
-        const QString G = R + QStringLiteral(".gleichstand");
-        const QJsonObject go = p.objekt(ro, R, "gleichstand");
-        p.nurBekannte(go, G, {"erweiterungNachZwischenrunde", "erweiterungBeiVorrundeHoechstens", "zwischenrundeBeiVorrunde",
-                              "groesstmoeglicheNachZwischenrunden", "auswahlVon", "auswahlBis", "auswahlFormen", "kommentar"});
-        Endrundengleichstand &g = rr.gleichstand;
-        g.erweiterungNachZwischenrunde = p.janein(go, G, "erweiterungNachZwischenrunde", g.erweiterungNachZwischenrunde, false);
-        g.erweiterungBeiVorrundeHoechstens = p.zahl(go, G, "erweiterungBeiVorrundeHoechstens", 0, g.erweiterungBeiVorrundeHoechstens, false);
-        if (go.contains(QLatin1String("zwischenrundeBeiVorrunde")))
-            g.zwischenrundeBeiVorrunde = p.zahlen(go, G, "zwischenrundeBeiVorrunde");
-        g.groesstmoeglicheNachZwischenrunden = p.zahl(go, G, "groesstmoeglicheNachZwischenrunden", 0, g.groesstmoeglicheNachZwischenrunden, false);
-        g.auswahlVon = p.zahl(go, G, "auswahlVon", 1, g.auswahlVon, false);
-        g.auswahlBis = p.zahl(go, G, "auswahlBis", 1, g.auswahlBis, false);
-        if (g.auswahlBis < g.auswahlVon)
-            p.fehl(G + QStringLiteral(".auswahlBis"), QStringLiteral("kleiner als auswahlVon"));
-        if (go.contains(QLatin1String("auswahlFormen")))
-            g.auswahlFormen = p.texte(go, G, "auswahlFormen");
+        leseEndrundengleichstand(p, ro, R, rr.gleichstand);
     }
+}
 
-    // Pausen
+void lesePausen(Pruefer &p, const QJsonObject &o, const QString &P, Regeldaten &d)
+{
     const QString PA = P + QStringLiteral(".pausen");
     const QJsonObject po = p.objekt(o, P, "pausen");
     p.nurBekannte(po, PA, {"minuten", "nachGeneralLook", "pflicht", "pflichtFormen", "kommentar"});
@@ -1325,15 +1343,17 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &
     d.pausen.nachGeneralLook = p.zahl(po, PA, "nachGeneralLook", 0);
     d.pausen.pflicht = p.auswahl(po, PA, "pflicht", {"alle", "vergebene"});
     d.pausen.pflichtFormen = p.texte(po, PA, "pflichtFormen");
+}
 
-    // Sternchen
+void leseSternchen(Pruefer &p, const QJsonObject &o, const QString &P, Sternchenregeln &r)
+{
     const QString S = P + QStringLiteral(".sternchen");
     const QJsonObject so = p.objekt(o, P, "sternchen");
     p.nurBekannte(so, S, {"vorhanden", "mindestpaare", "formen", "kreuzformel", "tabelle", "kommentar"});
-    d.sternchen.vorhanden = p.janein(so, S, "vorhanden");
-    d.sternchen.mindestpaare = p.zahl(so, S, "mindestpaare", 0);
-    d.sternchen.formen = p.texte(so, S, "formen");
-    d.sternchen.kreuzformel = p.auswahl(so, S, "kreuzformel", {"abzug"}, QStringLiteral("Verfahrenskennung"));
+    r.vorhanden = p.janein(so, S, "vorhanden");
+    r.mindestpaare = p.zahl(so, S, "mindestpaare", 0);
+    r.formen = p.texte(so, S, "formen");
+    r.kreuzformel = p.auswahl(so, S, "kreuzformel", {"abzug"}, QStringLiteral("Verfahrenskennung"));
     if (so.contains(QLatin1String("tabelle"))) { // optional (TSO 2027 F I 4.2.4.5)
         const QJsonArray st = p.liste(so, S, "tabelle");
         for (int i = 0; i < st.size(); ++i) {
@@ -1348,13 +1368,15 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &
                                          p.zahl(z, Z, "zweiSterne", 0)};
             if (zeile.bis < zeile.von)
                 p.fehl(Z + QStringLiteral(".bis"), QStringLiteral("kleiner als von"));
-            if (!d.sternchen.tabelle.empty() && zeile.von <= d.sternchen.tabelle.back().bis)
+            if (!r.tabelle.empty() && zeile.von <= r.tabelle.back().bis)
                 p.fehl(Z + QStringLiteral(".von"), QStringLiteral("aufsteigend und ohne Überlappung erwartet"));
-            d.sternchen.tabelle.push_back(zeile);
+            r.tabelle.push_back(zeile);
         }
     }
+}
 
-    // Zuständigkeiten
+void leseZustaendig(Pruefer &p, const QJsonObject &o, const QString &P, Regeldaten &d)
+{
     const QString Zs = P + QStringLiteral(".zustaendig");
     const QJsonObject zo = p.objekt(o, P, "zustaendig");
     p.nurBekannte(zo, Zs, {"gleichstandPlatzEins", "ersatzVorBeginn", "ersatzNachBeginn", "schnittgrenze", "kommentar"});
@@ -1362,14 +1384,15 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &
     d.zustaendig.ersatzVorBeginn = p.auswahl(zo, Zs, "ersatzVorBeginn", kZustaendige);
     d.zustaendig.ersatzNachBeginn = p.auswahl(zo, Zs, "ersatzNachBeginn", kZustaendige);
     d.zustaendig.schnittgrenze = p.auswahl(zo, Zs, "schnittgrenze", kZustaendige);
+}
 
-    // Schalter
+void leseSchalter(Pruefer &p, const QJsonObject &o, const QString &P, Regelschalter &s)
+{
     const QString Sc = P + QStringLiteral(".schalter");
     const QJsonObject sc = p.objekt(o, P, "schalter");
     p.nurBekannte(sc, Sc, {"geschlageneAusweisen", "eigeneAufstiegsberechnung", "aufstiegstabelle", "wrUnterzahlGenehmigung",
                            "schrittbegrenzung", "sonderstartVermerk", "redance", "liftVermerkDurchWr", "dqPlatzEndrunde", "nurGefuehrteArten", "einzelwertungenVeroeffentlichen",
                            "kommentar"});
-    Regelschalter &s = d.schalter;
     s.geschlageneAusweisen = p.janein(sc, Sc, "geschlageneAusweisen");
     s.eigeneAufstiegsberechnung = p.janein(sc, Sc, "eigeneAufstiegsberechnung");
     s.aufstiegstabelle = p.text(sc, Sc, "aufstiegstabelle");
@@ -1385,6 +1408,38 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &
     // "letzterBleibtLeer": TAF L.3.5 (wie „aufruecken“, der letzte Platz der Runde bleibt frei).
     s.dqPlatzEndrunde = p.auswahl(sc, Sc, "dqPlatzEndrunde", {"letzter", "letzterDerRunde", "aufruecken", "letzterBleibtLeer"});
     s.einzelwertungenVeroeffentlichen = p.janein(sc, Sc, "einzelwertungenVeroeffentlichen", true, false);
+}
+
+void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &P = QStringLiteral("regeln"))
+{
+    p.nurBekannte(o, P, {"runden", "pausen", "sternchen", "zustaendig", "schalter", "startnummern", "fristen", "verfahren",
+                         "fundstellenPraefix", "fundstellen", "offen", "nichtUmgesetzt", "ajs", "ajsWeitere", "equality", "doppelstart", "turnierserien",
+                         "kombiniert", "errechneteKombination", "solofinale", "kommentar"});
+    if (o.contains(QLatin1String("solofinale")))
+        leseSolofinale(p, p.objekt(o, P, "solofinale"), P + QStringLiteral(".solofinale"), d.solofinale);
+    if (o.contains(QLatin1String("ajs")))
+        leseAjs(p, p.objekt(o, P, "ajs"), P + QStringLiteral(".ajs"), d.ajs);
+    d.ajsWeitere.clear();
+    if (o.contains(QLatin1String("ajsWeitere"))) {
+        leseAjsWeitere(p, o, P, d);
+    }
+    if (o.contains(QLatin1String("equality")))
+        leseEquality(p, p.objekt(o, P, "equality"), P + QStringLiteral(".equality"), d.equality);
+    if (o.contains(QLatin1String("doppelstart")))
+        leseDoppelstart(p, p.objekt(o, P, "doppelstart"), P + QStringLiteral(".doppelstart"), d.doppelstart);
+    if (o.contains(QLatin1String("turnierserien")))
+        leseTurnierserien(p, p.objekt(o, P, "turnierserien"), P + QStringLiteral(".turnierserien"), d.turnierserien);
+    if (o.contains(QLatin1String("kombiniert")))
+        leseKombiniert(p, p.objekt(o, P, "kombiniert"), P + QStringLiteral(".kombiniert"), d.kombiniert);
+    if (o.contains(QLatin1String("errechneteKombination")))
+        leseErrechneteKombination(p, p.objekt(o, P, "errechneteKombination"), P + QStringLiteral(".errechneteKombination"),
+                                  d.errechneteKombination);
+
+    leseRunden(p, o, P, d.runden);
+    lesePausen(p, o, P, d);
+    leseSternchen(p, o, P, d.sternchen);
+    leseZustaendig(p, o, P, d);
+    leseSchalter(p, o, P, d.schalter);
 
     const QString N = P + QStringLiteral(".startnummern");
     const QJsonObject no = p.objekt(o, P, "startnummern");
