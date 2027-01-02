@@ -400,6 +400,8 @@ private:
 
     // Aufbau, in der Reihenfolge des Konstruktors
     void meldeRegelwerkeAn();
+    void baueTeile();
+    void baueMenues();
     void richteServerEin();
     void verbindeKontext();
     void verbindeDruckUndCheckin();

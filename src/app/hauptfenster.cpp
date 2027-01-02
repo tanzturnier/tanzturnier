@@ -7,7 +7,6 @@
 #include "diagnoseanbindung.h"
 #include "freiesfenster.h"
 
-#include "anzeigenamen.h"
 #include "ausgaben.h"
 
 #include "gestaltung.h"
@@ -16,7 +15,6 @@
 #include "regelstandabgleich.h"
 #include "seitenleiste.h"
 #include "sprache.h"
-#include "sprachmenue.h"
 #include "daten/regelwerkdatei.h"
 
 #include "daten/speicher.h"
@@ -34,17 +32,11 @@
 #include "sicherungsanzeige.h"
 #include "standardmenues.h"
 #include "turnierfensterliste.h"
-#include "kern/qsatz.h"
 #include "kern/ablauf.h"
 #include "kern/regelfassung.h"
-#include "kern/zeitplan.h"
-#include "kern/satz.h"
 #include "kern/stammdaten.h"
-#include "kern/startgeld.h"
 #include "kern/kombiniert.h"
-#include "esv/esv.h"
 #include "esv/esvimport.h"
-#include "kern/rundenablauf.h"
 #include "druckoptionen.h"
 #include "druckwege.h"
 #include "kombinationsdialog.h"
@@ -55,9 +47,6 @@
 #include "digiuebersicht.h"
 #include "displaysdialog.h"
 #include "liveexport.h"
-#include "tvliveexport.h"
-#include "feeddialog.h"
-#include "onlinedialog.h"
 #include "nativ/nativrahmen.h"
 #include "vorschau.h"
 #include "zettelausdrucke.h"
@@ -73,20 +62,15 @@
 #include "updateanbindung.h"
 #include "veranstaltungsdatei.h"
 #include "verbandsaktionen.h"
-#include "zugangsdialog.h"
 
 #include <QAction>
 #include <QApplication>
 #include <QCloseEvent>
 #include <QDate>
-#include <QDateTime>
-#include <QLocale>
 #include <QDir>
-#include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHostAddress>
-#include <QJsonArray>
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
@@ -95,18 +79,12 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QNetworkInterface>
-#include <QPushButton>
-#include <QScreen>
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStatusBar>
-#include <QStyledItemDelegate>
-#include <QTime>
 #include <QTimer>
 #include <QResizeEvent>
 #include <QTreeWidget>
-#include <QTreeWidgetItemIterator>
-#include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QAbstractItemView>
 #include <QAbstractSlider>
@@ -121,20 +99,10 @@
 
 #include <QScopeGuard>
 #include <QScopedValueRollback>
-#include <QSettings>
 #include <QScrollBar>
 #include <QTabBar>
-#include <QClipboard>
-#include <QDesktopServices>
-#include <QToolButton>
 #include <QToolBar>
 #include <QDialog>
-#include <QDialogButtonBox>
-#include <QHash>
-#include <QIcon>
-#include <QPainter>
-#include <QPixmap>
-#include <QTextBrowser>
 
 #include <algorithm>
 
@@ -146,7 +114,7 @@ namespace {
 // Arbeitsbereich. Erlaubt bleiben Rollen, Reiter, Spaltenköpfe und das
 // Blättern in Listen mit den Pfeiltasten.
 // 2026-12-21: `schlucken` entscheidet je Eingabe (Sperrbereiche im Netz,
-// Hauptfenster::seiteEingabe); Argument: true bei Drücken (Anfordern erlaubt),
+// Seitenbereiche::eingabe); Argument: true bei Drücken (Anfordern erlaubt),
 // false bei Loslassen. Ohne Rückruf wird jede Eingabe geschluckt.
 class Ansichtssperre final : public QObject {
 public:
@@ -247,6 +215,38 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     waehleRegelwerk();
 
     richteServerEin();
+    baueTeile();
+    verbindeKontext();
+    verbindeDruckUndCheckin();
+    m_ausgaben = new Ausgaben(fensterzugang(), [this] { return pfad(); });
+    connect(this, &Hauptfenster::standGeaendert, m_ausgaben, [this] { m_ausgaben->standGeaendert(m_wirdGeladen); });
+    verbindeAblaufaktionen();
+    setzeProgrammstil();
+    baueLeiste();
+    baueSeiten();
+    QWidget *seitenRahmen = baueSeitenrahmen();
+    baueArbeitsteiler(seitenRahmen);
+    baueAuswahl();
+    baueZentral(seitenRahmen);
+
+    baueStatusanzeigen();
+    baueTakte();
+
+    baueMenues();
+    resize(1280, 800);
+#ifdef Q_OS_MACOS
+    setUnifiedTitleAndToolBarOnMac(true); // Werkzeugleiste „Netzwerk“ verschmilzt mit der Titelleiste
+#endif
+    fuelleOffeneListe();
+    baueNavigation(Seitenart::Veranstaltung, -1);
+    aktualisiereTitel();
+}
+
+Hauptfenster::~Hauptfenster() = default;
+
+// Herausgelöste Teile mit Rückwegen ins Fenster; gerufen werden sie erst im Betrieb.
+void Hauptfenster::baueTeile()
+{
     m_turnierfenster = new Turnierfensterliste(fensterzugang(), {.listeNeu = [this] { fuelleOffeneListe(); },
                                                                  .seiteNeu = [this] { m_leiste->meldeWahl(); },
                                                                  .nebenfensterNachziehen = [this] {
@@ -281,22 +281,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         .nurAnsichtText = [this] { return nurAnsichtText(); },
         .speichere = [this](QString *fehler) { return pfad().isEmpty() || speichereJetzt(fehler); },
     });
-    verbindeKontext();
-    verbindeDruckUndCheckin();
-    m_ausgaben = new Ausgaben(fensterzugang(), [this] { return pfad(); });
-    connect(this, &Hauptfenster::standGeaendert, m_ausgaben, [this] { m_ausgaben->standGeaendert(m_wirdGeladen); });
-    verbindeAblaufaktionen();
-    setzeProgrammstil();
-    baueLeiste();
-    baueSeiten();
-    QWidget *seitenRahmen = baueSeitenrahmen();
-    baueArbeitsteiler(seitenRahmen);
-    baueAuswahl();
-    baueZentral(seitenRahmen);
+}
 
-    baueStatusanzeigen();
-    baueTakte();
-
+void Hauptfenster::baueMenues()
+{
     m_menue = new Hauptmenue(fensterzugang(), menuBar(), {.ausgaben = m_ausgaben, .checkin = m_checkin, .druck = m_druck, .verband = m_verband},
                              {.veranstaltungWechseln = [this] { zeigeAuswahl(); },
                               .oeffnen = [this] { oeffne(); },
@@ -320,16 +308,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     baueFenstermenue(this);
 
     baueHilfemenue();
-    resize(1280, 800);
-#ifdef Q_OS_MACOS
-    setUnifiedTitleAndToolBarOnMac(true); // Werkzeugleiste „Netzwerk“ verschmilzt mit der Titelleiste
-#endif
-    fuelleOffeneListe();
-    baueNavigation(Seitenart::Veranstaltung, -1);
-    aktualisiereTitel();
 }
-
-Hauptfenster::~Hauptfenster() = default;
 
 Fensterzugang Hauptfenster::fensterzugang()
 {
