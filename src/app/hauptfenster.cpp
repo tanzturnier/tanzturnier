@@ -34,6 +34,7 @@
 #include "kern/startgeld.h"
 #include "kern/kombiniert.h"
 #include "esv/esv.h"
+#include "esv/esvimport.h"
 #include "kern/rundenablauf.h"
 #include "designer.h"
 #include "druckoptionen.h"
@@ -50,19 +51,6 @@
 #include "nativ/nativrahmen.h"
 #include "vorschau.h"
 #include "zettelausdrucke.h"
-#include "wdsfdialog.h"
-#include "zugangsdialog.h"
-#include "esvausfaelle.h"
-#include "kern/stichrunde.h"
-#include "esvlizenzen.h"
-#include "esvveranstaltung.h"
-#include "esvzugang.h"
-#include "wdsflizenzen.h"
-#include "wdsfhochladen.h"
-#include "wdsfoffiziellehochladen.h"
-#include "esvranglistendialog.h"
-#include "wdsfrangliste.h"
-#include "wdsfturnier.h"
 #include "daten/sicherung.h"
 #include "sicherungsdialog.h"
 #include "systemfarben.h"
@@ -73,6 +61,8 @@
 #include "chairfreigabe.h"
 #include "systemmeldung.h"
 #include "updateanbindung.h"
+#include "verbandsaktionen.h"
+#include "zugangsdialog.h"
 
 #include <QAction>
 #include <QApplication>
@@ -359,6 +349,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     : QMainWindow(eltern)
     , m_server(this)
 {
+    m_verband = new Verbandsaktionen(fensterzugang());
     meldeRegelwerkeAn();
     waehleRegelwerk();
 
@@ -397,6 +388,22 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     baueNavigation(Seitenart::Veranstaltung, -1);
     aktualisiereTitel();
 }
+
+Fensterzugang Hauptfenster::fensterzugang()
+{
+    return {.fenster = this,
+            .v = m_veranstaltung,
+            .kontext = m_kontext,
+            .zeigtAuswahl = [this] { return zeigtAuswahl(); },
+            .nurAnsicht = [this] { return m_nurAnsicht; },
+            .gewaehltesTurnier = [this] { return gewaehltesTurnier(); },
+            .zeigeSeite = [this](Seitenart art, int turnier) { zeigeSeite(art, turnier); },
+            .melde = [this](const QString &text, int ms) { statusBar()->showMessage(text, ms); }};
+}
+
+void Hauptfenster::pruefeEsvMeldestand() { m_verband->pruefeEsvMeldestand(); }
+
+void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall) { m_verband->oeffneEsvDatei(turnier, ausfall); }
 
 // Regeldaten (ADR „Regelwerk als Daten“): mitgelieferte Ressourcen und
 // eigene Fassungen aus dem Benutzerordner anmelden; es gilt die Fassung der
@@ -1180,21 +1187,7 @@ void Hauptfenster::zeigeSicherung(QLabel *status, const Sicherungsergebnis &r, S
 
 void Hauptfenster::baueStatusknoepfe()
 {
-    m_wdsfKnopf = new QPushButton(tr("WDSF aktualisieren"));
-    m_wdsfKnopf->setToolTip(tr("Holt für alle WDSF-Turniere dieser Veranstaltung den aktuellen Stand aus der WDSF-Datenbank "
-                               "(Offizielle, Startliste, Runden mit Wertungen). Nur lesend."));
-    m_wdsfKnopf->setFlat(true);
-    m_wdsfKnopf->hide();
-    statusBar()->addPermanentWidget(m_wdsfKnopf);
-    connect(m_wdsfKnopf, &QPushButton::clicked, this, &Hauptfenster::wdsfAktualisieren);
-    m_lizenzKnopf = new QPushButton(tr("Senden an die ESV: Programmlizenz fehlt"));
-    m_lizenzKnopf->setObjectName(QStringLiteral("programmlizenzKnopf"));
-    m_lizenzKnopf->setToolTip(tr("Diese Veranstaltung enthält Turniere mit ESV-Nummer, und auf diesem Rechner ist keine Programmlizenz mit dem "
-                                 "Modul DTV eingetragen, die am Tag des Turniers gilt. Alles außer dem Senden an die ESV geht auch ohne."));
-    m_lizenzKnopf->setFlat(true);
-    m_lizenzKnopf->hide();
-    statusBar()->addPermanentWidget(m_lizenzKnopf);
-    connect(m_lizenzKnopf, &QPushButton::clicked, this, &Hauptfenster::zeigeLizenz);
+    m_verband->baueStatusknoepfe(statusBar());
     m_onlineStatus = new QLabel;
     m_onlineStatus->setObjectName(QStringLiteral("onlinestatus"));
     statusBar()->addPermanentWidget(m_onlineStatus);
@@ -1392,7 +1385,8 @@ void Hauptfenster::baueTurniermenue()
     QAction *kombinationAktion = turnier->addAction(tr("Errechnete K&ombination …"), this, [this] { m_kontext.errechneteKombination(); });
     m_videoAktion = turnier->addAction(tr("&Videoausgabe …"), this, [this] { oeffneVideo(); });
     turnier->addSeparator();
-    baueVerbandseintraege(turnier);
+    m_verband->baueMenue(turnier);
+    m_arbeitsAktionen << turnier->addAction(tr("&Kennwort der Chairperson …"), this, &Hauptfenster::setzeChairKennwort);
     turnier->addSeparator();
     // Rechnet nur mit fremden Dateien: auch ohne geöffnete Veranstaltung und am Arbeitsplatz.
     QAction *ligaAktion = turnier->addAction(tr("&Ligatabelle …"), this, &Hauptfenster::zeigeLigatabelle);
@@ -1419,29 +1413,6 @@ void Hauptfenster::setzeChairKennwort()
         m_kontext.geaendert();
         statusBar()->showMessage(tr("Kennwort der Chairperson gesetzt."), 10000);
     }
-}
-
-void Hauptfenster::baueVerbandseintraege(QMenu *turnier)
-{
-    turnier->addAction(tr("ESV: Startliste akt&ualisieren …"), this, &Hauptfenster::esvStartlisteAktualisieren);
-    turnier->addAction(tr("&ESV-Ergebnisdatei speichern …"), this,
-                       [this] { oeffneEsvDatei(gewaehltesTurnier(), false); });
-    turnier->addAction(tr("ESV-&Ausfallmeldung speichern …"), this,
-                       [this] { oeffneEsvDatei(gewaehltesTurnier(), true); });
-    turnier->addAction(tr("ESV: Ausgefallene Turniere mel&den …"), this, &Hauptfenster::esvAusfaelleMelden);
-    turnier->addAction(tr("ESV: Rangliste und Sternchenpaare …"), this, &Hauptfenster::esvRangliste);
-    turnier->addAction(tr("ESV: Li&zenzträger suchen …"), this,
-                       [this] { EsvLizenzsucheDialog(esvLizenzjahr(m_veranstaltung), this).exec(); });
-    turnier->addSeparator();
-    turnier->addAction(tr("WDSF: &Offizielle, Startliste und Ergebnisse übernehmen …"), this, [this] { wdsfUebernehmen(); });
-    turnier->addAction(tr("WDSF: O&ffizielle herunterladen …"), this, [this] { wdsfUebernehmen(true); });
-    turnier->addAction(tr("WDSF: Off&izielle hochladen …"), this, &Hauptfenster::wdsfOffizielleHochladen);
-    turnier->addAction(tr("WDSF: Alle Turniere a&ktualisieren …"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_W), this,
-                       &Hauptfenster::wdsfAktualisieren);
-    turnier->addAction(tr("WDSF: Welt&rangliste und Sternpaare …"), this, &Hauptfenster::wdsfRangliste);
-    turnier->addAction(tr("WDSF: Ergebnisse &hochladen …"), this, &Hauptfenster::wdsfHochladen);
-    turnier->addAction(tr("WDSF: &Bestand und Lizenzen …"), this, &Hauptfenster::wdsfLizenzen);
-    m_arbeitsAktionen << turnier->addAction(tr("&Kennwort der Chairperson …"), this, &Hauptfenster::setzeChairKennwort);
 }
 
 // Jeder Punkt führt in die Vorschau; gedruckt oder gespeichert wird dort.
@@ -1480,7 +1451,7 @@ void Hauptfenster::baueHilfemenue()
     m_assistent = new AssistentAnbindung(this);
     m_assistent->baueMenue(hilfe);
     hilfe->addSeparator();
-    QAction *lizenz = hilfe->addAction(tr("Programml&izenz …"), this, &Hauptfenster::zeigeLizenz);
+    QAction *lizenz = hilfe->addAction(tr("Programml&izenz …"), m_verband, &Verbandsaktionen::zeigeLizenz);
     connect(hilfe, &QMenu::aboutToShow, lizenz, [lizenz] {
         const QString h = lizenzablaufHinweis(eingetrageneLizenz(), QDate::currentDate());
         lizenz->setText(h.isEmpty() ? tr("Programml&izenz …") : tr("Programml&izenz (%1) …").arg(h));
@@ -1607,7 +1578,7 @@ void Hauptfenster::bearbeitet()
     if (auto *sicherung = findChild<Sicherungsdienst *>()) // R13: Sicherung bei Auslosung, Zettel, Rundenende …
         sicherung->aenderung();
     aktualisiereTitel();
-    zeigeLizenzhinweis(); // der Verband eines Turniers kann gewechselt haben
+    m_verband->zeigeLizenzhinweis(); // der Verband eines Turniers kann gewechselt haben
     for (const auto &f : m_server.digi().freigaben()) {
         const auto &ts = m_veranstaltung.turniere;
         const auto t = std::ranges::find(ts, f.turnierId, &Turnier::id);
@@ -2430,8 +2401,8 @@ void Hauptfenster::baueNavigation(Seitenart art, int turnier, bool nutzer)
 {
     if (m_pruefung)
         m_pruefung->nachziehen();
-    zeigeWdsfKnopf();
-    zeigeLizenzhinweis();
+    m_verband->zeigeWdsfKnopf();
+    m_verband->zeigeLizenzhinweis();
     m_turnierSeite->vergissGeloeschte();
     if (fuelleNavigation(art, turnier)->isHidden() && nutzer) {
         hebeTurnierFilterAuf();
@@ -2892,8 +2863,8 @@ void Hauptfenster::zeigeArbeitsbereich()
     m_zentral->setCurrentWidget(m_arbeit);
     for (QAction *a : m_arbeitsAktionen)
         a->setEnabled(true);
-    zeigeWdsfKnopf();
-    zeigeLizenzhinweis();
+    m_verband->zeigeWdsfKnopf();
+    m_verband->zeigeLizenzhinweis();
     if (m_videoAktion)
         m_videoAktion->setEnabled(true);
     schalteNebenAktionen();
@@ -3190,8 +3161,8 @@ bool Hauptfenster::zeigeAuswahl()
     m_zentral->setCurrentWidget(m_auswahl);
     for (QAction *a : m_arbeitsAktionen)
         a->setEnabled(false);
-    zeigeWdsfKnopf();
-    zeigeLizenzhinweis();
+    m_verband->zeigeWdsfKnopf();
+    m_verband->zeigeLizenzhinweis();
     if (m_videoAktion)
         m_videoAktion->setEnabled(false);
     schalteNebenAktionen();
@@ -3288,62 +3259,8 @@ bool Hauptfenster::oeffneVeranstaltungsdatei(const QString &pfad, QString *meldu
     emit standErsetzt();
     // Erst nach dem Aufbau, sonst stünde die Rückfrage vor einem halb fertigen Fenster.
     if (esvMeldestandFehlt(m_veranstaltung, QDate::currentDate()))
-        QTimer::singleShot(0, this, &Hauptfenster::pruefeEsvMeldestand);
+        QTimer::singleShot(0, m_verband, &Verbandsaktionen::pruefeEsvMeldestand);
     return true;
-}
-
-void Hauptfenster::pruefeEsvMeldestand()
-{
-    if (zeigtAuswahl() || m_nurAnsicht || !esvMeldestandFehlt(m_veranstaltung, QDate::currentDate()))
-        return;
-    if (Systemmeldung::warning(this, tr("Finaler Meldestand fehlt"),
-                               tr("Die Startliste dieser Veranstaltung ist nicht der finale Meldestand der ESV (Stand: %1). Die ESV gibt ihn am Tag "
-                                  "vor der Veranstaltung frei; er muss vor dem ersten Turnier geladen werden.\n\nJetzt laden?")
-                                   .arg(esvMeldestandText(m_veranstaltung.esv.status)),
-                               QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes)
-        == QMessageBox::Yes)
-        esvStartlisteAktualisieren();
-}
-
-void Hauptfenster::esvAusfaelleMelden()
-{
-    if (zeigtAuswahl() || m_nurAnsicht)
-        return;
-    EsvAusfallDialog d(m_veranstaltung, this);
-    d.exec();
-    if (d.geaendert())
-        bearbeitet();
-}
-
-void Hauptfenster::esvStartlisteAktualisieren()
-{
-    if (zeigtAuswahl() || m_nurAnsicht)
-        return;
-    if (const QString grund = esvAbgleichGrund(m_veranstaltung); !grund.isEmpty()) {
-        Systemmeldung::information(this, tr("Startliste nicht aktualisierbar"), grund);
-        return;
-    }
-    if (esvAdresse().isEmpty() || !ladeEsvZugang(true).vollstaendig()) {
-        if (ZugangsDialog(ZugangsDialog::Reiter::Esv, this).exec() != QDialog::Accepted || esvAdresse().isEmpty()
-            || !ladeEsvZugang(false).vollstaendig())
-            return;
-    }
-    EsvStartlisteDialog dialog(m_veranstaltung, this);
-    if (dialog.exec() != QDialog::Accepted)
-        return;
-    // Starterliste und Meldungen gehören der ganzen Veranstaltung: im Netz nur mit Sperre.
-    if (const QString grund = turnierlisteHalten(); !grund.isEmpty()) {
-        Systemmeldung::warning(this, tr("Übernahme nicht möglich"), grund);
-        return;
-    }
-    const auto loslassen = qScopeGuard([this] { turnierlisteLoslassen(); });
-    const EsvAbgleichbericht b = aktualisiereAusEsv(m_veranstaltung, dialog.daten()); // in den Stand von jetzt
-    if (!b.fehler.isEmpty()) {
-        Systemmeldung::warning(this, tr("Übernahme nicht möglich"), b.fehler);
-        return;
-    }
-    m_kontext.struktur(gewaehltesTurnier());
-    statusBar()->showMessage(tr("Startliste der ESV übernommen, Meldestand %1. ").arg(esvMeldestandText(m_veranstaltung.esv.status)) + esvAbgleichText(b), 15000);
 }
 
 Pruefungsfenster *Hauptfenster::zeigePruefung()
@@ -3533,236 +3450,6 @@ void Hauptfenster::oeffneHtmlExport(int turnier)
     zeigeWebStand();
 }
 
-void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall)
-{
-    if (m_nurAnsicht) { // die Merker (Endzeit, erstellt) kämen sonst nicht beim Hauptrechner an
-        Systemmeldung::information(this, tr("ESV-Datei"), tr("Dateien für die ESV erstellt der Hauptrechner. Öffnen Sie das Turnier dort, sobald es hier abgeschlossen und das Turnierfenster geschlossen ist."));
-        return;
-    }
-    // Korrektur-Knöpfe im ESV-Dialog führen zur Stelle, an der nachgetragen wird.
-    auto korrigieren = [this, turnier](EsvDialog::Korrektur k) {
-        using K = EsvDialog::Korrektur;
-        if (k == K::Keine)
-            return;
-        if (k == K::Wertungsrichter)
-            zeigeSeite(Seitenart::Wertungsrichter);
-        else if (k == K::Offizielle)
-            zeigeSeite(Seitenart::Offizielle);
-        else if (k == K::Starter)
-            zeigeSeite(Seitenart::Starter);
-        else
-            zeigeSeite(Seitenart::Turnier, turnier);
-        holeNachVorn(this);
-    };
-    // Mit feststehendem Ergebnis im Schritt Turnierende ist die Datei das Endergebnis und
-    // braucht eine Endzeit; ohne Speichern oder Senden bleibt sie offen.
-    const auto zuId = [this](int id) -> Turnier * {
-        const auto it = std::find_if(m_veranstaltung.turniere.begin(), m_veranstaltung.turniere.end(),
-                                     [id](const Turnier &x) { return x.id == id; });
-        return it == m_veranstaltung.turniere.end() ? nullptr : &*it;
-    };
-    Turnier *t = turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())
-                     ? &m_veranstaltung.turniere[static_cast<std::size_t>(turnier)] : nullptr;
-    const bool ausgefallen = t && t->ablauf.zustand == Ablaufzustand::Ausgefallen; // auch neben einem gewerteten führenden Turnier
-    if (t && !ausfall) // den Ausfall meldet jedes Turnier für sich
-        if (const Turnier *f = fuehrendesTurnier(m_veranstaltung, *t))
-            t = zuId(f->id);
-    const bool endergebnis = t && !ausfall && !ausgefallen && endergebnisFuerUnterlagen(*t);
-    const int endeId = endergebnis && t->ablauf.ende.empty() && t->ablauf.zustand == Ablaufzustand::Laeuft ? t->id : 0;
-    if (endeId)
-        t->ablauf.ende = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
-    bool angenommen = false;
-    const bool abgegeben = // gespeichert oder gesendet
-        zeigeEsvDatei(m_veranstaltung, turnier, ausfall ? EsvDialog::Art::Ausfall : EsvDialog::Art::Ergebnis,
-                      QApplication::activeWindow() ? QApplication::activeWindow() : this, korrigieren, &angenommen);
-    zeigeLizenzhinweis(); // im Dialog kann eine Lizenz eingetragen worden sein
-    if (Turnier *x = endeId && !abgegeben ? zuId(endeId) : nullptr;
-        x && x->ablauf.zustand == Ablaufzustand::Laeuft)
-        x->ablauf.ende.clear();
-    if (Turnier *x = abgegeben && ausfall && t ? zuId(t->id) : nullptr; x && x->ablauf.zustand == Ablaufzustand::Ausgefallen) {
-        x->ablauf.esvErstellt = true; // Ausfall gemeldet
-        bearbeitet();
-    }
-    if (Turnier *x = abgegeben && endergebnis && t ? zuId(t->id) : nullptr) {
-        x->ablauf.esvStichrunden = ausgewerteteStichrunden(*x, regelnDesTurniers(m_veranstaltung, *x));
-        bearbeitet();
-    }
-    // Ob die ESV den zuletzt abgegebenen Stand angenommen hat; eine nur gespeicherte Datei gilt nicht als angenommen.
-    if (abgegeben && endergebnis && turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())) {
-        bool &merker = m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvAngenommen;
-        if (merker != angenommen) {
-            merker = angenommen;
-            bearbeitet();
-        }
-    }
-    // Merker für die Abschlussliste: Ergebnisdatei liegt bereit (Upload und Signatur in der ESV).
-    // Ein Zwischenstand erledigt den Punkt nicht.
-    if (abgegeben && endergebnis && turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size())
-        && !m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvErstellt) {
-        m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].ablauf.esvErstellt = true;
-        bearbeitet();
-        zeigeLizenzhinweis();
-        // Am selben Tag Ausgefallenes nicht vergessen (docs/anforderungen-dtv.md 1.8)
-        const std::string tag = m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].datum;
-        if (const auto offen = ungemeldeteAusfaelle(m_veranstaltung, tag); !offen.empty() && esvTestsperre(m_veranstaltung).isEmpty()
-            && Systemmeldung::question(this, tr("Ausgefallene Turniere"),
-                                       tr("%n ausgefallene(s) Turnier(e) dieses Tages sind der ESV noch nicht gemeldet. Jetzt melden?", nullptr,
-                                          static_cast<int>(offen.size())))
-                   == QMessageBox::Yes)
-            esvAusfaelleMelden();
-    }
-}
-
-bool Hauptfenster::tafTurnierGewaehlt(int index)
-{
-    if (verbandDesTurniers(m_veranstaltung.turniere[static_cast<std::size_t>(index)]) != Verband::TAF)
-        return false;
-    Systemmeldung::information(this, tr("TAF-Turnier"), tr("Mit der WDSF werden für TAF-Turniere keine Daten ausgetauscht."));
-    return true;
-}
-
-void Hauptfenster::wdsfUebernehmen(bool nurOffizielle)
-{
-    if (zeigtAuswahl() || m_nurAnsicht)
-        return;
-    const int index = gewaehltesTurnier();
-    if (index < 0 || index >= static_cast<int>(m_veranstaltung.turniere.size())) {
-        Systemmeldung::information(this, tr("Kein Turnier gewählt"),
-                                   tr("Bitte zuerst links das Turnier wählen, in das die Daten der WDSF übernommen werden sollen."));
-        return;
-    }
-    if (tafTurnierGewaehlt(index))
-        return;
-    const int turnierId = m_veranstaltung.turniere[index].id;
-    QString token = ladeWdsfToken(true);
-    if (token.isEmpty()) {
-        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
-            return;
-        token = ladeWdsfToken(false);
-        if (token.isEmpty())
-            return;
-    }
-    WdsfTurnierDialog dialog(token, m_veranstaltung, turnierId, this, nurOffizielle);
-    if (dialog.exec() != QDialog::Accepted)
-        return;
-    // Starter- und Wertungsrichterliste gehören der ganzen Veranstaltung: im Netz nur mit Sperre.
-    if (const QString grund = turnierlisteHalten(); !grund.isEmpty()) {
-        Systemmeldung::warning(this, tr("Übernahme nicht möglich"), grund);
-        return;
-    }
-    const auto loslassen = qScopeGuard([this] { turnierlisteLoslassen(); });
-    // In den Stand von jetzt, nicht in den beim Öffnen des Dialogs; das Turnier über seine ID.
-    int ziel = -1;
-    for (size_t i = 0; i < m_veranstaltung.turniere.size(); ++i)
-        if (m_veranstaltung.turniere[i].id == turnierId)
-            ziel = static_cast<int>(i);
-    if (ziel < 0)
-        return;
-    Turnier &turnier = m_veranstaltung.turniere[static_cast<size_t>(ziel)];
-    const WdsfUebernahme was = dialog.auswahl();
-    // Runden fallen weg: vorher sichern, wie beim Ersetzen von Runden im Ablauf (R13).
-    if (was.rundenErsetzen && !turnier.runden.empty() && m_kontext.kannSichern && m_kontext.kannSichern()) {
-        QString fehler;
-        if (!m_kontext.sichereVorErsetzen(&fehler)
-            && Systemmeldung::question(this, tr("Sicherung fehlgeschlagen"),
-                                       tr("Vor dem Ersetzen der Runden ließ sich keine Sicherung anlegen (%1). Trotzdem übernehmen?").arg(fehler))
-                   != QMessageBox::Yes)
-            return;
-    }
-    WdsfImportbericht b;
-    uebernimmWdsf(m_veranstaltung, turnier, dialog.daten(), was, b, [&dialog](const QString &land) { return dialog.kuerzel(land); },
-                  QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
-    m_kontext.struktur(ziel);
-    zeigeWdsfBericht(this, tr("Aus der WDSF-Datenbank übernommen"), wdsfUebernahmeText(b, was, false), b.hinweise);
-}
-
-void Hauptfenster::wdsfLizenzen()
-{
-    if (zeigtAuswahl() || m_nurAnsicht)
-        return;
-    // Ohne Token geht der Dialog trotzdem auf: Prüfung und Suche laufen gegen den Bestand auf dem Rechner.
-    WdsfLizenzDialog dialog(ladeWdsfToken(false), m_veranstaltung, this);
-    if (dialog.exec() != QDialog::Accepted)
-        return;
-    if (const QString grund = turnierlisteHalten(); !grund.isEmpty()) {
-        Systemmeldung::warning(this, tr("Übernahme nicht möglich"), grund);
-        return;
-    }
-    const auto loslassen = qScopeGuard([this] { turnierlisteLoslassen(); });
-    const int geaendert = ergaenzeWdsfKennungen(m_veranstaltung, dialog.pruefung());
-    if (geaendert > 0)
-        m_kontext.struktur(gewaehltesTurnier());
-    statusBar()->showMessage(tr("MIN und Paarkennungen aus dem WDSF-Bestand bei %1 Startern eingetragen.").arg(geaendert), 10000);
-}
-
-void Hauptfenster::wdsfOffizielleHochladen()
-{
-    if (zeigtAuswahl() || m_nurAnsicht)
-        return;
-    const int index = gewaehltesTurnier();
-    if (index < 0 || index >= static_cast<int>(m_veranstaltung.turniere.size())) {
-        Systemmeldung::information(this, tr("Kein Turnier gewählt"), tr("Bitte zuerst links das Turnier wählen, dessen Offizielle zur WDSF sollen."));
-        return;
-    }
-    if (tafTurnierGewaehlt(index))
-        return;
-    const int turnierId = m_veranstaltung.turniere[static_cast<std::size_t>(index)].id;
-    QString token = ladeWdsfToken(true);
-    if (token.isEmpty()) {
-        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
-            return;
-        token = ladeWdsfToken(false);
-        if (token.isEmpty())
-            return;
-    }
-    WdsfOffizielleHochladenDialog dialog(token, m_veranstaltung, turnierId, this);
-    dialog.exec();
-    if (dialog.kennungen().empty()) // nichts gesendet
-        return;
-    // Gesendet ist gesendet: Ohne Sperre fehlen nur die Kennungen, ein Abruf holt sie nach.
-    if (const QString grund = turnierlisteHalten(); !grund.isEmpty()) {
-        Systemmeldung::warning(this, tr("Kennungen nicht gespeichert"),
-                               grund + QStringLiteral("\n\n")
-                                   + tr("Die Offiziellen stehen bei der WDSF. Bitte später „WDSF: Offizielle herunterladen …“ ausführen, bevor Ergebnisse hochgeladen werden."));
-        return;
-    }
-    const auto loslassen = qScopeGuard([this] { turnierlisteLoslassen(); });
-    for (Turnier &t : m_veranstaltung.turniere)
-        if (t.id == turnierId)
-            uebernimmWdsfKennungen(t, dialog.wettbewerb(), dialog.kennungen());
-    m_kontext.geaendert();
-}
-
-void Hauptfenster::wdsfHochladen()
-{
-    if (zeigtAuswahl() || m_nurAnsicht)
-        return;
-    const int index = gewaehltesTurnier();
-    if (index < 0 || index >= static_cast<int>(m_veranstaltung.turniere.size())) {
-        Systemmeldung::information(this, tr("Kein Turnier gewählt"), tr("Bitte zuerst links das Turnier wählen, dessen Ergebnisse zur WDSF sollen."));
-        return;
-    }
-    if (tafTurnierGewaehlt(index))
-        return;
-    QString token = ladeWdsfToken(true);
-    if (token.isEmpty()) {
-        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
-            return;
-        token = ladeWdsfToken(false);
-        if (token.isEmpty())
-            return;
-    }
-    const int id = m_veranstaltung.turniere[static_cast<std::size_t>(index)].id;
-    WdsfHochladenDialog d(token, m_veranstaltung, index, this);
-    d.exec();
-    // Gesendet oder begonnen: für die Abschlussliste merken, ob alles angekommen ist.
-    const auto t = std::ranges::find(m_veranstaltung.turniere, id, &Turnier::id);
-    if (d.versucht() && t != m_veranstaltung.turniere.end()) {
-        merkeWdsfUpload(*t, d.vollstaendig());
-        bearbeitet();
-    }
-}
-
 bool Hauptfenster::nimmFehlendesPaarAuf(int turnierId, int ri, int nr, const QString &wer)
 {
     const auto t = std::ranges::find(m_veranstaltung.turniere, turnierId, &Turnier::id);
@@ -3789,168 +3476,6 @@ bool Hauptfenster::nimmFehlendesPaarAuf(int turnierId, int ri, int nr, const QSt
     m_abgleichQuellen.clear();
     navigationGewaehlt();
     return true;
-}
-
-void Hauptfenster::esvRangliste()
-{
-    if (zeigtAuswahl() || m_nurAnsicht)
-        return;
-    const int index = gewaehltesTurnier();
-    if (index < 0 || index >= static_cast<int>(m_veranstaltung.turniere.size())) {
-        Systemmeldung::information(this, tr("Kein Turnier gewählt"), tr("Bitte zuerst links das Turnier wählen, zu dem die Rangliste geholt werden soll."));
-        return;
-    }
-    const int turnierId = m_veranstaltung.turniere[static_cast<size_t>(index)].id;
-    EsvRanglisteDialog dialog(m_veranstaltung, turnierId, this);
-    if (dialog.exec() != QDialog::Accepted)
-        return;
-    if (const QString grund = turnierlisteHalten(); !grund.isEmpty()) {
-        Systemmeldung::warning(this, tr("Übernahme nicht möglich"), grund);
-        return;
-    }
-    const auto loslassen = qScopeGuard([this] { turnierlisteLoslassen(); });
-    for (size_t i = 0; i < m_veranstaltung.turniere.size(); ++i) {
-        Turnier &t = m_veranstaltung.turniere[i];
-        if (t.id != turnierId)
-            continue;
-        const int geaendert = uebernimmEsvSterne(t, dialog.sterne(), dialog.rangliste(), QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
-        m_kontext.struktur(static_cast<int>(i));
-        statusBar()->showMessage(tr("Sterne nach der DTV-Rangliste übernommen (%1 geändert).").arg(geaendert), 10000);
-        return;
-    }
-}
-
-void Hauptfenster::wdsfRangliste()
-{
-    if (zeigtAuswahl() || m_nurAnsicht)
-        return;
-    const int index = gewaehltesTurnier();
-    if (index < 0 || index >= static_cast<int>(m_veranstaltung.turniere.size())) {
-        Systemmeldung::information(this, tr("Kein Turnier gewählt"), tr("Bitte zuerst links das Turnier wählen, zu dem die Weltrangliste geholt werden soll."));
-        return;
-    }
-    const int turnierId = m_veranstaltung.turniere[static_cast<size_t>(index)].id;
-    QString token = ladeWdsfToken(true);
-    if (token.isEmpty()) {
-        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
-            return;
-        token = ladeWdsfToken(false);
-        if (token.isEmpty())
-            return;
-    }
-    WdsfRanglisteDialog dialog(token, m_veranstaltung, turnierId, this);
-    if (dialog.exec() != QDialog::Accepted)
-        return;
-    if (const QString grund = turnierlisteHalten(); !grund.isEmpty()) {
-        Systemmeldung::warning(this, tr("Übernahme nicht möglich"), grund);
-        return;
-    }
-    const auto loslassen = qScopeGuard([this] { turnierlisteLoslassen(); });
-    for (size_t i = 0; i < m_veranstaltung.turniere.size(); ++i) {
-        Turnier &t = m_veranstaltung.turniere[i];
-        if (t.id != turnierId)
-            continue;
-        const int geaendert = uebernimmSternpaare(t, dialog.vorschlag(), dialog.gesetzt(), dialog.stand());
-        int freilose = 0, plaetze = 0;
-        for (const Meldung &m : t.meldungen) {
-            freilose += m.gesetztFuerRunde >= 2;
-            plaetze += m.weltranglistenplatz > 0;
-        }
-        m_kontext.struktur(static_cast<int>(i));
-        statusBar()->showMessage(tr("Weltrangliste übernommen: %1 Paare mit Platz, %2 Freilose (%3 geändert).").arg(plaetze).arg(freilose).arg(geaendert),
-                                 10000);
-        return;
-    }
-}
-
-void Hauptfenster::zeigeWdsfKnopf()
-{
-    if (m_wdsfKnopf)
-        m_wdsfKnopf->setVisible(!zeigtAuswahl() && !m_nurAnsicht && !WdsfAktualisierenDialog::wdsfTurniere(m_veranstaltung).empty());
-}
-
-void Hauptfenster::zeigeLizenzhinweis()
-{
-    if (m_lizenzKnopf)
-        m_lizenzKnopf->setVisible(!zeigtAuswahl() && !m_nurAnsicht && esvVersandlizenzFehlt(m_veranstaltung));
-}
-
-void Hauptfenster::zeigeLizenz()
-{
-    LizenzDialog d(this);
-    alsSheet(&d);
-    d.exec();
-    zeigeLizenzhinweis();
-}
-
-void Hauptfenster::wdsfAktualisieren()
-{
-    if (zeigtAuswahl() || m_nurAnsicht)
-        return;
-    if (WdsfAktualisierenDialog::wdsfTurniere(m_veranstaltung).empty()) {
-        Systemmeldung::information(this, tr("Kein WDSF-Turnier"),
-                                   tr("Kein Turnier dieser Veranstaltung trägt eine Wettbewerbsnummer der WDSF. Die Nummer steht in den "
-                                      "Turnierdaten im Feld WDSF-Nummer; „WDSF: Offizielle, Startliste und Ergebnisse übernehmen …“ trägt sie ein."));
-        return;
-    }
-    QString token = ladeWdsfToken(true);
-    if (token.isEmpty()) {
-        if (ZugangsDialog(ZugangsDialog::Reiter::Wdsf, this).exec() != QDialog::Accepted)
-            return;
-        token = ladeWdsfToken(false);
-        if (token.isEmpty())
-            return;
-    }
-    WdsfAktualisierenDialog dialog(token, m_veranstaltung, this);
-    if (dialog.exec() != QDialog::Accepted)
-        return;
-    if (const QString grund = turnierlisteHalten(); !grund.isEmpty()) {
-        Systemmeldung::warning(this, tr("Übernahme nicht möglich"), grund);
-        return;
-    }
-    const auto loslassen = qScopeGuard([this] { turnierlisteLoslassen(); });
-    const WdsfUebernahme was = dialog.auswahl();
-    const auto ziel = [this](int id) -> Turnier * {
-        for (Turnier &t : m_veranstaltung.turniere)
-            if (t.id == id)
-                return &t;
-        return nullptr;
-    };
-    bool ersetzt = false;
-    for (const auto &p : dialog.posten())
-        if (const Turnier *t = ziel(p.turnierId))
-            ersetzt = ersetzt || (was.rundenErsetzen && !t->runden.empty() && wdsfRundenzahl(p.daten) >= static_cast<int>(t->runden.size()));
-    if (ersetzt && m_kontext.kannSichern && m_kontext.kannSichern()) {
-        QString fehler;
-        if (!m_kontext.sichereVorErsetzen(&fehler)
-            && Systemmeldung::question(this, tr("Sicherung fehlgeschlagen"),
-                                       tr("Vor dem Ersetzen der Runden ließ sich keine Sicherung anlegen (%1). Trotzdem übernehmen?").arg(fehler))
-                   != QMessageBox::Yes)
-            return;
-    }
-    const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
-    WdsfImportbericht gesamt;
-    for (const auto &p : dialog.posten())
-        if (Turnier *t = ziel(p.turnierId)) {
-            WdsfImportbericht b;
-            uebernimmWdsf(m_veranstaltung, *t, p.daten, was, b, [&dialog](const QString &land) { return dialog.kuerzel(land); }, jetzt);
-            ++gesamt.turniere;
-            gesamt.runden += b.runden;
-            gesamt.rundenUnveraendert += b.rundenUnveraendert;
-            gesamt.abgeschlossen += b.abgeschlossen;
-            gesamt.ohneErgebnisse += b.ohneErgebnisse;
-            gesamt.rundenRoh += b.rundenRoh;
-            gesamt.plaetzeVerglichen += b.plaetzeVerglichen;
-            gesamt.plaetzeGleich += b.plaetzeGleich;
-            gesamt.meldungen += b.meldungen;
-            gesamt.hinweise << b.hinweise;
-        }
-    const int gewaehlt = gewaehltesTurnier();
-    m_kontext.struktur(gewaehlt);
-    zeigeWdsfBericht(this, tr("WDSF-Daten aktualisiert"),
-                     tr("%1 Turniere aktualisiert, %2 neue Meldungen.").arg(gesamt.turniere).arg(gesamt.meldungen)
-                         + (was.ergebnisse ? QLatin1Char('\n') + wdsfErgebnisText(gesamt) : QString()),
-                     gesamt.hinweise);
 }
 
 int Hauptfenster::gewaehltesTurnier() const

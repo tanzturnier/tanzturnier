@@ -12,10 +12,12 @@
 #include "druck/druck.h"
 #include "daten/dateisperre.h"
 #include "einstellungsseiten.h"
+#include "fensterzugang.h"
 #include "kern/modell.h"
 #include "kern/regelwerk.h"
 #include "runden.h"
 #include "seiten.h"
+#include "seitenart.h"
 #include "seitensperre.h"
 #include "stammseiten.h"
 #include "startgeldzuweisung.h"
@@ -75,13 +77,8 @@ class LiveExport;
 class TvLiveExport;
 class FeedAusgabe;
 class OnlineSender;
+class Verbandsaktionen;
 struct GesicherteEingabe;
-
-enum class Seitenart {
-    Veranstaltung, Wertungsrichter, Offizielle, Starter, Turnier, Startliste, Runden, Ergebnis,
-    Turniere, Flaechen, Panels, Uebersicht, Zeitplan, Personalplan,
-    Video // keine Seite: öffnet das Fenster der Videoausgabe
-};
 
 class Hauptfenster : public QMainWindow {
     Q_OBJECT
@@ -277,24 +274,9 @@ public:
     // Turnierliste kurz für eine Aktion halten (Löschen/Anlegen eines
     // Turniers). Leer = gehalten (danach turnierlisteLoslassen), sonst Grund.
     // Menü Turnier: Offizielle und Startliste des gewählten Turniers aus der WDSF-Datenbank.
-    void esvAusfaelleMelden();         // alle noch nicht gemeldeten Ausfälle (additiv 2026-12-26)
-    void esvStartlisteAktualisieren(); // Startliste der ESV noch einmal laden (additiv 2026-12-26)
     void pruefeEsvMeldestand();         // Hinweis beim Öffnen, wenn der finale Stand fehlt
-    void wdsfUebernehmen(bool nurOffizielle = false);
-    void wdsfAktualisieren(); // alle WDSF-Turniere der Veranstaltung
     // Vom Gerät gemeldetes Paar in die laufende Runde nehmen und die Bögen neu freigeben (WDSF 7.21).
     bool nimmFehlendesPaarAuf(int turnierId, int rundenIndex, int startnummer, const QString &wer);
-    void wdsfLizenzen();      // Bestand herunterladen, Lizenzen prüfen, im Bestand suchen
-    void esvRangliste();
-    void wdsfRangliste();     // Weltrangliste und Sternpaare zum gewählten Turnier
-    void wdsfOffizielleHochladen(); // Wertungsgericht, Chairperson, Protokoll und Musik des gewählten Turniers zur WDSF
-    void wdsfHochladen();     // Ergebnisse des gewählten Turniers zur WDSF, mit Vorschau, Bestätigung und Programmlizenz
-    bool tafTurnierGewaehlt(int index); // sagt es auch: kein Austausch mit der WDSF
-    void zeigeWdsfKnopf();
-    QPushButton *m_wdsfKnopf = nullptr;
-    void zeigeLizenz();         // Hilfe → Programmlizenz …
-    void zeigeLizenzhinweis();  // Statuszeile: ESV-Turniere, aber keine Programmlizenz zum Senden
-    QPushButton *m_lizenzKnopf = nullptr;
     QString turnierlisteHalten();
     void turnierlisteLoslassen();
     // Menü „Hilfe“: Liste der Tastenkürzel (aus den Menüs gelesen); öffentlich für den Selbsttest.
@@ -484,6 +466,9 @@ private:
     Seitensperre::Wege sperrwege();
     Seitensperre m_bereichssperre{sperrwege()};
 
+    Verbandsaktionen *m_verband = nullptr;
+    Fensterzugang fensterzugang(); // für die herausgelösten Teile
+
     // Aufbau, in der Reihenfolge des Konstruktors
     void meldeRegelwerkeAn();
     void richteServerEin();
@@ -529,7 +514,6 @@ private:
     void baueProgrammeintraege(QMenu *datei);
     void baueTurniermenue();
     void setzeChairKennwort();
-    void baueVerbandseintraege(QMenu *turnier); // ESV und WDSF
     void baueDruckmenue();
     void baueHilfemenue();
 
