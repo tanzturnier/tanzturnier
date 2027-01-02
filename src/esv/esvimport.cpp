@@ -283,8 +283,56 @@ QString starterKurz(const EsvStarter &es)
     return fuelleStarter(s, es, false) ? QString::fromStdString(anzeigename(s)) : QString::number(es.id);
 }
 
+bool gestartet(const Turnier &t);
+
+// Team: Wer hier aufgestellt ist, bleibt es, soweit die ESV ihn noch nennt; neue Startende der ESV rücken vor Beginn nur ein, wenn
+// das ihre Vorgabe ergibt (ein Tausch ohne eigene Wahl). Hat ein Turnier des Teams begonnen, bleibt auch in der Liste, wer getanzt hat.
+// false: Die Aufstellung weicht jetzt von der ESV ab.
+bool behalteAufstellung(const Veranstaltung &v, Starter &s, const Starter &vorher)
+{
+    const auto hat = [](const std::vector<Aktiver> &l, const std::string &schluessel) {
+        return std::ranges::any_of(l, [&](const Aktiver &a) { return aktivenschluessel(a) == schluessel; });
+    };
+    const std::vector<std::string> bisher = aufgestellte(vorher);
+    const std::set<std::string> gewaehlt(bisher.begin(), bisher.end());
+    bool begonnen = false;
+    std::set<std::string> getanzt = gewaehlt;
+    for (const Turnier &t : v.turniere)
+        if (meldungVon(t, s.id) && gestartet(t)) {
+            begonnen = true;
+            for (const Runde &r : t.runden)
+                for (const Rundenaufstellung &a : r.aufstellungen)
+                    if (a.starterId == s.id)
+                        getanzt.insert(a.aktive.begin(), a.aktive.end());
+        }
+    if (begonnen)
+        for (const Aktiver &a : vorher.aufstellung)
+            if (const std::string k = aktivenschluessel(a); getanzt.contains(k) && !hat(s.aufstellung, k)) {
+                s.aufstellung.push_back(a);
+                s.aufstellung.back().startet = false; // laut ESV
+            }
+    if (gewaehlt.empty())
+        return true;
+    std::set<std::string> esv, bleibt, mitNeuen;
+    for (const Aktiver &a : s.aufstellung) {
+        const std::string k = aktivenschluessel(a);
+        if (a.startet)
+            esv.insert(k);
+        if (gewaehlt.contains(k))
+            bleibt.insert(k);
+        if (gewaehlt.contains(k) || (a.startet && !hat(vorher.aufstellung, k)))
+            mitNeuen.insert(k);
+    }
+    if (bleibt.empty() || bleibt == esv || (!begonnen && mitNeuen == esv))
+        return true;
+    for (Aktiver &a : s.aufstellung)
+        a.startet = bleibt.contains(aktivenschluessel(a));
+    return false;
+}
+
 // Von der ESV geliefert und schon im Programm: Stammdaten der ESV, aber was nur die WDSF nennt, bleibt.
-void ergaenzeStarter(Veranstaltung &v, Starter &s, const Starter &neu, const EsvStarter &es, bool gruppe)
+// false: Die Aufstellung des Teams bleibt anders als bei der ESV.
+bool ergaenzeStarter(Veranstaltung &v, Starter &s, const Starter &neu, const EsvStarter &es, bool gruppe)
 {
     const Starter vorher = s;
     bool getauscht = false;
@@ -302,10 +350,10 @@ void ergaenzeStarter(Veranstaltung &v, Starter &s, const Starter &neu, const Esv
         });
         if (!vorher.ausEsv && s.wdsfKennung.empty() && vonWdsf)
             s.wdsfKennung = vorher.paarId;
-        return;
+        return es.personen.isEmpty() || behalteAufstellung(v, s, vorher);
     }
     if (!dieselben)
-        return;
+        return true;
     const auto ergaenze = [](Person &p, const Person &alt) {
         if (p.wdsfId.empty())
             p.wdsfId = alt.wdsfId;
@@ -316,6 +364,7 @@ void ergaenzeStarter(Veranstaltung &v, Starter &s, const Starter &neu, const Esv
     };
     ergaenze(s.partner, getauscht ? vorher.partnerin : vorher.partner);
     ergaenze(s.partnerin, getauscht ? vorher.partner : vorher.partnerin);
+    return true;
 }
 
 bool istWdsfTurnier(const Turnier &t) { return !t.wdsfNummer.empty() || verbandDesTurniers(t) == Verband::WDSF; }
@@ -939,7 +988,9 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
                 b.hinweise << EsvVeranstaltungslader::tr("%1: als derselbe Starter geführt wie %2, erkannt nur an einem Teil der Nummern; bitte prüfen.")
                                   .arg(name, QString::fromStdString(anzeigename(s)));
             const std::string bisher = anzeigename(s);
-            ergaenzeStarter(v, s, neu, es, gruppe);
+            if (!ergaenzeStarter(v, s, neu, es, gruppe))
+                b.hinweise << EsvVeranstaltungslader::tr("%1: Die hier gewählte Aufstellung bleibt, sie weicht von der ESV ab; bitte unter „Aufstellungen …“ prüfen.")
+                                  .arg(name);
             if (anzeigename(s) != bisher)
                 s.kurzname.clear(); // von Hand zum alten Namen eingetragen
             ++b.aktualisiert;
@@ -965,8 +1016,9 @@ EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsd
                        const auto i = turniere.constFind(x.turnierId);
                        return x.meldung && i != turniere.constEnd() && v.turniere[static_cast<std::size_t>(*i)].id == ursprungDerMeldung(*ort.turnier, *m);
                    })) {
+                // Ab- oder nachgemeldet bleibt sie; eine Abmeldung aus der ESV hebt der Abgleich unten auf.
                 m->ursprungTurnierId = ort.ursprung;
-                m->status = Meldestatus::Regulaer;
+                b.hinweise << EsvVeranstaltungslader::tr("%1: bei der ESV zu %2 umgemeldet.").arg(name, turnierKurz(t));
             }
             if (m && m->ursprungTurnierId != ort.ursprung) {
                 b.hinweise << EsvVeranstaltungslader::tr("%1 ist im kombinierten Turnier schon gemeldet; die Meldung zu %2 bleibt weg.").arg(name, turnierKurz(t));

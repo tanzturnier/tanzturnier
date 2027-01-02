@@ -23,6 +23,7 @@
 #include "kern/zeitplan.h"
 
 #include <QDir>
+#include <QDirIterator>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -971,6 +972,95 @@ private slots:
         QVERIFY(seite("OT").contains(QStringLiteral("-sl-")));
         const QString rlt = seite("RLT");
         QVERIFY(rlt.contains(QStringLiteral("<table")) && !rlt.contains(QStringLiteral("-sl-")) && !rlt.contains(QStringLiteral("f1 zahl")));
+    }
+
+    // R4-DTV-2 (Prüfrunde 4, 2027-01-01): Keine erzeugte Datei nennt die verdeckten Nummern, auch nicht im Verweis auf die Startliste.
+    void nummernVorDemStartNirgends()
+    {
+        Veranstaltung v = fixture();
+        v.turniere.resize(1);
+        Turnier &t = v.turniere[0];
+        t.runden.clear();
+        t.ablauf = {};
+        t.turnierform = "RLT";
+        t.meldungen.clear();
+        for (int i = 1; i <= 3; ++i)
+            melde(t, i, 7940 + i);
+        const auto dateienMitNummer = [&] {
+            QTemporaryDir dir;
+            QStringList l;
+            if (!exportiereHtml(v, dir.path(), festeZeit()).ok)
+                return QStringList{QStringLiteral("Export")};
+            static const QRegularExpression nummer(QStringLiteral("794[123]"));
+            for (QDirIterator it(dir.path(), QDir::Files | QDir::Hidden, QDirIterator::Subdirectories); it.hasNext();) {
+                const QString pfad = it.next();
+                if (lies(pfad).contains(nummer))
+                    l << QFileInfo(pfad).fileName();
+            }
+            l += pruefeVerweise(dir.path());
+            return l;
+        };
+        QCOMPARE(dateienMitNummer(), QStringList());
+        t.turnierform = "OT"; // Gegenprobe: hier stehen sie
+        QVERIFY(dateienMitNummer().contains(QStringLiteral("paare.html")));
+    }
+
+    // R4-MP-1 (Prüfrunde 4, 2027-01-01): Passt die angelegte Endrunde nicht mehr zu den Wertungen, nennt keine Seite einen Platz
+    // oder „ausgeschieden“ daraus. Vorher hielt nur die Rundenseite das Feld zurück.
+    void zwischenstandWaehrendDerPruefung()
+    {
+        for (const bool englisch : {false, true})
+            for (const bool fertig : {false, true}) {
+                Veranstaltung v = fixture();
+                Turnier t = *std::find_if(v.turniere.begin(), v.turniere.end(), [](const Turnier &x) { return x.id == 9; });
+                HtmlExportOptionen o = festeZeit();
+                o.sprache = englisch ? HtmlSprache::Englisch : HtmlSprache::Deutsch;
+                Runde &vr = t.runden[0];
+                vr.zuQualifizieren = 3;
+                const auto kreuz = [&](int i, int x) {
+                    for (auto &tanz : vr.wertungen)
+                        tanz[static_cast<std::size_t>(i)].assign(3, x);
+                };
+                for (int i : {0, 1, 2})
+                    kreuz(i, 1);
+                vr.wertungen[0][3][0] = 1; // Nr. 24 wird Vierte
+                vr.erfassteZettel = {1, 2, 3};
+                vr.schnitt = 3;
+                vr.beendet = "2026-10-04T12:00:00";
+                Runde &er = t.runden[1];
+                er.startnummern = {21, 22, 23};
+                er.wertungen.assign(2, std::vector<std::vector<int>>(3, std::vector<int>(3, 0)));
+                if (fertig) {
+                    for (auto &tanz : er.wertungen)
+                        for (int i = 0; i < 3; ++i)
+                            tanz[static_cast<std::size_t>(i)].assign(3, i + 1);
+                    t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+                }
+                QTemporaryDir dir; // beide Exporte in denselben Ordner wie am Turniertag
+                const auto seiten = [&] {
+                    v.turniere = {t};
+                    QMap<QString, QString> m;
+                    if (exportiereHtml(v, dir.path(), o).ok)
+                        for (const QString &f : {QStringLiteral("turnier-9.html"), QStringLiteral("paare.html"), QStringLiteral("vereine.html"), QStringLiteral("turnier-9-wertungen.html")})
+                            m[f] = lies(dir.filePath(f));
+                    return m;
+                };
+                static const QRegularExpression platz(QStringLiteral("\\b[1-8]\\.(?:–[1-8]\\.)?(?: Platz|</)|Platz [1-8]|[Pp]lace [1-8]|\\b[1-8](?:st|nd|rd|th)\\b|ausgeschieden|eliminated|noch im Turnier|still competing"));
+                // Gegenprobe der Prüfung selbst: Ohne Widerspruch stehen Plätze auf den Seiten.
+                QVERIFY(seiten().value(QStringLiteral("turnier-9.html")).contains(platz));
+                kreuz(2, 0); // das Kreuz gehörte Nr. 24
+                kreuz(3, 1);
+                const auto m = seiten();
+                QCOMPARE(m.size(), 4);
+                for (auto it = m.cbegin(); it != m.cend(); ++it) {
+                    // Der aufklappbare Erklärtext nennt Plätze nur als Beispiel.
+                    static const QRegularExpression erklaerung(QStringLiteral("<details class=\"erklaerung\".*?</details>"), QRegularExpression::DotMatchesEverythingOption);
+                    const QString koerper = it.value().section(QStringLiteral("<main"), 1).remove(erklaerung);
+                    const auto treffer = platz.match(koerper.isEmpty() ? it.value() : koerper);
+                    QVERIFY2(!treffer.hasMatch(), qPrintable(it.key() + QStringLiteral(": ") + it.value().mid(std::max<qsizetype>(0, it.value().indexOf(treffer.captured(0)) - 200), 400)));
+                    QVERIFY2(it.value().contains(englisch ? QStringLiteral("being checked") : QStringLiteral("wird geprüft")), qPrintable(it.key()));
+                }
+            }
     }
 
     // OP-1: Ein widersprüchliches Feld wird öffentlich zurückgehalten.

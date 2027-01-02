@@ -702,6 +702,7 @@ private:
         bool seite = false;          // bekommt eine eigene Seite
         bool sichtbar = true;        // steht auf der Übersicht
         int phase = 0;               // 0 vor Start, 1 nach Start, 2 nach Ende (HtmlPhasen)
+        bool wirdGeprueft = false;   // R4-MP-1: die Runde `laufend` passt nach einer Korrektur nicht mehr zum Feld der nächsten
     };
     Lage lage(const Turnier &t) const
     {
@@ -724,6 +725,13 @@ private:
             l.zustand = Turnierzustand::NichtBegonnen;
         if (l.laufend == 0 && l.zustand != Turnierzustand::Abgeschlossen && l.zustand != Turnierzustand::Ausgefallen)
             l.beginn = beginnErwartet(t);
+        // R4-MP-1 (OP-1): Die widersprüchliche Runde gilt auf allen Seiten wieder als offen.
+        for (int ri = 0; ri + 1 < static_cast<int>(t.runden.size()) && (l.laufend < 0 || ri < l.laufend); ++ri)
+            if (!folgefeldWarnung(t, ri, regelnDesTurniers(v_, t)).empty()) {
+                l.laufend = ri;
+                l.ergebnisFertig = false;
+                l.wirdGeprueft = true;
+            }
         l.phase = l.zustand == Turnierzustand::Abgeschlossen || l.ergebnisFertig ? 2
                   : t.runden.empty() && l.zustand == Turnierzustand::NichtBegonnen ? 0
                                                                                    : 1;
@@ -755,6 +763,10 @@ private:
             start = t.datum + "T" + t.uhrzeit;
         return start.size() >= 16 && start.substr(0, 16) > jetzt_.substr(0, 16) ? start.substr(11, 5) : std::string();
     }
+    QString geprueftHinweis(const Lage &l) const
+    {
+        return l.wirdGeprueft ? hinweis(T("Das Ergebnis wird geprüft.", "The result is being checked.")) : QString();
+    }
     // Startnummern der offenen Runde (beide Finals zusammen).
     static std::vector<int> nochImTurnier(const Turnier &t, const Lage &l) { return tz::nochImTurnier(t, l.laufend); }
     // „Endrunde“, „Kleines Finale und Großes Finale“.
@@ -784,6 +796,8 @@ private:
         switch (l.zustand) {
         case Turnierzustand::Ausgefallen: return T("fällt aus", "cancelled");
         case Turnierzustand::Abgeschlossen:
+            if (l.wirdGeprueft)
+                return T("abgeschlossen – Ergebnis wird geprüft", "finished – result being checked");
             if (l.laufend >= 0)
                 return T("abgeschlossen – Ergebnis fehlt", "finished – result missing");
             return T("abgeschlossen", "finished");
@@ -793,6 +807,8 @@ private:
             [[fallthrough]];
         case Turnierzustand::Laeuft: break;
         }
+        if (l.wirdGeprueft)
+            return T("läuft – Ergebnis wird geprüft", "running – result being checked");
         if (l.ergebnisFertig)
             return T("läuft – Ergebnis der Endrunde liegt vor", "running – final result available");
         if (!l.beginn.empty())
@@ -1171,7 +1187,7 @@ QString Exporter::unterseitenNav(const Turnier &t, const Lage &l, const QString 
 // Eine Runde mit veröffentlichten Einzelwertungen genügt für „Wertungen je Paar“.
 bool Exporter::wertungenZeigen(const Turnier &t, const Lage &l) const
 {
-    if (!einzelwertungen(t) || l.phase == 0 || !zeigt(l, o_.phasen.ergebnis) || !ranglisteVorhanden(t, l))
+    if (!einzelwertungen(t) || l.phase == 0 || !zeigt(l, o_.phasen.ergebnis) || !(ranglisteVorhanden(t, l) || l.wirdGeprueft))
         return false;
     for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri) {
         const Runde &r = t.runden[static_cast<std::size_t>(ri)];
@@ -1195,6 +1211,8 @@ bool Exporter::imTeilergebnis(const Turnier &fuehrend, int nr) const
 
 QString Exporter::paarVerweis(const Turnier &t, const Lage &l, int nr) const
 {
+    // R4-DTV-2: Vor dem Start stünde die Startnummer sonst in der Adresse des Verweises.
+    const bool verdeckt = startnummernVerdeckt(v_, t);
     const bool gestartet = std::any_of(t.runden.begin(), t.runden.end(), [&](const Runde &r) {
         return std::find(r.startnummern.begin(), r.startnummern.end(), nr) != r.startnummern.end();
     });
@@ -1204,7 +1222,7 @@ QString Exporter::paarVerweis(const Turnier &t, const Lage &l, int nr) const
         return htmlTurnierDatei(t) + QStringLiteral("#t%1-teil-%2").arg(t.id).arg(nr);
     const QString sl = startlisteDatei(t);
     if (zeigt(l, o_.phasen.startliste) && (imUmfang(t) || behalten_.count(sl)))
-        return sl + QStringLiteral("#t%1-sl-%2").arg(t.id).arg(nr);
+        return verdeckt ? sl : sl + QStringLiteral("#t%1-sl-%2").arg(t.id).arg(nr);
     return htmlTurnierDatei(t);
 }
 
@@ -1461,8 +1479,9 @@ QString Exporter::paareseite(const std::map<int, Lage> &lagen, bool nachVereinen
         std::map<int, QString> stand;
         const Turnier *f = fuehrendesTurnier(v_, t);
         const bool kombiniert = !t.kombination.mitTurnierIds.empty();
-        const QString naechste = l.zustand == Turnierzustand::Abgeschlossen || faelltAus || !l.beginn.empty() ? QString() : naechsteRundeText(t);
-        const QString nochDabei = T("noch im Turnier", "still competing") + (naechste.isEmpty() ? QString() : QStringLiteral(": ") + naechste);
+        const QString naechste = l.wirdGeprueft || l.zustand == Turnierzustand::Abgeschlossen || faelltAus || !l.beginn.empty() ? QString() : naechsteRundeText(t);
+        const QString nochDabei = l.wirdGeprueft ? T("Ergebnis wird geprüft", "result being checked")
+                                                 : T("noch im Turnier", "still competing") + (naechste.isEmpty() ? QString() : QStringLiteral(": ") + naechste);
         // Kombination: Die Paare aller Teile sind im führenden gemeldet; ihr Platz
         // ist der in ihrem eigenen Turnier, nicht der gemeinsame.
         std::map<int, const Turnier *> herkunft;
@@ -1475,7 +1494,7 @@ QString Exporter::paareseite(const std::map<int, Lage> &lagen, bool nachVereinen
             const std::vector<int> offen = nochImTurnier(t, l);
             for (const Ergebniszeile &z : rangliste(t, l).zeilen) {
                 const bool noch = std::find(offen.begin(), offen.end(), z.startnummer) != offen.end();
-                stand[z.startnummer] = noch ? (l.zustand == Turnierzustand::Abgeschlossen ? QString() : nochDabei)
+                stand[z.startnummer] = noch ? (l.zustand == Turnierzustand::Abgeschlossen && !l.wirdGeprueft ? QString() : nochDabei)
                                        : z.platz.ohnePlatz() ? QString()
                                        : kombiniert          ? T("gemeinsam Platz %1", "joint rank %1").arg(platz(z.platz))
                                                              : T("Platz %1", "Rank %1").arg(platz(z.platz));
@@ -1498,7 +1517,7 @@ QString Exporter::paareseite(const std::map<int, Lage> &lagen, bool nachVereinen
                                              : zustand + QStringLiteral(" (") + n + u')';
         };
         const QString sonst = faelltAus             ? T("fällt aus", "cancelled")
-                              : !l.beginn.empty() ? zustandsText(t, l)
+                              : l.wirdGeprueft || !l.beginn.empty() ? zustandsText(t, l)
                               : l.phase == 0    ? wann(t)
                               : l.phase == 1    ? mitNaechster(zustandsText(t, l), naechste)
                                                 : QString();
@@ -1604,7 +1623,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         s += hinweis(T("Dieses Turnier fällt aus.", "This competition has been cancelled."));
         return seite(name, brot(nullptr, name), s, htmlTurnierDatei(t));
     }
-    s += unterseitenNav(t, l, htmlTurnierDatei(t));
+    s += unterseitenNav(t, l, htmlTurnierDatei(t)) + geprueftHinweis(l);
 
     // Kombiniertes Turnier (TSO F I 6.1/6.2, 7.1.10): Teillisten je
     // Ursprungsturnier aus dem gemeinsamen Ergebnis, erst mit dem Endergebnis.
@@ -1704,6 +1723,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
             const bool endrunde = z.letzteRunde >= 0 && istPlatzierungsrunde(t.runden[static_cast<std::size_t>(z.letzteRunde)]);
             const QString titel = !noch ? (endrunde ? rundenName(t, z.letzteRunde)
                                                     : T("ausgeschieden %1", "eliminated %1").arg(inRunde(t, z.letzteRunde)))
+                                  : l.wirdGeprueft ? T("Ergebnis wird geprüft", "result being checked")
                                   : beendet ? T("%1 ohne Ergebnis", "%1 without result").arg(rundenName(t, l.laufend))
                                             : T("noch im Turnier", "still competing");
             if (titel != gruppe)
@@ -1723,10 +1743,10 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         s += QStringLiteral("<section aria-labelledby=\"rangliste\">\n<h2 id=\"rangliste\">%1</h2>\n")
                  .arg(!zwischenstand ? (partner.isEmpty() ? T("Ergebnis", "Result")
                                                           : h(T("Gesamtergebnis (gemeinsam mit „%1“)", "Overall result (together with “%1”)").arg(gemeinsamMit)))
-                      : beendet      ? T("Ergebnis (unvollständig)", "Result (incomplete)")
+                      : beendet && !l.wirdGeprueft ? T("Ergebnis (unvollständig)", "Result (incomplete)")
                                      : T("Zwischenstand nach %1", "Standings after %1").arg(h(rundenName(t, l.laufend - 1))));
         s += tabelle(T("Rangliste", "Ranking"), kopf, rumpf);
-        if (zwischenstand)
+        if (zwischenstand && !l.wirdGeprueft)
             s += QStringLiteral("<p class=\"hinweis\">%1</p>\n")
                      .arg(beendet ? h(T("%1: Es liegt kein auswertbares Ergebnis vor; die Paare stehen ohne Platz.",
                                         "No valid result is available for the %1; its couples are listed without a rank.")
@@ -1749,7 +1769,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
         s += QStringLiteral("</section>\n");
         if (!zwischenstand && t.kombination.gesetzt())
             s += teilTabellen(t, 0);
-    } else if (l.laufend >= 0) {
+    } else if (l.laufend >= 0 && !l.wirdGeprueft) {
         s += QStringLiteral("<p class=\"hinweis\">%1</p>\n")
                  .arg(beendet ? h(T("%1: Es liegt kein auswertbares Ergebnis vor.", "No valid result is available for the %1.").arg(rundenName(t, 0)))
                               : h(T(l.beginn.empty() ? "%1 läuft; ein Zwischenstand liegt noch nicht vor." : "Das Turnier hat noch nicht begonnen. Zuerst: %1.",
@@ -1760,7 +1780,7 @@ QString Exporter::turnierseite(const Turnier &t, const Lage &l) const
     }
 
     // Endrunde mit Plätzen je Tanz; Großes vor Kleinem Finale.
-    for (int ri = static_cast<int>(t.runden.size()) - 1; ergebnisZeigen && ri >= 0; --ri) {
+    for (int ri = static_cast<int>(t.runden.size()) - 1; ergebnisZeigen && !l.wirdGeprueft && ri >= 0; --ri) {
         const Runde &r = t.runden[static_cast<std::size_t>(ri)];
         if (!istPlatzierungsrunde(r))
             continue;
@@ -1906,7 +1926,7 @@ QString Exporter::kreuzrundenseite(const Turnier &t, const Lage &l, int ri) cons
     const QString titel = rundenName(t, ri);
     QString s = QStringLiteral("<h1>%1 – %2</h1>\n").arg(h(turnierName(t)), h(titel));
     s += unterzeile(t) + unterseitenNav(t, l, rundeDatei(t, ri));
-    if (feldZurueckgehalten(t, ri, regelnDesTurniers(v_, t))) // OP-1: auch das Feld selbst
+    if (feldZurueckgehalten(t, ri, regelnDesTurniers(v_, t)) || (l.wirdGeprueft && ri > l.laufend)) // OP-1: auch das Feld selbst
         return seite(turnierName(t) + QStringLiteral(" – ") + titel, brot(&t, titel),
                      s + hinweis(T("Das Ergebnis wird geprüft.", "The result is being checked.")), rundeDatei(t, ri), true);
 
@@ -2154,7 +2174,7 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
 {
     const QString titel = T("Wertungen je Paar", "Marks per couple");
     QString s = QStringLiteral("<h1>") + h(turnierName(t)) + QStringLiteral(" – ") + h(titel) + QStringLiteral("</h1>\n");
-    s += unterzeile(t) + unterseitenNav(t, l, wertungenDatei(t));
+    s += unterzeile(t) + unterseitenNav(t, l, wertungenDatei(t)) + geprueftHinweis(l);
 
     struct Sicht {
         int ri;
@@ -2261,7 +2281,8 @@ QString Exporter::wertungenseite(const Turnier &t, const Lage &l) const
     const std::vector<int> imTurnier = nochImTurnier(t, l);
     for (const Ergebniszeile &z : g.zeilen) {
         const bool noch = std::find(imTurnier.begin(), imTurnier.end(), z.startnummer) != imTurnier.end();
-        const QString stelle = noch ? (l.zustand == Turnierzustand::Abgeschlossen ? QStringLiteral("–") : T("noch im Turnier", "still competing"))
+        const QString stelle = noch && l.wirdGeprueft ? T("Ergebnis wird geprüft", "result being checked")
+                               : noch ? (l.zustand == Turnierzustand::Abgeschlossen ? QStringLiteral("–") : T("noch im Turnier", "still competing"))
                                : z.platz.ohnePlatz() ? T("ohne Platz", "without rank")
                                                      : T("Platz %1", "Rank %1").arg(platz(z.platz));
         QString rumpf;

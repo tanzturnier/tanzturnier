@@ -81,6 +81,8 @@ public:
     Leitungszugang &terminals() { return m_terminals; }
     void setzeTerminal(const Terminaleinstellung &e) { m_terminal = e; }
     const Terminaleinstellung &terminal() const { return m_terminal; }
+    // Terminals mit Kontakt in der letzten Minute. Sie fragen nur über HTTP an, in gegenstellen() stehen sie nicht (R4-DB-1).
+    int checkinTerminals() const;
     // Anwesenheit vom Tablet der Turnierleitung setzen (docs/tablet-turnierleitung.md);
     // aus, bis es am Turnierrechner eingeschaltet wird. Gebucht wird über `bucheCheckin`.
     void setzeTabletAnwesenheit(bool an);

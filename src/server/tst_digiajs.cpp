@@ -260,6 +260,10 @@ private slots:
         // Korrektur des ersten Tanzes: offen, neu zu unterschreiben, Prüfsumme gilt nicht mehr.
         QVERIFY(d.entsperreBogen(7, 0, 1, QStringLiteral("Tippfehler"), QStringLiteral("TL"), 0));
         QVERIFY(auftrag(0)["unterschrift"].toBool() && auftrag(0)["bogen"].toObject()["fest"].toArray().isEmpty());
+        // R4-WT-2: Die wiederholte alte Abgabe (Quittung verloren) ist keine Korrektur.
+        QCOMPARE(d.sendeAb(s, erster, anfrage(700, 875, zeile({1, 1}), 4)).inhalt["fehler"].toString(), QStringLiteral("abgesendet"));
+        QVERIFY(!d.bogen(7, 0, 1, 0)->abgesendet);
+        QVERIFY(auftrag(0)["bogen"].toObject()["korrektur"].toBool());
         Veranstaltung modell = d.veranstaltung(); // der Vermerk nennt den geöffneten Tanz
         nimmBogenHeraus(modell, 7, 0, 1, 1, "2027-01-02T10:00:00", "Tippfehler", "TL");
         QVERIFY(modell.turniere[0].ablauf.vermerke.back().text.find(modell.turniere[0].taenze[1]) != std::string::npos);

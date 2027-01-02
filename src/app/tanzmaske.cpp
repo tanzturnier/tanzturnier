@@ -26,6 +26,7 @@
 #include <QLineEdit>
 #include <QPainter>
 #include <QPushButton>
+#include <QResizeEvent>
 #include <QStyle>
 #include <QVBoxLayout>
 
@@ -116,6 +117,21 @@ MaskenTabelle::MaskenTabelle(QWidget *eltern)
     verticalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     verticalHeader()->setSectionsClickable(false);
     connect(this, &QTableWidget::currentCellChanged, this, [this] { m_voll = false; });
+}
+
+void MaskenTabelle::resizeEvent(QResizeEvent *e)
+{
+    QTableWidget::resizeEvent(e);
+    if (currentIndex().isValid())
+        scrollTo(currentIndex()); // ein Vermerk nimmt der Tabelle Höhe, die gewählte Zeile bleibt zu sehen
+}
+
+// R4-FL-2: Kopf und zwei Zeilen bleiben immer stehen, auch mit großer Schrift; dann rollt der ganze Schritt.
+QSize MaskenTabelle::minimumSizeHint() const
+{
+    const int kopf = horizontalHeader()->isVisibleTo(this) ? horizontalHeader()->sizeHint().height() : 0;
+    const int zeile = rowCount() > 0 ? rowHeight(0) : verticalHeader()->defaultSectionSize();
+    return {QTableWidget::minimumSizeHint().width(), kopf + 2 * zeile + 2 * frameWidth()};
 }
 
 void MaskenTabelle::setze(Art art, bool quer, int hoechstens, int richter, const std::vector<bool> &gesperrt)
@@ -649,6 +665,7 @@ void Tanzmaske::zeige()
     if (n > 0 && nw > 0 && (m_tabelle->currentRow() < 0 || m_tabelle->currentColumn() < 0 || m_tabelle->currentColumn() >= nw))
         m_tabelle->waehle(0, 0);
     m_fuellt = false;
+    m_tabelle->updateGeometry(); // die Mindesthöhe hängt an Kopf und Zeilen
     zeigeStand();
 }
 
@@ -938,11 +955,36 @@ void Tanzmaske::beginne()
     m_schnellGewaehlt = true;
     const auto &ids = effektiveWertungsrichter(*d.t, *d.r);
     const int nt = static_cast<int>(effektiveTaenze(*d.t, *d.r).size()), nw = static_cast<int>(ids.size());
-    int tanz = 0;
-    if (art() != Art::Summen)
-        while (tanz + 1 < nt && tanzzustand(*d.t, *d.r, tanz) != Zettelzustand::Offen)
+    // R4-PF-1: Ein angefangener Zettel geht vor, auch wenn davor noch einer fehlt; sonst landen die nächsten Tasten dort.
+    const bool quer = art() == Art::Plaetze && d.r->maske == Eingabemaske::TanzOffen; // Zeile für Zeile, kein einzelner Zettel
+    int tanz = 0, angefangen = -1;
+    if (art() == Art::Summen) {
+        for (int w = 0; w < nw && angefangen < 0; ++w)
+            if (!summenzettelErfasst(*d.t, *d.r, ids[static_cast<std::size_t>(w)])
+                && std::any_of(d.r->startnummern.begin(), d.r->startnummern.end(), [&](int nr) { return zettelsumme(*d.r, ids[static_cast<std::size_t>(w)], nr) >= 0; }))
+                angefangen = w;
+    } else {
+        for (int x = 0; x < std::min(nt, static_cast<int>(d.r->wertungen.size())) && angefangen < 0; ++x)
+            for (int w = 0; w < nw && angefangen < 0; ++w) {
+                const auto &zeilen = d.r->wertungen[static_cast<std::size_t>(x)];
+                if (tanzzettelzustand(*d.t, *d.r, ids[static_cast<std::size_t>(w)], x) == Zettelzustand::Offen
+                    && std::any_of(zeilen.begin(), zeilen.end(), [w](const auto &z) { return w < static_cast<int>(z.size()) && z[static_cast<std::size_t>(w)] != 0; })) {
+                    angefangen = w;
+                    tanz = x;
+                }
+            }
+        while (angefangen < 0 && tanz + 1 < nt && tanzzustand(*d.t, *d.r, tanz) != Zettelzustand::Offen)
             ++tanz;
+    }
     waehleTanz(tanz);
+    if (angefangen >= 0 && !quer) {
+        waehleRichter(angefangen);
+        if (art() == Art::Kreuze)
+            setzeHinterLetztesKreuz();
+        else if (const int st = starter(m_tabelle->currentRow()); st >= 0 && m_tabelle->currentItem() && m_tabelle->currentItem()->text().isEmpty() && !veraltet())
+            melde(tr("Angefangener Zettel, weiter bei Nr. %1").arg(d.r->startnummern[static_cast<std::size_t>(st)]), false);
+        return;
+    }
     if (art() != Art::Plaetze)
         for (int w = 0; w < nw; ++w)
             if (!spalteFertig(w)) {

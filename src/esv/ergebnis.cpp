@@ -11,6 +11,7 @@
 #include "kern/aufstellung.h"
 #include "kern/formation.h"
 #include "kern/doppelstart.h"
+#include "kern/eingabemaske.h"
 #include "kern/kombiniert.h"
 #include "kern/beschluss.h"
 #include "kern/auswertung.h"
@@ -594,7 +595,7 @@ QJsonValue Erzeuger::ablauf()
         if (js && !er && !punkte(static_cast<int>(i)).auswertbar) // die Endrunde meldet erzeuge()
             hinweis(QSATZ("Runde %1: absolute Wertung noch nicht vollständig, Punkte werden als null übertragen.").arg(i + 1));
         const QString typ = js ? QStringLiteral("JS") : this->typ(er ? Rundenart::Endrunde : r.art);
-        if (!js && !er && r.eingabeart == Eingabeart::Kreuzsumme)
+        if (!js && !er && r.eingabeart == Eingabeart::Kreuzsumme && r.maske != Eingabemaske::Summenzettel)
             hinweis(QSATZ("Runde %1: nur Kreuzsummen je Paar erfasst – Einzelkreuze und Summe je Wertungsrichter werden als null "
                           "übertragen.")
                         .arg(i + 1));
@@ -755,8 +756,11 @@ QJsonValue Erzeuger::kreuzrunde(const Runde &r, int idx, int startnummer)
     std::vector<WrKreuze> jeWr;
     double gesamt = 0;
     if (r.eingabeart == Eingabeart::Kreuzsumme) {
-        for (size_t w = 0; w < wrIds_.size(); ++w)
-            jeWr.push_back({std::vector<std::optional<double>>(t_.taenze.size()), std::nullopt});
+        for (size_t w = 0; w < wrIds_.size(); ++w) { // die Summe je Wertungsrichter kennt nur der Summenzettel
+            // Wer mitten in der Runde ausfiel, steht nicht mehr in ihrem Gericht: Seine Summe zählt nicht mit, wie seine Einzelkreuze.
+            const int summe = r.maske == Eingabemaske::Summenzettel && abTanz > 0 && spalteInRunde(r, w) >= 0 ? zettelsumme(r, wrIds_[w], startnummer) : -1;
+            jeWr.push_back({std::vector<std::optional<double>>(t_.taenze.size()), summe < 0 ? std::nullopt : std::optional<double>(summe)});
+        }
         // Gerechnet wird wie im Programm: Wer nicht antritt, darf leer bleiben und zählt 0.
         const int s = idx < static_cast<int>(r.kreuzsummen.size()) ? r.kreuzsummen[idx] : -1;
         if (s < 0 && abTanz > 0)

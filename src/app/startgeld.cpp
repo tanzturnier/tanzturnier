@@ -202,7 +202,8 @@ StartgeldBereich::StartgeldBereich(const Veranstaltung &v, int starterId, QWidge
         else {
             const std::string kennung = i->data(Qt::UserRole).toString().toStdString();
             const Cent rest = nochRuecknehmbar(m_v, kennung);
-            if (const auto wahl = frageRuecknahme(rest); wahl && !nimmZurueck(kennung, &f, wahl->first, wahl->second))
+            const Zahlung *o = findeZahlung(m_v, kennung);
+            if (const auto wahl = frageRuecknahme(rest, o ? o->art : Zahlart::Bar); wahl && !nimmZurueck(kennung, &f, wahl->betrag, wahl->grund, wahl->art))
                 melde(f);
         }
     });
@@ -452,14 +453,19 @@ bool StartgeldBereich::zeigeQuittung(QString *fehler)
     return false;
 }
 
-std::optional<std::pair<Cent, QString>> StartgeldBereich::frageRuecknahme(Cent hoechstens)
+std::optional<StartgeldBereich::Ruecknahmewahl> StartgeldBereich::frageRuecknahme(Cent hoechstens, Zahlart gezahlt)
 {
-    if (m_ruecknahmefrage)
-        return m_ruecknahmefrage(hoechstens);
+    if (m_ruecknahmefrage) {
+        const auto w = m_ruecknahmefrage(hoechstens);
+        return w ? std::optional<Ruecknahmewahl>({w->first, w->second, gezahlt}) : std::nullopt;
+    }
     QDialog d(this);
     d.setWindowTitle(tr("Buchung zurücknehmen"));
     auto *f = new QFormLayout(&d);
     auto *betrag = new QLineEdit(betragFuerEingabe(betragText(hoechstens)), &d);
+    auto *art = new QComboBox(&d); // eine Überweisung wird am Platz oft bar erstattet (R4-KW-2)
+    zahlartenEintragen(art);
+    art->setCurrentIndex(art->findData(static_cast<int>(gezahlt)));
     auto *grund = new QLineEdit(&d);
     grund->setMinimumWidth(320);
     grund->setPlaceholderText(tr("z. B. Turnier abgesagt"));
@@ -469,10 +475,11 @@ std::optional<std::pair<Cent, QString>> StartgeldBereich::frageRuecknahme(Cent h
     auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
     knoepfe->button(QDialogButtonBox::Ok)->setText(tr("Zurücknehmen"));
     f->addRow(tr("Betrag (€)"), betrag);
+    f->addRow(tr("Ausgezahlt als"), art);
     f->addRow(tr("Grund"), grund);
     f->addRow(fehlt);
     f->addRow(knoepfe);
-    std::optional<std::pair<Cent, QString>> r;
+    std::optional<Ruecknahmewahl> r;
     QObject::connect(knoepfe, &QDialogButtonBox::rejected, &d, &QDialog::reject);
     QObject::connect(knoepfe, &QDialogButtonBox::accepted, &d, [&] {
         const auto c = leseBetrag(betrag->text().toStdString());
@@ -481,7 +488,7 @@ std::optional<std::pair<Cent, QString>> StartgeldBereich::frageRuecknahme(Cent h
         else if (grund->text().trimmed().isEmpty())
             fehlt->setText(tr("Bitte den Grund eintragen."));
         else {
-            r = std::pair<Cent, QString>{*c, grund->text().trimmed()};
+            r = Ruecknahmewahl{*c, grund->text().trimmed(), static_cast<Zahlart>(art->currentData().toInt())};
             d.accept();
         }
     });
@@ -490,7 +497,7 @@ std::optional<std::pair<Cent, QString>> StartgeldBereich::frageRuecknahme(Cent h
     return r;
 }
 
-bool StartgeldBereich::nimmZurueck(const std::string &kennung, QString *fehler, Cent betrag, const QString &grund)
+bool StartgeldBereich::nimmZurueck(const std::string &kennung, QString *fehler, Cent betrag, const QString &grund, std::optional<Zahlart> art)
 {
     const Zahlung *o = findeZahlung(m_v, kennung);
     QString f;
@@ -506,6 +513,7 @@ bool StartgeldBereich::nimmZurueck(const std::string &kennung, QString *fehler, 
         const Cent rest = nochRuecknehmbar(m_v, kennung);
         r.betrag = -(betrag > 0 ? betrag : rest > 0 ? rest : o->betrag); // 0 übrig: der Kern lehnt ab
         r.vermerk = grund.toStdString();
+        r.art = art.value_or(o->art);
         if (m_weg(r, &f)) {
             melde(m_ueberNetz ? tr("Rücknahme an den Hauptrechner übertragen.") : tr("Buchung zurückgenommen."),
                   m_ueberNetz ? "hinweis" : "erfolg");

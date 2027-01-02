@@ -23,6 +23,7 @@ enum class Planregel {
     FesteZeit,        // „nicht vor“ eingetragen, der Block beginnt aber später
     WdsfTag,          // WDSF-Organisationshinweise: nicht vor 9 Uhr, höchstens 4 Stunden zwischen Runden
     Gleichzeitig,     // Paare oder Wertungsrichter auf zwei Flächen
+    Schachtelung,     // TSO I 16.2: Formationsturniere JMC nicht mit anderen verschränkt
 };
 struct Planbefund {
     int positionId = 0;
@@ -46,5 +47,8 @@ Befundzahl zaehleBefunde(const std::vector<Regelergebnis> &l);
 // WDSF E.9.2: "21:00" für Juvenile, "22:00" Junior I, "23:00" Junior II; sonst
 // leer (auch für alle DTV-Turniere, die TSO nennt keine Uhrzeit).
 std::string endzeitDesTurniers(const Turnier &t);
+
+// TSO I 16.2: Zwischen den Runden eines Formationsturniers JMC tanzt auf seiner Fläche kein anderes Turnier (R4-DTV-1).
+bool nichtSchachteln(const Turnier &t);
 
 } // namespace tz

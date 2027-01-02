@@ -362,6 +362,9 @@ void TstFeed::turnierdurchlauf()
         QVERIFY(!e.zeilen("t7.r1.round").join(u'|').contains(u" q"_s));
         // OP-1: Auch die nächste Runde nennt ihr Feld nicht.
         QVERIFY(e.dok("t7.r2.round").contains("results") && e.dok("t7.r2.round")["results"].toArray().isEmpty());
+        // R4-MP-1: Die Rangliste nennt daraus keinen Platz.
+        for (const QString &z : e.zeilen("t7.ranking"))
+            QVERIFY2(!z.section(u':', 1).contains(QRegularExpression(u"[0-9]"_s)), qPrintable(z));
     }
     const QJsonObject vier = saal.dok("t7.r1.round")["results"].toArray()[3].toObject();
     QCOMPARE(vier["total"].toInt(), 5);

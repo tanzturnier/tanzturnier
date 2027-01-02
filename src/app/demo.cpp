@@ -4408,14 +4408,14 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 pruefe(!ankreuzbar && ordnung && !widerspruch && knoepfe >= 2 && a->trotzdemKnopf()->isVisibleTo(tf),
                        QStringLiteral("Turnierende: offene Punkte ohne Haken, zuerst, mit %1 Aktionsknöpfen; "
                                       "„Trotzdem abschließen …“ sichtbar").arg(knoepfe));
-                // Auch am Turnierende: Ein Paar muss sich aus dem veröffentlichten Ergebnis nehmen lassen.
+                // Auch am Turnierende: Ein Paar muss sich aus dem veröffentlichten Ergebnis nehmen und disqualifizieren lassen (R4-UX-1).
                 setzeExpertenmodus(true);
                 QStringList sonder;
                 for (const QAction *x : a->sonderfallKnopf()->menu()->actions())
                     if (x->isVisible() && !x->isSeparator())
                         sonder << x->objectName();
-                pruefe(sonder == QStringList{QStringLiteral("starterSperren")},
-                       QStringLiteral("Turnierende: unter „Sonderfall …“ nur die vorläufige Sperre (%1)").arg(sonder.join(u' ')));
+                pruefe(sonder == QStringList({QStringLiteral("ausfallPaar"), QStringLiteral("starterSperren")}),
+                       QStringLiteral("Turnierende: unter „Sonderfall …“ nur Disqualifikation und vorläufige Sperre (%1)").arg(sonder.join(u' ')));
                 setzeExpertenmodus(false);
                 bild(QStringLiteral("abschluss-offen"));
                 auto alteVorschau = vorschauAbfangen();
@@ -6446,6 +6446,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("ablauf")) { // nur zwei Turniere durch alle Schritte
         ablaufTest(f, 7, bildPfad);
         ablaufTest(f, 14, bildPfad);
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("zeitplan")) {
+        zeitplanSelbsttest(f, {}, [](bool ok, const QString &text) { pruefe(ok, text); });
         return fehlerzahl ? 1 : 0;
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("fenster")) { // nur der Wechsel zwischen den Fenstern

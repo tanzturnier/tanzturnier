@@ -169,6 +169,8 @@ inline constexpr Planrolle kLeitungsrollen[] = {Planrolle::Turnierleiter, Planro
 // Kennt der Verband des Turniers die Rolle? Turnierleiter nicht bei der WDSF, Beisitzer nur beim DTV (beisitzerVorgesehen),
 // Chairperson nicht beim TAF. Der Turnierleiter ist beim TAF der Supervisor.
 bool rolleVorgesehen(const Turnier &t, Planrolle r);
+// Name für den Vergleich von Personen ohne Nummer: Groß-/Kleinschreibung und Leerzeichen zählen nicht. Leer ohne Namen.
+std::string namensschluessel(const std::string &name);
 // Kopiert `rollen` eines Turniers in andere (Indizes) und ersetzt dort, wer bisher eingetragen war. Im Ziel bleiben
 // unverändert: im Ausgangsturnier unbesetzte Rollen, Rollen, die der Verband des Ziels nicht kennt, und begonnene Turniere
 // (TSO D 2.2: kein Wechsel von Turnierleiter und Beisitzer während des Turniers). Liefert die Zahl der geänderten Turniere.

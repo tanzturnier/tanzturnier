@@ -12,6 +12,8 @@
 #include <QJsonObject>
 #include <QtTest>
 
+#include <ranges>
+
 using namespace tz;
 
 namespace {
@@ -82,6 +84,15 @@ Gesamtergebnis ergebnis(const Veranstaltung &v)
 {
     const Turnier &t = v.turniere.at(0);
     return gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
+}
+
+void disqualifiziere(Turnier &t, int nr) // nach dem letzten Tanz seiner letzten Runde
+{
+    for (Runde &r : t.runden | std::views::reverse)
+        if (std::find(r.startnummern.begin(), r.startnummern.end(), nr) != r.startnummern.end()) {
+            r.ausfaelle.push_back({nr, static_cast<int>(t.taenze.size()), Ausfallart::Disqualifikation, false, "Erfunden"});
+            return;
+        }
 }
 
 QJsonObject starterMitNr(const QJsonObject &doc, int nr)
@@ -200,6 +211,58 @@ private slots:
         for (Starter &s : dc.starter)
             s.verein.ltv = "LV " + std::to_string(s.id);
         QVERIFY(beschlussangaben(dc, dc.turniere[0]).ltv.empty());
+    }
+
+    // Ein Disqualifizierter lässt seinen Platz nur für die hinter ihm frei, auch im eigenen Landesverband. Befund R4-SE-1.
+    void disqualifizierteJeLandesverband()
+    {
+        const auto mit = [](const std::vector<int> &dq, const std::vector<int> &sued = {1, 6}) {
+            Veranstaltung v = turnier("LM", "A");
+            for (Starter &s : v.starter)
+                s.verein.ltv = std::find(sued.begin(), sued.end(), s.id) != sued.end() ? "Süd" : "Nord";
+            for (int nr : dq)
+                disqualifiziere(v.turniere[0], nr);
+            return v;
+        };
+        const auto platz = [](const Veranstaltung &v, int nr) { return beschlussplatz(ergebnis(v), nr, beschlussangaben(v, v.turniere[0])); };
+        // Nur der fremde Platz 1 liegt davor; der eigene Disqualifizierte steht dahinter (Endrunde: 5, Vorrunde: 7).
+        for (const std::vector<int> &dq : {std::vector<int>{1}, {5}, {1, 5}, {1, 7}}) {
+            const Veranstaltung v = mit(dq);
+            for (int nr : {2, 3, 4})
+                QCOMPARE(platz(v, nr), (Platzbereich{nr - 1, nr - 1}));
+            QCOMPARE(beschlussUnzulaessig(v.turniere[0], regelnDesTurniers(v, v.turniere[0]), ergebnis(v), 4, beschlussangaben(v, v.turniere[0])), std::string());
+        }
+        // Der eigene Disqualifizierte davor lässt seinen Platz frei, auch neben einem fremden.
+        QCOMPARE(platz(mit({2}), 4), (Platzbereich{3, 3}));
+        QCOMPARE(platz(mit({1, 2}), 4), (Platzbereich{3, 3}));
+        QCOMPARE(platz(mit({1, 2}), 6), (Platzbereich{2, 2})); // Süd: Platz 1 blieb frei
+
+        // Schon erfasst, dann die zweite Disqualifikation: Der Aufstieg bleibt und geht an die ESV.
+        Veranstaltung v = mit({1});
+        Turnier &t = v.turniere[0];
+        const Regelwerk &r = regelnDesTurniers(v, t);
+        QCOMPARE(setzeAufstiegDurchBeschluss(t, r, ergebnis(v), 4, "", "2027-03-06T20:00", beschlussangaben(v, t)), std::string());
+        disqualifiziere(t, 7);
+        QVERIFY(beschlussWirksam(t, r, ergebnis(v), 4, beschlussangaben(v, t)));
+        QCOMPARE(esvAufstieg(t, r, ergebnis(v), 4, nullptr, beschlussangaben(v, t)), 2);
+
+        // Gemeinsam getanzt, Plätze je Turnier: Verglichen wird im gemeinsamen Ergebnis, nicht mit dem eigenen Platz.
+        Veranstaltung k = mit({1, 3}, {1});
+        Turnier &f = k.turniere[0];
+        f.startgruppe = "Hauptgruppe";
+        f.startklasse = "B";
+        Turnier p = f;
+        p.id = 2;
+        p.startklasse = "A";
+        p.meldungen.clear();
+        p.runden.clear();
+        f.kombination.mitTurnierIds = {2};
+        for (Meldung &m : f.meldungen)
+            if (m.startnummer == 2 || m.startnummer == 3 || m.startnummer == 4)
+                m.ursprungTurnierId = 2;
+        k.turniere.push_back(p);
+        QCOMPARE(platz(k, 2), (Platzbereich{1, 1}));
+        QCOMPARE(platz(k, 4), (Platzbereich{3, 3}));
     }
 
     // Gemeinsam getanzte Landesmeisterschaften: Es zählen Klasse und Platz des eigenen Turniers. Befund R3-DTV-3.

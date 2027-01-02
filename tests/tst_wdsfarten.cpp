@@ -1104,10 +1104,11 @@ private slots:
         for (const auto &tanz : rueck.runden[0].auslosung.gruppen)
             QCOMPARE(std::count_if(tanz.begin(), tanz.end(), [](const auto &h) { return h.size() == 1; }), 1);
 
-        // Andere Fassung: bleibt ein Duell. Solotänze oder Skating: keines mehr.
+        // Andere Fassung: bleibt ein Duell, auch die Auslosung (R4-TL-3). Solotänze oder Skating: keines mehr.
         Turnier alt = t;
         QVERIFY2(stelleRundeAufAjsUm(alt, 0, wdsf(), &f, "3.0"), f.c_str());
-        QVERIFY(istDuellfinale(alt.runden[0]) && !hatSolotaenze(alt, alt.runden[0]) && !hatAuslosung(alt.runden[0]));
+        QVERIFY(istDuellfinale(alt.runden[0]) && !hatSolotaenze(alt, alt.runden[0]) && duelleGelost(alt, alt.runden[0])
+                && alt.runden[0].auslosung.gruppen == t.runden[0].auslosung.gruppen);
         Turnier solo = t;
         QVERIFY2(setzeSolofolge(solo, 0, folgen[0], wdsf(), &f), f.c_str());
         QVERIFY(!istDuellfinale(solo.runden[0]) && hatSolotaenze(solo, solo.runden[0]) && !hatAuslosung(solo.runden[0]));

@@ -934,6 +934,37 @@ private slots:
         QCOMPARE(f("PD LATIN", "CUSTOM", "ADULT"), QStringLiteral("WDSF Custom / PD Adult"));
     }
 
+    // R4-WR-2: Das Einladungsturnier der Formationen heißt im Regelwerk anders als das der Paare und läuft mit Kreuzen und
+    // Plätzen (WDSF Competition Rules F.7). Der Import setzte die Form der Paare, es galt die absolute Wertung.
+    void einladungsturnierDerFormationen()
+    {
+        for (const char *fassung : {"2026", "2027"}) {
+            const Regelwerk *r = findeRegelwerk(Verband::WDSF, fassung);
+            if (!r)
+                continue;
+            WdsfWettbewerb w;
+            w.disziplin = QStringLiteral("FORMATION LATIN");
+            w.art = QStringLiteral("INTERNATIONAL INVITATIONAL");
+            w.altersgruppe = QStringLiteral("ADULT");
+            const Wettbewerbsart *a = r->wettbewerbsart("Formation");
+            if (a && a->turnierform("WDSF Invitational"))
+                QCOMPARE(QString::fromStdString(wdsfFormUndGruppe(w, *r).first), QStringLiteral("WDSF Invitational"));
+            w.disziplin = QStringLiteral("LATIN"); // Paare wie bisher
+            QCOMPARE(QString::fromStdString(wdsfFormUndGruppe(w, *r).first), QStringLiteral("WDSF International Invitational"));
+        }
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(8, 7, QStringLiteral("FORMATION LATIN"));
+        d.wettbewerb.art = QStringLiteral("INTERNATIONAL INVITATIONAL");
+        Veranstaltung v = ausDaten(d);
+        Turnier &t = v.turniere[0];
+        QCOMPARE(t.turnierform, std::string("WDSF Invitational"));
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Anwesend;
+        std::string fehler;
+        QVERIFY2(legeErsteRundeAn(t, false, regelnDesTurniers(v, t), &fehler), fehler.c_str());
+        QVERIFY(!istAjsRunde(t.runden.at(0)));
+    }
+
     void veranstaltungAusDaten()
     {
         WdsfVeranstaltungsdaten d;
@@ -2468,6 +2499,15 @@ private slots:
         QCOMPARE(f.disziplin, QStringLiteral("Standard"));
         QCOMPARE(f.division, QStringLiteral("General"));
         QCOMPARE(f.datum.day(), 1);
+        // R4-WR-1: Die Professional Division hat eine eigene Rangliste; „PD“ gehört dort nicht in die Altersgruppe.
+        for (const auto &[gruppe, soll] : {std::pair{"PD Adult", "Adult"}, std::pair{"PD Senior I", "Senior I"}}) {
+            Turnier pd = t;
+            WdsfRanglistenFilter p;
+            pd.startgruppe = gruppe;
+            QVERIFY(wdsfRanglisteZumTurnier(pd, p, &grund));
+            QCOMPARE(p.altersgruppe, QString::fromLatin1(soll));
+            QCOMPARE(p.division, QStringLiteral("Professional"));
+        }
 
         QList<WdsfRanglistenplatz> liste;
         const auto zeile = [&](int platz, int paar, bool ueberMin = false) {
@@ -3499,6 +3539,271 @@ private slots:
         QCOMPARE(ergebnisAbdruck(t), abdruck);
         const Turnier &kopie = v.turniere[static_cast<std::size_t>(dupliziereTurnier(v, 0, true))];
         QVERIFY(!kopie.ablauf.esvAngenommen && kopie.ablauf.wdsfHochgeladen.empty() && !kopie.meldungen.front().abmeldungAusEsv);
+    }
+
+    // R4-WS-1, R4-TQ-2: Jede Korrektur, nach der die Meldung an die WDSF anders ausfiele, bringt die Erinnerung. Maßstab ist
+    // die Meldung selbst: Sie muss sich in jedem dieser Fälle wirklich ändern.
+    void uploadErinnerungFolgtDerMeldung()
+    {
+        meldeRegelwerkAn();
+        const auto gesendet = [](const Veranstaltung &v) {
+            const WdsfUploadplan p = planeWdsfUpload(v, v.turniere[0]);
+            QByteArray b = p.hindernisse.join(u'\n').toUtf8();
+            for (const WdsfTeilnehmeraenderung &a : p.teilnehmer)
+                b += QByteArray::number(a.id) + schreibeWdsfTeilnehmer(a) + '\n';
+            return b;
+        };
+        const auto pruefe = [&](const char *was, const Veranstaltung &v, bool anders, const std::function<void(Turnier &)> &korrektur) {
+            Veranstaltung w = v;
+            merkeWdsfUpload(w.turniere[0], true);
+            const QByteArray vorher = gesendet(w);
+            QVERIFY2(planeWdsfUpload(w, w.turniere[0]).moeglich(), was);
+            korrektur(w.turniere[0]);
+            QVERIFY2((gesendet(w) != vorher) == anders, was);
+            const auto l = offenePunkteImTurnier(w, w.turniere[0], {});
+            QVERIFY2(std::ranges::any_of(l, [](const std::string &p) { return p.find("zur WDSF hochgeladen") != std::string::npos; }) == anders, was);
+        };
+
+        // Kreuze und Plätze
+        WdsfWettbewerbsdaten d = ergebnisdaten(9, 7);
+        kreuzrunde(d, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 6 ? 7 : 1; });
+        endrunde(d, {3, 0, 1, 2, 4, 5});
+        Veranstaltung v = ausDaten(d);
+        const int letzter = v.turniere[0].runden[0].startnummern.back(), erster = v.turniere[0].runden[1].startnummern.front();
+        pruefe("Disqualifikation", v, true, [&](Turnier &t) { t.runden[1].ausfaelle.push_back({erster, 0, Ausfallart::Disqualifikation, false, "erfunden"}); });
+        pruefe("Rückzug", v, true, [&](Turnier &t) { t.runden[1].ausfaelle.push_back({erster, 2, Ausfallart::Aufgabe, true, "erfunden"}); });
+        pruefe("anderer Wertungsrichter", v, true, [&](Turnier &t) {
+            t.runden[0].wertungsrichterIds = effektiveWertungsrichter(t, t.runden[0]);
+            std::swap(t.runden[0].wertungsrichterIds.front(), t.runden[0].wertungsrichterIds.back());
+        });
+        pruefe("andere Kennung bei der WDSF", v, true, [&](Turnier &t) { t.meldungen.front().wdsfTeilnehmer = 999; });
+        pruefe("andere Kennung eines Wertungsrichters", v, true, [&](Turnier &t) { t.wdsfZuordnung.offizielle.front().id = 999; });
+        // Nicht angetreten: erst unentschuldigt, dann berichtigt
+        Veranstaltung ohne = v;
+        for (auto &tanz : ohne.turniere[0].runden[0].wertungen)
+            std::ranges::fill(tanz.back(), 0);
+        ohne.turniere[0].runden[0].ausfaelle.push_back({letzter, 0, Ausfallart::NichtAngetreten, false, "erfunden"});
+        pruefe("Ausfall entschuldigt", ohne, true, [](Turnier &t) { t.runden[0].ausfaelle.front().entschuldigt = true; });
+        // Gemeldet, aber nicht da
+        Veranstaltung fehlt = v;
+        Meldung m;
+        m.starterId = naechsteId(fehlt.starter);
+        m.startnummer = 77;
+        m.wdsfTeilnehmer = 777;
+        m.anwesenheit = Anwesenheit::FehltUnentschuldigt;
+        Starter s = fehlt.starter.front();
+        s.id = m.starterId;
+        fehlt.starter.push_back(s);
+        fehlt.turniere[0].meldungen.push_back(m);
+        pruefe("Anwesenheit", fehlt, true, [](Turnier &t) { t.meldungen.back().anwesenheit = Anwesenheit::FehltEntschuldigt; });
+        // Was die Meldung nicht berührt, erinnert auch nicht.
+        pruefe("Vermerke der ESV", fehlt, false, [](Turnier &t) {
+            t.ablauf.esvAngenommen = true;
+            t.meldungen.back().abmeldungAusEsv = true;
+            t.meldungen.front().anwesenheit = Anwesenheit::Anwesend;
+            t.ablauf.vorkommnisse = "erfunden";
+        });
+
+        // Absolute Wertung 3.0
+        WdsfWettbewerbsdaten f = ergebnisdaten(6, 10, QStringLiteral("FORMATION LATIN"));
+        for (int i = 0; i < 6; ++i) {
+            WdsfTanz tanz;
+            tanz.name = QStringLiteral("FORMATION LATIN");
+            for (int k = 0; k < 10; ++k) {
+                WdsfWertung w;
+                w.art = QStringLiteral("onScale3");
+                w.wertungsrichter = 100 + k;
+                w.komponenten = k % 2 ? QMap<QString, double>{{"ps", 9 - 0.5 * i}, {"cp", 8.75 - 0.5 * i}} : QMap<QString, double>{{"tq", 9 - 0.5 * i}, {"mm", 8.75 - 0.5 * i}};
+                tanz.wertungen << w;
+            }
+            WdsfRunde r;
+            r.name = QStringLiteral("F");
+            r.maxAbweichung = 1.2;
+            r.taenze << tanz;
+            f.teilnehmer[i].runden << r;
+        }
+        const Veranstaltung ajs = ausDaten(f);
+        QVERIFY(istAjsRunde(ajs.turniere[0].runden[0]));
+        pruefe("Toleranz", ajs, true, [](Turnier &t) { t.runden[0].ajs.toleranz = 80; });
+        pruefe("Wertungsrichter ausgefallen", ajs, true, [](Turnier &t) { setzeAjsAusgefallen(t.runden[0].ajs, t.wertungsrichterIds.back(), true); });
+        // Abzüge gehen mit der Kennung der Chairperson hinaus; ohne Abzug ändert ihr Wechsel nichts an der Meldung.
+        Veranstaltung chair = ajs;
+        {
+            Turnier &t = chair.turniere[0];
+            t.rollen.chairmanId = 1;
+            WdsfOffizielleneintrag e;
+            e.id = 501;
+            e.funktionaerId = 1;
+            t.wdsfZuordnung.offizielle.push_back(e);
+            e.id = 502;
+            e.funktionaerId = 2;
+            t.wdsfZuordnung.offizielle.push_back(e);
+        }
+        const auto andere = [](Turnier &t) { t.rollen.chairmanId = 2; };
+        pruefe("andere Chairperson ohne Abzug", chair, false, andere);
+        {
+            Turnier &t = chair.turniere[0];
+            AjsAbzug a;
+            a.startnummer = t.runden[0].startnummern.front();
+            a.tausendstel = 500;
+            t.runden[0].ajs.abzuege.push_back(a);
+        }
+        pruefe("andere Chairperson mit Abzug", chair, true, andere);
+        pruefe("Gruppen getauscht", ajs, true, [](Turnier &t) { std::swap(t.runden[0].ajs.gruppen[0], t.runden[0].ajs.gruppen[1]); });
+    }
+
+    // R4-WS-2: Nach Runde 1 fällt ein Wertungsrichter ohne Ersatz aus. In Runde 2 (AJS 24) gehen für ihn Nullen hinaus;
+    // „WDSF aktualisieren“ setzte ihn deshalb wieder in das Wertungsgericht, und im Finale fehlten seine Wertungen.
+    void ausgefallenerKommtNichtZurueck_data()
+    {
+        QTest::addColumn<bool>("korrektur");
+        QTest::newRow("eigener Stand") << false;
+        QTest::newRow("die WDSF hat eine Wertung berichtigt") << true;
+    }
+    void ausgefallenerKommtNichtZurueck()
+    {
+        QFETCH(bool, korrektur);
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(24, 10);
+        d.wettbewerb.art = QStringLiteral("WORLD OPEN");
+        Aufbau a;
+        legeAb(a.api, d);
+        QList<int> alle;
+        for (int i = 0; i < 24; ++i)
+            alle << i;
+        kreuzrunde(d, QStringLiteral("1"), alle, [](int i) { return i < 12 ? 10 : 1; });
+        for (int i = 0; i < 12; ++i) {
+            WdsfRunde r;
+            r.name = QStringLiteral("2");
+            r.weiter = 6;
+            for (const QString &name : latein()) {
+                WdsfTanz tanz;
+                tanz.name = name;
+                tanz.gruppentanz = true;
+                for (int k = 0; k < 10; ++k) {
+                    WdsfWertung w;
+                    w.art = QStringLiteral("onScaleSkating");
+                    w.wertungsrichter = 100 + k;
+                    w.komponenten = {{"tq", (95 - 2 * i) / 10.0}, {"mm", (94 - 3 * i) / 10.0}, {"ps", (95 - 2 * i) / 10.0}, {"cp", (94 - 3 * i) / 10.0}};
+                    tanz.wertungen << w;
+                }
+                r.taenze << tanz;
+            }
+            d.teilnehmer[i].runden << r;
+        }
+        WdsfImportbericht b0;
+        Veranstaltung v = ausDaten(d, &b0);
+        Turnier &t = v.turniere[0];
+        QVERIFY2(t.runden.size() == 2 && !istAjsRunde(t.runden[0]) && istAjsRunde(t.runden[1]), qPrintable(b0.hinweise.join('\n')));
+        const std::vector<int> voll = t.wertungsrichterIds;
+        const int aus = voll.back();
+        const std::vector<int> rest(voll.begin(), voll.end() - 1);
+        t.runden[0].wertungsrichterIds = voll;
+        t.runden[1].ajs.gruppen = {rest};
+        t.runden[1].erfassteZettel = rest;
+        std::erase_if(t.runden[1].ajs.wertungen, [&](const AjsEintrag &x) { return x.wertungsrichterId == aus; });
+        t.wertungsrichterIds = rest;
+        Gerichtswechsel gw;
+        gw.altId = aus;
+        gw.abRunde = 1;
+        gw.vorher = voll;
+        gw.nachher = rest;
+        t.ablauf.gerichtswechsel.push_back(gw);
+        QVERIFY(werteAjsRunde(t, t.runden[1]).auswertbar);
+        a.client.setzeSchreibenErlaubt(true);
+        const WdsfUploadplan plan = planeWdsfUpload(v, t);
+        QVERIFY2(plan.moeglich(), qPrintable(plan.hindernisse.join('\n')));
+        QVERIFY(ladeHoch(a.client, plan).ganz());
+
+        WdsfVeranstaltungslader lader(a.client);
+        QSignalSpy fertig(&lader, &WdsfVeranstaltungslader::datenGeladen);
+        WdsfUebernahme was;
+        was.ergebnisse = was.rundenErsetzen = true;
+        was.auchAbweichende = korrektur;
+        lader.ladeDaten({}, {d.wettbewerb}, was);
+        QVERIFY(fertig.wait(10000));
+        WdsfWettbewerbsdaten dort = fertig.first().first().value<WdsfVeranstaltungsdaten>().wettbewerbe.at(0);
+        if (korrektur)
+            for (WdsfTeilnehmer &p : dort.teilnehmer)
+                if (p.id == 200)
+                    p.runden[1].taenze[0].wertungen[0].komponenten["tq"] = 9.0;
+        WdsfImportbericht b;
+        uebernimmWdsf(v, t, dort, was, b, {}, "2027-03-06T12:00:00");
+        const QString text = b.hinweise.join(u'\n');
+        QVERIFY2(t.wertungsrichterIds == rest, qPrintable(text));
+        QCOMPARE(b.rundenUnveraendert, korrektur ? 1 : 2);
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[0]), voll);
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[1]), rest);
+        QCOMPARE(ausgefalleneOhneErsatz(t), std::vector<int>{aus});
+        QVERIFY(t.runden[1].ajs.ausgefallen.empty());
+        QVERIFY(werteAjsRunde(t, t.runden[1]).auswertbar);
+        if (korrektur)
+            QVERIFY(std::ranges::any_of(t.runden[1].ajs.wertungen, [](const AjsEintrag &e) { return e.wert1 == 900; }));
+        // Das Finale wartet nicht auf ihn.
+        std::string fehler;
+        QVERIFY2(legeFolgerundeNachAjsAn(t, 1, 6, Rundenart::Endrunde, regelnDesTurniers(v, t), &fehler), fehler.c_str());
+        QCOMPARE(effektiveWertungsrichter(t, t.runden[2]), rest);
+    }
+
+    // R4-ESV-8: Wiederholt die WDSF das Token in ihrer Meldung, steht es in keinem Fehlertext.
+    void fehlertextOhneToken()
+    {
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        connect(&server, &QTcpServer::newConnection, &server, [&] {
+            QTcpSocket *s = server.nextPendingConnection();
+            connect(s, &QTcpSocket::readyRead, s, [s] {
+                if (!s->readAll().contains("\r\n\r\n"))
+                    return;
+                const QByteArray inhalt = R"({"code":400,"messageId":1,"message":"Token geheim-123 is not valid here"})";
+                s->write("HTTP/1.1 400 Bad Request\r\nContent-Type: application/vnd.worlddancesport.status+json\r\nConnection: close\r\nContent-Length: "
+                         + QByteArray::number(inhalt.size()) + "\r\n\r\n" + inhalt);
+                s->disconnectFromHost();
+            });
+        });
+        WdsfClient client;
+        client.setzeBasis(QUrl(QStringLiteral("http://127.0.0.1:%1/api/2").arg(server.serverPort())));
+        client.setzeToken(QStringLiteral("geheim-123"));
+        client.setzeAbstaende(0, 0, 0, 0, 5000);
+        std::optional<WdsfFehler> f;
+        client.teilnehmerliste(4711, [&](const WdsfErgebnis<QList<WdsfTeilnehmer>> &e) { f = e.fehler; });
+        QTRY_VERIFY(f.has_value());
+        QCOMPARE(f->art, WdsfFehler::Art::Abgewiesen);
+        QVERIFY2(f->text.contains(QStringLiteral("is not valid here")) && !f->text.contains(QStringLiteral("geheim-123")), qPrintable(f->text));
+    }
+
+    // R4-WS-3: „Alle Einträge angenommen“, obwohl bei der WDSF noch ein Teilnehmer offen ist, den die Meldung nicht nennt.
+    void hochladenNenntUebrigeTeilnehmer()
+    {
+        meldeRegelwerkAn();
+        WdsfWettbewerbsdaten d = ergebnisdaten(9, 7);
+        Aufbau a;
+        legeAb(a.api, d);
+        kreuzrunde(d, QStringLiteral("1"), {0, 1, 2, 3, 4, 5, 6, 7, 8}, [](int i) { return i < 6 ? 7 : 1; });
+        endrunde(d, {3, 0, 1, 2, 4, 5});
+        const Veranstaltung v = ausDaten(d);
+        const auto dazu = [&](int id, int nummer, const char *status, const char *rang) {
+            QJsonObject o = a.api.teilnehmer.value(200);
+            o["id"] = id;
+            o["number"] = nummer;
+            o["status"] = QString::fromLatin1(status);
+            o["rank"] = QString::fromLatin1(rang);
+            a.api.teilnehmer[id] = o;
+        };
+        a.client.setzeSchreibenErlaubt(true);
+        const WdsfUploadplan plan = planeWdsfUpload(v, v.turniere[0]);
+        QVERIFY(ladeHoch(a.client, plan).nurBeiDerWdsf.isEmpty());
+        dazu(301, 81, "Present", "0");
+        dazu(302, 82, "Registered", "0");
+        dazu(303, 83, "Excused", "0");   // dort schon entschieden
+        dazu(304, 84, "Withdrawn", "0");
+        const WdsfUploadergebnis e = ladeHoch(a.client, plan);
+        QCOMPARE(e.gesendet, 9); // die übrigen gehen trotzdem hinaus
+        QVERIFY(e.ganz());
+        QList<int> offen;
+        for (const WdsfTeilnehmer &p : e.nurBeiDerWdsf)
+            offen << p.startnummer;
+        QCOMPARE(offen, (QList<int>{81, 82}));
     }
 
     void hochladenHinUndZurueck()

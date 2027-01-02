@@ -288,11 +288,19 @@ QString EsvClient::ohneZugangsdaten(const QString &text) const
     return QString::fromUtf8(t);
 }
 
+void EsvClient::verdecke(EsvAntwort &a) const
+{
+    a.fehler = ohneZugangsdaten(a.fehler);
+    a.detail = ohneZugangsdaten(a.detail);
+}
+
 EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool schreiben) const
 {
     using Art = EsvFehler::Art;
     const int s = status(a);
-    const EsvAntwort antwort = liesEsvAntwort(inhalt.left(256 * 1024));
+    EsvAntwort antwort = liesEsvAntwort(inhalt.left(256 * 1024));
+    const bool nenntToken = antwort.fehler.contains(QLatin1String("Token"), Qt::CaseInsensitive);
+    verdecke(antwort); // gilt für jeden Text unten
     if (a->property(kZuGross).toBool() && !schreiben)
         return {Art::Antwort, s, tr("Die Antwort der ESV ist zu groß."), {}};
     if (s == 0) {
@@ -326,7 +334,7 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
     const auto f = [&](Art art, const QString &text) { return EsvFehler{art, code, text, antwort.detail}; };
     // Lehnt die ESV eine Meldung ab, sagt ihr Feld „fehler“ warum.
     const auto mitGrund = [&](Art art, const QString &text) {
-        const QString grund = schreiben ? ohneZugangsdaten(antwort.fehler).simplified().left(300) : QString();
+        const QString grund = schreiben ? antwort.fehler.simplified().left(300) : QString();
         return f(art, grund.isEmpty() ? text : text + QLatin1Char(' ') + tr("Grund laut ESV: %1").arg(grund));
     };
     switch (code) {
@@ -339,16 +347,15 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
         if (wortlaut.isEmpty() && !schreiben && !inhalt.trimmed().startsWith('<')) // kein Antwortobjekt der Doku: was sonst kam, außer HTML
             wortlaut << QString::fromUtf8(inhalt.left(1000));
         const QString w = ohneZugangsdaten(wortlaut.join(QStringLiteral("; "))).simplified().left(300);
-        EsvFehler e = f(Art::Ungueltig, w.isEmpty() ? tr("Die ESV hält die Daten für ungültig (400).")
+        const EsvFehler e = f(Art::Ungueltig, w.isEmpty() ? tr("Die ESV hält die Daten für ungültig (400).")
                                                     : tr("Die ESV hält die Daten für ungültig (400): %1").arg(w));
-        e.detail = ohneZugangsdaten(e.detail);
         return e;
     }
     case 401:
     case 403:
         // Die ESV antwortet auch bei fehlendem oder falschem Kennschlüssel mit 403 („Kein gültiges API-Token“,
         // beobachtet 2026-12-24 ohne Anmeldung); ihr Wortlaut sagt, woran es liegt.
-        if (antwort.fehler.contains(QLatin1String("Token"), Qt::CaseInsensitive))
+        if (nenntToken)
             return f(Art::Token, tr("Die ESV lehnt den Kennschlüssel des Programms ab (403: %1).").arg(antwort.fehler.left(200)));
         return f(Art::Anmeldung, antwort.fehler.isEmpty()
                                      ? tr("Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht.")
@@ -446,10 +453,11 @@ void EsvClient::sende(const QString &pfad, const QByteArray &inhaltstyp, const Q
     a.annehmen = "application/json"; // das Antwortobjekt hat keinen eigenen Medientyp
     a.inhaltstyp = inhaltstyp;
     a.rumpf = rumpf;
-    a.fertig = [antwort = std::move(antwort)](const Roh &r) {
+    a.fertig = [this, antwort = std::move(antwort)](const Roh &r) {
         EsvErgebnis<EsvAntwort> e;
         e.fehler = r.fehler;
         e.wert = liesEsvAntwort(r.inhalt.left(256 * 1024));
+        verdecke(e.wert);
         if (e.wert.code == 0)
             e.wert.code = r.fehler.code;
         antwort(e);
@@ -504,10 +512,10 @@ void EsvClient::startaufstellung(int turnierId, int mannschaftId, int startkarte
     if (zeitpunkt.isValid())
         dazu("zeitpunkt", zeitpunkt.toOffsetFromUtc(zeitpunkt.offsetFromUtc()).toString(Qt::ISODate));
     a.annehmen = "application/json"; // kein eigener Medientyp
-    a.fertig = [fertig = lesend<EsvStartaufstellung>(std::move(antwort), liesEsvStartaufstellung), turnierId, mannschaftId](Roh r) {
+    a.fertig = [this, fertig = lesend<EsvStartaufstellung>(std::move(antwort), liesEsvStartaufstellung), turnierId, mannschaftId](Roh r) {
         // 404 heißt hier meist „keine Aufstellung“; was genau, sagt nur die ESV.
         if (const QString f = liesEsvAntwort(r.inhalt.left(256 * 1024)).fehler; r.fehler.art == EsvFehler::Art::NichtGefunden && !f.isEmpty())
-            r.fehler.text = f.left(300);
+            r.fehler.text = ohneZugangsdaten(f).left(300);
         if (!r.fehler)
             if (const EsvStartaufstellung e = liesEsvStartaufstellung(r.inhalt); e.turnier != turnierId || e.mannschaft != mannschaftId)
                 r.inhalt.clear(); // Antwort zu einem anderen Team: wie unlesbar

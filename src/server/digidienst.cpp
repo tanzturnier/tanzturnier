@@ -529,9 +529,9 @@ DigiDienst::DigiDienst(QObject *eltern)
     m_ablageTakt->setSingleShot(true);
     m_ablageTakt->setInterval(250);
     connect(m_ablageTakt, &QTimer::timeout, this, [this] {
-        const bool vorher = m_schreibfehler;
+        const QString vorher = ablageFehler();
         speichereAblage();
-        if (m_schreibfehler != vorher)
+        if (ablageFehler() != vorher)
             emit statusGeaendert(); // Warnung am Turnierrechner zeigen oder wegnehmen
     });
 }
@@ -1016,6 +1016,7 @@ bool DigiDienst::entsperreBogen(int turnierId, int rundenIndex, int wertungsrich
         return false;
     it->second.abgesendet = false;
     it->second.korrektur = true;
+    ++it->second.revision; // R4-WT-2: daran ist eine wiederholte Abgabe von vorher zu erkennen
     it->second.fest.clear(); // alle Tänze wieder offen, danach neu unterschreiben
     it->second.unterschrift.clear();
     for (auto &[schluessel, bogen] : m_boegen) // AJS: die Prüfsumme gilt für die ganze Runde
@@ -2299,6 +2300,7 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
                        {"revision", b ? b->revision : 0},
                        {"werte", b ? alsJson(b->werte) : QJsonArray{QJsonValue(QJsonArray())}},
                        {"abgesendet", b && b->abgesendet},
+                       {"korrektur", b && b->korrektur},
                        {"fertig", b && fehlendeAjsWerte(f, *b) == 0},
                        {"fehlend", b ? fehlendeAjsWerte(f, *b) : static_cast<int>(f.startnummern.size()) * v.werte},
                        {"pruefsumme", b ? b->pruefsumme : QString()},
@@ -2386,6 +2388,7 @@ QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsricht
         o["bogen"] = QJsonObject{{"revision", b->revision},
                                  {"werte", alsJson(b->werte)},
                                  {"abgesendet", b->abgesendet},
+                                 {"korrektur", b->korrektur},
                                  {"fest", alsJson(b->fest)},
                                  {"wdsf", b->wdsfPruefsumme},
                                  {"verworfen", b->verworfen},
@@ -2602,6 +2605,13 @@ DigiDienst::Antwort DigiDienst::speichereEntwurf(const QString &token, const QSt
     return sendeAb(token, freigabeId, a);
 }
 
+// R4-WT-2: Abgabe von vor der Freigabe zur Korrektur (die Quittung ging verloren). „abgesendet“ kennt auch ein älteres
+// Programm am Gerät: Es sendet nicht weiter und öffnet den Bogen beim nächsten Abgleich.
+static bool alteAbgabe(const DigiBogen *b, int revision, bool nurEntwurf)
+{
+    return b && !nurEntwurf && b->korrektur && revision < b->revision;
+}
+
 DigiDienst::Antwort DigiDienst::sendeAbAjs(Sitzung &s, const DigiFreigabe &f, const QJsonObject &anfrage, bool nurEntwurf)
 {
     std::vector<int> w1;
@@ -2624,6 +2634,8 @@ DigiDienst::Antwort DigiDienst::sendeAbAjs(Sitzung &s, const DigiFreigabe &f, co
         return {200, QJsonObject{{"revision", it->second.revision}, {"veraltet", true}}};
     if (it != m_boegen.end() && anfrage.contains("verworfen") && anfrage["verworfen"].toInt() < it->second.verworfen)
         return fehlerAntwort(409, "entwurf_verworfen", QSATZ("Der Entwurf wurde am Turnierrechner verworfen."));
+    if (alteAbgabe(it == m_boegen.end() ? nullptr : &it->second, revision, nurEntwurf))
+        return fehlerAntwort(409, "abgesendet", QSATZ("Die Wertung ist abgesendet. Änderungen nur nach Freigabe am Turnierrechner."));
     bool gueltig = true;
     std::vector<int> fest = zahlenAusJson(anfrage["fest"], &gueltig);
     std::vector<std::vector<int>> unterschrift;
@@ -2799,6 +2811,8 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
 
     if (it != m_boegen.end() && anfrage.contains("verworfen") && anfrage["verworfen"].toInt() < it->second.verworfen)
         return fehlerAntwort(409, "entwurf_verworfen", QSATZ("Der Entwurf wurde am Turnierrechner verworfen."));
+    if (alteAbgabe(it == m_boegen.end() ? nullptr : &it->second, revision, nurEntwurf))
+        return fehlerAntwort(409, "abgesendet", QSATZ("Die Wertung ist abgesendet. Änderungen nur nach Freigabe am Turnierrechner."));
     bool gueltig = true;
     std::vector<int> fest = zahlenAusJson(anfrage["fest"], &gueltig);
     std::vector<std::vector<int>> unterschrift;

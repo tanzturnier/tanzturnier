@@ -54,6 +54,8 @@ std::string endzeitDesTurniers(const Turnier &t)
     }
 }
 
+bool nichtSchachteln(const Turnier &t) { return verbandDesTurniers(t) == Verband::DTV && t.wettbewerbsart == "FormationJMC"; }
+
 Befundzahl zaehleBefunde(const std::vector<Regelergebnis> &l)
 {
     Befundzahl z;
@@ -87,6 +89,7 @@ std::vector<Regelergebnis> pruefePlanregeln(const Veranstaltung &v)
          0,
          {}},
         {Planregel::Gleichzeitig, satz("Paare und Wertungsrichter nicht gleichzeitig auf zwei Flächen"), "", 0, {}},
+        {Planregel::Schachtelung, satz("Formationsturniere JMC nicht mit anderen Turnieren geschachtelt"), "TSO I 16.2", 0, {}},
     };
     auto regel = [&](Planregel r) -> Regelergebnis & { return l[static_cast<std::size_t>(r)]; };
     auto befund = [&](Planregel r, int position, int turnier, bool verstoss, std::string text) {
@@ -225,6 +228,36 @@ std::vector<Regelergebnis> pruefePlanregeln(const Veranstaltung &v)
                     befund(Planregel::WdsfTag, b[i].p->id, t.id, false,
                            satz("davor %1 Minuten Pause, empfohlen sind höchstens 240", (b[i].start - b[i - 1].ende) / 60));
             }
+    }
+
+    // Ein Hinweis je Turnier und Fläche: Eine Ausnahme kann genehmigt sein. Siegerehrungen und freie Blöcke zählen nicht.
+    for (const Turnier &t : v.turniere) {
+        if (!nichtSchachteln(t))
+            continue;
+        for (const Zeitplantag &tag : v.zeitplan.tage) {
+            const Zeitplanposition *fremd = nullptr;
+            bool begonnen = false, mehrere = false, gemeldet = false;
+            for (const Zeitplanposition &p : tag.positionen) {
+                if (p.art == Positionsart::FreierBlock || p.art == Positionsart::Siegerehrung || e.zeit(p.id)->ohneRunde)
+                    continue;
+                if (p.turnierId != t.id) {
+                    if (begonnen && !fremd)
+                        fremd = &p;
+                    continue;
+                }
+                mehrere = mehrere || begonnen;
+                begonnen = true;
+                const auto x = fremd && !gemeldet ? std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &y) { return y.id == fremd->turnierId; })
+                                                  : v.turniere.end();
+                if (x == v.turniere.end())
+                    continue;
+                gemeldet = true;
+                befund(Planregel::Schachtelung, p.id, t.id, false,
+                       satz("zwischen den Runden tanzt „%1“; Ausnahmen entscheidet der Gebietsbeauftragte, bei Bundesligaturnieren der DTV-Beauftragte JMC",
+                            x->titel));
+            }
+            regel(Planregel::Schachtelung).geprueft += mehrere;
+        }
     }
 
     auto &gleich = regel(Planregel::Gleichzeitig);

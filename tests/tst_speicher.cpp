@@ -307,6 +307,44 @@ class TstSpeicher : public QObject
     Q_OBJECT
 
 private slots:
+    // Prüfrunde 4, R4-VW-1: Ein Stand bis Format 9 löscht diese Felder beim Speichern, er muss die Datei ablehnen.
+    void neueFelderNurMitNeuemFormat_data()
+    {
+        QTest::addColumn<int>("feld");
+        QTest::newRow("esvWettbewerbsart") << 0;
+        QTest::newRow("abmeldungAusEsv") << 1;
+        QTest::newRow("esvAngenommen") << 2;
+        QTest::newRow("wdsfHochgeladen") << 3;
+        QTest::newRow("netz.teams") << 4;
+    }
+    void neueFelderNurMitNeuemFormat()
+    {
+        QFETCH(int, feld);
+        Veranstaltung v;
+        v.titel = "Probe";
+        v.starter.emplace_back().id = 1;
+        Turnier &t = v.turniere.emplace_back();
+        t.id = 1;
+        t.meldungen.emplace_back().starterId = 1;
+        const int ohne = nachJson(v)["format"].toInt();
+        QCOMPARE(ohne, kFormatVersion); // ohne die Felder wie bisher
+        switch (feld) {
+        case 0: t.esvWettbewerbsart = "SoloStandard"; break;
+        case 1:
+            t.meldungen[0].status = Meldestatus::Abgemeldet;
+            t.meldungen[0].abmeldungAusEsv = true;
+            break;
+        case 2: t.ablauf.esvAngenommen = true; break;
+        case 3: t.ablauf.wdsfHochgeladen = "offen"; break;
+        case 4: v.netz.teams["rechner"] = "3/18"; break;
+        }
+        const QJsonObject o = nachJson(v);
+        QVERIFY2(o["format"].toInt() > 9, qPrintable(QString::number(o["format"].toInt())));
+        Veranstaltung w;
+        QString fehler;
+        QVERIFY2(ausJson(o, w, &fehler), qPrintable(fehler));
+        QCOMPARE(nachJson(w), o);
+    }
     // Fehlt „zaehlung“, stammt die Datei aus einem Stand, der nicht Angetretene noch mitzählte: abgeschlossene Turniere nennen.
     void zaehlungNichtAngetretener()
     {

@@ -289,15 +289,78 @@ Ereignis ziehEreignis(const QPointF &wo, const QMimeData *m)
         return Ereignis(wo.toPoint(), Qt::MoveAction, m, Qt::LeftButton, Qt::NoModifier);
 }
 
-} // namespace
-
-void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
-                        const std::function<void(bool, const QString &)> &pruefe)
+// R4-GV-2: Ein Saal fällt aus, die Turniere werden in einen anderen umgeplant. Das Programm fragt einmal, ob der
+// Saalmonitor mit umzieht; er richtet sich nach der Fläche in den Turnierdaten.
+void saalmonitorTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe)
 {
     f.setzeVeranstaltung(probe());
     f.zeigeSeite(Seitenart::Zeitplan);
     QApplication::processEvents();
     ZeitplanSeite *s = f.zeitplanSeite();
+    const Veranstaltung &v = f.veranstaltung();
+    QStringList fragen;
+    bool antwort = true;
+    s->setzeRueckfrage([&](const QString &, const QString &t) { fragen << t; return antwort; });
+    s->setzeUmfangfrage([](const QString &) { return ZeitplanSeite::Umfang::GanzesTurnier; });
+    const auto bloecke = [&](std::initializer_list<int> turniere) {
+        QByteArrayList l;
+        for (int t : turniere)
+            for (int id : positionenMitPausen(v.zeitplan, t))
+                l << QByteArray::number(id);
+        return QByteArray("p:" + l.join(','));
+    };
+    const auto flaechen = [&] { return std::vector<int>{v.turniere[0].flaecheId, v.turniere[1].flaecheId, v.turniere[2].flaecheId}; };
+    using F = std::vector<int>;
+    s->planeAlleEin();
+    pruefe(fragen.isEmpty(), QStringLiteral("Saalmonitor: Einplanen auf der eigenen Fläche fragt nicht"));
+
+    s->legeAb(bloecke({1, 2}), 2, 0);
+    pruefe(fragen.size() == 1 && fragen[0].contains(QStringLiteral("Saalmonitor")) && fragen[0].contains(QStringLiteral("A Standard"))
+               && fragen[0].contains(QStringLiteral("B Standard")) && !fragen[0].contains(QStringLiteral("C Standard")) && flaechen() == F{2, 2, 1}
+               && flaecheVon(v, idVon(v, 1, "vorrunde")) == 2,
+           QStringLiteral("Saalmonitor: zwei Turniere in den anderen Saal, eine Frage, er zieht mit um (%1)").arg(fragen.value(0)));
+    s->verlauf()->undo();
+    const bool zurueck = flaechen() == F{1, 1, 1} && flaecheVon(v, idVon(v, 1, "vorrunde")) == 1;
+    s->verlauf()->redo();
+    pruefe(zurueck && flaechen() == F{2, 2, 1} && fragen.size() == 1, QStringLiteral("Saalmonitor: Widerrufen und Wiederholen nehmen ihn mit, ohne neue Frage"));
+
+    antwort = false;
+    s->legeAb(bloecke({3}), 2, 0);
+    const bool nein = fragen.size() == 2 && flaechen() == F{2, 2, 1} && flaecheVon(v, idVon(v, 3, "vorrunde")) == 2;
+    s->legeAb(bloecke({3}), 2, idVon(v, 1, "vorrunde")); // gleicher Saal, nur früher
+    pruefe(nein && fragen.size() == 2, QStringLiteral("Saalmonitor: bei „Nein“ bleibt er, Umstellen im selben Saal fragt nicht"));
+
+    // Nur ein Teil wechselt: Das Turnier läuft in beiden Sälen, der Monitor bleibt.
+    antwort = true;
+    s->setzeUmfangfrage([](const QString &) { return ZeitplanSeite::Umfang::NurRunde; });
+    s->legeAb("p:" + QByteArray::number(idVon(v, 2, "endrunde")), 1, 0);
+    pruefe(fragen.size() == 2 && flaechen()[1] == 2, QStringLiteral("Saalmonitor: eine einzelne Runde im anderen Saal fragt nicht"));
+
+    // Kombiniertes Turnier: Der Partner steht nicht im Plan, zieht aber mit.
+    Veranstaltung k = probe();
+    k.turniere[0].kombination.mitTurnierIds = {2};
+    f.setzeVeranstaltung(k);
+    f.zeigeSeite(Seitenart::Zeitplan);
+    QApplication::processEvents();
+    fragen.clear();
+    s->planeEin(1, QString::fromStdString(v.turniere[0].datum), 1);
+    s->legeAb(bloecke({1}), 2, 0);
+    pruefe(fragen.size() == 1 && flaechen() == F{2, 2, 1}, QStringLiteral("Saalmonitor: kombiniertes Turnier zieht als Ganzes um"));
+    s->setzeRueckfrage({});
+    s->setzeUmfangfrage({});
+}
+
+} // namespace
+
+void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
+                        const std::function<void(bool, const QString &)> &pruefe)
+{
+    saalmonitorTest(f, pruefe);
+    f.setzeVeranstaltung(probe());
+    f.zeigeSeite(Seitenart::Zeitplan);
+    QApplication::processEvents();
+    ZeitplanSeite *s = f.zeitplanSeite();
+    s->setzeRueckfrage([](const QString &, const QString &) { return false; }); // Saalmonitor: eigener Test oben
     Zeitachse *a = s->achse();
     // Videoausgabe: eigener Eintrag unter „Zeitplan“, öffnet ihr Fenster; die Seite bleibt markiert.
     {
@@ -488,7 +551,7 @@ void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString 
         s->tabelle()->item(zeileVon(er), 7)->setText(QStringLiteral("10:05"));
         QApplication::processEvents();
         const bool mit = s->regelknopf()->text() == QStringLiteral("Regeln: 1 Hinweis") && s->regelliste()->topLevelItem(6)->childCount() == 1;
-        pruefe(leerAus && gut && regeln == 9 && mit, QStringLiteral("Zeitplan: Regelprüfung läuft nach jeder Änderung mit (%1)").arg(s->regelknopf()->text()));
+        pruefe(leerAus && gut && regeln == 10 && mit, QStringLiteral("Zeitplan: Regelprüfung läuft nach jeder Änderung mit (%1)").arg(s->regelknopf()->text()));
         s->verlauf()->undo();
         s->regelliste()->window()->close();
         s->tabelle()->item(zeileVon(idVon(v, 3, "vorrunde")), 7)->setText(QStringLiteral("12:00"));

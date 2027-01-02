@@ -565,6 +565,32 @@ private slots:
         QCOMPARE(bucheCheckin(v, b), std::string()); // doppelt gesendet
     }
 
+    // Prüfrunde 4, R4-CH-2: Steht das Turnier der Nachmeldung weiter vorn, zählt das Startgeld des regulären Starts dort. Die
+    // Nachmeldung bleibt trotzdem rücknehmbar, solange das Bezahlte das Soll der übrigen Meldungen nicht übersteigt.
+    void nachmeldungVorDemBezahltenStart()
+    {
+        Veranstaltung v = veranstaltung();
+        std::swap(v.turniere[0], v.turniere[1]); // regulär in der zweiten Zeile
+        for (std::size_t i = 0; i < v.turniere.size(); ++i)
+            v.turniere[i].id = static_cast<int>(i) + 1;
+        v.checkin.nachmeldung = Nachmeldemodus::DirektEinchecken;
+        v.turniere[0].startgeld = v.turniere[1].startgeld = 1500;
+        Zahlung z;
+        z.kennung = "z-1";
+        z.starterId = 2;
+        z.betrag = 1500;
+        QCOMPARE(bucheZahlung(v, z), std::string());
+        QVERIFY(meldeNachImCheckin(v, 0, 2) > 0);
+        Veranstaltung mehr = v;
+        z.kennung = "z-2";
+        z.betrag = 100;
+        QCOMPARE(bucheZahlung(mehr, z), std::string());
+        QVERIFY(nachmeldungRuecknahmeGesperrt(mehr, 0, 2).find("Erstattung") != std::string::npos);
+        QCOMPARE(nimmNachmeldungZurueck(v, 0, 2, "2027-03-14T09:30:00"), std::string());
+        QCOMPARE(startgeldDesStarters(v, 2).offen, Cent(0));
+        QCOMPARE(startgeldDesStarters(v, 2).ueberzahlt, Cent(0));
+    }
+
 };
 
 QTEST_APPLESS_MAIN(TstCheckin)

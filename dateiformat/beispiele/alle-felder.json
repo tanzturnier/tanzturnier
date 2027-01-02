@@ -57,7 +57,7 @@
    "maxPaare": 10
   }
  ],
- "format": 9,
+ "format": 10,
  "funktionaere": [
   {
    "ausEsv": true,
@@ -194,6 +194,9 @@
   },
   "checkins": {
    "rechner-a": "3/17"
+  },
+  "teams": {
+   "rechner-a": "3/18"
   }
  },
  "panels": [

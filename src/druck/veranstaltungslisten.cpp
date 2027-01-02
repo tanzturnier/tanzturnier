@@ -5,6 +5,7 @@
 #include "intern.h"
 
 #include "kern/qsatz.h"
+#include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "kern/zeitplan.h"
 
@@ -53,6 +54,32 @@ int einsaetze(const Veranstaltung &v, int wrId)
     return n;
 }
 
+// R4-WC-2: Bei WDSF-Turnieren steht das Land statt des LTV, in gemischten Veranstaltungen beides.
+struct Landspalten {
+    bool ltv = true, nation = false;
+};
+Landspalten landspalten(const Veranstaltung &v)
+{
+    const auto wdsf = [](const Turnier &t) { return verbandDesTurniers(t) == Verband::WDSF; };
+    return {v.turniere.empty() || !std::all_of(v.turniere.begin(), v.turniere.end(), wdsf), std::any_of(v.turniere.begin(), v.turniere.end(), wdsf)};
+}
+void setzeLandspalten(Abschnitt &a, const Landspalten &l)
+{
+    if (l.ltv)
+        a.spalten.append({tx("LTV"), 0.9});
+    if (l.nation)
+        a.spalten.append({tx("Nation"), 0.9});
+}
+QStringList landZellen(const Verein &x, const Landspalten &l)
+{
+    QStringList z;
+    if (l.ltv)
+        z << q(x.ltv);
+    if (l.nation)
+        z << q(x.nation);
+    return z;
+}
+
 Dokument wertungsrichterliste(const Veranstaltung &v)
 {
     Dokument d = kopf(v, -1, Liste::Wertungsrichterliste);
@@ -79,17 +106,18 @@ Dokument panels(const Veranstaltung &v)
         d.fehler = QSATZ("Es sind keine Wertungspanels angelegt.");
         return d;
     }
+    const Landspalten land = landspalten(v);
     for (const auto &p : v.panels) {
         Abschnitt a;
         a.ueberschrift = p.name.empty() ? tx("Wertungspanel %1").arg(p.id) : q(p.name);
         a.zusammenhalten = true;
         a.spalten = {{tx("Kennung"), 1.0, false, true},
                      {tx("Name"), 4},
-                     {tx("Verein"), 4},
-                     {tx("LTV"), 0.9}};
+                     {tx("Verein"), 4}};
+        setzeLandspalten(a, land);
         for (int id : p.wertungsrichterIds)
             if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-                a.zeilen.append({{q(w->kennung), q(w->name), q(w->verein.name), q(w->verein.ltv)}});
+                a.zeilen.append({QStringList{q(w->kennung), q(w->name), q(w->verein.name)} + landZellen(w->verein, land)});
         a.hinweise << tx("%1 Wertungsrichter.").arg(a.zeilen.size());
         d.abschnitte << a;
     }
@@ -105,9 +133,11 @@ Dokument offizielle(const Veranstaltung &v)
     }
     Abschnitt a;
     a.spalten = {{tx("Funktion"), 2.5}, {tx("Name"), 4},
-                 {tx("Verein"), 4},      {tx("LTV"), 0.9}};
+                 {tx("Verein"), 4}};
+    const Landspalten land = landspalten(v);
+    setzeLandspalten(a, land);
     for (const auto &f : v.funktionaere)
-        a.zeilen.append({{begriffOderWert(f.funktion), q(f.name), q(f.verein.name), q(f.verein.ltv)}});
+        a.zeilen.append({QStringList{begriffOderWert(f.funktion), q(f.name), q(f.verein.name)} + landZellen(f.verein, land)});
     d.abschnitte << a;
     return d;
 }
@@ -238,12 +268,13 @@ Dokument gesamteStartliste(const Veranstaltung &v)
         a.ueberschrift = titel.join(QStringLiteral(" – "));
         a.spalten = {{tx("Nr."), 0.7, true},
                      {arten.size() < 2 || art == StarterArt::Paar ? tx("Paar") : art == StarterArt::Einzel ? tx("Name") : tx("Team"), 5},
-                     {tx("Verein"), 3.6},
-                     {tx("LTV"), 0.9},
-                     {tx("Turniere"), 2.4}};
+                     {tx("Verein"), 3.6}};
+        const Landspalten land = landspalten(v);
+        setzeLandspalten(a, land);
+        a.spalten.append({tx("Turniere"), 2.4});
         for (const auto &e : liste)
-            a.zeilen.append({{QString::number(e.nummer), paar(*e.s), q(e.s->verein.name), q(e.s->verein.ltv),
-                              e.turniere.join(QStringLiteral(", "))}});
+            a.zeilen.append({QStringList{QString::number(e.nummer), paar(*e.s), q(e.s->verein.name)} + landZellen(e.s->verein, land)
+                             + QStringList{e.turniere.join(QStringLiteral(", "))}});
         d.abschnitte << a;
     }
     d.abschnitte.last().hinweise << tx("%1 Starter.").arg(starter.size());

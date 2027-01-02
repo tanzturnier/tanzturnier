@@ -6,6 +6,7 @@
 #include "server/summenschutz.h"
 
 #include "daten/regelwerkdatei.h"
+#include "daten/speicher.h"
 #include "kern/eingabemaske.h"
 #include "kern/regelfassung.h"
 #include "kern/ablauf.h"
@@ -29,6 +30,7 @@
 #include <QTest>
 
 #include <limits>
+#include <memory>
 #include <openssl/evp.h>
 
 using namespace tz;
@@ -161,6 +163,46 @@ private slots:
         wachhalterFabrik() = {};
     }
 
+    // R4-VA-1: Unter Windows hob das Ende einer Anforderung auch die andere auf, und die zweite überschrieb die erste.
+    void wachhaltenZaehltDieAnforderungen()
+    {
+        using Z = Wachzaehler::Zustand;
+        QList<Z> gesetzt;
+        Wachzaehler z([&](Z s) { gesetzt << s; });
+        z.nimm(true);  // Videoausgabe
+        z.nimm(false); // Digis: Der Bildschirm bleibt an
+        QCOMPARE(gesetzt, (QList<Z>{Z::RechnerUndBildschirm, Z::RechnerUndBildschirm}));
+        z.gib(true); // Video aus: Der Rechner bleibt wach
+        QCOMPARE(gesetzt.last(), Z::Rechner);
+        z.nimm(true);
+        z.gib(false); // Digis weg: Die Videoausgabe läuft weiter
+        QCOMPARE(gesetzt.last(), Z::RechnerUndBildschirm);
+        z.gib(true);
+        QCOMPARE(gesetzt.last(), Z::Frei);
+    }
+
+    // R4-DB-1: Ein Check-in-Terminal fragt nur über HTTP an; der Rechner schlief ein, wenn sonst nichts verbunden war.
+    void checkinTerminalHaeltWach()
+    {
+        Webserver s;
+        s.setzeVeranstaltung(erfunden());
+        qint64 vor = 0; // so lange liegt der Kontakt zurück
+        s.terminals().setzeUhr([&vor] { return QDateTime::currentMSecsSinceEpoch() - vor; });
+        QVERIFY(!mussWachBleiben(s, 0));
+        const QString sitzung = s.terminals().koppeln(s.terminals().code(), QStringLiteral("iPad"), QHostAddress(QStringLiteral("192.168.1.50"))).sitzung;
+        QVERIFY(s.terminals().pruefe(sitzung));
+        QCOMPARE(s.checkinTerminals(), 1);
+        QVERIFY(mussWachBleiben(s, 0));
+        vor = 61'000; // ausgeschaltet: nach einer Minute zählt es nicht mehr
+        QVERIFY(s.terminals().pruefe(sitzung));
+        QVERIFY(!mussWachBleiben(s, 0));
+        vor = 0;
+        QVERIFY(s.terminals().pruefe(sitzung));
+        QVERIFY(mussWachBleiben(s, 0));
+        s.terminals().widerrufeAlle();
+        QVERIFY(!mussWachBleiben(s, 0));
+    }
+
     // R2-DB-5: Eine volle Platte beschädigte das Protokoll dauerhaft (halbe Zeile, die nächste klebte daran).
     // R2-DS-4: Ein schon vorhandenes Protokoll behielt die Leserechte für andere Konten.
     void vorhandenesProtokollNurFuerBesitzer()
@@ -198,10 +240,68 @@ private slots:
         QCOMPARE(setrlimit(RLIMIT_FSIZE, &knapp), 0);
         p.haengeAn("b", "zwei, passt nicht mehr", {}, 2000);
         QCOMPARE(setrlimit(RLIMIT_FSIZE, &alt), 0);
+        QVERIFY(!p.fehler().isEmpty());
         p.haengeAn("c", "drei", {}, 3000);
         const auto r = pruefeDigiProtokoll(lies(pfad));
         QVERIFY2(r.ok, qPrintable(r.text));
         QCOMPARE(r.eintraege, 3);
+#endif
+    }
+
+    // R4-DB-2: Die Meldung nennt die volle Platte und verschwindet, sobald das Protokoll wieder vollständig in der Datei steht.
+    // R4-DB-3: Was wegen der vollen Platte fehlte, kommt von selbst nach, auch ohne weiteres Ereignis und beim Beenden.
+    void vollePlatteErholtSich_data()
+    {
+        QTest::addColumn<bool>("beenden");
+        QTest::newRow("läuft weiter") << false;
+        QTest::newRow("wird beendet") << true;
+    }
+    void vollePlatteErholtSich()
+    {
+#ifdef Q_OS_WIN
+        QSKIP("Dateigrößengrenze nur unter Unix");
+#else
+        QFETCH(bool, beenden);
+        QTemporaryDir dir;
+        const QString pfad = dir.filePath("ball.json");
+        const QString prot = DigiDienst::begleitdatei(pfad, "digiprotokoll");
+        auto d = std::make_unique<DigiDienst>();
+        d->setzeVeranstaltung(erfunden());
+        d->setzeAblage(pfad);
+        QVERIFY(d->speichereAblage());
+        const qsizetype vorher = lies(prot).count('\n');
+
+        rlimit alt{};
+        QCOMPARE(getrlimit(RLIMIT_FSIZE, &alt), 0);
+        signal(SIGXFSZ, SIG_IGN);
+        freierPlatzErsatz() = [](const QString &) { return qint64(0); };
+        const rlimit knapp{rlim_t(QFileInfo(prot).size() + 20), alt.rlim_max};
+        QCOMPARE(setrlimit(RLIMIT_FSIZE, &knapp), 0);
+        d->anmelden({{"pin", "falsch"}, {"geraet", "g"}}, QHostAddress::LocalHost); // eine Zeile im Protokoll
+        const QString meldung = d->ablageFehler(), ursache = plattenWarnung(prot);
+        QCOMPARE(setrlimit(RLIMIT_FSIZE, &alt), 0);
+        freierPlatzErsatz() = {};
+        QVERIFY(!ursache.isEmpty());
+        QVERIFY2(meldung.contains(ursache) && !meldung.contains("Unknown"), qPrintable(meldung));
+        QCOMPARE(lies(prot).count('\n'), vorher);
+
+        if (beenden) {
+            d.reset();
+        } else {
+            QCoreApplication::sendPostedEvents(d.get());
+            QSignalSpy status(d.get(), &DigiDienst::statusGeaendert);
+            QTRY_VERIFY_WITH_TIMEOUT(d->ablageFehler().isEmpty(), 5000);
+            QTRY_VERIFY(!status.isEmpty()); // sonst bliebe die Warnung auf der Digi-Seite stehen
+            QVERIFY2(d->pruefeProtokoll().ok, qPrintable(d->pruefeProtokoll().text));
+        }
+        QCOMPARE(lies(prot).count('\n'), vorher + 1);
+        QVERIFY(pruefeDigiProtokoll(lies(prot)).ok);
+        if (beenden) { // der Anker im Zustand passt zur Datei
+            DigiDienst neu;
+            neu.setzeVeranstaltung(erfunden());
+            neu.setzeAblage(pfad);
+            QVERIFY2(neu.pruefeProtokoll().ok, qPrintable(neu.pruefeProtokoll().text));
+        }
 #endif
     }
 

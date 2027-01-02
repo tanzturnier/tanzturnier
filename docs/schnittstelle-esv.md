@@ -410,7 +410,7 @@ Wertungsformen ([D162-E]/[D200-E], [S-BSP]):
 - Kreuzrunde: `[[Tanz1 … TanzN, Summe WR] je WR …, Gesamtsumme]`.
   - Die Tänze laufen über alle Tänze des Turniers; nicht getanzt oder ab Ausfall ist `null`.
   - Bei Kreuzsummen-Eingabe ohne Einzelkreuze sind die Tänze `null`.
-  - Laut Beispiel `vr-summen.json` gehört dann je WR eine Summe dazu. Die hat das Modell nicht, sie wird `null` (Modellbedarf).
+  - Laut Beispiel `vr-summen.json` gehört dann je WR eine Summe dazu. Sie kommt vom Summenzettel (`Runde::zettelsummen`, seit 2027-01-01). Ist nur die Summe je Paar erfasst, wird sie `null`, mit Hinweis. Auch wer mitten in der Runde ausfiel, steht dort mit `null`; seine Summe zählt in der Gesamtsumme nicht mit.
 - Endrunde: je Tanz `[WR1 … WRn, Platzziffer, Platzziffer-Summe]`.
   - Die Summe ist laufend (Beispiel `er.json`: 1, 3, 6).
 - Endrundentabelle: `[Tanz][Starter][Spalte] = {anzahl, summe}`.
@@ -709,7 +709,10 @@ Auswahl → „Aus der ESV …“: Liste der freigegebenen Veranstaltungen, nach
 
 Menü Turnier → „ESV: Startliste aktualisieren …“, nur für Veranstaltungen, die aus der ESV angelegt wurden (`Veranstaltung::esv`: ID, Meldestand, Zeitpunkt). Der Dialog lädt, zeigt die Änderungen und übernimmt erst auf Knopfdruck (`aktualisiereAusEsv`).
 
-- Überschrieben: Stammdaten, Startbuch, Aufstellung, Meldungen, Nachmelde-Kennzeichen, Meldestand.
+- Überschrieben: Stammdaten, Startbuch, Meldungen, Nachmelde-Kennzeichen, Meldestand.
+- Die Aktiven eines Teams kommen aus der ESV, wer davon aufgestellt ist, bestimmt das Programm (seit 2027-01-01, `behalteAufstellung`). Die hiesige Auswahl bleibt, soweit die ESV die Personen noch nennt; weicht sie danach von der ESV ab, nennt der Bericht das Team. Neue Startende der ESV rücken nur vor Beginn ein und nur, wenn die Auswahl damit ihrer Vorgabe entspricht (Austausch einer Person ohne eigene Wahl). Hat ein Turnier des Teams begonnen, bleibt in der Liste, wer schon getanzt hat, auch wenn die ESV ihn nicht mehr führt.
+- Ob jemand hier umgestellt oder die ESV ihre Vorgabe geändert hat, ist nicht zu erkennen: In beiden Fällen bleibt die Auswahl, mit Hinweis.
+- Ummeldung zwischen gemeinsam getanzten Turnieren: Die Meldung wechselt das Ursprungsturnier und behält ihren Stand (abgemeldet, nachgemeldet), mit Hinweis.
 - Entfernt: Meldungen mit Startsperre und Meldungen aus der ESV, die sie nicht mehr nennt. Wer hier schon eingecheckt ist, bleibt mit Hinweis stehen.
 - Es bleiben: Startnummern, Check-in, von Hand Gemeldete, Abmeldungen im Programm (auch wenn die ESV den Starter als gemeldet führt) und das Starterfeld begonnener Turniere.
 - Eine Abmeldung, die aus der ESV kam, nimmt die ESV auch wieder zurück (`abmeldungAusEsv` an der Meldung).

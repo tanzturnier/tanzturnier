@@ -62,6 +62,7 @@ private slots:
     void rundenendenAusduennen();
     void obergrenze();
     void uhrZurueckgestellt();
+    void zukunftIstNichtDieNeueste();
     void volleUndFremdeKonten();
     void problemberichtOhnePruefwert();
     void wiederherstellen();
@@ -208,6 +209,27 @@ void TstSicherung::uhrZurueckgestellt()
     }
     for (const QString &p : neu)
         QVERIFY2(QFile::exists(p), qPrintable(p));
+}
+
+// Prüfrunde 4, R4-NP-3: Nach dem Zurückstellen einer vorgehenden Uhr galt deren ältere Sicherung als neueste.
+void TstSicherung::zukunftIstNichtDieNeueste()
+{
+    QTemporaryDir tmp;
+    const QString pfad = tmp.filePath("Probeball.json");
+    const QDateTime jetzt = QDateTime::currentDateTime();
+    const auto lege = [&](const char *titel, const QDateTime &wann) {
+        Veranstaltung v = beispiel();
+        v.titel = titel;
+        return legeSicherungAn(v, pfad, Sicherungsanlass::VonHand, {}, wann).ok;
+    };
+    QVERIFY(lege("Uhr ging weit vor", jetzt.addSecs(5 * 3600)) && lege("Uhr ging vor", jetzt.addSecs(3 * 3600)));
+    QCOMPARE(letzteLesbareSicherung(pfad).titel, QStringLiteral("Uhr ging weit vor")); // gibt es nur solche, die neueste davon
+    QVERIFY(lege("frueher", jetzt.addSecs(-3600)) && lege("zuletzt", jetzt.addSecs(-60)));
+    QCOMPARE(letzteLesbareSicherung(pfad).titel, QStringLiteral("zuletzt"));
+    QStringList titel;
+    for (const Sicherungseintrag &s : sicherungen(pfad))
+        titel << s.titel;
+    QCOMPARE(titel, QStringList({"zuletzt", "frueher", "Uhr ging weit vor", "Uhr ging vor"}));
 }
 
 // R2-DS-4, R2-DB-6, R2-TQ-2: Rechte der Dateien, Warnung vor voller Platte, Fehlschlag erst beim Abschließen.

@@ -448,6 +448,29 @@ void disziplinenTest(Hauptfenster &f, const std::function<void(QWidget &, const 
                 if (l.feld == QLatin1String("gruppe"))
                     feld = QStringLiteral("%1: %2").arg(l.name).arg(l.anzahl);
             pruefe(feld == QStringLiteral("Durchgang: 6"), QStringLiteral("TAF Video: Steuerfenster bietet die Durchgänge an (%1)").arg(feld));
+            // R4-TV-1 (Prüfrunde 4, 2027-01-01): Gemeinsam getanzt nennt die Vorschlagsliste der Pausentafel zu jeder Runde beide Klassen.
+            Veranstaltung gemeinsam = w;
+            Turnier eins = gemeinsam.turniere[2];
+            eins.titel.clear();
+            eins.startgruppe = "Junioren II";
+            eins.startklasse = "B";
+            eins.turnierart = "Standard";
+            Turnier zwei = eins;
+            zwei.id = 9100;
+            zwei.startgruppe = "Jugend";
+            zwei.runden.clear();
+            zwei.meldungen.clear();
+            eins.kombination.mitTurnierIds = {zwei.id};
+            gemeinsam.turniere = {eins, zwei};
+            VideoSteuerung sg(gemeinsam);
+            sg.setzeTurnier(0);
+            QStringList pause;
+            for (const QComboBox *c : sg.findChildren<QComboBox *>())
+                if (c->isEditable())
+                    for (int i = 0; i < c->count(); ++i)
+                        pause << c->itemText(i);
+            pruefe(std::any_of(pause.begin(), pause.end(), [](const QString &x) { return x.startsWith(QStringLiteral("Junioren II / Jugend B ")) && x.contains(QStringLiteral(" · ")); }),
+                   QStringLiteral("R4-TV-1: Pausentafel schlägt beide Klassen vor (%1)").arg(pause.join(QStringLiteral(" | "))));
         }
         bild(*l, QStringLiteral("11-partner"));
         l->close();
