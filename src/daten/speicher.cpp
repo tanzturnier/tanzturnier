@@ -419,225 +419,203 @@ std::vector<Rundenausfall> ausfaelleAus(const QJsonValue &w)
     return l;
 }
 
-QJsonObject json(const Runde &r)
+// Je Element ein Eintrag.
+template <typename Liste, typename Eintrag>
+QJsonArray jsonListe(const Liste &liste, Eintrag eintrag)
 {
-    QJsonArray taenze;
-    for (const auto &tanz : r.wertungen) {
-        QJsonArray starter;
-        for (const auto &zeile : tanz)
-            starter.append(json(zeile));
-        taenze.append(starter);
-    }
-    QJsonObject o{{"art", kRundenart[static_cast<int>(r.art)]},
-                  {"startnummern", json(r.startnummern)},
-                  {"wertungen", taenze},
-                  {"zuQualifizieren", r.zuQualifizieren},
-                  {"eingabe", kEingabe[static_cast<int>(r.eingabe)]}};
-    if (!r.taenze.empty())
-        o["taenze"] = json(r.taenze);
-    if (!r.tanzwahlVon.empty())
-        o["tanzwahlVon"] = q(r.tanzwahlVon);
-    if (!r.wertungsrichterIds.empty())
-        o["wertungsrichter"] = json(r.wertungsrichterIds);
-    // Auslosung (additiv, ältere Dateien haben keine): je Tanz die Gruppen.
-    if (r.auslosung.herkunft != Losherkunft::Keine) {
-        QJsonArray gruppen;
-        for (const auto &tanz : r.auslosung.gruppen) {
-            QJsonArray g;
-            for (const auto &gruppe : tanz)
-                g.append(json(gruppe));
-            gruppen.append(g);
-        }
-        o["auslosung"] = QJsonObject{{"herkunft", kLosherkunft[static_cast<int>(r.auslosung.herkunft)]},
-                                     {"gruppen", gruppen},
-                                     {"jeTanz", r.auslosung.jeTanz},
-                                     {"startwert", r.auslosung.startwert},
-                                     {"zeitpunkt", QString::fromStdString(r.auslosung.zeitpunkt)}};
-    }
-    // Turnierablauf (additiv; fehlt in älteren Dateien = Vorgaben)
+    QJsonArray a;
+    for (const auto &x : liste)
+        a.append(eintrag(x));
+    return a;
+}
+
+QJsonObject json(const Wrgruppe &g)
+{
+    return {{"name", q(g.name)}, {"gebiete", json(g.gebiete)}, {"wertungsrichter", json(g.wertungsrichterIds)}};
+}
+QJsonArray json(const std::vector<Wrgruppe> &liste)
+{
+    return jsonListe(liste, [](const Wrgruppe &g) { return json(g); });
+}
+
+// Geschrieben wird nur, was gesetzt ist: Fehlende Felder lesen sich als Vorgabe.
+void setzeText(QJsonObject &o, const char *feld, const std::string &wert)
+{
+    if (!wert.empty())
+        o[QLatin1String(feld)] = q(wert);
+}
+void setzeWahr(QJsonObject &o, const char *feld, bool wert)
+{
+    if (wert)
+        o[QLatin1String(feld)] = true;
+}
+template <typename Liste>
+void setzeListe(QJsonObject &o, const char *feld, const Liste &liste)
+{
+    if (!liste.empty())
+        o[QLatin1String(feld)] = json(liste);
+}
+template <typename Liste, typename Eintrag>
+void setzeListe(QJsonObject &o, const char *feld, const Liste &liste, Eintrag eintrag)
+{
+    if (!liste.empty())
+        o[QLatin1String(feld)] = jsonListe(liste, eintrag);
+}
+
+// Eingabeweg, Masken und der Stand der Zettel.
+void erfassungInsJson(QJsonObject &o, const Runde &r)
+{
     if (r.eingabeart != Eingabeart::Einzelkreuze)
         o["eingabeart"] = kEingabeart[static_cast<int>(r.eingabeart)];
-    if (!r.kreuzsummen.empty())
-        o["kreuzsummen"] = json(r.kreuzsummen);
+    setzeListe(o, "kreuzsummen", r.kreuzsummen);
     if (r.maske != Eingabemaske::Zettel)
         o["eingabemaske"] = kEingabemaske[static_cast<int>(r.maske)];
-    if (!r.erfassteTanzzettel.empty()) {
-        QJsonArray a;
-        for (const auto &x : r.erfassteTanzzettel)
-            a.append(QJsonObject{{"wertungsrichter", x.wertungsrichterId}, {"tanz", q(x.tanz)}});
-        o["erfassteTanzzettel"] = a;
-    }
-    if (!r.zettelsummen.empty()) {
-        QJsonArray a;
-        for (const auto &x : r.zettelsummen)
-            a.append(QJsonArray{x.wertungsrichterId, x.startnummer, x.summe});
-        o["zettelsummen"] = a;
-    }
-    if (!r.erfassteZettel.empty())
-        o["erfassteZettel"] = json(r.erfassteZettel);
-    if (!r.digitalAbgegeben.empty()) // additiv 2026-12-30
-        o["digitalAbgegeben"] = json(r.digitalAbgegeben);
-    if (r.zettelstandBekannt)
-        o["zettelstandBekannt"] = true;
+    setzeListe(o, "erfassteTanzzettel", r.erfassteTanzzettel,
+               [](const auto &x) { return QJsonObject{{"wertungsrichter", x.wertungsrichterId}, {"tanz", q(x.tanz)}}; });
+    setzeListe(o, "zettelsummen", r.zettelsummen, [](const auto &x) { return QJsonArray{x.wertungsrichterId, x.startnummer, x.summe}; });
+    setzeListe(o, "erfassteZettel", r.erfassteZettel);
+    setzeListe(o, "digitalAbgegeben", r.digitalAbgegeben); // additiv 2026-12-30
+    setzeWahr(o, "zettelstandBekannt", r.zettelstandBekannt);
+}
+
+// Was zu einzelnen Startern vermerkt ist: Ausfälle, Nachrücker, Verwarnungen, Aufstellungen.
+void startervermerkeInsJson(QJsonObject &o, const Runde &r)
+{
+    const auto vermerk = [](const auto &x) {
+        return QJsonObject{{"startnummer", x.startnummer}, {"art", x.disqualifikation ? "Disqualifikation" : "Verwarnung"}};
+    };
     if (!r.ausfaelle.empty())
         o["ausfaelle"] = ausfaelleJson(r.ausfaelle);
-    if (!r.nachgerueckt.empty()) {
-        QJsonArray a;
-        for (const auto &x : r.nachgerueckt)
-            a.append(QJsonObject{{"startnummer", x.startnummer}, {"fuer", x.fuer}});
-        o["nachgerueckt"] = a;
-    }
+    setzeListe(o, "nachgerueckt", r.nachgerueckt, [](const auto &x) { return QJsonObject{{"startnummer", x.startnummer}, {"fuer", x.fuer}}; });
+    setzeListe(o, "lifts", r.lifts, [](const auto &x) {
+        return QJsonObject{{"startnummer", x.startnummer}, {"tanz", q(x.tanz)}, {"wertungsrichter", x.wertungsrichterId}};
+    });
+    setzeListe(o, "schrittvermerke", r.schrittvermerke, vermerk); // F I 10.2 (additiv)
+    setzeListe(o, "verwarnungen", r.verwarnungen, // TAF H.9 (additiv 2026-12-29)
+               [](const auto &x) { return QJsonObject{{"startnummer", x.startnummer}, {"grund", q(x.grund)}}; });
+    setzeListe(o, "trickvermerke", r.trickvermerke, vermerk); // G I 8.3.1 (additiv 2026-12-27)
+    setzeListe(o, "aufstellungen", r.aufstellungen, // Formation, Gruppe (additiv 2026-12-26)
+               [](const auto &x) { return QJsonObject{{"starter", x.starterId}, {"aktive", json(x.aktive)}}; });
+    setzeListe(o, "digitaleAufstellungen", r.digitaleAufstellungen); // additiv 2026-12-28
+}
+
+QJsonArray json(const AjsEintrag &w)
+{
+    QJsonArray e{w.tanz, w.startnummer, w.wertungsrichterId, w.wert1};
+    // Offene Werte vor einem gesetzten bleiben als -1 stehen (Solotanz: erst der zweite Wert).
+    int spalten = kAjsWerteHoechstens;
+    while (spalten > 1 && ajsWert(&w, spalten - 1) < 0)
+        --spalten;
+    for (int s = 1; s < spalten; ++s)
+        e.append(ajsWert(&w, s));
+    return e;
+}
+
+QJsonObject json(const AjsRunde &a)
+{
+    QJsonObject o{{"regeln", a.regelnUnlesbar.empty() ? ajsRegelnJson(a.regeln)
+                                                      : QJsonDocument::fromJson(QByteArray::fromStdString(a.regelnUnlesbar)).object()},
+                  {"regelwerk", q(a.regelwerk)},
+                  {"toleranz", a.toleranz},
+                  {"gruppen", jsonListe(a.gruppen, [](const auto &g) { return json(g); })},
+                  {"tanzarten", jsonListe(a.tanzarten, [](AjsTanzart x) { return x == AjsTanzart::Solo ? "solo" : "gruppe"; })},
+                  {"ausgefallen", json(a.ausgefallen)},
+                  {"wertungen", jsonListe(a.wertungen, [](const AjsEintrag &w) { return json(w); })},
+                  {"abzuege", jsonListe(a.abzuege, [](const auto &x) {
+                       return QJsonObject{{"tanz", x.tanz}, {"startnummer", x.startnummer}, {"tausendstel", x.tausendstel}, {"grund", q(x.grund)}};
+                   })}};
+    if (a.kriterien > 0) // nur AJS mit Skating
+        o["kriterien"] = a.kriterien;
+    return o;
+}
+
+// Wer in der Runde tanzt und wie es danach weitergeht.
+void feldUndSchnittInsJson(QJsonObject &o, const Runde &r)
+{
     if (r.zielzahl != 0)
         o["zielzahl"] = r.zielzahl;
-    if (!r.kreuzeAusRunden.empty())
-        o["kreuzeAusRunden"] = json(r.kreuzeAusRunden);
-    if (!r.feldBehalten.empty())
-        o["feldBehalten"] = json(r.feldBehalten);
-    if (!r.lifts.empty()) {
-        QJsonArray a;
-        for (const auto &x : r.lifts)
-            a.append(QJsonObject{{"startnummer", x.startnummer}, {"tanz", q(x.tanz)}, {"wertungsrichter", x.wertungsrichterId}});
-        o["lifts"] = a;
-    }
-    if (!r.schrittvermerke.empty()) { // F I 10.2 (additiv)
-        QJsonArray a;
-        for (const auto &x : r.schrittvermerke)
-            a.append(QJsonObject{{"startnummer", x.startnummer},
-                                 {"art", x.disqualifikation ? "Disqualifikation" : "Verwarnung"}});
-        o["schrittvermerke"] = a;
-    }
-    if (!r.verwarnungen.empty()) { // TAF H.9 (additiv 2026-12-29)
-        QJsonArray a;
-        for (const auto &x : r.verwarnungen)
-            a.append(QJsonObject{{"startnummer", x.startnummer}, {"grund", QString::fromStdString(x.grund)}});
-        o["verwarnungen"] = a;
-    }
-    if (!r.trickvermerke.empty()) { // G I 8.3.1 (additiv 2026-12-27)
-        QJsonArray a;
-        for (const auto &x : r.trickvermerke)
-            a.append(QJsonObject{{"startnummer", x.startnummer}, {"art", x.disqualifikation ? "Disqualifikation" : "Verwarnung"}});
-        o["trickvermerke"] = a;
-    }
-    if (!r.aufstellungen.empty()) { // Formation, Gruppe (additiv 2026-12-26)
-        QJsonArray a;
-        for (const auto &x : r.aufstellungen)
-            a.append(QJsonObject{{"starter", x.starterId}, {"aktive", json(x.aktive)}});
-        o["aufstellungen"] = a;
-    }
-    if (!r.digitaleAufstellungen.empty()) // additiv 2026-12-28
-        o["digitaleAufstellungen"] = json(r.digitaleAufstellungen);
+    setzeListe(o, "kreuzeAusRunden", r.kreuzeAusRunden);
+    setzeListe(o, "feldBehalten", r.feldBehalten);
     if (r.schnitt > 0)
         o["schnitt"] = r.schnitt;
     if (r.schnittVorschlag > 0)
         o["schnittVorschlag"] = r.schnittVorschlag;
-    if (!r.schnittBegruendung.empty())
-        o["schnittBegruendung"] = q(r.schnittBegruendung);
-    if (!r.beendet.empty())
-        o["beendet"] = q(r.beendet);
-    // Absolute Wertung (additiv 2026-12-20): Verfahren, Kopie der AJS-Regeln
-    // der Runde, Festlegung und Einzelwertungen (Hundertstel).
-    if (r.verfahren == Wertungsverfahren::Ajs) {
-        o["verfahren"] = QStringLiteral("ajs");
-        const AjsRunde &a = r.ajs;
-        QJsonArray gruppen, tanzarten, wertungen, abzuege;
-        for (const auto &g : a.gruppen)
-            gruppen.append(json(g));
-        for (AjsTanzart x : a.tanzarten)
-            tanzarten.append(x == AjsTanzart::Solo ? "solo" : "gruppe");
-        for (const auto &w : a.wertungen) {
-            QJsonArray e{w.tanz, w.startnummer, w.wertungsrichterId, w.wert1};
-            // Offene Werte vor einem gesetzten bleiben als -1 stehen (Solotanz: erst der zweite Wert).
-            int spalten = kAjsWerteHoechstens;
-            while (spalten > 1 && ajsWert(&w, spalten - 1) < 0)
-                --spalten;
-            for (int s = 1; s < spalten; ++s)
-                e.append(ajsWert(&w, s));
-            wertungen.append(e);
-        }
-        for (const auto &x : a.abzuege)
-            abzuege.append(QJsonObject{{"tanz", x.tanz}, {"startnummer", x.startnummer}, {"tausendstel", x.tausendstel},
-                                       {"grund", q(x.grund)}});
-        o["ajs"] = QJsonObject{{"regeln", a.regelnUnlesbar.empty()
-                                              ? ajsRegelnJson(a.regeln)
-                                              : QJsonDocument::fromJson(QByteArray::fromStdString(a.regelnUnlesbar)).object()},
-                               {"regelwerk", q(a.regelwerk)},
-                               {"toleranz", a.toleranz},
-                               {"gruppen", gruppen},
-                               {"tanzarten", tanzarten},
-                               {"ausgefallen", json(a.ausgefallen)},
-                               {"wertungen", wertungen},
-                               {"abzuege", abzuege}};
-        if (a.kriterien > 0) { // nur AJS mit Skating
-            QJsonObject j = o["ajs"].toObject();
-            j["kriterien"] = a.kriterien;
-            o["ajs"] = j;
-        }
-    }
-    // Phase und Schnappschuss (Format 3, Regel-Engine Schritt 6): nur, was
-    // gesetzt ist; fehlt = wie bisher aus Rundenart und Lage abgeleitet.
-    if (!r.phase.empty())
-        o["phase"] = q(r.phase);
+    setzeText(o, "schnittBegruendung", r.schnittBegruendung);
+    if (r.feldAus.runde >= 0)
+        o["feldAus"] = QJsonObject{{"runde", r.feldAus.runde}, {"liste", kFeldliste[static_cast<int>(r.feldAus.liste)]}};
+    setzeListe(o, "direktWeiter", r.direktWeiter); // Hoffnungsrunde (Format 4)
+    setzeWahr(o, "siegerWeiter", r.siegerWeiter);  // Kleines Finale
+}
+
+// Phase und Schnappschuss (Format 3, Regel-Engine Schritt 6): nur, was
+// gesetzt ist; fehlt = wie bisher aus Rundenart und Lage abgeleitet.
+void phaseInsJson(QJsonObject &o, const Runde &r)
+{
+    setzeText(o, "phase", r.phase);
     if (r.phasentyp)
         o["phasentyp"] = kPhasentyp[static_cast<int>(*r.phasentyp)];
     if (!r.plaetze.leer()) {
         QJsonObject p;
         if (r.plaetze.ab > 0)
             p["ab"] = r.plaetze.ab;
-        if (!r.plaetze.anschliessendAn.empty())
-            p["anschliessendAn"] = q(r.plaetze.anschliessendAn);
+        setzeText(p, "anschliessendAn", r.plaetze.anschliessendAn);
         o["plaetze"] = p;
     }
-    if (r.feldAus.runde >= 0)
-        o["feldAus"] = QJsonObject{{"runde", r.feldAus.runde}, {"liste", kFeldliste[static_cast<int>(r.feldAus.liste)]}};
-    if (!r.direktWeiter.empty()) // Hoffnungsrunde (Format 4)
-        o["direktWeiter"] = json(r.direktWeiter);
-    if (r.siegerWeiter) // Kleines Finale
-        o["siegerWeiter"] = true;
     if (!r.schnappschuss.leer())
         o["schnappschuss"] = json(r.schnappschuss);
-    // Vortragswettbewerbe (Formation, additiv 2026-12-24): nur, was gesetzt ist.
-    if (!r.bezeichnung.empty())
-        o["bezeichnung"] = q(r.bezeichnung);
-    if (!r.auswertung.empty())
-        o["auswertung"] = q(r.auswertung);
-    if (r.einzelvortrag)
-        o["einzelvortrag"] = true;
-    if (r.folgeNachNummer)
-        o["folgeNachNummer"] = true;
-    if (r.begegnungen)
-        o["begegnungen"] = true;
-    if (!r.partner.empty()) { // je Tanz [Startnummer, Partner, Gruppe, gewertet]
-        QJsonArray tanz;
-        for (const auto &l : r.partner) {
-            QJsonArray x;
-            for (const Partnerzuteilung &p : l)
-                x.append(QJsonArray{p.startnummer, p.partner, p.gruppe, p.gewertet ? 1 : 0});
-            tanz.append(x);
-        }
-        o["partner"] = tanz;
+}
+
+// Vortragswettbewerbe und TAF (Formation, additiv 2026-12-24): nur, was gesetzt ist.
+void vortragInsJson(QJsonObject &o, const Runde &r)
+{
+    setzeText(o, "bezeichnung", r.bezeichnung);
+    setzeText(o, "auswertung", r.auswertung);
+    setzeWahr(o, "einzelvortrag", r.einzelvortrag);
+    setzeWahr(o, "folgeNachNummer", r.folgeNachNummer);
+    setzeWahr(o, "begegnungen", r.begegnungen);
+    setzeListe(o, "partner", r.partner, [](const auto &tanz) { // je Tanz [Startnummer, Partner, Gruppe, gewertet]
+        return jsonListe(tanz, [](const Partnerzuteilung &p) { return QJsonArray{p.startnummer, p.partner, p.gruppe, p.gewertet ? 1 : 0}; });
+    });
+    setzeListe(o, "gebiete", r.gebiete);
+    setzeListe(o, "solotaenze", r.solotaenze);
+    setzeWahr(o, "duell", r.duell);
+    setzeListe(o, "wrGruppen", r.wrGruppen);
+    setzeText(o, "gleichstandGruppe", r.gleichstandGruppe);
+}
+
+QJsonObject json(const Runde &r)
+{
+    QJsonObject o{{"art", kRundenart[static_cast<int>(r.art)]},
+                  {"startnummern", json(r.startnummern)},
+                  {"wertungen", json3(r.wertungen)},
+                  {"zuQualifizieren", r.zuQualifizieren},
+                  {"eingabe", kEingabe[static_cast<int>(r.eingabe)]}};
+    setzeListe(o, "taenze", r.taenze);
+    setzeText(o, "tanzwahlVon", r.tanzwahlVon);
+    setzeListe(o, "wertungsrichter", r.wertungsrichterIds);
+    // Auslosung (additiv, ältere Dateien haben keine): je Tanz die Gruppen.
+    if (r.auslosung.herkunft != Losherkunft::Keine)
+        o["auslosung"] = QJsonObject{{"herkunft", kLosherkunft[static_cast<int>(r.auslosung.herkunft)]},
+                                     {"gruppen", json3(r.auslosung.gruppen)},
+                                     {"jeTanz", r.auslosung.jeTanz},
+                                     {"startwert", r.auslosung.startwert},
+                                     {"zeitpunkt", q(r.auslosung.zeitpunkt)}};
+    erfassungInsJson(o, r);
+    startervermerkeInsJson(o, r);
+    feldUndSchnittInsJson(o, r);
+    // Absolute Wertung (additiv 2026-12-20): Verfahren, Kopie der AJS-Regeln
+    // der Runde, Festlegung und Einzelwertungen (Hundertstel).
+    if (r.verfahren == Wertungsverfahren::Ajs) {
+        o["verfahren"] = QStringLiteral("ajs");
+        o["ajs"] = json(r.ajs);
     }
-    if (!r.gebiete.empty())
-        o["gebiete"] = json(r.gebiete);
-    if (!r.solotaenze.empty())
-        o["solotaenze"] = json(r.solotaenze);
-    if (r.duell)
-        o["duell"] = true;
-    if (!r.wrGruppen.empty()) {
-        QJsonArray a;
-        for (const Wrgruppe &g : r.wrGruppen)
-            a.append(QJsonObject{{"name", q(g.name)}, {"gebiete", json(g.gebiete)}, {"wertungsrichter", json(g.wertungsrichterIds)}});
-        o["wrGruppen"] = a;
-    }
-    if (!r.gleichstandGruppe.empty())
-        o["gleichstandGruppe"] = q(r.gleichstandGruppe);
-    if (!r.istzeiten.empty()) { // Zeitplan (additiv 2026-12-24)
-        QJsonArray a;
-        for (const Istzeit &i : r.istzeiten)
-            a.append(json(i));
-        o["istzeiten"] = a;
-    }
+    phaseInsJson(o, r);
+    vortragInsJson(o, r);
+    setzeText(o, "beendet", r.beendet);
+    setzeListe(o, "istzeiten", r.istzeiten, [](const Istzeit &i) { return json(i); }); // Zeitplan (additiv 2026-12-24)
     return o;
 }
+
 Runde runde(const QJsonValue &v, int format)
 {
     const auto o = v.toObject();
