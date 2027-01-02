@@ -134,6 +134,68 @@ Dokument digiProtokollListe(const Veranstaltung &v, const QString &turnierTitel,
     return d;
 }
 
+namespace {
+
+// Eingetragener Wert eines Bogens, in der Sprache der Ausgabe.
+QString bogenwert(const DigiWertungsbogen &b, DruckSprache sprache, int tanz, int i)
+{
+    QString w = tanz < b.werte.size() ? b.werte[tanz].value(i) : QString();
+    return sprache == DruckSprache::Englisch ? w.replace(QLatin1Char(','), QLatin1Char('.')) : w;
+}
+
+// Wie der Papierzettel: Punkte je Gebiet, Summe, Kreuz oder Platz (TSO D 12.2).
+void setzePunktebogen(Abschnitt &a, const DigiWertungsbogen &b, DruckSprache sprache)
+{
+    const std::vector<int> summen = punktsummen(b.punkte, static_cast<int>(b.startnummern.size()));
+    a.spalten << Spalte{tr("Nr."), 0.8, true};
+    for (const QString &g : b.gebiete)
+        a.spalten << Spalte{g, 1.2, true};
+    const bool kreuze = b.art == DigiWertungsbogen::Art::Kreuze;
+    a.spalten << Spalte{tr("Summe"), 1.2, true} << Spalte{kreuze ? tr("Kreuz") : tr("Platz"), 1.2, true};
+    const auto zahl = [](int x) { return x < 0 ? QStringLiteral("–") : QString::number(x); };
+    for (int i = 0; i < b.startnummern.size(); ++i) {
+        Zeile z{{QString::number(b.startnummern[i])}};
+        for (const auto &gebiet : b.punkte)
+            z.zellen << zahl(gebiet[static_cast<std::size_t>(i)]);
+        const QString wert = bogenwert(b, sprache, 0, i);
+        z.zellen << zahl(summen[static_cast<std::size_t>(i)])
+                 << (!kreuze ? wert : wert.isEmpty() ? QStringLiteral("0") : QStringLiteral("X"));
+        a.zeilen << z;
+    }
+}
+
+// Je Tanz die angekreuzten Startnummern.
+void setzeKreuzbogen(Abschnitt &a, const DigiWertungsbogen &b, DruckSprache sprache)
+{
+    constexpr int kJeZeile = 16; // angekreuzte Startnummern je Druckzeile
+    a.spalten = {{tr("Tanz"), 2}, {tr("Kreuze"), 0.8, true}, {tr("Startnummern"), 8}};
+    for (int t = 0; t < b.taenze.size(); ++t) {
+        QStringList nummern;
+        for (int i = 0; i < b.startnummern.size(); ++i)
+            if (!bogenwert(b, sprache, t, i).isEmpty())
+                nummern << QString::number(b.startnummern[i]);
+        for (int von = 0; von == 0 || von < nummern.size(); von += kJeZeile)
+            a.zeilen << Zeile{{von ? QString() : tanzName(b.taenze[t].toStdString()), von ? QString() : QString::number(nummern.size()),
+                               nummern.mid(von, kJeZeile).join(QStringLiteral("  "))}};
+    }
+}
+
+// Je Startnummer der Platz oder die Punkte in jedem Tanz.
+void setzeWertebogen(Abschnitt &a, const DigiWertungsbogen &b, DruckSprache sprache)
+{
+    a.spalten << Spalte{tr("Nr."), 0.8, true};
+    for (const QString &t : b.taenze)
+        a.spalten << Spalte{tanzName(t.toStdString()), 1.5, true};
+    for (int i = 0; i < b.startnummern.size(); ++i) {
+        Zeile z{{QString::number(b.startnummern[i])}};
+        for (int t = 0; t < b.taenze.size(); ++t)
+            z.zellen << bogenwert(b, sprache, t, i);
+        a.zeilen << z;
+    }
+}
+
+} // namespace
+
 Dokument digiWertungsboegen(const Veranstaltung &v, const QString &turnierTitel, const QString &runde,
                             const QList<DigiWertungsbogen> &boegen, DruckSprache sprache)
 {
@@ -148,7 +210,6 @@ Dokument digiWertungsboegen(const Veranstaltung &v, const QString &turnierTitel,
     d.runde = kernsatz(runde);
     if (boegen.isEmpty())
         d.fehler = QSATZ("Für diese Runde ist noch kein Bogen digital abgegeben.");
-    constexpr int kJeZeile = 16; // angekreuzte Startnummern je Druckzeile
     for (const DigiWertungsbogen &b : boegen) {
         Abschnitt a;
         a.ueberschrift = b.wertungsrichter;
@@ -156,48 +217,12 @@ Dokument digiWertungsboegen(const Veranstaltung &v, const QString &turnierTitel,
         a.kopfzeilen << tr("Abgegeben: %1 · WDSF-Prüfsumme: %2")
                             .arg(b.abgegeben, b.pruefsumme < 0 ? QStringLiteral("–")
                                                                : QStringLiteral("%1").arg(b.pruefsumme, 4, 10, QLatin1Char('0')));
-        const auto wert = [&](int t, int i) {
-            QString w = t < b.werte.size() ? b.werte[t].value(i) : QString();
-            return sprache == DruckSprache::Englisch ? w.replace(QLatin1Char(','), QLatin1Char('.')) : w;
-        };
-        if (!b.punkte.empty()) { // wie der Papierzettel: Punkte je Gebiet, Summe, Kreuz oder Platz (TSO D 12.2)
-            const std::vector<int> summen = punktsummen(b.punkte, static_cast<int>(b.startnummern.size()));
-            a.spalten << Spalte{tr("Nr."), 0.8, true};
-            for (const QString &g : b.gebiete)
-                a.spalten << Spalte{g, 1.2, true};
-            const bool kreuze = b.art == DigiWertungsbogen::Art::Kreuze;
-            a.spalten << Spalte{tr("Summe"), 1.2, true} << Spalte{kreuze ? tr("Kreuz") : tr("Platz"), 1.2, true};
-            const auto zahl = [](int x) { return x < 0 ? QStringLiteral("–") : QString::number(x); };
-            for (int i = 0; i < b.startnummern.size(); ++i) {
-                Zeile z{{QString::number(b.startnummern[i])}};
-                for (const auto &gebiet : b.punkte)
-                    z.zellen << zahl(gebiet[static_cast<std::size_t>(i)]);
-                z.zellen << zahl(summen[static_cast<std::size_t>(i)])
-                         << (!kreuze ? wert(0, i) : wert(0, i).isEmpty() ? QStringLiteral("0") : QStringLiteral("X"));
-                a.zeilen << z;
-            }
-        } else if (b.art == DigiWertungsbogen::Art::Kreuze) {
-            a.spalten = {{tr("Tanz"), 2}, {tr("Kreuze"), 0.8, true}, {tr("Startnummern"), 8}};
-            for (int t = 0; t < b.taenze.size(); ++t) {
-                QStringList nummern;
-                for (int i = 0; i < b.startnummern.size(); ++i)
-                    if (!wert(t, i).isEmpty())
-                        nummern << QString::number(b.startnummern[i]);
-                for (int von = 0; von == 0 || von < nummern.size(); von += kJeZeile)
-                    a.zeilen << Zeile{{von ? QString() : tanzName(b.taenze[t].toStdString()), von ? QString() : QString::number(nummern.size()),
-                                       nummern.mid(von, kJeZeile).join(QStringLiteral("  "))}};
-            }
-        } else {
-            a.spalten << Spalte{tr("Nr."), 0.8, true};
-            for (const QString &t : b.taenze)
-                a.spalten << Spalte{tanzName(t.toStdString()), 1.5, true};
-            for (int i = 0; i < b.startnummern.size(); ++i) {
-                Zeile z{{QString::number(b.startnummern[i])}};
-                for (int t = 0; t < b.taenze.size(); ++t)
-                    z.zellen << wert(t, i);
-                a.zeilen << z;
-            }
-        }
+        if (!b.punkte.empty())
+            setzePunktebogen(a, b, sprache);
+        else if (b.art == DigiWertungsbogen::Art::Kreuze)
+            setzeKreuzbogen(a, b, sprache);
+        else
+            setzeWertebogen(a, b, sprache);
         a.unterschriften << (b.unterschrift.empty() ? tr("Unterschrift: %1") : tr("Am Gerät unterschrieben: %1")).arg(b.wertungsrichter);
         a.unterschriftStriche = b.unterschrift;
         d.abschnitte << a;
