@@ -74,6 +74,20 @@ double leuchtdichte(const QString &hex)
     return 0.2126 * kanal(1) + 0.7152 * kanal(3) + 0.0722 * kanal(5);
 }
 
+// „HH:MM“ aus einer ISO-Zeit.
+QString uhr(const std::string &iso)
+{
+    return iso.size() >= 16 ? q(iso.substr(11, 5)) : QStringLiteral("–");
+}
+
+// „ (+32 min)“ ab fünf Minuten Abweichung vom Plan.
+QString abweichung(const Programmpunkt &x)
+{
+    const QDateTime soll = QDateTime::fromString(q(x.geplant), Qt::ISODate), ist = QDateTime::fromString(q(x.start), Qt::ISODate);
+    const qint64 m = soll.isValid() && ist.isValid() ? soll.secsTo(ist) / 60 : 0;
+    return std::abs(m) < 5 ? QString() : QStringLiteral(" <span class=\"verein\">%1%2 min</span>").arg(m > 0 ? QStringLiteral("+") : QStringLiteral("−")).arg(std::abs(m));
+}
+
 class Exporter : private Seitenbau
 {
 public:
@@ -98,7 +112,16 @@ private:
 
     // --- Seiten ---------------------------------------------------------------
     QString startseite(const std::map<int, Lage> &lagen) const;
+    QString veranstaltungsangaben() const;
+    QString wegweiser(const std::map<int, Lage> &lagen) const;
+    QString turnierzeile(const Turnier &t, const Lage &l) const;
+    QStringList turnierinfo(const Turnier &t, const Lage &l) const;
+    QStringList sieger(const Turnier &t) const;
     QString zeitplanseite() const;
+    QString programmflaeche(const Programmflaeche &f, bool prognose) const;
+    QString verspaetungstext(const Programmflaeche &f) const;
+    QString programmzellen(const Programmpunkt &x, bool prognose) const;
+    QString ausgefallene(const std::string &tag) const;
     // Errechnete Kombination (TSO F I 6.8.3.2): erst wenn beide Turniere abgeschlossen
     // sind und ihr Ergebnis gezeigt wird. Wird eines wieder geöffnet, entfällt die Seite.
     bool kombinationZeigen(const ErrechneteKombination &k, const std::map<int, Lage> &lagen) const;
@@ -107,44 +130,70 @@ private:
     QString stil() const;
 
     // --- Vorlage und Formate ----------------------------------------------------
+    void uebernimmLogo(HtmlExportErgebnis &erg);
     void bereiteVorlageVor(HtmlExportErgebnis &erg);
+    static QString liesVorlage(const QString &pfad, bool pflicht, HtmlExportErgebnis &erg);
+    void uebernimmBilder(const QDir &ordner, HtmlExportErgebnis &erg);
+    void pruefePlatzhalter(HtmlExportErgebnis &erg) const;
     QString textSeite(const QString &html) const;
     // Legt eine erzeugte Seite in den gewählten Formaten ab (name: *.html).
     void legeAb(std::map<QString, QByteArray> &ziel, const QString &name, const QString &html) const;
+
+    // --- Ablauf -----------------------------------------------------------------
+    void exportiereTurnier(const Turnier &t, const Lage &l, HtmlExportErgebnis &erg);
+    void behalteFruehere(const Turnier &t);
+    std::map<QString, QByteArray> turnierseiten(const Turnier &t, const Lage &l) const;
+    QString inhaltshash(const std::map<QString, QByteArray> &seiten) const;
 };
+
+// --- Vorlage und Formate --------------------------------------------------------
+
+void Exporter::uebernimmLogo(HtmlExportErgebnis &erg)
+{
+    if (!html_ || o_.logoPfad.isEmpty())
+        return;
+    const QString endung = QFileInfo(o_.logoPfad).suffix().toLower();
+    QFile f(o_.logoPfad);
+    if (!kBildEndungen.contains(endung)) {
+        erg.hinweise << QStringLiteral("Logo nicht übernommen: Dateityp „%1“ wird nicht unterstützt.").arg(endung);
+    } else if (!f.open(QIODevice::ReadOnly)) {
+        erg.hinweise << QStringLiteral("Logo nicht übernommen: Datei nicht lesbar.");
+    } else {
+        stand_.logo = QStringLiteral("logo.") + endung;
+        dateien_[stand_.logo] = f.readAll();
+    }
+}
+
+// Textdatei der Vorlage. `pflicht`: Fehlt sie, steht das in den Hinweisen.
+QString Exporter::liesVorlage(const QString &pfad, bool pflicht, HtmlExportErgebnis &erg)
+{
+    constexpr qint64 kMaxText = 512 * 1024;
+    QFile f(pfad);
+    if (!f.exists()) {
+        if (pflicht)
+            erg.hinweise << QStringLiteral("Vorlage: Datei „%1“ nicht gefunden.").arg(QFileInfo(pfad).fileName());
+        return {};
+    }
+    if (f.size() > kMaxText || !f.open(QIODevice::ReadOnly)) {
+        erg.hinweise << QStringLiteral("Vorlage: Datei „%1“ nicht lesbar oder zu groß.").arg(QFileInfo(pfad).fileName());
+        return {};
+    }
+    return QString::fromUtf8(f.readAll());
+}
 
 void Exporter::bereiteVorlageVor(HtmlExportErgebnis &erg)
 {
     const HtmlVorlage &vl = o_.vorlage;
     if (!html_ || vl.leer())
         return;
-    constexpr qint64 kMaxText = 512 * 1024, kMaxBild = 5 * 1024 * 1024;
     const QDir ordner(vl.ordner);
-    if (!vl.ordner.isEmpty() && !ordner.exists())
-        erg.hinweise << QStringLiteral("Vorlagenordner „%1“ nicht gefunden; Vorlage aus dem Ordner nicht übernommen.").arg(vl.ordner);
-    auto lies = [&](const QString &pfad, bool pflicht) -> QString {
-        QFile f(pfad);
-        if (!f.exists()) {
-            if (pflicht)
-                erg.hinweise << QStringLiteral("Vorlage: Datei „%1“ nicht gefunden.").arg(QFileInfo(pfad).fileName());
-            return {};
-        }
-        if (f.size() > kMaxText || !f.open(QIODevice::ReadOnly)) {
-            erg.hinweise << QStringLiteral("Vorlage: Datei „%1“ nicht lesbar oder zu groß.").arg(QFileInfo(pfad).fileName());
-            return {};
-        }
-        return QString::fromUtf8(f.readAll());
-    };
     const bool mitOrdner = !vl.ordner.isEmpty() && ordner.exists();
-    stand_.vorlageKopf = !vl.kopfHtml.trimmed().isEmpty() ? vl.kopfHtml
-                   : mitOrdner                     ? lies(ordner.filePath(QStringLiteral("kopf.html")), false)
-                                                   : QString();
-    stand_.vorlageFuss = !vl.fussHtml.trimmed().isEmpty() ? vl.fussHtml
-                   : mitOrdner                     ? lies(ordner.filePath(QStringLiteral("fuss.html")), false)
-                                                   : QString();
-    const QString css = !vl.cssDatei.isEmpty() ? lies(vl.cssDatei, true)
-                        : mitOrdner            ? lies(ordner.filePath(QStringLiteral("stil.css")), false)
-                                               : QString();
+    if (!vl.ordner.isEmpty() && !mitOrdner)
+        erg.hinweise << QStringLiteral("Vorlagenordner „%1“ nicht gefunden; Vorlage aus dem Ordner nicht übernommen.").arg(vl.ordner);
+    const auto ausOrdner = [&](const QString &name) { return mitOrdner ? liesVorlage(ordner.filePath(name), false, erg) : QString(); };
+    stand_.vorlageKopf = !vl.kopfHtml.trimmed().isEmpty() ? vl.kopfHtml : ausOrdner(QStringLiteral("kopf.html"));
+    stand_.vorlageFuss = !vl.fussHtml.trimmed().isEmpty() ? vl.fussHtml : ausOrdner(QStringLiteral("fuss.html"));
+    const QString css = !vl.cssDatei.isEmpty() ? liesVorlage(vl.cssDatei, true, erg) : ausOrdner(QStringLiteral("stil.css"));
     if (!css.trimmed().isEmpty()) {
         dateien_[kEigenerStil] = css.toUtf8();
         stand_.eigenesCss = true;
@@ -155,24 +204,34 @@ void Exporter::bereiteVorlageVor(HtmlExportErgebnis &erg)
         else
             erg.hinweise << QStringLiteral("Vorlage: kein eigenes CSS gefunden, der Standardstil bleibt eingebunden.");
     }
-    if (mitOrdner) {
-        static const QRegularExpression name(QStringLiteral("^[A-Za-z0-9._-]+$"));
-        for (const QFileInfo &fi : ordner.entryInfoList(QDir::Files, QDir::Name)) {
-            if (!kBildEndungen.contains(fi.suffix().toLower()))
-                continue;
-            if (!name.match(fi.fileName()).hasMatch()) {
-                erg.hinweise << QStringLiteral("Vorlage: Bild „%1“ nicht übernommen (nur Buchstaben, Ziffern, Punkt, Binde- und Unterstrich im Namen).")
-                                    .arg(fi.fileName());
-                continue;
-            }
-            QFile f(fi.filePath());
-            if (fi.size() > kMaxBild || !f.open(QIODevice::ReadOnly)) {
-                erg.hinweise << QStringLiteral("Vorlage: Bild „%1“ nicht lesbar oder zu groß.").arg(fi.fileName());
-                continue;
-            }
-            dateien_[QStringLiteral("vorlage-") + fi.fileName()] = f.readAll();
+    if (mitOrdner)
+        uebernimmBilder(ordner, erg);
+    pruefePlatzhalter(erg);
+}
+
+void Exporter::uebernimmBilder(const QDir &ordner, HtmlExportErgebnis &erg)
+{
+    constexpr qint64 kMaxBild = 5 * 1024 * 1024;
+    static const QRegularExpression name(QStringLiteral("^[A-Za-z0-9._-]+$"));
+    for (const QFileInfo &fi : ordner.entryInfoList(QDir::Files, QDir::Name)) {
+        if (!kBildEndungen.contains(fi.suffix().toLower()))
+            continue;
+        if (!name.match(fi.fileName()).hasMatch()) {
+            erg.hinweise << QStringLiteral("Vorlage: Bild „%1“ nicht übernommen (nur Buchstaben, Ziffern, Punkt, Binde- und Unterstrich im Namen).")
+                                .arg(fi.fileName());
+            continue;
         }
+        QFile f(fi.filePath());
+        if (fi.size() > kMaxBild || !f.open(QIODevice::ReadOnly)) {
+            erg.hinweise << QStringLiteral("Vorlage: Bild „%1“ nicht lesbar oder zu groß.").arg(fi.fileName());
+            continue;
+        }
+        dateien_[QStringLiteral("vorlage-") + fi.fileName()] = f.readAll();
     }
+}
+
+void Exporter::pruefePlatzhalter(HtmlExportErgebnis &erg) const
+{
     static const QRegularExpression platzhalter(QStringLiteral("\\{\\{\\s*([a-z]+)\\s*\\}\\}"));
     QStringList bekannt;
     for (const auto &p : htmlVorlagenPlatzhalter())
@@ -220,12 +279,38 @@ void Exporter::legeAb(std::map<QString, QByteArray> &ziel, const QString &name, 
     }
 }
 
+// --- Übersicht --------------------------------------------------------------------
+
 QString Exporter::startseite(const std::map<int, Lage> &lagen) const
 {
+    const auto tage = turniereNachTagen(v_);
     // Der Name der Veranstaltung steht schon im Seitenkopf.
     QString s = QStringLiteral("<h1>%1</h1>\n").arg(T("Turniere und Ergebnisse", "Competitions and results"));
+    s += veranstaltungsangaben() + wegweiser(lagen);
+    if (v_.turniere.empty())
+        s += QStringLiteral("<p class=\"leer\">%1</p>\n").arg(T("Noch keine Turniere angelegt.", "No competitions yet."));
+    bool laeuft = false;
+    for (const auto &[tag, indizes] : tage) {
+        QString zeilen;
+        for (int i : indizes) {
+            const Lage &l = lagen.at(i);
+            if (!l.sichtbar)
+                continue;
+            laeuft |= l.zustand != Turnierzustand::Abgeschlossen && l.zustand != Turnierzustand::Ausgefallen;
+            zeilen += turnierzeile(v_.turniere[static_cast<std::size_t>(i)], l);
+        }
+        if (!zeilen.isEmpty())
+            s += QStringLiteral("<section>\n<h2 id=\"tag-%2\">%1</h2>\n<ul class=\"turniere\">\n")
+                     .arg(h(tag.empty() ? T("Ohne Datum", "No date") : datum(tag)), h(tag.empty() ? QStringLiteral("ohne") : q(tag)))
+                 + zeilen + QStringLiteral("</ul>\n</section>\n");
+    }
+    return seite(QString(), QString(), s, QStringLiteral("index.html"), laeuft);
+}
+
+QString Exporter::veranstaltungsangaben() const
+{
     QString dl;
-    auto zeile = [&](const QString &k, const QString &w) {
+    const auto zeile = [&](const QString &k, const QString &w) {
         if (!w.trimmed().isEmpty())
             dl += QStringLiteral("<div><dt>%1</dt><dd>%2</dd></div>\n").arg(h(k), h(w));
     };
@@ -238,12 +323,14 @@ QString Exporter::startseite(const std::map<int, Lage> &lagen) const
     zeile(T("Turnierstätte", "Venue"), ort.join(QStringLiteral(", ")));
     zeile(T("Veranstalter", "Organiser"), q(v_.veranstalter.name));
     zeile(T("Ausrichter", "Host"), q(v_.ausrichter.name));
-    if (!dl.isEmpty())
-        s += QStringLiteral("<dl class=\"angaben\">\n") + dl + QStringLiteral("</dl>\n");
+    return dl.isEmpty() ? QString() : QStringLiteral("<dl class=\"angaben\">\n") + dl + QStringLiteral("</dl>\n");
+}
 
-    const auto tage = turniereNachTagen(v_);
+// Verweise auf die übrigen Seiten und, bei mehreren, auf die Tage.
+QString Exporter::wegweiser(const std::map<int, Lage> &lagen) const
+{
     QStringList wege;
-    auto weg = [&](const QString &ziel, const QString &text) {
+    const auto weg = [&](const QString &ziel, const QString &text) {
         wege << QStringLiteral("<li><a href=\"") + ziel + QStringLiteral("\">") + h(text) + QStringLiteral("</a></li>");
     };
     if (!programmtage(v_).empty())
@@ -255,65 +342,58 @@ QString Exporter::startseite(const std::map<int, Lage> &lagen) const
     for (const ErrechneteKombination &k : v_.errechneteKombinationen)
         if (dateien_.count(kombinationDatei(k)) > 0)
             weg(kombinationDatei(k), q(kombinationstitel(v_, k)));
-    auto sichtbar = [&](const std::vector<int> &indizes) {
-        return std::any_of(indizes.begin(), indizes.end(), [&](int i) { return lagen.at(i).sichtbar; });
-    };
-    if (tage.size() > 1)
-        for (const auto &[tag, indizes] : tage)
-            if (!tag.empty() && sichtbar(indizes))
-                weg(QStringLiteral("index.html#tag-") + h(q(tag)), datum(tag));
-    if (!wege.isEmpty())
-        s += QStringLiteral("<nav class=\"unterseiten\" aria-label=\"%1\"><ul>").arg(T("Weitere Seiten", "More pages")) + wege.join(QString())
-             + QStringLiteral("</ul></nav>\n");
-    if (v_.turniere.empty())
-        s += QStringLiteral("<p class=\"leer\">%1</p>\n").arg(T("Noch keine Turniere angelegt.", "No competitions yet."));
-    bool laeuft = false;
-    for (const auto &[tag, indizes] : tage) {
-        if (!sichtbar(indizes))
-            continue;
-        s += QStringLiteral("<section>\n<h2 id=\"tag-%2\">%1</h2>\n<ul class=\"turniere\">\n")
-                 .arg(h(tag.empty() ? T("Ohne Datum", "No date") : datum(tag)), h(tag.empty() ? QStringLiteral("ohne") : q(tag)));
-        for (int i : indizes) {
-            if (!lagen.at(i).sichtbar)
-                continue;
-            const Turnier &t = v_.turniere[static_cast<std::size_t>(i)];
-            const Lage &l = lagen.at(i);
-            laeuft |= l.zustand != Turnierzustand::Abgeschlossen && l.zustand != Turnierzustand::Ausgefallen;
-            // Zweite Zeile: Zahl der Starter und, wenn freigegeben, der Sieger.
-            QStringList info;
-            const Turnier *fuehrend = fuehrendesTurnier(v_, t);
-            if (l.zustand != Turnierzustand::Ausgefallen) {
-                if (fuehrend) {
-                    // gemeinsam getanzt: gestartet wird im führenden Turnier
-                } else if (!t.runden.empty())
-                    info << T("%1 am Start", "%1 started").arg(gestartetePaare(t, t.runden.front()));
-                else if (const auto n = std::count_if(t.meldungen.begin(), t.meldungen.end(),
-                                                      [](const Meldung &m) { return m.status != Meldestatus::Abgemeldet; }))
-                    info << T("%1 gemeldet", "%1 entered").arg(n);
-                if (l.ergebnisFertig && zeigt(l, o_.phasen.ergebnis)) {
-                    QStringList sieger;
-                    const Turnierendstand stand = endstandDesTurniers(v_, t); // auch gemeinsam getanzt: der Sieger dieses Turniers
-                    const Turnier &getanzt = *stand.getanzt;
-                    for (const Ergebniszeile &z : stand.ergebnis.zeilen)
-                        if (z.platz.von == 1) {
-                            const QString verein = o_.vereine ? vereinVon(getanzt, z.startnummer) : QString();
-                            sieger << paarName(getanzt, z.startnummer) + (verein.isEmpty() ? QString() : QStringLiteral(" (") + verein + u')');
-                        }
-                    if (!sieger.isEmpty() && sieger.size() <= 2)
-                        info << T("Platz 1:", "1st place:") + u' ' + sieger.join(T(" und ", " and "));
-                }
-            }
-            QString innen = QStringLiteral("<span class=\"zeit\">") + h(t.uhrzeit) + QStringLiteral("</span> <span class=\"name\">")
-                            + h(turnierName(t)) + QStringLiteral("</span> <span class=\"zustand ") + zustandsKlasse(l) + QStringLiteral("\">")
-                            + h(zustandsText(t, l)) + QStringLiteral("</span>");
-            if (!info.isEmpty())
-                innen += QStringLiteral(" <span class=\"info\">") + h(info.join(QStringLiteral(" · "))) + QStringLiteral("</span>");
-            s += stand_.mitSeite.count(t.id) ? QStringLiteral("<li><a href=\"") + htmlTurnierDatei(t) + QStringLiteral("\">") + innen + QStringLiteral("</a></li>\n")
+    const auto tage = turniereNachTagen(v_);
+    for (const auto &[tag, indizes] : tage)
+        if (tage.size() > 1 && !tag.empty() && std::any_of(indizes.begin(), indizes.end(), [&](int i) { return lagen.at(i).sichtbar; }))
+            weg(QStringLiteral("index.html#tag-") + h(q(tag)), datum(tag));
+    if (wege.isEmpty())
+        return {};
+    return QStringLiteral("<nav class=\"unterseiten\" aria-label=\"%1\"><ul>").arg(T("Weitere Seiten", "More pages")) + wege.join(QString())
+           + QStringLiteral("</ul></nav>\n");
+}
+
+QString Exporter::turnierzeile(const Turnier &t, const Lage &l) const
+{
+    const QStringList info = l.zustand == Turnierzustand::Ausgefallen ? QStringList() : turnierinfo(t, l);
+    QString innen = QStringLiteral("<span class=\"zeit\">") + h(t.uhrzeit) + QStringLiteral("</span> <span class=\"name\">")
+                    + h(turnierName(t)) + QStringLiteral("</span> <span class=\"zustand ") + zustandsKlasse(l) + QStringLiteral("\">")
+                    + h(zustandsText(t, l)) + QStringLiteral("</span>");
+    if (!info.isEmpty())
+        innen += QStringLiteral(" <span class=\"info\">") + h(info.join(QStringLiteral(" · "))) + QStringLiteral("</span>");
+    return stand_.mitSeite.count(t.id) ? QStringLiteral("<li><a href=\"") + htmlTurnierDatei(t) + QStringLiteral("\">") + innen + QStringLiteral("</a></li>\n")
                                        : QStringLiteral("<li><span class=\"ohne-seite\">") + innen + QStringLiteral("</span></li>\n");
-        }
-        s += QStringLiteral("</ul>\n</section>\n");
+}
+
+// Zweite Zeile: Zahl der Starter und, wenn freigegeben, der Sieger.
+QStringList Exporter::turnierinfo(const Turnier &t, const Lage &l) const
+{
+    QStringList info;
+    if (!fuehrendesTurnier(v_, t)) { // gemeinsam getanzt: gestartet wird im führenden Turnier
+        const auto gemeldet = std::count_if(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) { return m.status != Meldestatus::Abgemeldet; });
+        if (!t.runden.empty())
+            info << T("%1 am Start", "%1 started").arg(gestartetePaare(t, t.runden.front()));
+        else if (gemeldet)
+            info << T("%1 gemeldet", "%1 entered").arg(gemeldet);
     }
-    return seite(QString(), QString(), s, QStringLiteral("index.html"), laeuft);
+    if (l.ergebnisFertig && zeigt(l, o_.phasen.ergebnis)) {
+        const QStringList s = sieger(t);
+        if (!s.isEmpty() && s.size() <= 2)
+            info << T("Platz 1:", "1st place:") + u' ' + s.join(T(" und ", " and "));
+    }
+    return info;
+}
+
+QStringList Exporter::sieger(const Turnier &t) const
+{
+    QStringList namen;
+    const Turnierendstand stand = endstandDesTurniers(v_, t); // auch gemeinsam getanzt: der Sieger dieses Turniers
+    const Turnier &getanzt = *stand.getanzt;
+    for (const Ergebniszeile &z : stand.ergebnis.zeilen)
+        if (z.platz.von == 1) {
+            const QString verein = o_.vereine ? vereinVon(getanzt, z.startnummer) : QString();
+            namen << paarName(getanzt, z.startnummer) + (verein.isEmpty() ? QString() : QStringLiteral(" (") + verein + u')');
+        }
+    return namen;
 }
 
 QString Exporter::startlistenseite(const Turnier &t, const Lage &l) const
@@ -481,17 +561,12 @@ QString Exporter::stil() const
         .arg(akzent, aufAkzent, link);
 }
 
+// --- Zeitplan ---------------------------------------------------------------------
+
 // Veröffentlichter Zeitplan. Am Turniertag daneben die voraussichtlichen
 // Zeiten; sie gelten nur für den Augenblick des Exports, daher der Stand oben.
 QString Exporter::zeitplanseite() const
 {
-    const auto uhr = [](const std::string &iso) { return iso.size() >= 16 ? q(iso.substr(11, 5)) : QStringLiteral("–"); };
-    // „ (+32 min)“ ab fünf Minuten Abweichung vom Plan.
-    const auto abweichung = [&](const Programmpunkt &x) {
-        const QDateTime soll = QDateTime::fromString(q(x.geplant), Qt::ISODate), ist = QDateTime::fromString(q(x.start), Qt::ISODate);
-        const qint64 m = soll.isValid() && ist.isValid() ? soll.secsTo(ist) / 60 : 0;
-        return std::abs(m) < 5 ? QString() : QStringLiteral(" <span class=\"verein\">%1%2 min</span>").arg(m > 0 ? QStringLiteral("+") : QStringLiteral("−")).arg(std::abs(m));
-    };
     const QString titel = T("Zeitplan", "Schedule");
     QString s = QStringLiteral("<h1>%1</h1>\n").arg(h(titel));
     for (const std::string &tag : programmtage(v_)) {
@@ -502,52 +577,71 @@ QString Exporter::zeitplanseite() const
                      .arg(h(T("Stand %1 Uhr.", "As of %1.").arg(uhr(stand_.jetzt))),
                           h(T("Die voraussichtlichen Zeiten können sich seitdem geändert haben.",
                               "Expected times may have changed since then.")));
-        QString jetztAnker;
-        for (const Programmflaeche &f : p.flaechen) {
-            if (p.prognose && f.verspaetungBekannt) {
-                const int m = std::abs(f.verspaetung);
-                const QString wo = f.name.empty() ? QString() : T("Fläche %1: ", "Floor %1: ").arg(q(f.name));
-                s += QStringLiteral("<p>") + h(wo + (m < 5 ? T("Zurzeit im Zeitplan.", "Currently on schedule.")
-                                                 : f.verspaetung > 0 ? T("Zurzeit etwa %1 Minuten später als geplant.", "Currently about %1 minutes behind schedule.").arg(m)
-                                                                     : T("Zurzeit etwa %1 Minuten früher als geplant.", "Currently about %1 minutes ahead of schedule.").arg(m)))
-                     + QStringLiteral("</p>\n");
-            }
-            const auto naechster = std::find_if(f.punkte.begin(), f.punkte.end(), [](const Programmpunkt &x) { return x.stand != Prognosezeit::Stand::Beendet; });
-            if (p.prognose && naechster != f.punkte.end() && naechster - f.punkte.begin() > 3) {
-                jetztAnker = QStringLiteral("jetzt-%1").arg(f.flaecheId);
-                s += QStringLiteral("<p><a href=\"") + kZeitplan + u'#' + jetztAnker + QStringLiteral("\">") + T("Zur aktuellen Stelle", "Go to the current item")
-                     + QStringLiteral("</a></p>\n");
-            }
-            QString kopf = QStringLiteral("<tr>") + th(T("Geplant", "Scheduled"), QStringLiteral("zahl"));
-            if (p.prognose)
-                kopf += th(T("Erwartet", "Expected"), QStringLiteral("zahl"));
-            kopf += th(T("Turnier", "Competition")) + th(T("Programm", "Programme")) + QStringLiteral("</tr>\n");
-            QString rumpf;
-            for (const Programmpunkt &x : f.punkte) {
-                const auto t = std::find_if(v_.turniere.begin(), v_.turniere.end(), [&](const Turnier &y) { return y.id == x.turnierId; });
-                QString name = t == v_.turniere.end() ? QString() : h(turnierName(*t));
-                if (t != v_.turniere.end() && stand_.mitSeite.count(t->id))
-                    name = QStringLiteral("<a href=\"%1\">%2</a>").arg(htmlTurnierDatei(*t), name);
-                rumpf += !jetztAnker.isEmpty() && &x == &*naechster ? QStringLiteral("<tr id=\"%1\">").arg(jetztAnker) : QStringLiteral("<tr>");
-                rumpf += td(uhr(x.geplant), QStringLiteral("zahl"));
-                if (p.prognose)
-                    rumpf += td((x.stand == Prognosezeit::Stand::Beendet ? T("beendet", "finished")
-                                  : x.stand == Prognosezeit::Stand::Laeuft ? T("läuft seit %1", "running since %1").arg(uhr(x.start))
-                                                                           : uhr(x.start) + abweichung(x)),
-                                QStringLiteral("zahl erwartet"));
-                rumpf += td(name) + td(h(x.text), QStringLiteral("programm")) + QStringLiteral("</tr>\n");
-            }
-            s += tabelle(f.name.empty() ? titel : T("Fläche %1", "Floor %1").arg(q(f.name)), kopf, rumpf);
-        }
-        QStringList aus;
-        for (const Turnier &t : v_.turniere)
-            if (t.datum == tag && !o_.ausgefalleneNichtExportieren && turnierstand(t).zustand == Turnierzustand::Ausgefallen)
-                aus << turnierName(t) + (t.uhrzeit.empty() ? QString() : QStringLiteral(" (%1)").arg(q(t.uhrzeit) + (en_ ? QString() : QStringLiteral(" Uhr"))));
-        if (!aus.isEmpty())
-            s += QStringLiteral("<p>") + h(T("Fällt aus: %1.", "Cancelled: %1.").arg(aus.join(QStringLiteral(", ")))) + QStringLiteral("</p>\n");
-        s += QStringLiteral("</section>\n");
+        for (const Programmflaeche &f : p.flaechen)
+            s += programmflaeche(f, p.prognose);
+        s += ausgefallene(tag) + QStringLiteral("</section>\n");
     }
     return seite(titel, brot(nullptr, titel), s, kZeitplan, true);
+}
+
+QString Exporter::verspaetungstext(const Programmflaeche &f) const
+{
+    const int m = std::abs(f.verspaetung);
+    const QString wo = f.name.empty() ? QString() : T("Fläche %1: ", "Floor %1: ").arg(q(f.name));
+    if (m < 5)
+        return wo + T("Zurzeit im Zeitplan.", "Currently on schedule.");
+    return wo + (f.verspaetung > 0 ? T("Zurzeit etwa %1 Minuten später als geplant.", "Currently about %1 minutes behind schedule.")
+                                   : T("Zurzeit etwa %1 Minuten früher als geplant.", "Currently about %1 minutes ahead of schedule.")).arg(m);
+}
+
+QString Exporter::programmflaeche(const Programmflaeche &f, bool prognose) const
+{
+    QString s;
+    if (prognose && f.verspaetungBekannt)
+        s += QStringLiteral("<p>") + h(verspaetungstext(f)) + QStringLiteral("</p>\n");
+    const auto naechster = std::find_if(f.punkte.begin(), f.punkte.end(), [](const Programmpunkt &x) { return x.stand != Prognosezeit::Stand::Beendet; });
+    QString jetztAnker;
+    if (prognose && naechster != f.punkte.end() && naechster - f.punkte.begin() > 3) {
+        jetztAnker = QStringLiteral("jetzt-%1").arg(f.flaecheId);
+        s += QStringLiteral("<p><a href=\"") + kZeitplan + u'#' + jetztAnker + QStringLiteral("\">") + T("Zur aktuellen Stelle", "Go to the current item")
+             + QStringLiteral("</a></p>\n");
+    }
+    QString kopf = QStringLiteral("<tr>") + th(T("Geplant", "Scheduled"), QStringLiteral("zahl"));
+    if (prognose)
+        kopf += th(T("Erwartet", "Expected"), QStringLiteral("zahl"));
+    kopf += th(T("Turnier", "Competition")) + th(T("Programm", "Programme")) + QStringLiteral("</tr>\n");
+    QString rumpf;
+    for (const Programmpunkt &x : f.punkte) {
+        rumpf += !jetztAnker.isEmpty() && &x == &*naechster ? QStringLiteral("<tr id=\"%1\">").arg(jetztAnker) : QStringLiteral("<tr>");
+        rumpf += programmzellen(x, prognose) + QStringLiteral("</tr>\n");
+    }
+    return s + tabelle(f.name.empty() ? T("Zeitplan", "Schedule") : T("Fläche %1", "Floor %1").arg(q(f.name)), kopf, rumpf);
+}
+
+QString Exporter::programmzellen(const Programmpunkt &x, bool prognose) const
+{
+    const auto t = std::find_if(v_.turniere.begin(), v_.turniere.end(), [&](const Turnier &y) { return y.id == x.turnierId; });
+    QString name = t == v_.turniere.end() ? QString() : h(turnierName(*t));
+    if (t != v_.turniere.end() && stand_.mitSeite.count(t->id))
+        name = QStringLiteral("<a href=\"%1\">%2</a>").arg(htmlTurnierDatei(*t), name);
+    QString zellen = td(uhr(x.geplant), QStringLiteral("zahl"));
+    if (prognose)
+        zellen += td(x.stand == Prognosezeit::Stand::Beendet  ? T("beendet", "finished")
+                     : x.stand == Prognosezeit::Stand::Laeuft ? T("läuft seit %1", "running since %1").arg(uhr(x.start))
+                                                              : uhr(x.start) + abweichung(x),
+                     QStringLiteral("zahl erwartet"));
+    return zellen + td(name) + td(h(x.text), QStringLiteral("programm"));
+}
+
+QString Exporter::ausgefallene(const std::string &tag) const
+{
+    QStringList aus;
+    for (const Turnier &t : v_.turniere)
+        if (t.datum == tag && !o_.ausgefalleneNichtExportieren && turnierstand(t).zustand == Turnierzustand::Ausgefallen)
+            aus << turnierName(t) + (t.uhrzeit.empty() ? QString() : QStringLiteral(" (%1)").arg(q(t.uhrzeit) + (en_ ? QString() : QStringLiteral(" Uhr"))));
+    if (aus.isEmpty())
+        return {};
+    return QStringLiteral("<p>") + h(T("Fällt aus: %1.", "Cancelled: %1.").arg(aus.join(QStringLiteral(", ")))) + QStringLiteral("</p>\n");
 }
 
 bool Exporter::kombinationZeigen(const ErrechneteKombination &k, const std::map<int, Lage> &lagen) const
@@ -618,110 +712,30 @@ QString Exporter::kombinationsseite(const ErrechneteKombination &k) const
     return seite(titel, brot(nullptr, titel), s, kombinationDatei(k));
 }
 
+// --- Ablauf -----------------------------------------------------------------------
+
 std::map<QString, QByteArray> Exporter::erzeuge(HtmlExportErgebnis &erg)
 {
     const QDateTime zeit = o_.zeitstempel.isValid() ? o_.zeitstempel : QDateTime::currentDateTime();
     stand_.stand = en_ ? QLocale(QLocale::English).toString(zeit, QStringLiteral("d MMM yyyy, HH:mm"))
-                 : zeit.toString(QStringLiteral("dd.MM.yyyy, HH:mm 'Uhr'"));
-
+                       : zeit.toString(QStringLiteral("dd.MM.yyyy, HH:mm 'Uhr'"));
     stand_.jetzt = zeit.toString(Qt::ISODate).left(19).toStdString();
 
-    if (html_ && !o_.logoPfad.isEmpty()) {
-        const QFileInfo fi(o_.logoPfad);
-        const QString endung = fi.suffix().toLower();
-        QFile f(o_.logoPfad);
-        if (!kBildEndungen.contains(endung))
-            erg.hinweise << QStringLiteral("Logo nicht übernommen: Dateityp „%1“ wird nicht unterstützt.").arg(endung);
-        else if (!f.open(QIODevice::ReadOnly))
-            erg.hinweise << QStringLiteral("Logo nicht übernommen: Datei nicht lesbar.");
-        else {
-            stand_.logo = QStringLiteral("logo.") + endung;
-            dateien_[stand_.logo] = f.readAll();
-        }
-    }
-
+    uebernimmLogo(erg);
     std::map<int, Lage> lagen;
     for (std::size_t i = 0; i < v_.turniere.size(); ++i)
         lagen[static_cast<int>(i)] = lage(v_.turniere[i]);
-
     bereiteVorlageVor(erg);
     if (html_ && stand_.standardStil)
         dateien_[kStil] = stil().toUtf8();
+
     std::set<int> ids;
     for (std::size_t i = 0; i < v_.turniere.size(); ++i) {
         const Turnier &t = v_.turniere[i];
-        const Lage &l = lagen[static_cast<int>(i)];
-        if (!ids.insert(t.id).second) {
+        if (ids.insert(t.id).second)
+            exportiereTurnier(t, lagen[static_cast<int>(i)], erg);
+        else
             erg.fehler << QStringLiteral("Turnier-ID %1 ist doppelt vergeben; nur das erste Turnier wurde exportiert.").arg(t.id);
-            continue;
-        }
-        const QString prefix = QStringLiteral("turnier-%1").arg(t.id);
-        auto alteDesTurniers = [&] {
-            QStringList l2;
-            for (const QString &a : alteDateien_)
-                if (a == prefix + QStringLiteral(".html") || a == prefix + QStringLiteral(".txt") || a.startsWith(prefix + u'-'))
-                    l2 << a;
-            return l2;
-        };
-        // Außerhalb des Umfangs: frühere Seiten bleiben unverändert stehen.
-        if (!imUmfang(t)) {
-            for (const QString &a : alteDesTurniers())
-                if (QFile::exists(ziel_.filePath(a)))
-                    stand_.behalten.insert(a);
-            if (stand_.behalten.count(htmlTurnierDatei(t)))
-                stand_.mitSeite.insert(t.id);
-            if (alteHashes_.count(t.id))
-                neueHashes_[t.id] = alteHashes_.at(t.id);
-            continue;
-        }
-        if (!l.seite) {
-            if (l.zustand != Turnierzustand::Ausgefallen)
-                erg.hinweise << QStringLiteral("„%1“: noch nicht abgeschlossen, keine Seite (Option „nur abgeschlossene Turniere“).")
-                                    .arg(turnierName(t));
-            continue;
-        }
-        // Jede Seite in den gewählten Formaten; der Text entsteht aus derselben
-        // Seite und zeigt damit nie mehr als sie.
-        std::map<QString, QByteArray> seiten;
-        {
-            const Bezeichnungsrahmen bezeichnungsrahmen(*this, t);
-            legeAb(seiten, htmlTurnierDatei(t), Turnierseite(*this, t, l).html());
-            if (l.zustand != Turnierzustand::Ausgefallen) {
-                if (!t.meldungen.empty() && zeigt(l, o_.phasen.startliste))
-                    legeAb(seiten, startlisteDatei(t), startlistenseite(t, l));
-                if (wertungenZeigen(t, l))
-                    legeAb(seiten, wertungenDatei(t), Wertungenseite(*this, t, l).html());
-                for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri) {
-                    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
-                    if (istAuswahlrunde(r)) {
-                        if (zeigt(l, o_.phasen.runden))
-                            legeAb(seiten, rundeDatei(t, ri), Kreuzrundenseite(*this, t, l, ri).html());
-                    } else if (endrundentabelleZeigen(t, l, r)) {
-                        legeAb(seiten, endrundeDatei(t, ri), Endrundenseite(*this, t, l, ri).html());
-                    }
-                }
-            }
-        }
-        // Inhalts-Hash ohne Zeitstempel: Grundlage für „nur geänderte Turniere“.
-        QCryptographicHash hash(QCryptographicHash::Sha256);
-        for (const auto &[name, inhalt] : seiten) {
-            hash.addData(name.toUtf8());
-            hash.addData(QString::fromUtf8(inhalt).remove(stand_.stand).toUtf8());
-        }
-        const QString hex = QString::fromLatin1(hash.result().toHex());
-        neueHashes_[t.id] = hex;
-        stand_.mitSeite.insert(t.id);
-        bool unveraendert = o_.nurGeaenderte && alteHashes_.count(t.id) && alteHashes_.at(t.id) == hex;
-        for (const auto &[name, inhalt] : seiten)
-            unveraendert = unveraendert && QFile::exists(ziel_.filePath(name));
-        if (unveraendert) {
-            for (const auto &[name, inhalt] : seiten)
-                stand_.behalten.insert(name);
-            erg.hinweise << QStringLiteral("„%1“: unverändert, nicht neu geschrieben.").arg(turnierName(t));
-            continue;
-        }
-        for (auto &[name, inhalt] : seiten)
-            dateien_[name] = std::move(inhalt);
     }
     // Zeitplan wie die Übersicht bei jedem Export, unabhängig vom Umfang.
     if (!programmtage(v_).empty())
@@ -737,6 +751,86 @@ std::map<QString, QByteArray> Exporter::erzeuge(HtmlExportErgebnis &erg)
     // Die Übersicht zuletzt und immer: sie verlinkt nur vorhandene Turnierseiten.
     legeAb(dateien_, QStringLiteral("index.html"), startseite(lagen));
     return dateien_;
+}
+
+void Exporter::exportiereTurnier(const Turnier &t, const Lage &l, HtmlExportErgebnis &erg)
+{
+    if (!imUmfang(t)) {
+        behalteFruehere(t);
+        return;
+    }
+    if (!l.seite) {
+        if (l.zustand != Turnierzustand::Ausgefallen)
+            erg.hinweise << QStringLiteral("„%1“: noch nicht abgeschlossen, keine Seite (Option „nur abgeschlossene Turniere“).")
+                                .arg(turnierName(t));
+        return;
+    }
+    auto seiten = turnierseiten(t, l);
+    const QString hash = inhaltshash(seiten);
+    neueHashes_[t.id] = hash;
+    stand_.mitSeite.insert(t.id);
+    const auto alt = alteHashes_.find(t.id);
+    const bool unveraendert = o_.nurGeaenderte && alt != alteHashes_.end() && alt->second == hash
+                              && std::all_of(seiten.begin(), seiten.end(), [&](const auto &x) { return QFile::exists(ziel_.filePath(x.first)); });
+    if (unveraendert)
+        erg.hinweise << QStringLiteral("„%1“: unverändert, nicht neu geschrieben.").arg(turnierName(t));
+    for (auto &[name, inhalt] : seiten) {
+        if (unveraendert)
+            stand_.behalten.insert(name);
+        else
+            dateien_[name] = std::move(inhalt);
+    }
+}
+
+// Außerhalb des Umfangs: frühere Seiten bleiben unverändert stehen.
+void Exporter::behalteFruehere(const Turnier &t)
+{
+    const QString prefix = QStringLiteral("turnier-%1").arg(t.id);
+    for (const QString &a : alteDateien_) {
+        const bool eigene = a == prefix + QStringLiteral(".html") || a == prefix + QStringLiteral(".txt") || a.startsWith(prefix + u'-');
+        if (eigene && QFile::exists(ziel_.filePath(a)))
+            stand_.behalten.insert(a);
+    }
+    if (stand_.behalten.count(htmlTurnierDatei(t)))
+        stand_.mitSeite.insert(t.id);
+    if (const auto alt = alteHashes_.find(t.id); alt != alteHashes_.end())
+        neueHashes_[t.id] = alt->second;
+}
+
+// Jede Seite in den gewählten Formaten; der Text entsteht aus derselben
+// Seite und zeigt damit nie mehr als sie.
+std::map<QString, QByteArray> Exporter::turnierseiten(const Turnier &t, const Lage &l) const
+{
+    std::map<QString, QByteArray> seiten;
+    const Bezeichnungsrahmen bezeichnungsrahmen(*this, t);
+    legeAb(seiten, htmlTurnierDatei(t), Turnierseite(*this, t, l).html());
+    if (l.zustand == Turnierzustand::Ausgefallen)
+        return seiten;
+    if (!t.meldungen.empty() && zeigt(l, o_.phasen.startliste))
+        legeAb(seiten, startlisteDatei(t), startlistenseite(t, l));
+    if (wertungenZeigen(t, l))
+        legeAb(seiten, wertungenDatei(t), Wertungenseite(*this, t, l).html());
+    for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri) {
+        const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+        if (istAuswahlrunde(r)) {
+            if (zeigt(l, o_.phasen.runden))
+                legeAb(seiten, rundeDatei(t, ri), Kreuzrundenseite(*this, t, l, ri).html());
+        } else if (endrundentabelleZeigen(t, l, r)) {
+            legeAb(seiten, endrundeDatei(t, ri), Endrundenseite(*this, t, l, ri).html());
+        }
+    }
+    return seiten;
+}
+
+// Inhalts-Hash ohne Zeitstempel: Grundlage für „nur geänderte Turniere“.
+QString Exporter::inhaltshash(const std::map<QString, QByteArray> &seiten) const
+{
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    for (const auto &[name, inhalt] : seiten) {
+        hash.addData(name.toUtf8());
+        hash.addData(QString::fromUtf8(inhalt).remove(stand_.stand).toUtf8());
+    }
+    return QString::fromLatin1(hash.result().toHex());
 }
 
 } // namespace
