@@ -16,6 +16,7 @@
 #include "kern/regelwerk.h"
 #include "runden.h"
 #include "seiten.h"
+#include "seitensperre.h"
 #include "stammseiten.h"
 #include "startgeldzuweisung.h"
 #include "turnierfenster.h"
@@ -476,13 +477,12 @@ private:
     // Seite, Freigeben beim Verlassen der Seite/Veranstaltung.
     QObject *m_seitenSperre = nullptr;
     QLabel *m_seitenHinweis = nullptr;
-    QString m_seitenBereich;   // von der Seite angeforderter/gehaltener Bereich
-    bool m_seitenAngefragt = false;
     Netzbetrieb *aktiverNetzbetrieb() const;
     bool apBearbeitbar(const QString &bereich) const;
     bool seiteEingabe(QWidget *w, bool anfordern); // true = Eingabe schlucken
-    void seitenBereichAbgeben();
-
+    Seitenlage seitenlage(const Netzbetrieb *nb, const QString &bereich) const;
+    Seitensperre::Wege sperrwege();
+    Seitensperre m_bereichssperre{sperrwege()};
 
 protected:
     void closeEvent(QCloseEvent *e) override;

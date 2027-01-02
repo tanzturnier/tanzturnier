@@ -1095,8 +1095,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     // Startliste in der Starterseite („nach Turnieren“): Turnierwechsel gibt die Sperre zurück.
     {
         auto wechsel = [this] {
-            if (!m_seitenBereich.isEmpty() && m_seitenBereich != seitenBereich())
-                seitenBereichAbgeben();
+            m_bereichssperre.verlasse(seitenBereich());
             aktualisiereSeitenHinweis();
         };
         connect(m_starter->turnierWahl(), &QComboBox::currentIndexChanged, this, wechsel, Qt::QueuedConnection);
@@ -1524,7 +1523,7 @@ void Hauptfenster::waehleRegelwerk()
 
 void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
 {
-    seitenBereichAbgeben();
+    m_bereichssperre.gibAb();
     if (m_checkin) {
         m_checkin->close();
         m_checkin = nullptr;
@@ -1585,11 +1584,11 @@ void Hauptfenster::bearbeitet()
             zieheLeisteNach();
             return;
         }
-        if (nb && apBearbeitbar(m_seitenBereich) && nb->haeltBereich(m_seitenBereich)) {
-            if (const auto id = netz::turnierAusBereich(m_seitenBereich))
+        if (nb && apBearbeitbar(m_bereichssperre.bereich()) && nb->haeltBereich(m_bereichssperre.bereich())) {
+            if (const auto id = netz::turnierAusBereich(m_bereichssperre.bereich()))
                 nb->turnierBearbeitet(*id); // Turnierseite/Startliste mit Turniersperre
             else
-                nb->kopfBearbeitet(m_seitenBereich);
+                nb->kopfBearbeitet(m_bereichssperre.bereich());
             m_abgleichAusHaupt = true; // ein Turnierfenster kann dasselbe Turnier zeigen, es schreibt nach Zeilen
             m_abgleichTakt->start();
             aktualisiereTitel();
@@ -2797,8 +2796,7 @@ void Hauptfenster::navigationGewaehlt()
         return;
     // Nach dem Seitenwechsel: verlassene Seite gibt ihre Sperre zurück (2026-12-21).
     const auto seiteGewechselt = qScopeGuard([this] {
-        if (!m_seitenBereich.isEmpty() && m_seitenBereich != seitenBereich())
-            seitenBereichAbgeben();
+        m_bereichssperre.verlasse(seitenBereich());
         aktualisiereSeitenHinweis();
     });
     const auto art = static_cast<Seitenart>(item->data(0, RolleArt).toInt());
@@ -3150,7 +3148,7 @@ bool Hauptfenster::verlasseVeranstaltung()
     m_tvExport->schliesseAb();
     m_feed->schliesseAb();
     m_feedRegie->schliesseAb();
-    seitenBereichAbgeben();
+    m_bereichssperre.gibAb();
     if (m_nurAnsicht) { // Arbeitsplatz: nichts zu speichern, Verbindung trennen
         if (m_netz)
             m_netz->beenden(false);
@@ -4135,7 +4133,7 @@ bool Hauptfenster::apBearbeitbar(const QString &bereich) const
     if (!netz::turnierAusBereich(bereich))
         return true;
     if (bereich != seitenBereich())
-        return m_seitenBereich == bereich; // gehaltene Seite (z. B. beim Seitenwechsel)
+        return m_bereichssperre.bereich() == bereich; // gehaltene Seite (z. B. beim Seitenwechsel)
     QWidget *s = m_stapel ? m_stapel->currentWidget() : nullptr;
     return s == m_turnierSeite || s == m_startliste || (s == m_starter && m_starter->nachTurnieren());
 }
@@ -4273,11 +4271,6 @@ QString Hauptfenster::seitenBereich() const
     return {}; // Starter, Wertungsrichter, Offizielle, Panels, Zusatzansichten: ohne Sperre
 }
 
-// Lebenszyklus „vorerst“: angefordert wird bei der ersten Eingabe (Klick,
-// Taste) auf einer Seite mit Sperrbereich – robuster als der Fokus, der auch
-// beim bloßen Blättern wandert. Am Hauptrechner kommt die Antwort sofort,
-// die Eingabe geht bei Erteilung durch. Am Arbeitsplatz wird die erste
-// Eingabe geschluckt, bis die Antwort da ist.
 bool Hauptfenster::seiteEingabe(QWidget *w, bool anfordern)
 {
     Netzbetrieb *nb = aktiverNetzbetrieb();
@@ -4299,51 +4292,43 @@ bool Hauptfenster::seiteEingabe(QWidget *w, bool anfordern)
             statusBar()->showMessage(tr("Nur Ansicht: Ein anderer Rechner ist jetzt Hauptrechner."), 8000);
         return true;
     }
-    if (b.isEmpty())
-        return m_nurAnsicht;
-    if (m_nurAnsicht && !apBearbeitbar(b))
-        return true; // Runden-/Ergebnisseite am Arbeitsplatz weiter nur Ansicht
-    if (m_seitenBereich == b && nb->haeltBereich(b))
-        return false;
-    if (!anfordern || (m_seitenAngefragt && m_seitenBereich == b))
-        return true;
-    if (!m_seitenBereich.isEmpty() && m_seitenBereich != b)
-        seitenBereichAbgeben();
-    m_seitenBereich = b;
-    m_seitenAngefragt = true;
-    nb->bereichAnfordern(b); // Antwort über seitenBereichBeantwortet (am Hauptrechner sofort)
-    if (m_seitenAngefragt && nb->modus() == Netzbetrieb::Modus::Arbeitsplatz)
-        aktualisiereSeitenHinweis();
-    return !(m_seitenBereich == b && nb->haeltBereich(b));
+    return m_bereichssperre.eingabe(seitenlage(nb, b), anfordern);
+}
+
+Seitenlage Hauptfenster::seitenlage(const Netzbetrieb *nb, const QString &bereich) const
+{
+    return {.bereich = bereich,
+            .nurAnsicht = m_nurAnsicht,
+            .arbeitsplatz = nb && nb->modus() == Netzbetrieb::Modus::Arbeitsplatz,
+            .bearbeitbar = apBearbeitbar(bereich),
+            .abgeloest = nb && nb->abgeloest()};
+}
+
+Seitensperre::Wege Hauptfenster::sperrwege()
+{
+    return {
+        .haelt = [this](const QString &b) {
+            const Netzbetrieb *nb = aktiverNetzbetrieb();
+            return nb && nb->haeltBereich(b);
+        },
+        .anfordern = [this](const QString &b) {
+            if (Netzbetrieb *nb = aktiverNetzbetrieb())
+                nb->bereichAnfordern(b); // Antwort über seitenBereichBeantwortet (am Hauptrechner sofort)
+        },
+        .freigeben = [this](const QString &b) {
+            if (Netzbetrieb *nb = aktiverNetzbetrieb())
+                nb->bereichFreigeben(b);
+        },
+        .hinweisGeaendert = [this] { aktualisiereSeitenHinweis(); },
+    };
 }
 
 void Hauptfenster::seitenBereichBeantwortet(const QString &bereich, bool erteilt, const QString &bei, bool melden)
 {
-    if (bereich != m_seitenBereich)
+    if (!m_bereichssperre.beantwortet(bereich, erteilt))
         return;
-    m_seitenAngefragt = false;
-    if (!erteilt) {
-        m_seitenBereich.clear(); // die Seite hält nichts (mehr)
-        if (melden)
-            statusBar()->showMessage(
-                bei.isEmpty() ? tr("%1 kann an diesem Rechner gerade nicht bearbeitet werden.")
-                                    .arg(sperrbereichName(m_veranstaltung, bereich))
-                              : tr("%1 wird gerade an Rechner „%2“ bearbeitet – nur Ansicht.")
-                                    .arg(sperrbereichName(m_veranstaltung, bereich), bei),
-                8000);
-    }
-    aktualisiereSeitenHinweis();
-}
-
-void Hauptfenster::seitenBereichAbgeben()
-{
-    if (m_seitenBereich.isEmpty())
-        return;
-    const QString b = m_seitenBereich;
-    m_seitenBereich.clear();
-    m_seitenAngefragt = false;
-    if (Netzbetrieb *nb = aktiverNetzbetrieb())
-        nb->bereichFreigeben(b);
+    if (!erteilt && melden)
+        statusBar()->showMessage(Seitensperre::ablehnung(sperrbereichName(m_veranstaltung, bereich), bei), 8000);
     aktualisiereSeitenHinweis();
 }
 
@@ -4351,30 +4336,13 @@ void Hauptfenster::aktualisiereSeitenHinweis()
 {
     if (!m_seitenHinweis)
         return;
-    Netzbetrieb *nb = aktiverNetzbetrieb();
+    const Netzbetrieb *nb = aktiverNetzbetrieb();
     const QString b = nb ? seitenBereich() : QString();
-    QString text;
-    bool fremd = false;
-    if (nb && nb->abgeloest()) {
-        text = tr("Nur Ansicht: Ein anderer Rechner ist jetzt Hauptrechner dieser Veranstaltung. Hier die Bereitstellung beenden (Menü Netzwerk).");
-        fremd = true;
-    } else if (!b.isEmpty()) {
-        if (const QString bei = nb->bereichBei(b); !bei.isEmpty()) {
-            text = tr("Wird gerade an Rechner „%1“ bearbeitet – nur Ansicht").arg(bei);
-            fremd = true;
-        } else if (m_nurAnsicht && apBearbeitbar(b)) {
-            if (m_seitenBereich == b && nb->haeltBereich(b))
-                text = tr("%1: Sie bearbeiten sie an diesem Rechner; Änderungen gehen an den Hauptrechner.")
-                           .arg(sperrbereichName(m_veranstaltung, b));
-            else if (m_seitenBereich == b && m_seitenAngefragt)
-                text = tr("Bearbeiten wird beim Hauptrechner angefragt …");
-            else
-                text = tr("Zum Bearbeiten in die Seite klicken – der Hauptrechner gibt sie dann für diesen Rechner frei.");
-        }
-    }
-    m_seitenHinweis->setText(text);
-    setzeBandrolle(m_seitenHinweis, fremd ? Farbrolle::Wartet : Farbrolle::Hinweis, fremd, 20);
-    m_seitenHinweis->setVisible(!text.isEmpty());
+    const Seitenhinweis h = m_bereichssperre.hinweis(seitenlage(nb, b), b.isEmpty() ? QString() : sperrbereichName(m_veranstaltung, b),
+                                                   b.isEmpty() ? QString() : nb->bereichBei(b));
+    m_seitenHinweis->setText(h.text);
+    setzeBandrolle(m_seitenHinweis, h.fremd ? Farbrolle::Wartet : Farbrolle::Hinweis, h.fremd, 20);
+    m_seitenHinweis->setVisible(!h.text.isEmpty());
 }
 
 void Hauptfenster::abloesungGeaendert()
@@ -4828,7 +4796,7 @@ void Hauptfenster::uebernehmeNetzstand(const Veranstaltung &empfangen)
     // Gehaltener Kopf-Ausschnitt (2026-12-21): eigene Eingaben bleiben, der
     // Rest kommt vom Hauptrechner; die bearbeitete Seite wird nicht neu gebaut.
     Netzbetrieb *nb = aktiverNetzbetrieb();
-    const bool haelt = nb && apBearbeitbar(m_seitenBereich) && nb->haeltBereich(m_seitenBereich) && !zeigtAuswahl();
+    const bool haelt = nb && apBearbeitbar(m_bereichssperre.bereich()) && nb->haeltBereich(m_bereichssperre.bereich()) && !zeigtAuswahl();
     // Ebenso Turniere, die hier in einem Fenster geführt werden (oder deren Fenster zu ist, der Stand aber noch unterwegs).
     std::optional<Veranstaltung> gemischt = nb && !zeigtAuswahl() && (haelt || nb->fuehrtTurniere()) ? nb->mitEmpfangenemKopf(m_veranstaltung) : std::nullopt;
     const Veranstaltung &v = gemischt ? *gemischt : empfangen;

@@ -310,7 +310,7 @@ target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAK
 target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten esv netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
 # Logik hinter Hauptfenster und Ablaufseite, ohne Oberfläche: testbar ohne Fenster.
-add_library(ablauflogik STATIC regelstandabgleich.h regelstandabgleich.cpp turnierfilter.h turnierfilter.cpp)
+add_library(ablauflogik STATIC regelstandabgleich.h regelstandabgleich.cpp seitensperre.h seitensperre.cpp turnierfilter.h turnierfilter.cpp)
 target_include_directories(ablauflogik PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(ablauflogik PUBLIC kern daten texte sprache Qt6::Core)
 
@@ -351,7 +351,7 @@ if(BUILD_TESTING)
     target_link_libraries(tst_netzbetrieb PRIVATE netzbetrieb Qt6::Test)
     add_test(NAME tst_netzbetrieb COMMAND tst_netzbetrieb)
     # Logik ohne Oberfläche (ablauflogik); englische Texte liegen in sprache.
-    foreach(t tst_regelstandabgleich tst_turnierfilter)
+    foreach(t tst_regelstandabgleich tst_seitensperre tst_turnierfilter)
         add_executable(${t} ${t}.cpp)
         target_include_directories(${t} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
         target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)
