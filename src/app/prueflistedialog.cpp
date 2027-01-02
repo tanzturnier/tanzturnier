@@ -1,7 +1,7 @@
 // Prüfliste der nicht übertragenen Eingaben (Mehrplatz, 2026-12-21).
-// Teil von NetzAnbindung (netzdialoge.h), eigene Datei, damit der Dialog
-// getrennt von den übrigen Netzdialogen bleibt. Logik: pruefliste.h;
-// Auftragsweg und Ablage nach Bestätigung: Netzbetrieb::pruefeintragGestellt.
+// Logik: pruefliste.h; Auftragsweg und Ablage nach Bestätigung: Netzbetrieb::pruefeintragGestellt.
+#include "prueflistedialog.h"
+
 #include "hauptfenster.h"
 #include "anzeigenamen.h"
 #include "sprache.h"
@@ -30,6 +30,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <utility>
 
 namespace tz {
 
@@ -93,57 +94,64 @@ QString vergleichText(const QList<Pruefunterschied> &l)
 
 } // namespace
 
-int NetzAnbindung::prueflisteAnzahl()
+Netzpruefliste::Netzpruefliste(Zugang z, QObject *eltern) : QObject(eltern), m_z(std::move(z)) {}
+
+QDialog *Netzpruefliste::fenster() const
+{
+    return m_dlg;
+}
+
+int Netzpruefliste::anzahl()
 {
     // Nur zählen (der Netzwerkstatus fragt oft), nicht lesen.
-    return static_cast<int>(QDir(nichtUebertragenOrdner(betrieb()->einstellungen().datenOrdner))
+    return static_cast<int>(QDir(nichtUebertragenOrdner(m_z.betrieb()->einstellungen().datenOrdner))
                                 .entryList({QStringLiteral("*.json")}, QDir::Files)
                                 .size());
 }
 
 // Check-ins brauchen keine Sperre: am Arbeitsplatz als gewöhnliche Buchungen, sonst gleich hier.
-void NetzAnbindung::uebernehmeCheckins(const GesicherteEingabe &e)
+void Netzpruefliste::uebernehmeCheckins(const GesicherteEingabe &e)
 {
-    Netzbetrieb *b = betrieb();
+    Netzbetrieb *b = m_z.betrieb();
     const QString titel = tr("Eingabe übernehmen");
-    const Checkinnachtrag vorher = offeneCheckins(m_fenster->veranstaltung(), e);
+    const Checkinnachtrag vorher = offeneCheckins(m_z.fenster->veranstaltung(), e);
     if (vorher.buchungen.isEmpty() && !vorher.hindernisse.isEmpty()) {
-        melde(titel, tr("Nicht übernommen: %1").arg(vorher.hindernisse.join(u'\n')));
+        m_z.melde(titel, tr("Nicht übernommen: %1").arg(vorher.hindernisse.join(u'\n')));
         return;
     }
-    if (!frage(titel, vorher.buchungen.isEmpty()
+    if (!m_z.frage(titel, vorher.buchungen.isEmpty()
                           ? tr("Alle Check-ins stehen schon im aktuellen Stand. Eintrag ablegen?")
                           : tr("%n Check-in(s) nachtragen?", nullptr, static_cast<int>(vorher.buchungen.size())) + QStringLiteral("\n\n")
-                                + vergleichText(vergleicheMitStand(m_fenster->veranstaltung(), e))))
+                                + vergleichText(vergleicheMitStand(m_z.fenster->veranstaltung(), e))))
         return;
-    const Checkinnachtrag n = offeneCheckins(m_fenster->veranstaltung(), e); // während der Rückfrage kann sich etwas geändert haben
+    const Checkinnachtrag n = offeneCheckins(m_z.fenster->veranstaltung(), e); // während der Rückfrage kann sich etwas geändert haben
     QStringList offen = n.hindernisse;
     if (b->modus() == Netzbetrieb::Modus::Arbeitsplatz && !n.buchungen.isEmpty()) {
         QString grund;
         if (!b->checkinsNachtragen(e.pfad, n.buchungen, offen.isEmpty(), &grund))
             offen.prepend(kernText(grund));
         else
-            m_fenster->statusBar()->showMessage(tr("%1: gesicherte Eingabe geht an den Hauptrechner …").arg(tr("Check-in")), 8000);
+            m_z.fenster->statusBar()->showMessage(tr("%1: gesicherte Eingabe geht an den Hauptrechner …").arg(tr("Check-in")), 8000);
         if (!offen.isEmpty())
-            melde(titel, tr("Nicht übernommen: %1").arg(offen.join(u'\n')));
+            m_z.melde(titel, tr("Nicht übernommen: %1").arg(offen.join(u'\n')));
         return;
     }
     for (const Checkinbuchung &x : n.buchungen) {
         QString f;
         // Wie jeder Check-in am Hauptrechner: zuerst einordnen, damit auch ein Rechner, der das Turnier führt, ihn einträgt.
-        Veranstaltung probe = m_fenster->veranstaltung();
+        Veranstaltung probe = m_z.fenster->veranstaltung();
         if (const QString hindernis = QString::fromStdString(bucheCheckin(probe, x)); !hindernis.isEmpty())
             offen << kernText(hindernis);
         else if (const QStringList bei = b->nachmeldungGesperrtBei(x); !bei.isEmpty())
             offen << bei;
         else if (!b->checkinEinordnen(x))
             offen << tr("Der Check-in konnte im Netz nicht eingeordnet werden.");
-        else if (!m_fenster->bucheCheckin(x, &f))
+        else if (!m_z.fenster->bucheCheckin(x, &f))
             offen << kernText(f);
     }
     if (!offen.isEmpty()) {
         offen.removeDuplicates();
-        melde(titel, tr("Nicht übernommen: %1").arg(offen.join(u'\n')));
+        m_z.melde(titel, tr("Nicht übernommen: %1").arg(offen.join(u'\n')));
         return; // die Datei bleibt, Gebuchtes ist kein Unterschied mehr
     }
     QString ziel, fehler;
@@ -153,43 +161,43 @@ void NetzAnbindung::uebernehmeCheckins(const GesicherteEingabe &e)
     b->pruefvermerk(ok ? QStringLiteral("Check-ins übernommen, abgelegt unter %1").arg(QDir::toNativeSeparators(ziel))
                        : QStringLiteral("FEHLER Check-ins übernommen, Datei nicht abgelegt: %1").arg(fehler));
     if (!ok)
-        melde(titel, tr("Übernommen, aber die Datei konnte nicht abgelegt werden: %1").arg(kernText(fehler)));
+        m_z.melde(titel, tr("Übernommen, aber die Datei konnte nicht abgelegt werden: %1").arg(kernText(fehler)));
 }
 
 // Startgeld wie die Check-ins: einzelne Buchungen, eine schon vorhandene zählt nicht noch einmal.
-void NetzAnbindung::uebernehmeZahlungen(const GesicherteEingabe &e)
+void Netzpruefliste::uebernehmeZahlungen(const GesicherteEingabe &e)
 {
-    Netzbetrieb *b = betrieb();
+    Netzbetrieb *b = m_z.betrieb();
     const QString titel = tr("Eingabe übernehmen");
-    const Zahlungsnachtrag vorher = offeneZahlungen(m_fenster->veranstaltung(), e);
+    const Zahlungsnachtrag vorher = offeneZahlungen(m_z.fenster->veranstaltung(), e);
     if (vorher.zahlungen.isEmpty() && !vorher.hindernisse.isEmpty()) {
-        melde(titel, tr("Nicht übernommen: %1").arg(vorher.hindernisse.join(u'\n')));
+        m_z.melde(titel, tr("Nicht übernommen: %1").arg(vorher.hindernisse.join(u'\n')));
         return;
     }
-    if (!frage(titel, vorher.zahlungen.isEmpty()
+    if (!m_z.frage(titel, vorher.zahlungen.isEmpty()
                           ? tr("Alle Startgeldbuchungen stehen schon im aktuellen Stand. Eintrag ablegen?")
                           : tr("%n Startgeldbuchung(en) nachtragen?", nullptr, static_cast<int>(vorher.zahlungen.size())) + QStringLiteral("\n\n") + vergleichText(vorher.zeilen)))
         return;
-    const Zahlungsnachtrag n = offeneZahlungen(m_fenster->veranstaltung(), e);
+    const Zahlungsnachtrag n = offeneZahlungen(m_z.fenster->veranstaltung(), e);
     QStringList offen = n.hindernisse;
     if (b->modus() == Netzbetrieb::Modus::Arbeitsplatz && !n.zahlungen.isEmpty()) {
         QString grund;
         if (!b->zahlungenNachtragen(e.pfad, n.zahlungen, offen.isEmpty(), &grund))
             offen.prepend(kernText(grund));
         else
-            m_fenster->statusBar()->showMessage(tr("%1: gesicherte Eingabe geht an den Hauptrechner …").arg(tr("Startgeld")), 8000);
+            m_z.fenster->statusBar()->showMessage(tr("%1: gesicherte Eingabe geht an den Hauptrechner …").arg(tr("Startgeld")), 8000);
         if (!offen.isEmpty())
-            melde(titel, tr("Nicht übernommen: %1").arg(offen.join(u'\n')));
+            m_z.melde(titel, tr("Nicht übernommen: %1").arg(offen.join(u'\n')));
         return;
     }
     for (const Zahlung &z : n.zahlungen) {
         QString f;
-        if (!m_fenster->bucheStartgeld(z, &f))
+        if (!m_z.fenster->bucheStartgeld(z, &f))
             offen << kernText(f);
     }
     if (!offen.isEmpty()) {
         offen.removeDuplicates();
-        melde(titel, tr("Nicht übernommen: %1").arg(offen.join(u'\n')));
+        m_z.melde(titel, tr("Nicht übernommen: %1").arg(offen.join(u'\n')));
         return; // die Datei bleibt, Gebuchtes ist kein Unterschied mehr
     }
     QString ziel, fehler;
@@ -199,7 +207,7 @@ void NetzAnbindung::uebernehmeZahlungen(const GesicherteEingabe &e)
     b->pruefvermerk(ok ? QStringLiteral("Zahlungen übernommen, abgelegt unter %1").arg(QDir::toNativeSeparators(ziel))
                        : QStringLiteral("FEHLER Zahlungen übernommen, Datei nicht abgelegt: %1").arg(fehler));
     if (!ok)
-        melde(titel, tr("Übernommen, aber die Datei konnte nicht abgelegt werden: %1").arg(kernText(fehler)));
+        m_z.melde(titel, tr("Übernommen, aber die Datei konnte nicht abgelegt werden: %1").arg(kernText(fehler)));
 }
 
 namespace {
@@ -617,25 +625,23 @@ void Prueflistenfenster::verwirf()
 
 } // namespace
 
-void NetzAnbindung::prueflisteDialog()
+void Netzpruefliste::zeige()
 {
-    if (m_pruefDlg) {
-        m_pruefDlg->raise();
-        m_pruefDlg->activateWindow();
+    if (m_dlg) {
+        m_dlg->raise();
+        m_dlg->activateWindow();
         return;
     }
-    m_pruefAnfrage = false;
-    auto *dlg = new Prueflistenfenster({m_fenster, betrieb(), m_pruefAnfrage,
-                                        [this](const QString &titel, const QString &text) { return frage(titel, text); },
-                                        [this](const QString &titel, const QString &text) { melde(titel, text); },
+    m_wartet = false;
+    auto *dlg = new Prueflistenfenster({m_z.fenster, m_z.betrieb(), m_wartet, m_z.frage, m_z.melde,
                                         [this](const GesicherteEingabe &e) { uebernehmeCheckins(e); },
                                         [this](const GesicherteEingabe &e) { uebernehmeZahlungen(e); }});
-    m_pruefDlg = dlg;
+    m_dlg = dlg;
     // Geschlossen, während die Sperre angefragt ist: Anfrage zurückgeben.
     connect(dlg, &QObject::destroyed, this, [this, anfrage = dlg->anfragebereich()] {
-        m_pruefAnfrage = false;
-        if (!anfrage->isEmpty() && m_betrieb)
-            m_betrieb->bereichFreigeben(*anfrage, kHalterPruefliste);
+        m_wartet = false;
+        if (Netzbetrieb *b = m_z.vorhanden(); b && !anfrage->isEmpty())
+            b->bereichFreigeben(*anfrage, kHalterPruefliste);
     });
     dlg->fuelle();
     dlg->show();

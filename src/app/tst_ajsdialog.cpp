@@ -3,11 +3,15 @@
 // heraus neu auf und griff danach auf das gelöschte Item zu.
 #include "ajsdialog.h"
 #include "kern/ajs.h"
+#include "kern/ajsskating.h"
 #include "kern/stammdaten.h"
 #include "kern/rundenablauf.h"
 #include "../../tests/testregelwerk.h"
 
 #include <QLabel>
+#include <QCheckBox>
+#include <QPushButton>
+#include <QSpinBox>
 #include <QTableWidget>
 #include <QComboBox>
 #include <QtTest>
@@ -225,6 +229,75 @@ private slots:
             QVERIFY(c->findText(QStringLiteral("Abzüge"), Qt::MatchStartsWith) < 0);
         d.reject(); // alles gespeichert: keine Rückfrage
         QVERIFY(!d.isVisible() && gefragt == 0);
+    }
+
+    // Reiter „Festlegung“: Jede Wahl in der Maske kommt in der Runde an, das bloße Füllen ändert nichts.
+    void festlegungUeberDieMaske()
+    {
+        meldeTestRegelwerkeAn();
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf);
+        Veranstaltung v = beispiel();
+        QVERIFY(stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf, nullptr, "3.0"));
+        AjsRundenDialog d(v, v.turniere[0], 0, *wdsf, nullptr, AjsDialogSeite::Festlegung);
+        QVERIFY(d.vermerke().empty());
+        const auto ajs = [&d]() -> const AjsRunde & { return d.turnier().runden[0].ajs; };
+        const auto waehle = [](QComboBox *c, int i) {
+            c->setCurrentIndex(i);
+            emit c->activated(i);
+        };
+        QComboBox *toleranz = nullptr;
+        for (QComboBox *c : d.findChildren<QComboBox *>())
+            if (c->objectName().isEmpty() && c->findData(100) >= 0 && c->findData(0) == 0)
+                toleranz = c;
+        QVERIFY(toleranz);
+        waehle(toleranz, toleranz->findData(100));
+        QCOMPARE(ajs().toleranz, 100);
+
+        QTableWidget *gruppen = nullptr;
+        for (QTableWidget *x : d.findChildren<QTableWidget *>())
+            if (qobject_cast<QComboBox *>(x->cellWidget(0, 1)))
+                gruppen = x;
+        QVERIFY(gruppen && gruppen->rowCount() == 8);
+        waehle(qobject_cast<QComboBox *>(gruppen->cellWidget(0, 1)), 0); // „–“
+        QCOMPARE(ajsGruppeVon(ajs(), 1), -1);
+        for (QPushButton *k : d.findChildren<QPushButton *>())
+            if (k->text() == QStringLiteral("Abwechselnd vorschlagen"))
+                k->click();
+        QVERIFY(ajsGruppeVon(ajs(), 1) >= 0);
+        qobject_cast<QCheckBox *>(gruppen->cellWidget(1, 2))->click();
+        QVERIFY(ajsAusgefallen(ajs(), 2) && !ajsAusgefallen(ajs(), 1));
+        QVERIFY(d.vermerke().back().find("ausgefallen") != std::string::npos);
+        QVERIFY(!d.festlegungStand()->text().isEmpty());
+
+        auto *fassung = d.findChild<QComboBox *>(QStringLiteral("ajsFassung"));
+        QVERIFY(fassung && fassung->count() > 1);
+        const int andere = fassung->currentIndex() == 0 ? 1 : 0;
+        const std::string neu = fassung->itemData(andere).toString().toStdString();
+        waehle(fassung, andere);
+        QCOMPARE(ajs().regeln.fassung, neu);
+    }
+
+    // AJS mit Kreuzen: Die Zahl der Kreuze wirkt sofort; das Füllen der Maske gilt nicht als Änderung.
+    void kreuzeUeberDieMaske()
+    {
+        meldeTestRegelwerkeAn();
+        const Regelwerk *wdsf = findeRegelwerk(Verband::WDSF, "2027");
+        QVERIFY(wdsf);
+        Veranstaltung v = beispiel();
+        v.turniere[0].runden[0].zuQualifizieren = 6;
+        QVERIFY(stelleRundeAufAjsUm(v.turniere[0], 0, *wdsf));
+        QVERIFY(ajsMitSkating(v.turniere[0].runden[0].ajs.regeln));
+        for (int id : v.turniere[0].wertungsrichterIds) // sonst stünde bei einer Änderung kein Vermerk
+            setzeAjsWerte(v.turniere[0].runden[0].ajs, 0, 201, id, std::vector<int>(ajsSpalten(v.turniere[0].runden[0].ajs, 0).size(), 800));
+        AjsRundenDialog d(v, v.turniere[0], 0, *wdsf);
+        auto *kreuze = d.findChild<QSpinBox *>(QStringLiteral("ajsKreuze"));
+        QVERIFY(kreuze);
+        QCOMPARE(kreuze->value(), 6);
+        QVERIFY(d.vermerke().empty());
+        kreuze->setValue(5);
+        QCOMPARE(d.turnier().runden[0].zuQualifizieren, 5);
+        QCOMPARE(d.vermerke().size(), std::size_t(1));
     }
 
     void tippenOhneAbsturz()
