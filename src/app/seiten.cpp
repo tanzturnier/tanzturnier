@@ -210,12 +210,6 @@ QString titelzusatz(const Veranstaltung &v, int index)
     return teile.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(teile.join(QStringLiteral(", ")));
 }
 
-QString paarName(const Starter &s)
-{
-    const QString name = qs(anzeigename(s));
-    return name.isEmpty() ? QObject::tr("(ohne Namen)") : name;
-}
-
 QString personText(const Person &p)
 {
     return (qs(p.vorname) + QLatin1Char(' ') + qs(p.nachname)).trimmed();
@@ -240,30 +234,6 @@ QPushButton *knopf(const QString &text, QWidget *eltern)
     auto *b = new QPushButton(text, eltern);
     b->setAutoDefault(false);
     return b;
-}
-
-std::vector<const Wertungsrichter *> richterDerRunde(const Veranstaltung &v, const Turnier &t, const Runde &r)
-{
-    std::vector<const Wertungsrichter *> l;
-    for (int id : effektiveWertungsrichter(t, r))
-        l.push_back(findeWertungsrichter(v, id));
-    return l;
-}
-
-QString kennungText(const std::vector<const Wertungsrichter *> &richter, int spalte)
-{
-    const Wertungsrichter *w = spalte >= 0 && spalte < static_cast<int>(richter.size())
-                                   ? richter[static_cast<size_t>(spalte)]
-                                   : nullptr;
-    return w && !w->kennung.empty() ? qs(w->kennung) : qs(wrKennung(spalte));
-}
-
-QString richterName(const std::vector<const Wertungsrichter *> &richter, int spalte)
-{
-    const Wertungsrichter *w = spalte >= 0 && spalte < static_cast<int>(richter.size())
-                                   ? richter[static_cast<size_t>(spalte)]
-                                   : nullptr;
-    return w ? qs(w->name) : QString();
 }
 
 QString zahlText(double wert)

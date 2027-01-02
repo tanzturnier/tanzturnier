@@ -119,10 +119,13 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ablaufplanansicht.h ablaufplanansicht.cpp
     ablaufseite.h
     ablaufseite.cpp
+    ablaufdialog.h ablaufdialog.cpp wrausfalldialog.h wrausfalldialog.cpp zetteltabelle.h zetteltabelle.cpp
+    ausfalldialog.h ausfalldialog.cpp nichtangetretendialog.h nichtangetretendialog.cpp rueckzugdialog.h rueckzugdialog.cpp
+    schrittdialog.h schrittdialog.cpp verwarnungdialog.h verwarnungdialog.cpp trickdialog.h trickdialog.cpp
+    beschlussdialog.h beschlussdialog.cpp kreuzeumsetzendialog.h kreuzeumsetzendialog.cpp solotaenzedialog.h solotaenzedialog.cpp
+    startfolgedialog.h startfolgedialog.cpp wrgruppendialog.h wrgruppendialog.cpp nachmeldedialog.h nachmeldedialog.cpp
     zettelleiste.h
     zettelleiste.cpp
-    papierstand.h
-    papierstand.cpp
     tanzmaske.h
     tanzmaske.cpp
     entscheidungsdialog.h
@@ -316,8 +319,16 @@ target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten esv netz Qt6::
 add_library(ablauflogik STATIC regelstandabgleich.h regelstandabgleich.cpp seitensperre.h seitensperre.cpp turnierfilter.h turnierfilter.cpp)
 target_include_directories(ablauflogik PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(ablauflogik PUBLIC kern daten texte sprache Qt6::Core)
+# Anteil der Ablaufseite
+target_sources(ablauflogik PRIVATE namenstext.h namenstext.cpp papierstand.h papierstand.cpp zettelpruefung.h zettelpruefung.cpp
+    auslosungstext.h auslosungstext.cpp gerichtstext.h gerichtstext.cpp statuszeile.h statuszeile.cpp
+    stichrundentext.h stichrundentext.cpp qualifikationstext.h qualifikationstext.cpp vermerktext.h vermerktext.cpp)
 
-target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand upload online wdsf lizenz updatespiegel esv esvnetz esvattrappe wdsfattrappe netzbetrieb ablauflogik sprache systemfarben videoszene Qt6::Widgets Qt6::PrintSupport http
+# Liste der Unterlagen: eigene Bibliothek, weil sie bei den Ausdrucken nachfragt (druck braucht Qt6::PrintSupport).
+add_library(unterlagen STATIC druckauswahl.h druckauswahl.cpp unterlagenliste.h unterlagenliste.cpp)
+target_link_libraries(unterlagen PUBLIC ablauflogik druck)
+
+target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand upload online wdsf lizenz updatespiegel esv esvnetz esvattrappe wdsfattrappe netzbetrieb ablauflogik unterlagen sprache systemfarben videoszene Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 if(TARGET Qt6::Multimedia)
     target_link_libraries(tanzturnier PRIVATE Qt6::Multimedia)
@@ -362,6 +373,26 @@ if(BUILD_TESTING)
             TZ_REVISION8="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision8/wdsf-2027.json")
         add_test(NAME ${t} COMMAND ${t})
     endforeach()
+    # Logik der Ablaufseite (ablauflogik), ohne Fenster.
+    foreach(t tst_zettelpruefung tst_unterlagenliste tst_auslosungstext tst_gerichtstext tst_seitentexte)
+        add_executable(${t} ${t}.cpp)
+        target_include_directories(${t} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+        target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)
+        target_compile_definitions(${t} PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+        add_test(NAME ${t} COMMAND ${t})
+        set_tests_properties(${t} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    endforeach()
+    target_link_libraries(tst_unterlagenliste PRIVATE unterlagen)
+    # Die Dialoge zum Turnierablauf einzeln, ohne Ablaufseite.
+    add_executable(tst_ablaufdialoge tst_ablaufdialoge.cpp ablaufdialog.h ablaufdialog.cpp
+        ausfalldialog.h ausfalldialog.cpp nichtangetretendialog.h nichtangetretendialog.cpp rueckzugdialog.h rueckzugdialog.cpp
+        schrittdialog.h schrittdialog.cpp verwarnungdialog.h verwarnungdialog.cpp trickdialog.h trickdialog.cpp
+        solotaenzedialog.h solotaenzedialog.cpp startfolgedialog.h startfolgedialog.cpp nachmeldedialog.h nachmeldedialog.cpp)
+    target_include_directories(tst_ablaufdialoge PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+    target_link_libraries(tst_ablaufdialoge PRIVATE ablauflogik esvnetz server Qt6::Widgets Qt6::Test)
+    target_compile_definitions(tst_ablaufdialoge PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_ablaufdialoge COMMAND tst_ablaufdialoge)
+    set_tests_properties(tst_ablaufdialoge PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Auskunft auf der Befehlszeile, auch ohne Bildschirm.
     add_executable(tst_aufruf tst_aufruf.cpp)
     target_link_libraries(tst_aufruf PRIVATE Qt6::Core Qt6::Test)

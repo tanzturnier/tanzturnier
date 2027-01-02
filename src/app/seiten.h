@@ -5,6 +5,7 @@
 // `Kontext::geaendert`; Turnier anlegen/löschen meldet `Kontext::struktur`.
 #pragma once
 
+#include "namenstext.h"
 #include "druck/druck.h"
 #include "kern/modell.h"
 #include "kern/stammdaten.h"
@@ -141,11 +142,6 @@ QString titelzusatz(const Veranstaltung &v, int index);
 // Beschriftungen der Tag- und Flächenfilter: „So. 20.12.“, „Fläche A“.
 QString tagFilterText(const std::string &iso);
 QString flaechenFilterText(const Flaeche &f);
-QString paarName(const Starter &s);
-// Wertungsrichter der Runde in Spaltenreihenfolge (nullptr = unbekannte ID).
-std::vector<const Wertungsrichter *> richterDerRunde(const Veranstaltung &v, const Turnier &t, const Runde &r);
-QString kennungText(const std::vector<const Wertungsrichter *> &richter, int spalte);
-QString richterName(const std::vector<const Wertungsrichter *> &richter, int spalte);
 QString personText(const Person &p);
 // "Anna Maria Schmidt" → Vorname "Anna Maria", Nachname "Schmidt".
 Person personAus(const QString &text);
