@@ -209,6 +209,9 @@ private:
     void weiter();
     void beantworte(QNetworkReply *a, Auftrag auftrag);
     void zeichneAuf(QNetworkReply *a, const Auftrag &auftrag, QByteArray inhalt) const;
+    static EsvFehler ohneAntwort(QNetworkReply::NetworkError grund, bool schreiben);
+    QString textUngueltig(const EsvAntwort &antwort, const QByteArray &inhalt, bool schreiben) const;
+    static QString textAnmeldung(const QString &wortlaut);
     EsvFehler fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool schreiben) const;
     template <typename T, typename L>
     Fertig lesend(EsvRueckruf<T> antwort, L lies);

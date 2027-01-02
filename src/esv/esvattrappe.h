@@ -13,7 +13,9 @@
 #include <QJsonObject>
 #include <QMap>
 #include <QStringList>
+#include <QUrlQuery>
 
+#include <functional>
 #include <optional>
 
 namespace tz {
@@ -66,6 +68,20 @@ public:
 private:
     std::optional<HttpAntwort> vorab(const QString &zeile, const HttpAnfrage &a, const QByteArray &name, bool schreiben);
     HttpAntwort daten(const QByteArray &name, const QByteArray &json) const;
+    HttpAntwort startaufstellung(int turnier, int team, const QUrlQuery &q);
+    HttpAntwort ranglisten(const QString &stichtag, const QString &ids, const HttpAnfrage &a);
+    HttpAntwort funktionaer(const QString &id, const QString &jahr, const HttpAnfrage &a);
+    HttpAntwort funktionaere(const QString &jahr, const HttpAnfrage &a);
+    HttpAntwort aufstiegstabelle(const QString &art, int jahr, const HttpAnfrage &a);
+    HttpAntwort schreibe(const QString &zeile, const HttpAnfrage &a, const QByteArray &name, int turnier,
+                         const std::function<std::optional<HttpAntwort>()> &pruefe);
+
+    template <typename F> void get(const QString &pfad, F handler) { m_http.route(QStringLiteral("/api/v1") + pfad, HttpMethode::Get, handler); }
+    template <typename F> void post(const QString &pfad, F handler) { m_http.route(QStringLiteral("/api/v1") + pfad, HttpMethode::Post, handler); }
+    void veranstaltungsrouten(); // und Startlisten
+    void ranglistenrouten();
+    void funktionaersrouten(); // und Aufstiegstabellen
+    void schreibrouten();
 
     HttpServer m_http;
     QByteArray m_anmeldung, m_token;

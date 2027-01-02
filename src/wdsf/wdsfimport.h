@@ -206,7 +206,13 @@ signals:
 
 private:
     void schritt();
+    void erledigt(); // eine Antwort weniger offen
     void fehler(const WdsfFehler &f);
+    template <typename T> bool gilt(int lauf, const WdsfErgebnis<T> &e);
+    void ladeWettbewerb(qsizetype i, bool status, const WdsfUebernahme &was); // `i`: Stelle des Wettbewerbs
+    void nimmStatus(qsizetype i, const WdsfWettbewerb &neu);
+    void nimmTeilnehmerliste(qsizetype i, const QList<WdsfTeilnehmer> &liste);
+    void nimmTeilnehmer(qsizetype i, qsizetype k, WdsfTeilnehmer ganz);
 
     WdsfClient &m_client;
     WdsfVeranstaltungsdaten m_daten;
