@@ -362,6 +362,9 @@ target_sources(ablauflogik PRIVATE namenstext.h namenstext.cpp papierstand.h pap
 target_sources(ablauflogik PRIVATE achsenblock.h zeitplantexte.h zeitplantexte.cpp zeitplantabelle.h zeitplantabelle.cpp
     zeitplanachse.h zeitplanachse.cpp zeitplanvorrat.h zeitplanvorrat.cpp zeitplanhinweise.h zeitplanhinweise.cpp
     zeitplanstand.h zeitplanstand.cpp zeitplanablage.h zeitplanablage.cpp)
+# Anteil von Turnier, Startliste und Endrunde
+target_sources(ablauflogik PRIVATE ergebniszeilen.h ergebniszeilen.cpp endrundentext.h endrundentext.cpp startlistentext.h startlistentext.cpp
+    leitungswechsel.h leitungswechsel.cpp turnierkopie.h turnierkopie.cpp)
 
 # Liste der Unterlagen: eigene Bibliothek, weil sie bei den Ausdrucken nachfragt (druck braucht Qt6::PrintSupport).
 add_library(unterlagen STATIC druckauswahl.h druckauswahl.cpp unterlagenliste.h unterlagenliste.cpp)
@@ -373,6 +376,7 @@ if(TARGET Qt6::Multimedia)
     target_link_libraries(tanzturnier PRIVATE Qt6::Multimedia)
     set_property(SOURCE hintergrundvideo.cpp APPEND PROPERTY COMPILE_DEFINITIONS TANZTURNIER_HINTERGRUNDVIDEO)
 endif()
+target_sources(tanzturnier PRIVATE kopierdialog.h kopierdialog.cpp)
 tz_vorkompiliert(tanzturnier STD CORE NETZ GUI FENSTER)
 # windows.h und C++/WinRT vertragen die Qt-Makros (emit, slots) nicht vorneweg.
 set_source_files_properties(main.cpp wachhalten.cpp videodecklink.cpp videosignal.cpp

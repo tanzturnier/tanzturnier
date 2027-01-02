@@ -10,6 +10,8 @@
 namespace tz {
 
 QString paarName(const Starter &s);
+QString personText(const Person &p); // Vorname Nachname
+Person personAus(const QString &text); // letztes Wort = Nachname
 QString nameMitSperre(const Starter &s); // bei vorläufiger Sperre mit Zusatz
 // Wertungsrichter der Runde in der Folge der Spalten; nullptr = nicht mehr in der Veranstaltung.
 std::vector<const Wertungsrichter *> richterDerRunde(const Veranstaltung &v, const Turnier &t, const Runde &r);

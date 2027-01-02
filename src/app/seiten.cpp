@@ -8,6 +8,12 @@
 #include "ordner.h"
 #include "wdsflizenzen.h"
 #include "startnummerndialog.h"
+#include "endrundentext.h"
+#include "ergebniszeilen.h"
+#include "kopierdialog.h"
+#include "leitungswechsel.h"
+#include "startlistentext.h"
+#include "turnierkopie.h"
 
 #include "anzeigenamen.h"
 #include "sprache.h"
@@ -99,17 +105,20 @@ std::string ss(const QString &s) { return s.trimmed().toStdString(); }
 
 bool hatWertungen(const Runde &r) { return !ohneWertungen(r); }
 
-QString tanzKuerzel(const std::string &name)
-{
-    const QString kurz = anzeigeTanzkuerzel(name);
-    return kurz.isEmpty() ? qs(name).left(3) : kurz;
-}
-
 QTableWidgetItem *festesItem(const QString &text, Qt::Alignment ausrichtung = Qt::AlignLeft | Qt::AlignVCenter)
 {
     auto *i = new QTableWidgetItem(text);
     i->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
     i->setTextAlignment(ausrichtung);
+    return i;
+}
+
+QTableWidgetItem *fettesItem(const QString &text)
+{
+    QTableWidgetItem *i = festesItem(text, Qt::AlignCenter);
+    QFont fett = i->font();
+    fett.setBold(true);
+    i->setFont(fett);
     return i;
 }
 
@@ -168,37 +177,11 @@ QString titelzusatz(const Veranstaltung &v, int index)
     return teile.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(teile.join(QStringLiteral(", ")));
 }
 
-QString personText(const Person &p)
-{
-    return (qs(p.vorname) + QLatin1Char(' ') + qs(p.nachname)).trimmed();
-}
-
-Person personAus(const QString &text)
-{
-    const QString t = text.simplified();
-    const qsizetype i = t.lastIndexOf(QLatin1Char(' '));
-    Person p;
-    if (i < 0) {
-        p.nachname = t.toStdString();
-    } else {
-        p.vorname = t.left(i).toStdString();
-        p.nachname = t.mid(i + 1).toStdString();
-    }
-    return p;
-}
-
 QPushButton *knopf(const QString &text, QWidget *eltern)
 {
     auto *b = new QPushButton(text, eltern);
     b->setAutoDefault(false);
     return b;
-}
-
-QString zahlText(double wert)
-{
-    if (std::fabs(wert - std::round(wert)) < 1e-9)
-        return QString::number(static_cast<long long>(std::llround(wert)));
-    return QString::number(wert, 'f', 1).replace(QLatin1Char('.'), QLatin1Char(','));
 }
 
 QString strgPlus()
@@ -297,14 +280,6 @@ bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &
         }
     }
     return true;
-}
-
-QString platzText(double platz, int anzahlGleich)
-{
-    if (anzahlGleich <= 1)
-        return zahlText(platz) + QLatin1Char('.');
-    const double halb = (anzahlGleich - 1) / 2.0;
-    return QStringLiteral("%1.–%2.").arg(zahlText(platz - halb), zahlText(platz + halb));
 }
 
 // ---------------------------------------------------------------------------
@@ -2138,40 +2113,17 @@ void TurnierSeite::setzeFlaeche(int flaecheId)
     m_k.geaendert();
 }
 
-static QString rollenname(const Turnier &t, Planrolle r)
-{
-    switch (r) {
-    case Planrolle::Turnierleiter: return kernText(leiterbezeichnung(t));
-    case Planrolle::Beisitzer: return TurnierSeite::tr("Beisitzer");
-    case Planrolle::Chairperson: return TurnierSeite::tr("Chairperson");
-    case Planrolle::Protokoll: return TurnierSeite::tr("Protokoll");
-    case Planrolle::Musik: return TurnierSeite::tr("Musik/DJ");
-    case Planrolle::Wertungsrichter: break;
-    }
-    return {};
-}
-
 // R4-DTV-Z-02: nach dem Kopieren dieselbe Warnung wie bei der Auswahl von Hand, für alle Ziele in einer Meldung. Gesperrt wird nichts.
-static void warneKopierteLeitung(QWidget *eltern, const Veranstaltung &v, const std::vector<std::pair<int, Rollen>> &vorher)
+static void warneKopierteLeitung(QWidget *eltern, const Veranstaltung &v, const Rollenstand &vorher)
 {
     QStringList texte;
     std::optional<EsvBestand> bestand; // nur laden, wenn sich etwas geändert hat
-    for (const auto &[index, rollen] : vorher) {
-        const Turnier &t = v.turniere[static_cast<std::size_t>(index)];
-        Turnier alt = t;
-        alt.rollen = rollen;
-        for (const Planrolle r : {Planrolle::Turnierleiter, Planrolle::Beisitzer, Planrolle::Chairperson}) {
-            const std::vector<int> schon = eingeteilte(alt, r);
-            for (int id : eingeteilte(t, r)) {
-                const Funktionaer *f = std::find(schon.begin(), schon.end(), id) == schon.end() ? findeFunktionaer(v, id) : nullptr;
-                if (!f)
-                    continue;
-                if (!bestand)
-                    bestand = esvBestand();
-                if (const QString w = leitungslizenzWarnung(*f, t, *bestand); !w.isEmpty())
-                    texte << QStringLiteral("%1, %2: %3").arg(anzeigeTitel(t, index), rollenname(t, r), w);
-            }
-        }
+    for (const Neueintrag &n : neuInDerLeitung(v, vorher)) {
+        if (!bestand)
+            bestand = esvBestand();
+        const Turnier &t = v.turniere[static_cast<std::size_t>(n.turnier)];
+        if (const QString w = leitungslizenzWarnung(*n.person, t, *bestand); !w.isEmpty())
+            texte << QStringLiteral("%1, %2: %3").arg(anzeigeTitel(t, n.turnier), rollenname(t, n.rolle), w);
     }
     if (!texte.isEmpty()) {
         if (leitungslizenzErsatz())
@@ -2188,127 +2140,13 @@ std::unique_ptr<QDialog> TurnierSeite::kopierdialog(bool leitung)
     const Turnier *t = turnier();
     if (!t)
         return nullptr;
-    auto dialog = std::make_unique<QDialog>(this);
-    dialog->setWindowTitle(leitung ? tr("Turnierleitung kopieren") : tr("Zuteilung kopieren"));
-    auto *l = new QVBoxLayout(dialog.get());
-    const QString titel = anzeigeTitel(*t, m_turnier);
-    auto *kopf = new QLabel(leitung ? tr("Diese Aufgaben von „%1“ in andere Turniere übernehmen:").arg(titel)
-                                    : tr("Die %1 Wertungsrichter von „%2“ in diese Turniere übernehmen:").arg(t->wertungsrichterIds.size()).arg(titel),
-                            dialog.get());
-    kopf->setWordWrap(true);
-    l->addWidget(kopf);
-
-    // Nur besetzte Rollen: Eine leere würde im Ziel nichts ändern.
-    std::vector<std::pair<Planrolle, QCheckBox *>> haken;
-    std::vector<Planrolle> besetzt;
-    QStringList namen;
-    for (const Planrolle r : kLeitungsrollen) {
-        QStringList personen;
-        for (int id : eingeteilte(*t, r))
-            if (const Funktionaer *f = findeFunktionaer(*m_k.v, id))
-                personen << qs(f->name);
-        if (personen.isEmpty())
-            continue;
-        besetzt.push_back(r);
-        namen << rollenname(*t, r);
-        if (!leitung)
-            continue;
-        const QString voll = QStringLiteral("%1: %2").arg(namen.last(), personen.join(QStringLiteral(", ")));
-        const QString kurz = dialog->fontMetrics().elidedText(voll, Qt::ElideRight, 480);
-        auto *h = new QCheckBox(QString(kurz).replace(u'&', QStringLiteral("&&")), dialog.get());
-        h->setChecked(true);
-        if (kurz != voll)
-            h->setToolTip(voll);
-        l->addWidget(h);
-        haken.emplace_back(r, h);
-    }
-    if (leitung) {
-        if (haken.empty()) {
-            auto *leer = new QLabel(tr("In diesem Turnier ist noch niemand eingetragen."), dialog.get());
-            leer->setWordWrap(true);
-            l->addWidget(leer);
-        }
-        l->addWidget(new QLabel(tr("In diese Turniere:"), dialog.get()));
-    }
-
-    auto *liste = new QListWidget(dialog.get());
-    liste->setAccessibleName(tr("Turniere"));
-    bool rolleFehlt = false; // ein Ziel kennt eine der Rollen nicht
-    for (int i = 0; i < static_cast<int>(m_k.v->turniere.size()); ++i) {
-        if (i == m_turnier)
-            continue;
-        const Turnier &x = m_k.v->turniere[static_cast<size_t>(i)];
-        // Begonnene Turniere behalten Wertungsgericht (TSO D 8.2) und Turnierleitung (D 2.2): nicht wählbar.
-        const bool begonnen = turnierHatBegonnen(x);
-        auto *item = new QListWidgetItem(begonnen ? tr("%1 – hat begonnen").arg(anzeigeTitel(x, i)) : anzeigeTitel(x, i), liste);
-        item->setFlags(begonnen ? Qt::NoItemFlags : Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
-        item->setCheckState(Qt::Unchecked);
-        item->setData(Qt::UserRole, x.id);
-        if (begonnen)
-            item->setToolTip(leitung ? tr("Das Turnier hat begonnen: Turnierleiter und Beisitzer wechseln während des Turniers nicht (TSO D 2.2). Einen begründeten Ausnahmefall im Turnier selbst eintragen.")
-                                     : tr("Das Turnier hat begonnen: Das Wertungsgericht wird nicht mehr als Ganzes getauscht. Ausfall oder Ersatz: Turnierfenster, Reiter der laufenden Runde, „Wertungsrichter: Ausfall / Tausch …“."));
-        else
-            rolleFehlt = rolleFehlt || std::any_of(besetzt.begin(), besetzt.end(), [&x](Planrolle r) { return !rolleVorgesehen(x, r); });
-    }
-    l->addWidget(liste);
-    QCheckBox *mit = nullptr;
-    if (!leitung && !besetzt.empty()) {
-        mit = new QCheckBox(tr("Turnierleitung mitkopieren (%1)").arg(namen.join(QStringLiteral(", "))), dialog.get());
-        l->addWidget(mit);
-    }
-    if (rolleFehlt) {
-        auto *hinweis = new QLabel(tr("Aufgaben, die der Verband eines Turniers nicht kennt (z. B. Beisitzer bei der WDSF), werden dort nicht eingetragen."), dialog.get());
-        hinweis->setObjectName(QStringLiteral("hinweis"));
-        hinweis->setWordWrap(true);
-        l->addWidget(hinweis);
-    }
-    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, dialog.get());
-    l->addWidget(knoepfe);
-    QPushButton *ok = knoepfe->button(QDialogButtonBox::Ok);
-    ok->setText(tr("Kopieren"));
-    const auto ziele = [liste] {
-        std::vector<int> ids;
-        for (int i = 0; i < liste->count(); ++i)
-            if (liste->item(i)->checkState() == Qt::Checked)
-                ids.push_back(liste->item(i)->data(Qt::UserRole).toInt());
-        return ids;
-    };
-    const auto rollen = [haken, besetzt, mit, leitung] {
-        std::vector<Planrolle> r;
-        for (const auto &[rolle, h] : haken)
-            if (h->isChecked())
-                r.push_back(rolle);
-        return !leitung && mit && mit->isChecked() ? besetzt : r;
-    };
-    const auto aktualisiere = [ok, ziele, rollen, leitung] { ok->setEnabled(!ziele().empty() && (!leitung || !rollen().empty())); };
-    connect(liste, &QListWidget::itemChanged, dialog.get(), aktualisiere);
-    for (const auto &[rolle, h] : haken)
-        connect(h, &QCheckBox::toggled, dialog.get(), aktualisiere);
-    aktualisiere();
-    connect(knoepfe, &QDialogButtonBox::accepted, dialog.get(), &QDialog::accept);
-    connect(knoepfe, &QDialogButtonBox::rejected, dialog.get(), &QDialog::reject);
-    connect(dialog.get(), &QDialog::accepted, this, [this, ziele, rollen, leitung, von = t->id] {
-        // Im Netz kann während des Dialogs ein neuer Stand gekommen sein: über die IDs suchen.
-        const auto &turniere = m_k.v->turniere;
-        const auto index = [&turniere](int id) {
-            const auto x = std::find_if(turniere.begin(), turniere.end(), [id](const Turnier &y) { return y.id == id; });
-            return x == turniere.end() ? -1 : static_cast<int>(x - turniere.begin());
-        };
-        const int quelle = index(von);
-        std::vector<int> nach;
-        for (int id : ziele())
-            nach.push_back(index(id));
-        if (quelle < 0 || nach.empty())
+    auto dialog = std::make_unique<Kopierdialog>(Turnierkopie(*m_k.v, m_turnier, leitung), leitung, this);
+    connect(dialog.get(), &QDialog::accepted, this, [this, d = dialog.get(), leitung, von = t->id] {
+        const Kopierergebnis e = kopiereInTurniere(*m_k.v, von, d->ziele(), d->rollen(), leitung);
+        if (!e.kopiert)
             return;
-        std::vector<std::pair<int, Rollen>> vorher;
-        for (int i : nach)
-            if (i >= 0)
-                vorher.emplace_back(i, turniere[static_cast<std::size_t>(i)].rollen);
-        if (!leitung)
-            kopiereWertungsrichter(*m_k.v, quelle, nach);
-        kopiereTurnierleitung(*m_k.v, quelle, nach, rollen());
         m_k.geaendert();
-        warneKopierteLeitung(this, *m_k.v, vorher);
+        warneKopierteLeitung(this, *m_k.v, e.vorher);
     });
     return dialog;
 }
@@ -2386,18 +2224,14 @@ void TurnierSeite::fuelleRollen()
     m_fuellt = false;
 }
 
-// Auswahl für Rollen mit mehreren Personen. Wer schon eingetragen ist, behält seinen Platz in der Reihenfolge.
-void TurnierSeite::waehlePersonen(const QString &rolle, std::vector<int> Rollen::*feld)
+// Dialog mit allen Personen der Turnierleitung; leer = abgebrochen.
+std::optional<std::vector<int>> TurnierSeite::frageNachPersonen(const QString &rolle, const std::vector<int> &bisher)
 {
-    Turnier *t = turnier();
-    if (m_fuellt || !t)
-        return;
     QDialog dialog(this);
     dialog.setWindowTitle(rolle);
     auto *l = new QVBoxLayout(&dialog);
     auto *liste = new QListWidget(&dialog);
     liste->setAccessibleName(rolle);
-    const std::vector<int> &alt = t->rollen.*feld;
     for (const Funktionaer &f : m_k.v->funktionaere) {
         QStringList zusatz;
         for (const std::string &x : {f.funktion, f.verein.name})
@@ -2405,7 +2239,7 @@ void TurnierSeite::waehlePersonen(const QString &rolle, std::vector<int> Rollen:
                 zusatz << qs(x);
         auto *item = new QListWidgetItem(zusatz.isEmpty() ? qs(f.name) : QStringLiteral("%1 (%2)").arg(qs(f.name), zusatz.join(QStringLiteral(", "))), liste);
         item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
-        item->setCheckState(std::find(alt.begin(), alt.end(), f.id) != alt.end() ? Qt::Checked : Qt::Unchecked);
+        item->setCheckState(std::find(bisher.begin(), bisher.end(), f.id) != bisher.end() ? Qt::Checked : Qt::Unchecked);
         item->setData(Qt::UserRole, f.id);
     }
     if (liste->count() == 0)
@@ -2416,21 +2250,27 @@ void TurnierSeite::waehlePersonen(const QString &rolle, std::vector<int> Rollen:
     connect(knoepfe, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     l->addWidget(knoepfe);
     if (dialog.exec() != QDialog::Accepted)
-        return;
-    t = turnier(); // im Netz kann während des Dialogs ein neuer Stand gekommen sein
-    if (!t)
-        return;
+        return std::nullopt;
     std::vector<int> gewaehlt;
     for (int i = 0; i < liste->count(); ++i)
         if (liste->item(i)->checkState() == Qt::Checked)
             gewaehlt.push_back(liste->item(i)->data(Qt::UserRole).toInt());
-    std::vector<int> neu;
-    for (int id : t->rollen.*feld)
-        if (std::find(gewaehlt.begin(), gewaehlt.end(), id) != gewaehlt.end())
-            neu.push_back(id);
-    for (int id : gewaehlt)
-        if (std::find(neu.begin(), neu.end(), id) == neu.end())
-            neu.push_back(id);
+    return gewaehlt;
+}
+
+// Auswahl für Rollen mit mehreren Personen. Wer schon eingetragen ist, behält seinen Platz in der Reihenfolge.
+void TurnierSeite::waehlePersonen(const QString &rolle, std::vector<int> Rollen::*feld)
+{
+    Turnier *t = turnier();
+    if (m_fuellt || !t)
+        return;
+    const std::optional<std::vector<int>> gewaehlt = frageNachPersonen(rolle, t->rollen.*feld);
+    if (!gewaehlt)
+        return;
+    t = turnier(); // im Netz kann während des Dialogs ein neuer Stand gekommen sein
+    if (!t)
+        return;
+    std::vector<int> neu = mitBisherigerFolge(t->rollen.*feld, *gewaehlt);
     if (neu == t->rollen.*feld)
         return;
     const Rollen vorher = t->rollen;
@@ -2467,59 +2307,23 @@ bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier 
                                const std::string &jetzt,
                                const std::function<QString(const QString &, const QString &)> &abfrage)
 {
-    const auto hinweise = pruefeLeitungswechsel(t.rollen, neu, turnierHatBegonnen(t), verbandDesTurniers(t));
-    // R4-BC-1: Übernimmt während des Turniers jemand die Leitung, der hier wertet, gehört auch das in Frage und Bericht.
-    std::vector<std::string> doppelt;
-    if (turnierHatBegonnen(t)) {
-        Turnier danach = t;
-        danach.rollen = neu;
-        doppelt = doppelrollenHinweise(v, danach);
-        const std::vector<std::string> schon = doppelrollenHinweise(v, t);
-        std::erase_if(doppelt, [&schon](const std::string &x) { return std::find(schon.begin(), schon.end(), x) != schon.end(); });
-    }
-    if (hinweise.empty() && doppelt.empty())
+    const Leitungswechsel wechsel(v, t, neu);
+    if (!wechsel.begruendungNoetig())
         return true;
-    QStringList texte;
-    for (const auto &h : hinweise)
-        texte << kernText(h.text);
-    for (const std::string &x : doppelt)
-        texte << kernText(x);
     const QString titel = QObject::tr("Wechsel in der Turnierleitung");
-    const bool d22 = verbandDesTurniers(t) != Verband::TAF && (t.rollen.turnierleiterId != neu.turnierleiterId || t.rollen.beisitzerIds != neu.beisitzerIds); // D 2.2 nennt die Chairperson nicht
-    const QString frage = texte.join(QLatin1Char('\n'))
-                          + (d22 ? QObject::tr("\n\nNur in begründeten Ausnahmefällen. Begründung für den Turnierbericht:")
-                                 : QObject::tr("\n\nBegründung für den Turnierbericht:"));
     QString grund;
     if (abfrage) {
-        grund = abfrage(titel, frage);
+        grund = abfrage(titel, wechsel.frage());
     } else {
         bool ok = false;
-        grund = QInputDialog::getText(eltern, titel, frage, QLineEdit::Normal, QString(), &ok);
+        grund = QInputDialog::getText(eltern, titel, wechsel.frage(), QLineEdit::Normal, QString(), &ok);
         if (!ok)
             grund.clear();
     }
     grund = grund.trimmed();
     if (grund.isEmpty())
         return false;
-    auto name = [&](int id) {
-        const Funktionaer *f = id ? findeFunktionaer(v, id) : nullptr;
-        return f ? f->name : std::string("–");
-    };
-    std::string text;
-    if (t.rollen.turnierleiterId != neu.turnierleiterId)
-        text += verbandDesTurniers(t) == Verband::TAF
-                    ? satz("Supervisor gewechselt: %1 → %2. ", name(t.rollen.turnierleiterId), name(neu.turnierleiterId))
-                    : satz("Turnierleiter gewechselt: %1 → %2. ", name(t.rollen.turnierleiterId), name(neu.turnierleiterId));
-    const int bAlt = t.rollen.beisitzerIds.empty() ? 0 : t.rollen.beisitzerIds.front();
-    const int bNeu = neu.beisitzerIds.empty() ? 0 : neu.beisitzerIds.front();
-    if (t.rollen.beisitzerIds != neu.beisitzerIds)
-        text += satz("Beisitzer gewechselt: %1 → %2. ", name(bAlt), name(bNeu));
-    if (t.rollen.chairmanId != neu.chairmanId)
-        text += satz("Chairperson gewechselt: %1 → %2. ", name(t.rollen.chairmanId), name(neu.chairmanId));
-    for (const std::string &x : doppelt)
-        text += x + " ";
-    vermerke(t, jetzt, "Turnierleitung",
-             text + (d22 ? satz("Begründung: %1 (TSO D 2.2)", grund.toStdString()) : satz("Begründung: %1", grund.toStdString())));
+    vermerke(t, jetzt, "Turnierleitung", wechsel.vermerk(grund));
     return true;
 }
 
@@ -2664,6 +2468,19 @@ void StartlisteSeite::zeigeSperrknopf()
 
 void StartlisteSeite::zeileFuellen(int z, const Meldung &m)
 {
+    fuelleStarter(z, m);
+    fuelleAuswahl(z, 4, kAnwesenheitText, static_cast<int>(m.anwesenheit),
+                  [](Meldung &x, int i) { x.anwesenheit = static_cast<Anwesenheit>(i); });
+    fuelleAuswahl(z, 5, kMeldestatusText, static_cast<int>(m.status),
+                  [](Meldung &x, int i) { x.status = static_cast<Meldestatus>(i); });
+    fuelleAuswahl(z, 6, kSonderstartText, static_cast<int>(m.sonderstart),
+                  [](Meldung &x, int i) { x.sonderstart = static_cast<Sonderstart>(i); });
+    fuelleSetzung(z, m);
+}
+
+// Spalten 0 bis 3: Startnummer, Namen, Verein
+void StartlisteSeite::fuelleStarter(int z, const Meldung &m)
+{
     const Starter *s = findeStarter(*m_k.v, m.starterId);
     auto *nr = new QTableWidgetItem(QString::number(m.startnummer));
     nr->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
@@ -2686,61 +2503,58 @@ void StartlisteSeite::zeileFuellen(int z, const Meldung &m)
             i->setFlags(i->flags() & ~Qt::ItemIsEditable);
             i->setToolTip(tr("Aus der ESV, hier nicht änderbar"));
         }
+}
 
-    // Vorhandene Auswahlfelder wiederverwenden: neu erzeugte würden erst später
-    // gelöscht und bis dahin über den neuen liegen.
+// Vorhandene Auswahlfelder wiederverwenden: neu erzeugte würden erst später
+// gelöscht und bis dahin über den neuen liegen.
+void StartlisteSeite::fuelleAuswahl(int z, int spalte, std::span<const char *const> texte, int wert, const Meldungswert &setzen)
+{
     const QString zu = turnier() ? kernText(aenderungGesperrt(*m_k.v, *turnier())) : QString();
-    auto auswahl = [this, z, zu](int spalte, const char *const *texte, int anzahl, int wert, auto setzen) {
-        if (auto *alt = qobject_cast<QComboBox *>(m_tabelle->cellWidget(z, spalte))) {
-            const QSignalBlocker b(alt);
-            alt->setCurrentIndex(wert);
-            alt->setEnabled(zu.isEmpty());
-            alt->setToolTip(zu);
-            return;
-        }
-        auto *box = new QComboBox;
-        box->setEnabled(zu.isEmpty());
-        box->setToolTip(zu);
-        for (int i = 0; i < anzahl; ++i)
-            box->addItem(kernText(texte[i]));
+    auto *box = qobject_cast<QComboBox *>(m_tabelle->cellWidget(z, spalte));
+    const bool neu = !box;
+    if (neu) {
+        box = new QComboBox;
+        for (const char *text : texte)
+            box->addItem(kernText(text));
+    }
+    {
+        const QSignalBlocker b(box);
         box->setCurrentIndex(wert);
-        connect(box, &QComboBox::activated, this, [this, z, setzen](int i) {
-            Turnier *t = turnier();
-            if (!t || z >= static_cast<int>(t->meldungen.size()))
-                return;
-            const Meldung alt = t->meldungen[static_cast<size_t>(z)];
-            Meldung neu = alt;
-            setzen(neu, i);
-            std::string grund = aenderungGesperrt(*m_k.v, *t); // inzwischen abgeschlossen
-            if (grund.empty())
-                grund = anwesenheitGesperrt(*m_k.v, *t, alt.starterId, neu.anwesenheit);
-            if (grund.empty() && neu.status == Meldestatus::Abgemeldet && alt.status != neu.status)
-                grund = teilnahmeGesperrt(*m_k.v, *t, alt.starterId);
-            if (!grund.empty()) {
-                zeige(m_turnier);
-                m_hinweis->setText(kernText(grund));
-                return;
-            }
-            setzen(t->meldungen[static_cast<size_t>(z)], i);
-            if (t->meldungen[static_cast<size_t>(z)].status != alt.status) // Handeingabe: die ESV nimmt sie nicht zurück
-                t->meldungen[static_cast<size_t>(z)].abmeldungAusEsv = false;
-            m_k.geaendert();
-            zeige(m_turnier);
-        });
-        m_tabelle->setCellWidget(z, spalte, box);
-    };
-    auswahl(4, kAnwesenheitText, 4, static_cast<int>(m.anwesenheit),
-            [](Meldung &x, int i) { x.anwesenheit = static_cast<Anwesenheit>(i); });
-    auswahl(5, kMeldestatusText, 3, static_cast<int>(m.status),
-            [](Meldung &x, int i) { x.status = static_cast<Meldestatus>(i); });
-    auswahl(6, kSonderstartText, 3, static_cast<int>(m.sonderstart),
-            [](Meldung &x, int i) { x.sonderstart = static_cast<Sonderstart>(i); });
+    }
+    box->setEnabled(zu.isEmpty());
+    box->setToolTip(zu);
+    if (!neu)
+        return;
+    connect(box, &QComboBox::activated, this, [this, z, setzen](int i) { meldungGewaehlt(z, setzen, i); });
+    m_tabelle->setCellWidget(z, spalte, box);
+}
 
-    // Sternchen: 0 = ungesetzt, 2 = ★ (1. ZR), 3 = ★★ (2. ZR). Andere
-    // Werte (z. B. aus einem Import) werden angezeigt, aber nicht angeboten.
-    // Nach dem Anlegen der ersten Runde gesperrt: das Starterfeld steht dann.
-    const Turnier *tu = turnier();
-    const bool gesperrt = tu && !tu->runden.empty();
+void StartlisteSeite::meldungGewaehlt(int z, const Meldungswert &setzen, int wert)
+{
+    Turnier *t = turnier();
+    if (!t || z >= static_cast<int>(t->meldungen.size()))
+        return;
+    Meldung &m = t->meldungen[static_cast<size_t>(z)];
+    const Meldung alt = m;
+    Meldung neu = alt;
+    setzen(neu, wert);
+    if (const std::string grund = meldungGesperrt(*m_k.v, *t, alt, neu); !grund.empty()) { // inzwischen abgeschlossen oder getanzt
+        zeige(m_turnier);
+        m_hinweis->setText(kernText(grund));
+        return;
+    }
+    setzen(m, wert);
+    if (m.status != alt.status) // Handeingabe: die ESV nimmt sie nicht zurück
+        m.abmeldungAusEsv = false;
+    m_k.geaendert();
+    zeige(m_turnier);
+}
+
+// Sternchen: 0 = ungesetzt, 2 = ★ (1. ZR), 3 = ★★ (2. ZR). Andere
+// Werte (z. B. aus einem Import) werden angezeigt, aber nicht angeboten.
+// Nach dem Anlegen der ersten Runde gesperrt: das Starterfeld steht dann.
+void StartlisteSeite::fuelleSetzung(int z, const Meldung &m)
+{
     auto *stern = qobject_cast<QComboBox *>(m_tabelle->cellWidget(z, 7));
     if (!stern) {
         stern = new QComboBox;
@@ -2754,26 +2568,18 @@ void StartlisteSeite::zeileFuellen(int z, const Meldung &m)
         });
         m_tabelle->setCellWidget(z, 7, stern);
     }
-    {
-        const QSignalBlocker b(stern);
-        stern->clear();
-        stern->addItem(QStringLiteral("–"), 0);
-        stern->addItem(tr("★ 1. Zwischenrunde"), 2);
-        stern->addItem(tr("★★ 2. Zwischenrunde"), 3);
-        if (m.gesetztFuerRunde != 0 && m.gesetztFuerRunde != 2 && m.gesetztFuerRunde != 3)
-            stern->addItem(tr("gesetzt für Runde %1").arg(m.gesetztFuerRunde), m.gesetztFuerRunde);
-        stern->setCurrentIndex(std::max(0, stern->findData(m.gesetztFuerRunde)));
-        stern->setEnabled(!gesperrt);
-        QStringList hilfe;
-        if (m.weltranglistenplatz > 0)
-            hilfe << tr("Weltrangliste der WDSF: Platz %1 (Stand %2).")
-                         .arg(m.weltranglistenplatz)
-                         .arg(QDate::fromString(QString::fromStdString(tu ? tu->weltranglisteStand : std::string()), Qt::ISODate)
-                                  .toString(datumsmuster(QStringLiteral("dd.MM.yyyy"))));
-        if (gesperrt)
-            hilfe << tr("Nach dem Anlegen der ersten Runde nicht mehr änderbar.");
-        stern->setToolTip(hilfe.join(QLatin1Char('\n')));
-    }
+    const Turnier *t = turnier();
+    const QSignalBlocker b(stern);
+    stern->clear();
+    stern->addItem(QStringLiteral("–"), 0);
+    stern->addItem(tr("★ 1. Zwischenrunde"), 2);
+    stern->addItem(tr("★★ 2. Zwischenrunde"), 3);
+    if (m.gesetztFuerRunde != 0 && m.gesetztFuerRunde != 2 && m.gesetztFuerRunde != 3)
+        stern->addItem(tr("gesetzt für Runde %1").arg(m.gesetztFuerRunde), m.gesetztFuerRunde);
+    stern->setCurrentIndex(std::max(0, stern->findData(m.gesetztFuerRunde)));
+    stern->setEnabled(!t || t->runden.empty());
+    if (t)
+        stern->setToolTip(Startlistentext(*m_k.v, *t).setzungshinweis(m));
 }
 
 void StartlisteSeite::zeige(int index)
@@ -2792,33 +2598,17 @@ void StartlisteSeite::zeige(int index)
     m_fuellt = true;
     const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(static_cast<int>(t->meldungen.size()));
-    QMap<int, int> anzahl;
-    for (const Meldung &m : t->meldungen)
-        ++anzahl[m.startnummer];
-    int anwesend = 0;
+    const Startlistentext text(*m_k.v, *t);
     for (int z = 0; z < m_tabelle->rowCount(); ++z) {
         const Meldung &m = t->meldungen[static_cast<size_t>(z)];
         zeileFuellen(z, m);
-        if (anzahl.value(m.startnummer) > 1)
+        if (text.nummerDoppelt(m.startnummer))
             m_tabelle->item(z, 0)->setBackground(fehlerFarbe());
-        anwesend += m.anwesenheit == Anwesenheit::Anwesend ? 1 : 0;
     }
     m_fuellt = false;
     zeigeSperrknopf();
-    m_zaehler->setText(tr("%1 gemeldet · %2 anwesend").arg(t->meldungen.size()).arg(anwesend));
-    QStringList hinweise;
-    for (const Meldung &m : t->meldungen)
-        if (const Starter *s = findeStarter(*m_k.v, m.starterId); s && s->gesperrt)
-            hinweise << tr("Nr. %1 ist vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter.").arg(m.startnummer);
-    if (anzahl.size() < static_cast<int>(t->meldungen.size()))
-        hinweise << tr("Startnummern sind nicht eindeutig (rot markiert).");
-    for (const std::string &n : {nummernkonfliktHinweis(*m_k.v, *t), wdsfNummernHinweis(*m_k.v, *t)})
-        if (!n.empty())
-            hinweise << kernText(n);
-    // Sternchenregeln (DM/RLT): Schwelle, Tabelle 4.2.4.5, Kreuzvorgabe nach Abzug.
-    for (const std::string &s : sternchenHinweise(*t, regelnDesTurniers(*m_k.v, *t)))
-        hinweise << kernText(s);
-    m_hinweis->setText(hinweise.join(QLatin1Char('\n')));
+    m_zaehler->setText(text.zaehler());
+    m_hinweis->setText(text.hinweise());
 }
 
 QString nummerGesperrt(const Kontext &k, const Turnier &t, int starterId)
@@ -2847,8 +2637,7 @@ void StartlisteSeite::zelleGeaendert(QTableWidgetItem *item)
     Turnier *t = turnier();
     if (m_fuellt || !t || item->row() >= static_cast<int>(t->meldungen.size()))
         return;
-    Meldung &m = t->meldungen[static_cast<size_t>(item->row())];
-    Starter *s = findeStarter(*m_k.v, m.starterId);
+    const Meldung &m = t->meldungen[static_cast<size_t>(item->row())];
     // Arbeitsplatz (2026-12-21): Starterdaten und einheitliche Startnummern
     // gehören dem Hauptrechner; nur die Meldungen dieses Turniers sind frei.
     if (const QString grund = m_k.starterGesperrt ? m_k.starterGesperrt() : QString();
@@ -2859,52 +2648,35 @@ void StartlisteSeite::zelleGeaendert(QTableWidgetItem *item)
         zeileFuellen(item->row(), m);
         return;
     }
-    switch (item->column()) {
-    case 0: {
-        bool ok = false;
-        const int nr = item->text().trimmed().toInt(&ok);
-        if (const QString grund = nummerGesperrt(m_k, *t, m.starterId); !grund.isEmpty() && nr != m.startnummer) {
-            m_hinweis->setText(grund);
-            const QSignalBlocker b(m_tabelle);
-            item->setText(QString::number(m.startnummer));
+    if (item->column() == 0) {
+        if (!aendereNummer(*t, m, item))
             return;
-        }
-        if (!ok || !setzeStartnummer(*m_k.v, *t, m.starterId, nr)) {
-            m_hinweis->setText(ok && nr > 0 ? (m_k.v->startnummernModus == StartnummernModus::Einheitlich
-                                                   ? tr("Startnummer %1 ist in der Veranstaltung schon vergeben.").arg(nr)
-                                               : m_k.v->startnummernModus == StartnummernModus::JeTag
-                                                   ? tr("Startnummer %1 ist an diesem Turniertag schon vergeben.").arg(nr)
-                                                   : tr("Startnummer %1 ist schon vergeben.").arg(nr))
-                                            : tr("Bitte eine positive ganze Zahl eingeben."));
-            const QSignalBlocker b(m_tabelle);
-            item->setText(QString::number(m.startnummer));
+    } else {
+        Starter *s = findeStarter(*m_k.v, m.starterId);
+        if (!s || item->column() > 3)
             return;
-        }
-        item->setBackground(QBrush());
-        m_hinweis->setText(kernText(wdsfNummernHinweis(*m_k.v, *t)));
-        break;
-    }
-    case 1:
-        if (!s)
-            return;
-        if (s->art == StarterArt::Team)
-            s->teamname = ss(item->text());
-        else
-            s->partner = [&] { Person p = personAus(item->text()); p.dtvId = s->partner.dtvId; p.wdsfId = s->partner.wdsfId; return p; }();
-        break;
-    case 2:
-        if (!s)
-            return;
-        s->partnerin = [&] { Person p = personAus(item->text()); p.dtvId = s->partnerin.dtvId; p.wdsfId = s->partnerin.wdsfId; return p; }();
-        break;
-    case 3:
-        if (!s)
-            return;
-        s->verein.name = ss(item->text());
-        break;
-    default: return;
+        uebernimmStarterzelle(*s, item->column(), item->text());
     }
     geaendert();
+}
+
+// false: abgelehnt, die Zelle zeigt wieder die bisherige Nummer.
+bool StartlisteSeite::aendereNummer(Turnier &t, const Meldung &m, QTableWidgetItem *item)
+{
+    bool ok = false;
+    const int nr = item->text().trimmed().toInt(&ok);
+    QString grund = nr != m.startnummer ? nummerGesperrt(m_k, t, m.starterId) : QString();
+    if (grund.isEmpty() && (!ok || !setzeStartnummer(*m_k.v, t, m.starterId, nr)))
+        grund = Startlistentext(*m_k.v, t).nummerAbgelehnt(ok, nr);
+    if (!grund.isEmpty()) {
+        m_hinweis->setText(grund);
+        const QSignalBlocker b(m_tabelle);
+        item->setText(QString::number(m.startnummer));
+        return false;
+    }
+    item->setBackground(QBrush());
+    m_hinweis->setText(kernText(wdsfNummernHinweis(*m_k.v, t)));
+    return true;
 }
 
 // Partner eines kombinierten Turniers: Die Meldung stünde im führenden und damit nicht in dieser Liste, und am Arbeitsplatz
@@ -3201,25 +2973,6 @@ void WertungsTabelle::keyPressEvent(QKeyEvent *e)
 // Ergebnistabelle
 // ---------------------------------------------------------------------------
 
-namespace {
-
-// Wortlaut wie im Ergebnis der Webseiten (html/htmlexport.cpp): Verletzung neutral als Aufgabe.
-QString ausfallvermerk(const Rundenausfall &a, const std::vector<std::string> &taenze)
-{
-    QString s;
-    switch (a.art) {
-    case Ausfallart::NichtAngetreten: s = ErgebnisTabelle::tr("nicht angetreten"); break;
-    case Ausfallart::Aufgabe:
-    case Ausfallart::Verletzung: s = ErgebnisTabelle::tr("Aufgabe"); break;
-    case Ausfallart::Disqualifikation: return ErgebnisTabelle::tr("disqualifiziert");
-    }
-    if (a.abTanz > 0 && a.abTanz < static_cast<int>(taenze.size()))
-        s = ErgebnisTabelle::tr("%1 ab %2").arg(s, anzeigeTanz(taenze[static_cast<size_t>(a.abTanz)]));
-    return s;
-}
-
-} // namespace
-
 ErgebnisTabelle::ErgebnisTabelle(QWidget *eltern)
     : QTableWidget(eltern)
 {
@@ -3230,42 +2983,36 @@ ErgebnisTabelle::ErgebnisTabelle(QWidget *eltern)
     setAlternatingRowColors(true);
 }
 
-namespace {
-// Ergebnis ohne Tanzplätze: Klassen einer Sichtung oder die Plätze eines Partnerturniers.
-struct Kurzzeile {
-    QString vorn;
-    int startnummer = 0;
-    int geschlagen = -2; // -2: Spalte entfällt
-};
-void zeigeKurz(QTableWidget *tab, const Veranstaltung &v, const Turnier &getanzt, const QString &spalte, const std::vector<Kurzzeile> &zeilen)
+void ErgebnisTabelle::zeigeKurz(const Veranstaltung &v, const Turnier &getanzt, const QString &spalte, const std::vector<Kurzzeile> &zeilen)
 {
-    QStringList kopf{spalte, ErgebnisTabelle::tr("Nr."), starterText(v, getanzt, ErgebnisTabelle::tr("Paar"))};
+    QStringList kopf{spalte, tr("Nr."), starterText(v, getanzt, tr("Paar"))};
     if (!zeilen.empty() && zeilen.front().geschlagen > -2)
-        kopf << ErgebnisTabelle::tr("Geschlagen");
-    for (int i = 0; i < tab->columnCount(); ++i)
-        tab->setColumnHidden(i, false); // vom vorigen Turnier
-    tab->setColumnCount(static_cast<int>(kopf.size()));
-    for (int i = 0; i < static_cast<int>(kopf.size()); ++i)
-        tab->setColumnHidden(i, false);
-    tab->setHorizontalHeaderLabels(kopf);
-    tab->setRowCount(static_cast<int>(zeilen.size()));
+        kopf << tr("Geschlagen");
+    setzeSpaltenzahl(static_cast<int>(kopf.size()));
+    setHorizontalHeaderLabels(kopf);
+    setRowCount(static_cast<int>(zeilen.size()));
     for (int i = 0; i < static_cast<int>(zeilen.size()); ++i) {
         const Kurzzeile &z = zeilen[static_cast<std::size_t>(i)];
         const Starter *s = starterMitNummer(v, getanzt, z.startnummer);
-        auto *vorn = festesItem(z.vorn, Qt::AlignCenter);
-        QFont fett = vorn->font();
-        fett.setBold(true);
-        vorn->setFont(fett);
-        tab->setItem(i, 0, vorn);
-        tab->setItem(i, 1, festesItem(QString::number(z.startnummer), Qt::AlignCenter));
-        tab->setItem(i, 2, festesItem(s ? paarName(*s) : ErgebnisTabelle::tr("(nicht in der Startliste)")));
+        setItem(i, 0, fettesItem(z.vorn));
+        setItem(i, 1, festesItem(QString::number(z.startnummer), Qt::AlignCenter));
+        setItem(i, 2, festesItem(s ? paarName(*s) : tr("(nicht in der Startliste)")));
         if (kopf.size() > 3)
-            tab->setItem(i, 3, festesItem(z.geschlagen < 0 ? ErgebnisTabelle::tr("–") : QString::number(z.geschlagen), Qt::AlignCenter));
+            setItem(i, 3, festesItem(z.geschlagen < 0 ? tr("–") : QString::number(z.geschlagen), Qt::AlignCenter));
     }
-    tab->resizeColumnsToContents();
-    tab->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    resizeColumnsToContents();
+    horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
 }
-} // namespace
+
+// Spalten, die beim vorigen Turnier versteckt waren, sind wieder zu sehen.
+void ErgebnisTabelle::setzeSpaltenzahl(int anzahl)
+{
+    for (int i = 0; i < columnCount(); ++i)
+        setColumnHidden(i, false);
+    setColumnCount(anzahl);
+    for (int i = 0; i < anzahl; ++i)
+        setColumnHidden(i, false);
+}
 
 bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *grund, const Runde *nur)
 {
@@ -3278,67 +3025,52 @@ bool ErgebnisTabelle::zeige(const Veranstaltung &v, const Turnier &t, QString *g
             *grund = text;
         return false;
     };
-    if (const Turnier *f = nur ? nullptr : fuehrendesTurnier(v, t)) { // Partner: getanzt wird im führenden, hier die eigenen Plätze (F I 7.1.10)
+    const Ergebnistext text(v, t);
+    if (const Turnier *f = nur ? nullptr : fuehrendesTurnier(v, t)) {
         if (!endrundeAuswertbar(*f))
-            return nicht(tr("Gemeinsam getanzt mit „%1“. Das Ergebnis folgt, sobald dort die Endrunde ausgewertet ist.")
-                             .arg(anzeigeBezeichnung(QString::fromStdString(turnierTitel(*f)))));
-        std::vector<Kurzzeile> zeilen;
-        for (const Ergebniszeile &z : endstandDesTurniers(v, t).ergebnis.zeilen)
-            zeilen.push_back({QString::fromStdString(platzMitStatus(z)).remove(u'.'), z.startnummer, std::max(-1, z.geschlagen)});
-        zeigeKurz(this, v, *f, tr("Platz"), zeilen);
+            return nicht(Ergebnistext::wartetAuf(*f));
+        zeigeKurz(v, *f, tr("Platz"), text.partnerzeilen());
         return true;
     }
     const Runde *r = nur ? nur : endrunde(t);
-    if (!r)
-        return nicht(tr("Noch keine Endrunde angelegt."));
-    const auto &taenze = effektiveTaenze(t, *r);
-    if (r->startnummern.empty() || taenze.empty() || effektiveWertungsrichter(t, *r).empty())
-        return nicht(starterText(v, t, tr("Endrunde ohne Paare, Tänze oder Wertungsrichter.")));
+    if (const QString fehlt = text.ohneWertung(r); !fehlt.isEmpty())
+        return nicht(fehlt);
     const Endrundenauswertung a = werteEndrundeImTurnier(t, *r);
     if (!a.auswertbar)
-        return nicht(a.vollstaendig ? tr("Ergebnis folgt, sobald alle Wertungen gültig sind "
-                                         "(%1 offene Hinweise).")
-                                          .arg(a.fehler.size())
-                                    : tr("Ergebnis folgt, sobald alle Wertungen vollständig sind."));
-    if (!nur && istSichtung(t)) { // TAF F.2.8.10: Klassen statt Plätzen und Punkten
-        const std::map<int, std::string> klassen = sichtungsklassen(t);
-        std::vector<Kurzzeile> zeilen;
-        for (const Ergebniszeile &z : nachKlassen(t, gesamtergebnisImTurnier(t, regelnDesTurniers(v, t))).zeilen)
-            zeilen.push_back({klassen.count(z.startnummer) ? anzeigeBezeichnung(QString::fromStdString(klassen.at(z.startnummer))) : tr("–"), z.startnummer});
-        zeigeKurz(this, v, t, tr("Klasse"), zeilen);
+        return nicht(Ergebnistext::nichtAuswertbar(a));
+    if (!nur && istSichtung(t)) {
+        zeigeKurz(v, t, tr("Klasse"), text.sichtungszeilen());
         return true;
     }
-    const int nt = static_cast<int>(taenze.size());
-    QStringList kopf{tr("Platz"), tr("Nr."), starterText(v, t, tr("Paar"))};
-    for (const auto &tanz : taenze)
-        kopf << tanzKuerzel(tanz);
-    const bool punkte = istAjsPunkterunde(*r); // Punkte statt Tanzplätzen, keine Skating-Regel
-    kopf << (punkte ? tr("Punkte") : tr("Summe")) << tr("Regel") << tr("Geschlagen");
-    for (int i = 0; i < columnCount(); ++i)
-        setColumnHidden(i, false); // vom vorigen Turnier
-    setColumnCount(static_cast<int>(kopf.size()));
-    setHorizontalHeaderLabels(kopf);
-    horizontalHeaderItem(0)->setToolTip(tr("Platz im Endergebnis; D = disqualifiziert"));
-    // Starterbezeichnung (Schritt 8): „des Paares“/„Paarname“ abweichend neutral.
-    const bool abweichend = starterAbweichend(v, t);
-    horizontalHeaderItem(1)->setToolTip(abweichend ? tr("Startnummer") : tr("Startnummer des Paares"));
-    horizontalHeaderItem(2)->setToolTip(abweichend ? tr("Name und Verein") : tr("Paarname und Verein"));
-    for (int i = 0; i < nt; ++i)
-        horizontalHeaderItem(3 + i)->setToolTip(anzeigeTanz(taenze[static_cast<size_t>(i)]));
-    horizontalHeaderItem(3 + nt)->setToolTip(punkte ? tr("Summe der Punkte über alle Tänze; höher ist besser")
-                                                    : tr("Summe der Platzierungen über alle Tänze; niedriger ist besser"));
-    setColumnHidden(4 + nt, punkte);
-    horizontalHeaderItem(4 + nt)->setToolTip(tr("Angewandte Skating-Regel: 9 = Summe der Tanzplätze, 10/11 = Gleichstand aufgelöst, SR = durch Stichrunde entschieden"));
-    // Der Satz beginnt mit der Abkürzung der gedruckten Spalte („Geschl. = …“).
-    horizontalHeaderItem(5 + nt)->setToolTip(kernText(geschlagenHinweis(regelnDesTurniers(v, t))).section(QStringLiteral(" = "), 1));
+    setzeSpalten(text.spalten(*r));
     haengeAn(v, t, *r, a);
-    for (const Runde &x : t.runden)
-        if (!nur && &x != r && istPlatzierungsrunde(x) && effektiveTaenze(t, x).size() == taenze.size())
-            if (const Endrundenauswertung ax = werteEndrundeImTurnier(t, x); ax.auswertbar)
-                haengeAn(v, t, x, ax);
+    if (!nur)
+        haengeWeitereFinalsAn(v, t, *r);
     resizeColumnsToContents();
     horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
     return true;
+}
+
+void ErgebnisTabelle::setzeSpalten(const std::vector<Ergebnisspalte> &spalten)
+{
+    QStringList kopf;
+    for (const Ergebnisspalte &s : spalten)
+        kopf << s.name;
+    setzeSpaltenzahl(static_cast<int>(kopf.size()));
+    setHorizontalHeaderLabels(kopf);
+    for (int i = 0; i < static_cast<int>(spalten.size()); ++i) {
+        horizontalHeaderItem(i)->setToolTip(spalten[static_cast<std::size_t>(i)].hinweis);
+        setColumnHidden(i, spalten[static_cast<std::size_t>(i)].versteckt);
+    }
+}
+
+// Kleines Finale: Plätze unter denen des großen.
+void ErgebnisTabelle::haengeWeitereFinalsAn(const Veranstaltung &v, const Turnier &t, const Runde &gezeigt)
+{
+    for (const Runde &x : t.runden)
+        if (&x != &gezeigt && istPlatzierungsrunde(x) && effektiveTaenze(t, x).size() == effektiveTaenze(t, gezeigt).size())
+            if (const Endrundenauswertung a = werteEndrundeImTurnier(t, x); a.auswertbar)
+                haengeAn(v, t, x, a);
 }
 
 // Die übrigen Spalten erklärt der Spaltenkopf (Tooltip).
@@ -3349,102 +3081,27 @@ QString ErgebnisTabelle::legende() const
 
 void ErgebnisTabelle::haengeAn(const Veranstaltung &v, const Turnier &t, const Runde &runde, const Endrundenauswertung &a)
 {
-    const Runde *r = &runde;
-    const Endergebnis &e = a.ergebnis;
-    const int nt = static_cast<int>(e.tanzplaetze.size());
-    const int davor = plaetzeVorDerEndrunde(t, runde);
-    const int ab = rowCount();
-    const bool punkte = istAjsPunkterunde(runde);
-    const AjsAuswertung absolut = punkte ? werteAjsRunde(t, runde) : AjsAuswertung(); // Paare wie die Startnummern
-    // C 16.2.2 / C 19.1 aus dem Gesamtergebnis (ein Auswertungsweg).
-    std::map<int, const Ergebniszeile *> gesamt;
-    const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
-    const std::map<int, Platzbereich> imGesamt = plaetzeImGesamt(g, static_cast<int>(r - t.runden.data()));
-    for (const Ergebniszeile &x : g.zeilen)
-        gesamt[x.startnummer] = &x;
-
-    // Disqualifizierte hinter den platzierten Paaren (C 19.1), Plätze unverändert.
-    std::vector<int> folge;
-    for (std::size_t i : endrundenAnzeigefolge(t, *r, e.plaetze))
-        folge.push_back(static_cast<int>(i));
-    const int n = static_cast<int>(folge.size()); // ohne Paare, die nie auf der Fläche standen
-    // Stichrunde um Platz 1 (kern/stichrunde.h): wo sie entschieden hat, gilt der Platz des
-    // Gesamtergebnisses, wie in der gedruckten Ergebnisliste (druck/listen.cpp). Die
-    // betroffenen Zeilen stehen danach geordnet, alle übrigen bleiben unverändert.
-    std::map<int, Platzbereich> durchStichrunde;
-    for (const Ergebniszeile &x : g.zeilen)
-        if (x.nachStichrunde && x.status == Ergebnisstatus::Platziert && !x.platz.ohnePlatz())
-            durchStichrunde[x.startnummer] = x.platz;
-    if (!durchStichrunde.empty()) {
-        std::vector<std::size_t> stellen;
-        std::vector<int> block;
-        for (std::size_t k = 0; k < folge.size(); ++k)
-            if (durchStichrunde.count(r->startnummern[static_cast<size_t>(folge[k])])) {
-                stellen.push_back(k);
-                block.push_back(folge[k]);
-            }
-        std::stable_sort(block.begin(), block.end(), [&](int x, int y) {
-            return durchStichrunde.at(r->startnummern[static_cast<size_t>(x)]).von
-                   < durchStichrunde.at(r->startnummern[static_cast<size_t>(y)]).von;
-        });
-        for (std::size_t k = 0; k < stellen.size(); ++k)
-            folge[stellen[k]] = block[k];
-    }
-
-    setRowCount(ab + n);
     const Qt::Alignment mitte = Qt::AlignCenter;
-    for (int k = 0; k < n; ++k) {
-        const int z = ab + k;
-        const size_t i = static_cast<size_t>(folge[static_cast<size_t>(k)]);
-        const Endplatz &p = e.plaetze[i];
-        const int gleich = static_cast<int>(std::count_if(e.plaetze.begin(), e.plaetze.end(),
-                                                          [&](const Endplatz &o) { return o.platz == p.platz; }));
-        const int nr = r->startnummern[i];
-        const Starter *s = starterMitNummer(v, t, nr);
-        const auto gz = gesamt.find(r->startnummern[i]);
-        const bool dq = gz != gesamt.end() && gz->second->status == Ergebnisstatus::Disqualifiziert;
-        const auto sr = durchStichrunde.find(nr);
-        const bool stichrunde = !dq && sr != durchStichrunde.end();
-        const bool entschieden = stichrunde && sr->second.von == sr->second.bis;
-        // Platz des Gesamtergebnisses: nach Stichrunde und Disqualifikation (WDSF: aufgerückt) wie im Ausdruck.
-        const auto im = imGesamt.find(nr);
-        QString platzfeld = im == imGesamt.end() ? platzText(p.platz + davor, gleich)
-                                                 : platzText((im->second.von + im->second.bis) / 2.0, im->second.bis - im->second.von + 1);
-        if (dq)
-            platzfeld = im == imGesamt.end() ? tr("D") : platzfeld + QLatin1Char(' ') + tr("D");
-        auto *platz = festesItem(platzfeld, mitte);
-        QFont fett = platz->font();
-        fett.setBold(true);
-        platz->setFont(fett);
-        setItem(z, 0, platz);
-        setItem(z, 1, festesItem(QString::number(nr), mitte));
-        auto *paar = festesItem(s ? paarName(*s) : tr("(nicht in der Startliste)"));
-        if (const auto a = std::find_if(r->ausfaelle.begin(), r->ausfaelle.end(), [nr](const Rundenausfall &x) { return x.startnummer == nr; });
-            a != r->ausfaelle.end()) {
-            const QString vermerk = ausfallvermerk(*a, effektiveTaenze(t, *r));
-            paar->setText(QStringLiteral("%1 (%2)").arg(paar->text(), vermerk));
-            paar->setToolTip(vermerk + QLatin1Char('\n')
-                             + (a->begruendung.empty() ? tr("Kein Grund eingetragen.") : tr("Grund: %1").arg(qs(a->begruendung))));
-        }
-        setItem(z, 2, paar);
-        for (int d = 0; d < nt; ++d)
-            setItem(z, 3 + d, festesItem(punkte ? anzeigeZahl(ajsPunkteText(absolut.paare[i].taenze[static_cast<size_t>(d)].summe))
-                                                : zahlText(e.tanzplaetze[static_cast<size_t>(d)][i]), mitte));
-        setItem(z, 3 + nt, festesItem(punkte ? anzeigeZahl(ajsPunkteText(absolut.paare[i].gesamt)) : zahlText(p.summe), mitte));
-        QString regel = punkte ? QString() : QString::number(p.regel);
-        m_mitStichrunde |= entschieden;
-        if (entschieden)
-            regel = tr("SR");
-        else if (p.geteilt && (im == imGesamt.end() || im->second.geteilt()))
-            regel += tr(" · geteilt");
-        auto *ri = festesItem(regel, mitte);
-        if (entschieden)
-            ri->setToolTip(tr("Gleichstand auch nach Regel 11, entschieden durch die Stichrunde um Platz 1"));
-        else if (p.regel > 9)
-            ri->setToolTip(tr("Gleichstand in der Summe, entschieden nach Regel %1").arg(p.regel));
-        setItem(z, 4 + nt, ri);
-        const int geschlagen = gz == gesamt.end() ? -1 : gz->second->geschlagen;
-        setItem(z, 5 + nt, festesItem(geschlagen < 0 ? tr("–") : QString::number(geschlagen), mitte));
+    int z = rowCount();
+    const std::vector<Endrundenzeile> zeilen = Endrundenzeilen(v, t, runde, a).zeilen();
+    setRowCount(z + static_cast<int>(zeilen.size()));
+    for (const Endrundenzeile &e : zeilen) {
+        int spalte = 0;
+        const auto setze = [&](QTableWidgetItem *i, const QString &hinweis = {}) {
+            if (!hinweis.isEmpty())
+                i->setToolTip(hinweis);
+            setItem(z, spalte++, i);
+        };
+        setze(fettesItem(e.platz));
+        setze(festesItem(QString::number(e.startnummer), mitte));
+        setze(festesItem(e.paar), e.paarHinweis);
+        for (const QString &tanz : e.taenze)
+            setze(festesItem(tanz, mitte));
+        setze(festesItem(e.summe, mitte));
+        setze(festesItem(e.regel, mitte), e.regelHinweis);
+        setze(festesItem(e.geschlagen, mitte));
+        m_mitStichrunde |= e.nachStichrunde;
+        ++z;
     }
 }
 
@@ -3472,20 +3129,7 @@ EndrundeSeite::EndrundeSeite(Kontext &k, QWidget *eltern)
     m_frage = [this](const QString &titel, const QString &text) {
         return Systemmeldung::bestaetige(this, titel, text, titel, QMessageBox::Warning);
     };
-    connect(m_korrigieren, &QPushButton::clicked, this, [this] {
-        Turnier *t = turnier();
-        const Runde *r = t ? platzrunde(*t) : nullptr;
-        if (!r || abgeschlossen())
-            return;
-        const std::pair<int, int> ziel{t->id, static_cast<int>(r - t->runden.data())};
-        if (!(m_frage && m_frage(tr("Runde korrigieren"), tr("Diese Runde ist beendet. Jede Änderung wird als Korrektur im Turnierbericht vermerkt.\n\n"
-                                                           "Zum Ändern freigeben?"))))
-            return;
-        m_entsperrt = ziel;
-        zeige(m_turnier);
-        if (auto *tab = qobject_cast<WertungsTabelle *>(m_taenzeTabs->currentWidget()))
-            tab->setFocus(); // der Knopf verschwindet, sonst läge der Fokus auf „Neu … anlegen“
-    });
+    connect(m_korrigieren, &QPushButton::clicked, this, &EndrundeSeite::gibFrei);
     m_anlegen = knopf(QString(), this);
     zeile->addWidget(m_anlegen);
     layout->addLayout(zeile);
@@ -3497,8 +3141,19 @@ EndrundeSeite::EndrundeSeite(Kontext &k, QWidget *eltern)
     m_leer->setWordWrap(true);
     m_inhalt->addWidget(m_leer);
 
-    auto *split = m_split = new QSplitter(Qt::Vertical, this);
-    auto *oben = new QWidget(split);
+    m_split = new QSplitter(Qt::Vertical, this);
+    baueEingabe();
+    baueErgebnis();
+    m_split->setStretchFactor(0, 3);
+    m_split->setStretchFactor(1, 2);
+    m_inhalt->addWidget(m_split);
+    layout->addWidget(m_inhalt, 1);
+}
+
+// Oben: je Tanz eine Eingabetabelle, daneben die Prüfung
+void EndrundeSeite::baueEingabe()
+{
+    auto *oben = new QWidget(m_split);
     auto *obenLayout = new QHBoxLayout(oben);
     obenLayout->setContentsMargins(0, 0, 0, 0);
     m_taenzeTabs = new QTabWidget(oben);
@@ -3509,33 +3164,47 @@ EndrundeSeite::EndrundeSeite(Kontext &k, QWidget *eltern)
     m_meldungen = new QListWidget(oben);
     m_meldungen->setFocusPolicy(Qt::NoFocus);
     pruefung->addWidget(m_meldungen, 1);
-    auto *bedienung = new QLabel(tr("Ziffer = Platz, springt zum nächsten Paar. "
-                                    "Entf löscht, Eingabetaste springt weiter."),
-                                 oben);
-    m_bedienung = bedienung;
-    bedienung->setObjectName(QStringLiteral("hinweis"));
-    bedienung->setWordWrap(true);
-    pruefung->addWidget(bedienung);
+    m_bedienung = new QLabel(tr("Ziffer = Platz, springt zum nächsten Paar. "
+                                "Entf löscht, Eingabetaste springt weiter."),
+                             oben);
+    m_bedienung->setObjectName(QStringLiteral("hinweis"));
+    m_bedienung->setWordWrap(true);
+    pruefung->addWidget(m_bedienung);
     obenLayout->addLayout(pruefung, 2);
+}
 
-    auto *unten = new QWidget(split);
+void EndrundeSeite::baueErgebnis()
+{
+    auto *unten = new QWidget(m_split);
     auto *untenLayout = new QVBoxLayout(unten);
     untenLayout->setContentsMargins(0, abstand::kKlein, 0, 0);
     m_ergebnisStatus = new QLabel(unten);
     m_ergebnisStatus->setObjectName(QStringLiteral("ablaufstatus"));
     m_ergebnisStatus->setWordWrap(true);
     untenLayout->addWidget(m_ergebnisStatus);
-    auto *legende = new QLabel(unten);
-    m_legende = legende;
-    legende->setObjectName(QStringLiteral("hinweis"));
-    legende->setWordWrap(true);
-    untenLayout->addWidget(legende);
+    m_legende = new QLabel(unten);
+    m_legende->setObjectName(QStringLiteral("hinweis"));
+    m_legende->setWordWrap(true);
+    untenLayout->addWidget(m_legende);
     m_ergebnis = new ErgebnisTabelle(unten);
     untenLayout->addWidget(m_ergebnis, 1);
-    split->setStretchFactor(0, 3);
-    split->setStretchFactor(1, 2);
-    m_inhalt->addWidget(split);
-    layout->addWidget(m_inhalt, 1);
+}
+
+// „Korrigieren …“: eine beendete Runde nach Rückfrage zum Ändern freigeben
+void EndrundeSeite::gibFrei()
+{
+    Turnier *t = turnier();
+    const Runde *r = t ? platzrunde(*t) : nullptr;
+    if (!r || abgeschlossen())
+        return;
+    const std::pair<int, int> ziel{t->id, static_cast<int>(r - t->runden.data())};
+    if (!(m_frage && m_frage(tr("Runde korrigieren"), tr("Diese Runde ist beendet. Jede Änderung wird als Korrektur im Turnierbericht vermerkt.\n\n"
+                                                       "Zum Ändern freigeben?"))))
+        return;
+    m_entsperrt = ziel;
+    zeige(m_turnier);
+    if (auto *tab = qobject_cast<WertungsTabelle *>(m_taenzeTabs->currentWidget()))
+        tab->setFocus(); // der Knopf verschwindet, sonst läge der Fokus auf „Neu … anlegen“
 }
 
 Runde *EndrundeSeite::platzrunde(Turnier &t) const
@@ -3571,58 +3240,20 @@ void EndrundeSeite::zeige(int index)
     if (!t)
         return;
     m_kopf->setText(tr("Endrunde – %1").arg(anzeigeTitel(*t, m_turnier)));
-    // Starterbezeichnung (Schritt 8): aus der tr()-Quelle neu setzen; „zum
-    // nächsten Paar“ abweichend neutral, Einzel unverändert.
-    m_bedienung->setText(starterAbweichend(*m_k.v, *t) ? tr("Ziffer = Platz, springt zur nächsten Startnummer. "
-                                                            "Entf löscht, Eingabetaste springt weiter.")
-                                                       : tr("Ziffer = Platz, springt zum nächsten Paar. "
-                                                            "Entf löscht, Eingabetaste springt weiter."));
-    const int teilnehmer = static_cast<int>(
-        std::count_if(t->meldungen.begin(), t->meldungen.end(), [](const Meldung &m) { return startet(m); }));
-
-    QStringList hinweis;
     Runde *r = platzrunde(*t);
     if (!r || m_entsperrt != std::pair<int, int>{t->id, static_cast<int>(r - t->runden.data())})
         m_entsperrt = {-1, -1}; // nach einem Wechsel gilt die Sperre wieder
     const bool gesperrt = beendetGesperrt() && !abgeschlossen(false);
     m_korrigieren->setVisible(gesperrt);
-    if (gesperrt)
-        m_bedienung->setText(tr("Die Runde ist beendet. Ändern erst über „Korrigieren …“."));
-    const auto &wrIds = r ? effektiveWertungsrichter(*t, *r) : t->wertungsrichterIds;
-    const auto &taenze = r ? effektiveTaenze(*t, *r) : t->taenze;
-    if (r)
-        hinweis << starterText(*m_k.v, *t, tr("%1 Paare · %2 Wertungsrichter · %3 Tänze"))
-                       .arg(r->startnummern.size())
-                       .arg(wrIds.size())
-                       .arg(taenze.size());
-    if (wrIds.empty())
-        hinweis << tr("Keine Wertungsrichter zugeteilt (Seite Turnier, Reiter Wertungsrichter).");
-    if (taenze.empty())
-        hinweis << tr("Keine Tänze gewählt (Seite Turnier).");
-    m_hinweis->setText(hinweis.join(QStringLiteral(" — ")));
+    const Endrundentext text(*m_k.v, *t, r);
+    m_bedienung->setText(text.bedienung(gesperrt));
+    m_hinweis->setText(text.umfang());
     // Eigener Ablauf (Großes und Kleines Finale): Welche Runde folgt, bestimmt die
     // Auswertung davor; angelegt wird von dort oder im geführten Ablauf.
     m_anlegen->setVisible(!hatEigenenRundenplan(*t, regelnDesTurniers(*m_k.v, *t)));
-
-    const int kreuzrunde = letzteKreuzrunde(*t);
-    if (kreuzrunde >= 0) {
-        const QString quelle = anzeigeRunde(*m_k.v, *t, kreuzrunde);
-        const int paare = static_cast<int>(qualifizierte(*t, kreuzrunde, regelnDesTurniers(*m_k.v, *t)).size());
-        m_anlegen->setText(r ? tr("Neu aus %1 anlegen …").arg(quelle)
-                             : starterText(*m_k.v, *t, tr("Endrunde aus %1 anlegen (%2 Paare)")).arg(quelle).arg(paare));
-    } else {
-        m_anlegen->setText(r ? tr("Neu aus Startliste anlegen …")
-                             : starterText(*m_k.v, *t, tr("Endrunde aus Startliste anlegen (%1 Paare)")).arg(teilnehmer));
-    }
+    m_anlegen->setText(text.anlegenKnopf());
     if (!r) {
-        m_leer->setText(starterText(*m_k.v, *t,
-                                    kreuzrunde >= 0
-                                        ? tr("Für dieses Turnier gibt es noch keine Endrunde.\n\n"
-                                             "Sie wird aus den Paaren angelegt, die nach der letzten Kreuzrunde "
-                                             "weiterkommen.")
-                                        : tr("Für dieses Turnier gibt es noch keine Endrunde.\n\n"
-                                             "Sie wird aus allen gemeldeten und anwesenden Paaren der Startliste "
-                                             "angelegt.")));
+        m_leer->setText(text.nochKeine());
         m_inhalt->setCurrentIndex(0);
         return;
     }
@@ -3696,43 +3327,19 @@ void EndrundeSeite::markiere(int tanz)
     WertungsTabelle *tab = tabelle(tanz);
     if (!r || !tab)
         return;
-    const auto &w = r->wertungen[static_cast<size_t>(tanz)];
-    const int n = static_cast<int>(w.size());
+    const auto &plaetze = r->wertungen[static_cast<size_t>(tanz)];
     const auto richter = richterDerRunde(*m_k.v, *t, *r);
     bool tanzFertig = true;
     for (int sp = 0; sp < tab->columnCount(); ++sp) {
-        std::vector<int> anzahl(static_cast<size_t>(n) + 1, 0);
-        for (int z = 0; z < n; ++z) {
-            const int p = w[static_cast<size_t>(z)][static_cast<size_t>(sp)];
-            if (p >= 1 && p <= n)
-                ++anzahl[static_cast<size_t>(p)];
-        }
-        QStringList fehlt, doppelt;
-        for (int p = 1; p <= n; ++p) {
-            if (anzahl[static_cast<size_t>(p)] == 0)
-                fehlt << QString::number(p);
-            else if (anzahl[static_cast<size_t>(p)] > 1)
-                doppelt << QString::number(p);
-        }
-        for (int z = 0; z < n; ++z) {
-            const int p = w[static_cast<size_t>(z)][static_cast<size_t>(sp)];
-            QTableWidgetItem *i = tab->item(z, sp);
-            if (i)
-                i->setBackground(p >= 1 && p <= n && anzahl[static_cast<size_t>(p)] > 1 ? QBrush(fehlerFarbe())
-                                                                                         : QBrush());
-        }
-        QTableWidgetItem *kopf = tab->horizontalHeaderItem(sp);
-        const QString kennung = kennungText(richter, sp);
-        const bool fertig = fehlt.isEmpty() && doppelt.isEmpty();
-        tanzFertig = tanzFertig && fertig;
-        if (kopf) {
-            kopf->setText(fertig ? kennung + QStringLiteral(" ✓") : kennung);
-            QStringList tip{richterName(richter, sp)};
-            if (!fehlt.isEmpty())
-                tip << tr("fehlt: %1").arg(fehlt.join(QStringLiteral(", ")));
-            if (!doppelt.isEmpty())
-                tip << tr("doppelt: %1").arg(doppelt.join(QStringLiteral(", ")));
-            kopf->setToolTip(tip.join(QLatin1Char('\n')));
+        const Platzpruefung p(plaetze, static_cast<size_t>(sp));
+        tanzFertig = tanzFertig && p.fertig();
+        for (int z = 0; z < static_cast<int>(plaetze.size()); ++z)
+            if (QTableWidgetItem *i = tab->item(z, sp))
+                i->setBackground(p.istDoppelt(static_cast<size_t>(z)) ? QBrush(fehlerFarbe()) : QBrush());
+        if (QTableWidgetItem *kopf = tab->horizontalHeaderItem(sp)) {
+            const QString kennung = kennungText(richter, sp);
+            kopf->setText(p.fertig() ? kennung + QStringLiteral(" ✓") : kennung);
+            kopf->setToolTip(Endrundentext::pruefhinweis(richterName(richter, sp), p));
         }
     }
     m_taenzeTabs->setTabText(tanz, anzeigeTanz(effektiveTaenze(*t, *r)[static_cast<size_t>(tanz)])
@@ -3819,85 +3426,27 @@ void EndrundeSeite::legeAn()
         return;
     if (abgeschlossen())
         return;
-    // Ablauf nicht startbar/ausführbar (Regel-Engine Schritt 5): keine Endrunde.
-    if (const std::string sperre = ablaufsperre(*t, regelnDesTurniers(*m_k.v, *t)); !sperre.empty()) {
-        Systemmeldung::information(this, tr("Endrunde anlegen"), kernText(sperre));
+    const Endrundenstarter starter = endrundenstarter(*m_k.v, *t);
+    if (!starter.hindernis.isEmpty()) {
+        Systemmeldung::information(this, tr("Endrunde anlegen"), starter.hindernis);
         return;
     }
-    // Gibt es eine Vor-/Zwischenrunde, kommen die Paare aus deren Auswertung.
-    std::vector<int> nummern;
-    const int kreuzrunde = letzteKreuzrunde(*t);
-    if (kreuzrunde >= 0) {
-        // Sternchenpaare steigen nur in Zwischenrunden ein (F I 4.2.4.1).
-        if (const auto offen = offeneSternchenpaare(*t, regelnDesTurniers(*m_k.v, *t), kreuzrunde); !offen.empty()) {
-            QStringList nr;
-            for (int n : offen)
-                nr << QString::number(n);
-            Systemmeldung::information(this, tr("Endrunde anlegen"),
-                                     tr("Es stehen noch Sternchenpaare aus (%1); sie sind für eine Zwischenrunde "
-                                        "gesetzt. Bitte auf der Kreuzrunde „Nächste Runde anlegen“ verwenden.")
-                                         .arg(nr.join(QStringLiteral(", "))));
-            return;
-        }
-        nummern = qualifizierte(*t, kreuzrunde, regelnDesTurniers(*m_k.v, *t));
-    } else {
-        if (t->runden.empty()) {
-            QString grund;
-            if (!beginneMitErsterRunde(m_k, m_turnier, m_frage, &grund, this) && !grund.isEmpty())
-                Systemmeldung::information(this, tr("Endrunde anlegen"), grund);
-            zeige(m_turnier);
-            return;
-        }
-        for (const Meldung &m : t->meldungen)
-            if (startet(m))
-                nummern.push_back(m.startnummer);
-        std::sort(nummern.begin(), nummern.end());
-    }
-    if (static_cast<int>(nummern.size()) < mindestpaareAmTurniertag(*t, regelnDesTurniers(*m_k.v, *t))) {
-        Systemmeldung::information(this, tr("Endrunde anlegen"),
-                                 kreuzrunde >= 0
-                                     ? tr("Die Auswertung der letzten Kreuzrunde ergibt keine Endrunde. "
-                                          "Bitte die Kreuze vervollständigen oder auf der Kreuzrunde "
-                                          "„Nächste Runde anlegen“ verwenden.")
-                                     : starterText(*m_k.v, *t, tr("Es braucht mindestens zwei gemeldete oder anwesende Paare.")));
+    if (starter.ersteRunde) {
+        QString grund;
+        if (!beginneMitErsterRunde(m_k, m_turnier, m_frage, &grund, this) && !grund.isEmpty())
+            Systemmeldung::information(this, tr("Endrunde anlegen"), grund);
+        zeige(m_turnier);
         return;
     }
-    Runde *alt = platzrunde(*t);
-    if (alt && (hatWertungen(*alt) || erfassteWertungen(*alt) > 0)) {
-        for (int id : effektiveWertungsrichter(*t, *alt))
-            if (verbandDesTurniers(*t) == Verband::WDSF && !chairFreigabe(this, *m_k.v, *t, *alt, id))
-                return;
-        // Wie „Runden ersetzen“ (runden.cpp): Zahl nennen, vorher sichern, Vorgabe „Nein“.
-        const int wertungen = erfassteWertungen(*alt);
-        const bool sichern = m_k.kannSichern && m_k.sichereVorErsetzen && m_k.kannSichern();
-        QString text = wertungen > 0
-                           ? tr("Die vorhandene Endrunde samt %1 erfasster %2 wird gelöscht und neu angelegt.")
-                                 .arg(wertungen)
-                                 .arg(wertungen == 1 ? tr("Wertung") : tr("Wertungen"))
-                           : tr("Die vorhandene Endrunde enthält Wertungen, die dabei gelöscht werden.");
-        text += QStringLiteral("\n\n") + sicherungVorErsetzenText(m_k) + QStringLiteral("\n\n") + tr("Fortfahren?");
-        if (Systemmeldung::warning(this, tr("Endrunde neu anlegen"), text, QMessageBox::Yes | QMessageBox::No,
-                                 QMessageBox::No)
-            != QMessageBox::Yes)
-            return;
-        if (sichern) {
-            QString fehler;
-            if (!m_k.sichereVorErsetzen(&fehler)) {
-                Systemmeldung::warning(this, tr("Endrunde neu anlegen"),
-                                     tr("Die Sicherung vor dem Ersetzen ist fehlgeschlagen; die Endrunde bleibt "
-                                        "unverändert.\n\n%1")
-                                         .arg(fehler));
-                return;
-            }
-        }
-        alt = platzrunde(*t); // Zeiger nach der Sicherung neu holen
-    }
+    if (const Runde *alt = platzrunde(*t); alt && !darfErsetzen(*t, *alt))
+        return;
+    const Runde *alt = platzrunde(*t); // nach der Sicherung neu geholt
     Runde r;
     r.art = Rundenart::Endrunde;
-    r.startnummern = nummern;
+    r.startnummern = starter.nummern;
     const int ri = alt ? static_cast<int>(alt - t->runden.data()) : static_cast<int>(t->runden.size());
     if (alt)
-        *alt = r;
+        t->runden[static_cast<std::size_t>(ri)] = r;
     else
         t->runden.push_back(r);
     normalisiere(*t);
@@ -3910,6 +3459,31 @@ void EndrundeSeite::legeAn()
         if (WertungsTabelle *tab = tabelle(0))
             tab->setFocus();
     }
+}
+
+// Enthält die Endrunde Wertungen: wie „Runden ersetzen“ (runden.cpp) die Zahl nennen, vorher sichern, Vorgabe „Nein“.
+bool EndrundeSeite::darfErsetzen(Turnier &t, const Runde &alt)
+{
+    const int wertungen = erfassteWertungen(alt);
+    if (!hatWertungen(alt) && wertungen == 0)
+        return true;
+    for (int id : effektiveWertungsrichter(t, alt))
+        if (verbandDesTurniers(t) == Verband::WDSF && !chairFreigabe(this, *m_k.v, t, alt, id))
+            return false;
+    const bool sichern = m_k.kannSichern && m_k.sichereVorErsetzen && m_k.kannSichern();
+    const QString text = Endrundentext::neuAnlegen(wertungen) + QStringLiteral("\n\n") + sicherungVorErsetzenText(m_k)
+                         + QStringLiteral("\n\n") + tr("Fortfahren?");
+    if (Systemmeldung::warning(this, tr("Endrunde neu anlegen"), text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+        != QMessageBox::Yes)
+        return false;
+    QString fehler;
+    if (!sichern || m_k.sichereVorErsetzen(&fehler))
+        return true;
+    Systemmeldung::warning(this, tr("Endrunde neu anlegen"),
+                           tr("Die Sicherung vor dem Ersetzen ist fehlgeschlagen; die Endrunde bleibt "
+                              "unverändert.\n\n%1")
+                               .arg(fehler));
+    return false;
 }
 
 // ---------------------------------------------------------------------------

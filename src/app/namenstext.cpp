@@ -10,6 +10,25 @@
 
 namespace tz {
 
+QString personText(const Person &p)
+{
+    return (QString::fromStdString(p.vorname) + QLatin1Char(' ') + QString::fromStdString(p.nachname)).trimmed();
+}
+
+Person personAus(const QString &text)
+{
+    const QString t = text.simplified();
+    const qsizetype i = t.lastIndexOf(QLatin1Char(' '));
+    Person p;
+    if (i < 0) {
+        p.nachname = t.toStdString();
+    } else {
+        p.vorname = t.left(i).toStdString();
+        p.nachname = t.mid(i + 1).toStdString();
+    }
+    return p;
+}
+
 QString paarName(const Starter &s)
 {
     const QString name = QString::fromStdString(anzeigename(s));
