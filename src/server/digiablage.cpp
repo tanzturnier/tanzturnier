@@ -35,6 +35,8 @@
 
 namespace tz {
 
+using namespace digi;
+
 namespace {
 
 constexpr int kAblageVersion = 1;
@@ -158,34 +160,6 @@ QString DigiDienst::ablageFehler() const
     return !m_ablageFehler.isEmpty() ? m_ablageFehler : m_protokoll.fehler();
 }
 
-QString DigiDienst::wrText(int wertungsrichterId) const
-{
-    const Wertungsrichter *w = findeWertungsrichter(m_veranstaltung, wertungsrichterId);
-    if (!w)
-        return QSATZ("WR %1").arg(wertungsrichterId);
-    return (QString::fromStdString(w->kennung) + QLatin1Char(' ') + QString::fromStdString(w->name)).trimmed();
-}
-
-QString DigiDienst::rundenText(int turnierId, int rundenIndex) const
-{
-    for (const Turnier &t : m_veranstaltung.turniere)
-        if (t.id == turnierId) {
-            const QString runde = rundenIndex >= 0 && rundenIndex < static_cast<int>(t.runden.size())
-                                      ? QString::fromStdString(rundenName(t, rundenIndex))
-                                      : QSATZ("Runde %1").arg(rundenIndex + 1);
-            return QString::fromStdString(turnierTitel(t)) + QStringLiteral(" · ") + runde;
-        }
-    return QSATZ("Turnier %1 · Runde %2").arg(turnierId).arg(rundenIndex + 1);
-}
-
-QJsonObject DigiDienst::rundenDaten(int turnierId, int rundenIndex, const QString &freigabeId) const
-{
-    QJsonObject o{{"turnierId", turnierId}, {"runde", rundenIndex}, {"rundenText", rundenText(turnierId, rundenIndex)}};
-    if (!freigabeId.isEmpty())
-        o["freigabe"] = freigabeId;
-    return o;
-}
-
 void DigiDienst::protokolliere(const QString &art, const QString &text, QJsonObject daten)
 {
     const QString vorher = ablageFehler();
@@ -227,7 +201,7 @@ QJsonObject DigiDienst::zustandAlsJson() const
         beendet.append(QJsonObject{{"token", it.key()}, {"wr", it.value()}});
     for (auto it = m_bindungen.cbegin(); it != m_bindungen.cend(); ++it)
         bindungen.append(QJsonObject{{"wr", it.key()}, {"geraet", it->geraet}, {"name", it->name}});
-    for (const DigiFreigabe &f : m_freigaben) {
+    for (const DigiFreigabe &f : m_stand.freigaben) {
         QJsonObject x{{"id", f.id},
                       {"turnierId", f.turnierId},
                       {"runde", f.rundenIndex},
@@ -241,7 +215,7 @@ QJsonObject DigiDienst::zustandAlsJson() const
             x["bausteinAbdruck"] = QString::fromStdString(f.bausteinAbdruck);
         freigaben.append(x);
     }
-    for (const auto &[schluessel, b] : m_boegen) {
+    for (const auto &[schluessel, b] : m_stand.boegen) {
         QJsonArray werte;
         for (const auto &z : b.werte)
             werte.append(zahlen(z));
@@ -277,7 +251,7 @@ QJsonObject DigiDienst::zustandAlsJson() const
     // WDSF 7.23: Prüfsummen nie im Klartext, je Wertungsrichter mit seiner PIN verschlüsselt. Ohne
     // PIN (nicht mehr in der Veranstaltung) kann sie niemand abrufen, dann entfallen sie.
     std::map<int, QJsonArray> summenJeWr;
-    for (const auto &[schluessel, b] : m_boegen)
+    for (const auto &[schluessel, b] : m_stand.boegen)
         if (b.wdsfPruefsumme >= 0)
             summenJeWr[b.wertungsrichterId].append(QJsonArray{b.turnierId, b.rundenIndex, b.tanz, b.wdsfPruefsumme});
     QJsonArray summen;
@@ -299,7 +273,7 @@ QJsonObject DigiDienst::zustandAlsJson() const
         digis.append(QJsonObject{{"geraet", it.key()}, {"digi", it->digi}, {"name", it->name}, {"fest", it->fest}});
     return QJsonObject{{"format", "tanzturnier-digi"},
                        {"version", kAblageVersion},
-                       {"veranstaltung", QString::fromStdString(m_veranstaltung.titel)},
+                       {"veranstaltung", QString::fromStdString(m_stand.veranstaltung.titel)},
                        {"gespeichert", double(jetzt())},
                        {"pins", pins},
                        {"pinTurniere", pinTurniere}, // additiv 2026-12-25
@@ -331,8 +305,8 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
     m_verdraengt.clear();
     m_beendet.clear();
     m_bindungen.clear();
-    m_freigaben.clear();
-    m_boegen.clear();
+    m_stand.freigaben.clear();
+    m_stand.boegen.clear();
     m_handstand.clear();
     m_summenschluessel.clear();
     for (const QJsonValue &v : o["pins"].toArray())
@@ -376,7 +350,7 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
         f.ajsAbdruck = v["ajsAbdruck"].toString().toStdString();
         f.bausteinAbdruck = v["bausteinAbdruck"].toString().toStdString();
         if (!f.id.isEmpty())
-            m_freigaben.append(f);
+            m_stand.freigaben.append(f);
     }
     for (const QJsonValue &v : o["pinTurniere"].toArray())
         m_pinTurniere.insert(v.toInt());
@@ -385,7 +359,7 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
             m_digis.insert(g, {v["digi"].toString(), v["name"].toString(), v["fest"].toBool()});
     m_digisVon = o["rechner"].toString();
     if (!o.contains("pinTurniere")) // ältere Datei: wo schon gewertet wird, sind die PINs verteilt
-        for (const DigiFreigabe &f : std::as_const(m_freigaben))
+        for (const DigiFreigabe &f : std::as_const(m_stand.freigaben))
             m_pinTurniere.insert(f.turnierId);
     for (const QJsonValue &v : o["boegen"].toArray()) {
         DigiBogen b;
@@ -440,7 +414,7 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
                                   .arg(rundenText(b.turnierId, b.rundenIndex), wrText(b.wertungsrichterId));
             continue;
         }
-        m_boegen[{b.turnierId, b.rundenIndex, b.wertungsrichterId, b.tanz}] = std::move(b);
+        m_stand.boegen[{b.turnierId, b.rundenIndex, b.wertungsrichterId, b.tanz}] = std::move(b);
     }
     for (const QJsonValue &v : o["summen"].toArray()) {
         const int wr = v["wr"].toInt();
@@ -453,7 +427,7 @@ bool DigiDienst::ladeZustand(const QJsonObject &o, QStringList *verworfen)
         }
         m_summenschluessel.insert(wr, k);
         for (const QJsonValue &x : *liste)
-            if (const auto it = m_boegen.find({x[0].toInt(), x[1].toInt(), wr, x[2].toInt()}); it != m_boegen.end())
+            if (const auto it = m_stand.boegen.find({x[0].toInt(), x[1].toInt(), wr, x[2].toInt()}); it != m_stand.boegen.end())
                 it->second.wdsfPruefsumme = x[3].toInt(-1);
     }
     return true;
@@ -545,20 +519,20 @@ void DigiDienst::setzeAblage(const QString &veranstaltungsPfad, bool mitnehmen)
         if (geladen) {
             ergaenzePins();
             pruefeDigiHerkunft();
-            for (DigiFreigabe &fr : m_freigaben)
-                fr.passt = passtNoch(fr);
+            for (DigiFreigabe &fr : m_stand.freigaben)
+                fr.passt = passtNoch(m_stand.veranstaltung, fr);
             leseHandstand();
-            pruefeHandaenderungen(m_veranstaltung, {}, true); // vor dem Eintragen: noch steht hier der Stand der Datei
-            for (const auto &[schluessel, b] : m_boegen)
+            pruefeHandaenderungen(m_stand.veranstaltung, {}, true); // vor dem Eintragen: noch steht hier der Stand der Datei
+            for (const auto &[schluessel, b] : m_stand.boegen)
                 if (b.abgesendet)
-                    trageBogenEin(m_veranstaltung, b);
+                    trageBogenEin(m_stand.veranstaltung, b);
         } else {
             ergaenzePins();
         }
         protokolliere(geladen ? QStringLiteral("ablage_geladen") : QStringLiteral("ablage_defekt"),
                       geladen ? QSATZ("Digi-Zustand geladen: %1 Freigaben, %2 Bögen, %3 Sitzungen – Protokoll: %4")
-                                    .arg(m_freigaben.size())
-                                    .arg(m_boegen.size())
+                                    .arg(m_stand.freigaben.size())
+                                    .arg(m_stand.boegen.size())
                                     .arg(m_sitzungen.size())
                                     .arg(pruefung.text)
                               : m_ablageFehler,
@@ -597,7 +571,7 @@ void DigiDienst::meldeUebernahme(int turnierId, int rundenIndex, int wertungsric
     d["uebernommen"] = uebernommen;
     if (tanz >= 0)
         d["tanz"] = tanz;
-    if (const auto it = m_boegen.find({turnierId, rundenIndex, wertungsrichterId, tanz}); it != m_boegen.end()) {
+    if (const auto it = m_stand.boegen.find({turnierId, rundenIndex, wertungsrichterId, tanz}); it != m_stand.boegen.end()) {
         DigiBogen *b = &it->second;
         b->uebernommen = uebernommen;
         d["freigabe"] = b->freigabeId;
@@ -616,7 +590,7 @@ int DigiDienst::meldeAbgesendeteNach()
     if (!pruefeAbgabe)
         return 0;
     std::vector<Schluessel> nachholen;
-    for (const auto &[schluessel, b] : m_boegen) {
+    for (const auto &[schluessel, b] : m_stand.boegen) {
         if (!b.abgesendet)
             continue;
         const DigiFreigabe *f = freigabe(b.freigabeId);

@@ -22,7 +22,11 @@
 #include "summenschutz.h"
 #include "kern/digivergleich.h"
 #include "kern/modell.h"
+#include "server/digibogen.h"
+#include "server/digidaten.h"
 #include "server/digiprotokoll.h"
+#include "server/digiregeln.h"
+#include "server/digitexte.h"
 
 #include <QHash>
 #include <QHostAddress>
@@ -49,115 +53,6 @@ namespace tz {
 // Version der Geräteschnittstelle (Pfad /api/digi/v<N>/ und Feld "version").
 constexpr int kDigiSchnittstelle = 1;
 
-// Freigegebene Runde mit Fingerabdruck.
-struct DigiFreigabe {
-    QString id; // vom Server vergeben, neu bei jeder neuen Freigabe, übersteht Neustarts
-    int turnierId = 0;
-    int rundenIndex = 0;
-    std::vector<int> startnummern;
-    std::vector<std::string> taenze;
-    std::vector<int> wertungsrichterIds;
-    bool passt = true; // false: Runde wurde am Turnierrechner geändert
-    // --- Absolute Wertung (AJS, additiv 2026-12-20) ---
-    // AJS-Runden werden je Tanz freigegeben: eine Freigabe je Tanz mit dessen
-    // Index; -1 = ganze Runde (Kreuz- und Platzrunden wie bisher).
-    int tanz = -1;
-    // Fingerabdruck der AJS-Festlegung (Verfahren, Fassung, Raster, Gruppen,
-    // Tanzarten, Komponenten); leer bei Kreuz- und Platzrunden.
-    std::string ajsAbdruck;
-    // --- Regel-Engine Schritt 6 (2026-12-21, additiv) ---
-    // Schnappschuss der Bausteine der Runde bei der Freigabe (schnappschussText,
-    // kern/phasenstand.h). Ändert er sich danach, passt die Freigabe nicht mehr
-    // (heute setzt ihn nur der Lader bei Altdateien; später die Engine). Leer = nicht geprüft (Runde ohne Schnappschuss oder
-    // Freigabe aus einem älteren Stand der Digi-Ablage). Nur am Turnierrechner;
-    // die Geräte sehen ihn nicht (kDigiSchnittstelle unverändert).
-    std::string bausteinAbdruck;
-};
-
-// Wertungsbogen eines Wertungsrichters für eine Freigabe.
-// werte[tanz][starter] in der Reihenfolge von DigiFreigabe::startnummern:
-// Kreuzrunde 1/0, Endrunde Platz 1..n (0 = offen).
-struct DigiBogen {
-    QString freigabeId;
-    int turnierId = 0;
-    int rundenIndex = 0;
-    int wertungsrichterId = 0;
-    std::vector<int> startnummern;
-    std::vector<std::string> taenze;
-    std::vector<std::vector<int>> werte;
-    int revision = 0;
-    bool abgesendet = false;
-    bool warnungBestaetigt = false; // Kreuzzahl abweichend, ausdrücklich bestätigt
-    qint64 zeitpunkt = 0;           // ms seit Epoche, letzte Änderung
-    QString geraet;                 // Gerätekennung der letzten Änderung
-    bool korrektur = false;         // nach Entsperren geöffnet, nächste Abgabe ist eine Korrektur
-    // --- additiv 2026-12-20 ---
-    // AJS: Bogen eines Tanzes (Index), werte[0][starter] = erster Wert in
-    // Hundertsteln, werte2[0][starter] = zweiter Wert im Solotanz; -1 = offen.
-    // AJS 24: werte2 trägt die weiteren Werte, je Zeile einer (keine bis drei Zeilen).
-    // -1 = ganze Runde (Kreuz/Platz).
-    int tanz = -1;
-    std::vector<std::vector<int>> werte2;
-    QString pruefsumme;             // "sha256:…" des zuletzt abgesendeten Bogens (Vergleich: kurzePruefsumme)
-    bool uebernommen = false;       // laut Oberfläche ins Veranstaltungsmodell übernommen
-    int verworfen = 0;              // Zähler „Entwurf am Turnierrechner verworfen“
-    std::string ajsAbdruck;         // AJS-Festlegung, unter der die Werte erfasst wurden
-    // --- WDSF-Gerätevorgaben (additiv 2026-12-25, docs/anforderungen-wdsf.md Abschnitt 7) ---
-    // Vom Wertungsrichter bestätigt und damit fest. Kreuze/Plätze: je Tanz der
-    // Stand der Runde bei der Bestätigung (festStand), 0 = offen; ändert sich der
-    // Stand (Ausfall, andere Kreuzzahl), ist der Tanz wieder offen. AJS: je
-    // Startnummer 1/0, damit eine geänderte Heat-Einteilung nichts verschiebt.
-    std::vector<int> fest;
-    // Unterschrift am Gerät: je Strich x0,y0,x1,y1 … im Feld 1000 × 300; leer = keine.
-    std::vector<std::vector<int>> unterschrift;
-    // Punkte je Wertungsgebiet (additiv 2026-12-26, kern/punktzettel.h): [Gebiet][Starter],
-    // -1 = offen; `gebiete` nennt die Zeilen. Leer = Runde ohne Gebiete oder Gerät ohne Punkteingabe.
-    std::vector<std::string> gebiete;
-    std::vector<std::vector<int>> punkte;
-    // „L“ je Tanz (additiv 2026-12-28, TSO F I 6.7.2): Startnummern aufsteigend. In der Endrunde haben diese
-    // Paare keinen Platz (0), in Vor- und Zwischenrunden ändert L die Kreuze nicht. Leer = kein Lift.
-    std::vector<std::vector<int>> lifts;
-    int wdsfPruefsumme = -1;        // 0..9999 beim Absenden, -1 = keine (AJS: erst mit dem letzten Tanz)
-};
-
-// Stand einer freigegebenen Runde für „alle Bögen da“ und die Weiterleitung
-// zur Auswertung (DigiDienst::rundenstand).
-struct DigiRundenstand {
-    bool freigegeben = false;  // Runde (bei AJS: jeder Tanz) freigegeben und passend
-    int eingeteilt = 0;        // erwartete Bögen (AJS: Wertungsrichter × Tänze)
-    int da = 0;                // davon abgesendet und übernommen
-    bool alleDa = false;
-    QStringList befunde;       // Plausibilitätsbefunde (Kreuzzahl, bestätigte Abweichung, offene Korrektur)
-};
-
-// Kurze, gut lesbare Prüfsumme zum Vergleichen zwischen Gerät und
-// Turnierrechner: vier Gruppen zu je vier Zeichen aus den ersten 10 Byte der
-// SHA-256-Prüfsumme ("sha256:<hex>"), Alphabet ohne 0/O, 1/I/L, 5/S, 8/B
-// ("K7MQ-3RXT-9WAE-4PZC"). Leer bei leerer oder ungültiger Eingabe.
-QString kurzePruefsumme(const QString &pruefsumme);
-
-// Musikdauer eines AJS-Tanzes in Sekunden (WDSF Chairpersons’ Handbook 3.0, 4.2).
-int ajsMusikdauer(const Runde &r, int tanz);
-
-// Fingerabdruck der AJS-Festlegung einer Runde (leer, wenn keine AJS-Runde).
-std::string digiAjsAbdruck(const Runde &r);
-// Steht der abgesendete AJS-Bogen unverändert in der Runde (Korrektur nur
-// am unveränderten Original)?
-bool ajsBogenStehtImModell(const Runde &r, const DigiBogen &b);
-// Entfernt die AJS-Werte eines Wertungsrichters für einen Tanz (-1 = alle
-// Tänze) aus der Runde (Korrektur über den Turnierrechner).
-void entferneAjsDigiWerte(Runde &r, int wertungsrichterId, int tanz);
-
-// Trägt einen abgesendeten Bogen in die Veranstaltung ein (Wertungen der
-// Spalte des Wertungsrichters, `erfassteZettel` ohne Doppel). Prüft vorher,
-// dass Startnummern, Tänze und Wertungsrichter der Runde noch zum Bogen
-// passen; sonst bleibt die Veranstaltung unverändert und `fehler` sagt warum.
-// Mehrfaches Eintragen ändert nichts weiter (idempotent).
-// Zur Korrektur geöffneter Bogen: seine Werte wieder heraus, mit Vermerk (nach dem Rundenende auch je geändertem Wert).
-void nimmBogenHeraus(Veranstaltung &v, int turnierId, int rundenIndex, int wertungsrichterId, int tanz, const std::string &zeit,
-                     const std::string &begruendung, const std::string &wer);
-bool trageBogenEin(Veranstaltung &v, const DigiBogen &b, std::string *fehler = nullptr);
-
 // Kommt die Anfrage vom Turnierrechner selbst (Loopback, auch als
 // IPv4-abgebildete IPv6-Adresse)? Nur dann gibt es PINs und Verwaltung.
 bool istLokaleAdresse(const QHostAddress &a);
@@ -175,10 +70,7 @@ class DigiDienst : public QObject {
     Q_OBJECT
 public:
     // Ergebnis einer Geräteanfrage: HTTP-Status und JSON-Inhalt.
-    struct Antwort {
-        int status = 200;
-        QJsonObject inhalt;
-    };
+    using Antwort = DigiAntwort;
     using Uhr = std::function<qint64()>; // ms seit Epoche
 
     explicit DigiDienst(QObject *eltern = nullptr);
@@ -234,7 +126,7 @@ public:
     // Modell stehen, erneut als `bogenAbgesendet` melden (Absturz zwischen
     // Quittung und Speichern der Veranstaltungsdatei).
     int meldeAbgesendeteNach();
-    const Veranstaltung &veranstaltung() const { return m_veranstaltung; }
+    const Veranstaltung &veranstaltung() const { return m_stand.veranstaltung; }
     // Trägt alle abgesendeten, noch passenden Bögen in `v` ein (für die
     // Oberfläche nach `bogenAbgesendet`). Liefert, ob sich etwas geändert hat.
     bool wendeAn(Veranstaltung &v) const;
@@ -255,7 +147,10 @@ public:
     // Gibt einen Tanz einer AJS-Runde frei (eigene Freigabe je Tanz).
     QString gibTanzFrei(int turnierId, int rundenIndex, int tanz, QString *fehler = nullptr);
     // Warum sich die Runde (AJS: der Tanz) nicht freigeben lässt, leer = nichts im Weg.
-    QString freigabeHindernis(int turnierId, int rundenIndex, int tanz) const;
+    QString freigabeHindernis(int turnierId, int rundenIndex, int tanz) const
+    {
+        return digi::freigabeHindernis(m_stand.veranstaltung, turnierId, rundenIndex, tanz);
+    }
     // Schließt die Runde (bei AJS alle Tänze). Steht sie noch bei „Wertungen erfassen“ und sind die
     // PINs frei, öffnet sie sich mit dem nächsten setzeVeranstaltung wieder.
     void sperre(int turnierId, int rundenIndex);
@@ -265,7 +160,10 @@ public:
     bool entsperreBogen(int turnierId, int rundenIndex, int wertungsrichterId, const QString &begruendung,
                         const QString &wer, int tanz = -1);
     QList<DigiFreigabe> freigaben() const;
-    const DigiBogen *bogen(int turnierId, int rundenIndex, int wertungsrichterId, int tanz = -1) const;
+    const DigiBogen *bogen(int turnierId, int rundenIndex, int wertungsrichterId, int tanz = -1) const
+    {
+        return m_stand.bogen(turnierId, rundenIndex, wertungsrichterId, tanz);
+    }
     // Stand der Runde für „Alle Bögen da“ (Kreuz/Platz: Bögen der eingeteilten
     // Wertungsrichter; AJS: je Tanz und Wertungsrichter einer Gruppe, ohne
     // ausgefallene) samt Plausibilitätsbefunden.
@@ -332,7 +230,10 @@ public:
     // freigegeben oder eine seiner freigegebenen Runden nicht fertig ist.
     bool bereit(int wertungsrichterId) const;
     // Alle Bögen des Wertungsrichters abgesendet? AJS: für jeden Tanz der Runde.
-    bool rundeFertig(int turnierId, int rundenIndex, int wertungsrichterId) const;
+    bool rundeFertig(int turnierId, int rundenIndex, int wertungsrichterId) const
+    {
+        return digi::rundeFertig(m_stand, turnierId, rundenIndex, wertungsrichterId);
+    }
     // {turniere, wr, bereit, name, freigaben} für die Startseite dieses Geräts.
     QJsonObject digiStand(const QString &geraet) const;
     // Das Gerät ist auf der Startseite: seine Sitzungen enden.
@@ -412,7 +313,7 @@ private:
         int laedt = -1; // 1/0, -1 = unbekannt
         bool verbunden = true;
     };
-    using Schluessel = std::tuple<int, int, int, int>; // Turnier, Runde, WR, AJS-Tanz (-1 = ganze Runde)
+    using Schluessel = DigiSchluessel;
     // Gültige Werte, soweit sie seit der Abgabe schon einmal geändert und festgehalten wurden: (Tanz, Startnummer).
     using Handstand = std::map<std::pair<int, int>, DigiWert>;
     void leseHandstand();
@@ -433,28 +334,10 @@ private:
     QString digiText(const QString &geraet) const;
 
     qint64 jetzt() const { return m_uhr ? m_uhr() : 0; }
-    // AJS (digidienst.cpp)
-    struct AjsVorgabe {
-        int gruppe = -1;
-        bool solo = false;
-        int werte = 1;             // Werte je Paar (1 Gruppentanz, 2 Solotanz; AJS 24: 1 bis 4)
-        bool skating = false;      // AJS 24: Kreuze oder Plätze statt Punktsumme
-        QStringList komponenten;   // je Wert die Komponenten ("TQ + PS" bzw. "TQ", "PS")
-    };
-    bool istAjs(const DigiFreigabe &f) const { return f.tanz >= 0; }
-    AjsVorgabe ajsVorgabe(const DigiFreigabe &f, int wertungsrichterId) const;
-    const Runde *runde(const DigiFreigabe &f) const;
     bool leseAjsWerte(const DigiFreigabe &f, int wertungsrichterId, const QJsonObject &anfrage,
                       std::vector<int> *w1, std::vector<std::vector<int>> *weitere, QString *fehler) const;
     Antwort sendeAbAjs(Sitzung &s, const DigiFreigabe &f, const QJsonObject &anfrage, bool nurEntwurf);
-    // Kennzahl des Tanzes für DigiBogen::fest: ändert sich mit Vorgabe und Ausfällen.
-    int festStand(const DigiFreigabe &f, int tanz) const;
     bool leseUnterschrift(const QJsonObject &anfrage, std::vector<std::vector<int>> *ziel) const;
-    int wdsfPruefsummeDerRunde(const DigiFreigabe &f, int wertungsrichterId) const;
-    // AJS 24: im Finale doppelte Werte, sonst ein Gleichstand an der Grenze; je Stelle ein Satz.
-    QStringList unklareAjsWerte(const DigiFreigabe &f, int wertungsrichterId, const std::vector<int> &w1, const std::vector<std::vector<int>> &weitere) const;
-    int fehlendeAjsWerte(const DigiFreigabe &f, const DigiBogen &b) const;
-    QString pruefsummeVon(const DigiBogen &b, QJsonObject *bogenJson) const;
     QString geraetText(int wertungsrichterId, const QString &geraet) const;
     void beendeSitzungenVon(int wertungsrichterId);
     QString zufallsToken(int bytes) const;
@@ -462,27 +345,13 @@ private:
     Sitzung *sitzung(const QString &token, Antwort *fehler);
     const DigiFreigabe *freigabe(const QString &id) const;
     void oeffneLaufendeRunden();
-    bool passtNoch(const DigiFreigabe &f) const;
     QJsonObject rundeFuerGeraet(const DigiFreigabe &f, int wertungsrichterId) const;
-    QJsonObject wrJson(int wertungsrichterId) const;
     // Werte aus der Anfrage lesen und auf Form/Wertebereich prüfen.
-    // Gebiete, die der Wertungsrichter bepunktet (nur bei einem Vortrag je Runde), und die Punkte der Anfrage.
-    std::vector<std::string> gebiete(const DigiFreigabe &f, int wertungsrichterId) const;
     bool lesePunkte(const DigiFreigabe &f, const QJsonObject &anfrage, const std::vector<std::string> &gebiete,
                     std::vector<std::vector<int>> *punkte) const;
-    // Abweichungen zwischen Punktsummen und Kreuzen/Plätzen des Bogens, Sätze.
-    QStringList punktBefunde(const DigiFreigabe &f, const std::vector<std::string> &gebiete,
-                             const std::vector<std::vector<int>> &punkte, const std::vector<int> &werte) const;
     bool leseWerte(const DigiFreigabe &f, const QJsonObject &anfrage, std::vector<std::vector<int>> *werte,
                    QString *fehler) const;
-    int fertigeTaenze(const DigiFreigabe &f, const std::vector<std::vector<int>> &werte, const std::vector<std::vector<int>> &lifts) const;
-    bool liftErlaubt(const DigiFreigabe &f) const;
     bool leseLifts(const DigiFreigabe &f, const QJsonObject &anfrage, std::vector<std::vector<int>> *lifts) const;
-    bool istEndrunde(const DigiFreigabe &f) const;
-    int kreuzvorgabe(const DigiFreigabe &f) const;
-    // WDSF-Turnier (Zertifizierung 7.18): nur genau die Vorgabe gilt, solange noch so viele Paare tanzen.
-    bool meldetPaare(const DigiFreigabe &f) const; // fehlende Paare melden: WDSF-Turniere
-    bool kreuzzahlFest(const DigiFreigabe &f) const;
     // Ablage und Protokoll (digiablage.cpp)
     void geaendert(bool sofort = false);
     // Vor der Quittung einer Abgabe: Der Bogen muss auf der Platte liegen. Gelingt
@@ -493,13 +362,14 @@ private:
     QJsonObject zustandAlsJson() const;
     bool ladeZustand(const QJsonObject &o, QStringList *verworfen);
     void protokolliere(const QString &art, const QString &text, QJsonObject daten);
-    QString wrText(int wertungsrichterId) const;
-    QString rundenText(int turnierId, int rundenIndex) const;
-    QJsonObject rundenDaten(int turnierId, int rundenIndex, const QString &freigabeId) const;
+    QString wrText(int wertungsrichterId) const { return digi::wrText(m_stand.veranstaltung, wertungsrichterId); }
+    QString rundenText(int turnierId, int rundenIndex) const { return digi::rundenText(m_stand.veranstaltung, turnierId, rundenIndex); }
+    QJsonObject rundenDaten(int turnierId, int rundenIndex, const QString &freigabeId) const
+    {
+        return digi::rundenDaten(m_stand.veranstaltung, turnierId, rundenIndex, freigabeId);
+    }
 
-    Veranstaltung m_veranstaltung;
-    QList<DigiFreigabe> m_freigaben;
-    std::map<Schluessel, DigiBogen> m_boegen;
+    DigiStand m_stand;
     std::map<Schluessel, Handstand> m_handstand;
     QString m_bediener;
     QHash<int, QString> m_pins;   // WR-ID → PIN

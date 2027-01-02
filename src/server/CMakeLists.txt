@@ -2,7 +2,8 @@ include(${PROJECT_SOURCE_DIR}/cmake/OpenSSL.cmake) # summenschutz.cpp, digifilm.
 add_library(server STATIC summenschutz.h summenschutz.cpp digifilm.h digifilm.cpp webserver.h webserver.cpp monitorfolge.h monitorfolge.cpp
     checkinterminal.h checkinterminal.cpp leitungszugang.h leitungszugang.cpp leitungsdaten.h leitungsdaten.cpp
     zeitplananzeige.h zeitplananzeige.cpp antwortsprache.h antwortsprache.cpp
-    digidienst.h digidienst.cpp digiablage.cpp digiprotokoll.h digiprotokoll.cpp digiabgleich.cpp
+    digidienst.h digidienst.cpp digidaten.h digihilfen.h digiregeln.h digiregeln.cpp digitexte.h digitexte.cpp
+    digibogen.h digibogen.cpp digiablage.cpp digiprotokoll.h digiprotokoll.cpp digiabgleich.cpp
     digisuche.h digisuche.cpp digiverbindungen.h digiverbindungen.cpp
     qr/qrcode.h qr/qrcode.cpp)
 target_include_directories(server PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)

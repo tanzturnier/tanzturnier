@@ -137,7 +137,7 @@ void DigiDienst::leseHandstand()
 void DigiDienst::trenneErsetzteRunden(const Veranstaltung &v)
 {
     std::map<std::pair<int, int>, int> uebernommen;
-    for (const auto &[schluessel, b] : m_boegen)
+    for (const auto &[schluessel, b] : m_stand.boegen)
         if (b.abgesendet && b.uebernommen)
             ++uebernommen[{b.turnierId, b.rundenIndex}];
     const auto rundeVon = [](const Veranstaltung &x, int turnierId, int ri) -> const Runde * {
@@ -154,7 +154,7 @@ void DigiDienst::trenneErsetzteRunden(const Veranstaltung &v)
     };
     for (const auto &[k, anzahl] : uebernommen) {
         const auto [turnierId, ri] = k;
-        const Runde *alt = rundeVon(m_veranstaltung, turnierId, ri), *neu = rundeVon(v, turnierId, ri);
+        const Runde *alt = rundeVon(m_stand.veranstaltung, turnierId, ri), *neu = rundeVon(v, turnierId, ri);
         if (!alt || leer(*alt))
             continue; // schon vorher nicht da, etwa Datei älter als der Digi-Zustand: nichts wegwerfen
         // Alles auf einmal leer: neu angelegt. Bei einem einzelnen Bogen mit gleichem Feld kann er auch gelöscht sein.
@@ -165,7 +165,7 @@ void DigiDienst::trenneErsetzteRunden(const Veranstaltung &v)
         protokolliere(QStringLiteral("runde_ersetzt"),
                       QSATZ("%1 storniert oder neu angelegt: %2 abgegebene Bögen gehören zur bisherigen Runde").arg(rundenText(turnierId, ri)).arg(anzahl), d);
         const auto dieserRunde = [&](const auto &x) { return std::get<0>(x.first) == turnierId && std::get<1>(x.first) == ri; };
-        std::erase_if(m_boegen, [&](const auto &x) { return dieserRunde(x) && x.second.abgesendet; });
+        std::erase_if(m_stand.boegen, [&](const auto &x) { return dieserRunde(x) && x.second.abgesendet; });
         std::erase_if(m_handstand, dieserRunde);
         geaendert(true);
     }
@@ -175,7 +175,7 @@ void DigiDienst::pruefeHandaenderungen(const Veranstaltung &v, const QString &we
 {
     if (!beimLaden)
         trenneErsetzteRunden(v);
-    for (const auto &[schluessel, b] : m_boegen) {
+    for (const auto &[schluessel, b] : m_stand.boegen) {
         if (!b.abgesendet || !b.uebernommen)
             continue;
         const Turnier *t = nullptr;
@@ -281,7 +281,7 @@ DigiVergleichsdaten DigiDienst::vergleichsdaten(int turnierId) const
         }
     }
     // Der Digi-Zustand ist beim Absenden zuerst gesichert: Fehlt der Eintrag im Protokoll, gilt der Bogen trotzdem.
-    for (const auto &[schluessel, b] : m_boegen) {
+    for (const auto &[schluessel, b] : m_stand.boegen) {
         if (b.turnierId != turnierId || !b.abgesendet)
             continue;
         const DigiAbgabe a = abgabeVon(b);
