@@ -195,10 +195,6 @@ protected:
 constexpr int kZettelsperre = 400; // ms, so lange gilt ein zweiter Druck auf Eingabe nicht dem nächsten Zettel
 constexpr int kSchrittsperre = 500; // ms, so lange gilt ein zweiter Druck auf „Weiter“ als versehentlich
 
-// Unterlagen-Einträge: Liste (mit Runde) oder Sonderfälle.
-enum Sonder { kStartnummern = 1000, kUrkunden = 1001, kPaket = 1002, kRundenpaket = 1003 };
-constexpr int kAktuellerSchritt = -2, kTurnierGesamt = -1; // Auswahl über den Unterlagen, sonst die Runde
-
 } // namespace
 
 // --- ZettelTabelle -------------------------------------------------------------
@@ -3268,14 +3264,9 @@ void AblaufSeite::fuelleSchritt()
 void AblaufSeite::fuelleUnterlagenWahl(const Turnier &t)
 {
     const std::tuple stand(t.id, t.ablauf.schritt, t.ablauf.runde);
-    const int wahl = stand == m_unterlagenStand ? m_unterlagenWahl->currentData().toInt() : kAktuellerSchritt;
+    const int wahl = stand == m_unterlagenStand ? m_unterlagenWahl->currentData().toInt() : Unterlagenliste::kAktuellerSchritt;
     m_unterlagenStand = stand;
-    QList<std::pair<QString, int>> neu{{tr("Aktueller Schritt"), kAktuellerSchritt}, {tr("Turnier gesamt"), kTurnierGesamt}};
-    const int spaeter = spaetereVortragsrunde(); // schon gelost, also auch schon zu drucken
-    for (int i = 0; i < static_cast<int>(t.runden.size()); ++i)
-        // Mit „Zurück“ verlassene Runden gelten gerade nicht: Ihr Feld kann sich noch ändern.
-        if (t.ablauf.zustand != Ablaufzustand::Laeuft || i <= t.ablauf.runde || i == spaeter)
-            neu.emplace_back(anzeigeRunde(*m_k.v, t, i), i);
+    const QList<std::pair<QString, int>> neu = Unterlagenliste::auswahl(*m_k.v, t);
     bool gleich = neu.size() == m_unterlagenWahl->count();
     for (int i = 0; gleich && i < neu.size(); ++i)
         gleich = m_unterlagenWahl->itemText(i) == neu.at(i).first;
@@ -3307,141 +3298,9 @@ void AblaufSeite::fuelleUnterlagen()
     Turnier *t = turnier();
     if (!t)
         return;
-    QList<Unterlage> neu;
-    const int ri = t->ablauf.runde;
-    const Runde *r = runde();
-    const bool ajs = r && istAjsRunde(*r);
-    auto add = [&neu](const QString &name, int code, int runde) { neu << Unterlage{name, code, runde}; };
-    auto liste = [&](Liste l, int runde = -1) { add(kernText(listenName(l)), static_cast<int>(l), runde); };
     fuelleUnterlagenWahl(*t);
     const int wahl = m_unterlagenWahl->currentData().toInt();
-    if (wahl != kAktuellerSchritt) {
-        // Dasselbe Angebot wie „Drucken …“, aber nur, was es schon gibt.
-        Druckauswahl auswahl(*m_k.v);
-        auswahl.waehle(m_turnier, wahl);
-        for (Liste l : auswahl.angebot()) {
-            if (l == Liste::Startnummern) {
-                add(tr("Startnummern …"), kStartnummern, -1);
-            } else if (l == Liste::StichrundenZettel || l == Liste::Stichrundenwertung) {
-                for (int i = 0; i < static_cast<int>(t->stichrunden.size()); ++i)
-                    if (nichtVerfuegbar(*m_k.v, druckauftrag(l, m_turnier, i)).isEmpty())
-                        liste(l, i);
-            } else if (!auswahl.verfuegbar(l)) {
-                continue;
-            } else if (l == Liste::Urkunden) {
-                add(tr("Urkunden …"), kUrkunden, -1);
-            } else {
-                liste(l, wahl);
-                if (l == Liste::Wertungen && istAjsRunde(t->runden[static_cast<std::size_t>(wahl)]))
-                    liste(Liste::AjsEinzelwertungen, wahl);
-            }
-        }
-    } else switch (t->ablauf.schritt) {
-    case Ablaufschritt::Pruefung:
-        liste(Liste::Startliste);
-        liste(Liste::Deckblatt);
-        // Partner eines kombinierten Turniers bleibt in „Prüfung“: Teilergebnis
-        // (Ergebnisliste) und Turnierbericht von hier, mit Vorschau. Steht das
-        // gemeinsame Ergebnis, auch Siegerehrung und Urkunden mit eigenen Plätzen.
-        if (const Turnier *f = fuehrendesTurnier(*m_k.v, *t)) {
-            liste(Liste::Ergebnisliste);
-            liste(Liste::Turnierbericht);
-            if (endergebnisSteht(*f)) {
-                liste(Liste::Siegerehrungsliste);
-                liste(Liste::StartlisteMitErgebnis);
-                add(tr("Urkunden …"), kUrkunden, -1);
-            }
-        }
-        break;
-    case Ablaufschritt::Checkin:
-        liste(Liste::Startliste);
-        liste(Liste::KorrigierteStartliste);
-        add(tr("Startnummern …"), kStartnummern, -1);
-        break;
-    case Ablaufschritt::Rundenermittlung:
-        add(tr("Rundenunterlagen (alles)"), kRundenpaket, ri); // eine Vorschau, ein Druck
-        if (r && r->einzelvortrag) { // eine Liste genügt: keine Gruppen, ein Vortrag
-            add(tr("Startfolge"), static_cast<int>(Liste::AuslosungGruppen), ri);
-        } else if (r && (istAuswahlrunde(*r) || istDuellfinale(*r))) { // sonst wird nicht gelost
-            liste(Liste::AuslosungGruppen, ri);
-            liste(Liste::AuslosungPaare, ri);
-        } else if (r && hatSolotaenze(*t, *r)) {
-            add(tr("Startfolge der Solotänze"), static_cast<int>(Liste::AuslosungGruppen), ri);
-        }
-        liste(ajs ? Liste::AjsZettel : Liste::Wertungsrichterzettel, ri);
-        liste(Liste::Vorstellungsliste, ri);
-        // Schon vor dem Kleinen Finale gelost: auch das Große gleich drucken.
-        if (const int s = spaetereVortragsrunde(); s >= 0 && hatAuslosung(t->runden[static_cast<std::size_t>(s)])) {
-            const Liste zettel = istAjsRunde(t->runden[static_cast<std::size_t>(s)]) ? Liste::AjsZettel : Liste::Wertungsrichterzettel;
-            const QString name = anzeigeRunde(*m_k.v, *t, s);
-            add(tr("Startfolge: %1").arg(name), static_cast<int>(Liste::AuslosungGruppen), s);
-            add(QStringLiteral("%1: %2").arg(kernText(listenName(zettel)), name), static_cast<int>(zettel), s);
-        }
-        if (!t->runden[static_cast<std::size_t>(ri)].partner.empty())
-            liste(Liste::Partnerliste, ri);
-        if (ri > 0)
-            add(starterText(*m_k.v, *t, tr("Ausgeschiedene Paare (vorige Runde)")), static_cast<int>(Liste::AusgeschiedenePaare),
-                ri - 1);
-        break;
-    case Ablaufschritt::Wertung:
-        liste(ajs ? Liste::AjsEinzelwertungen : Liste::Wertungen, ri);
-        liste(ajs ? Liste::AjsZettel : Liste::Wertungsrichterzettel, ri);
-        break;
-    case Ablaufschritt::Qualifikation:
-        liste(Liste::QualifiziertePaare, ri);
-        liste(Liste::AusgeschiedenePaare, ri);
-        liste(ajs ? Liste::AjsErgebnis : Liste::Wertungen, ri);
-        if (ajs) {
-            liste(Liste::AjsEinzelwertungen, ri);
-        } else {
-            liste(Liste::VorlaeufigeWertungstabelle);
-            liste(Liste::AusgefuellteZettel, ri);
-        }
-        liste(Liste::Qualifikationsuebersicht);
-        break;
-    case Ablaufschritt::Endrundenergebnis:
-        liste(Liste::Ergebnisliste);
-        if (const Runde *p = platzierungsrunde(*t); p && istAjsRunde(*p)) {
-            const int pi = static_cast<int>(p - t->runden.data());
-            liste(Liste::AjsErgebnis, pi);
-            liste(Liste::AjsEinzelwertungen, pi);
-            if (!istAjsPunkterunde(*p)) // AJS 24: Plätze nach Skating
-                liste(Liste::WertungstabelleSkating);
-        } else {
-            liste(Liste::Wertungstabelle);
-            liste(Liste::WertungstabelleSkating);
-        }
-        liste(Liste::Siegerehrungsliste);
-        for (int i = 0; i < static_cast<int>(t->stichrunden.size()); ++i) {
-            liste(Liste::StichrundenZettel, i);
-            liste(Liste::Stichrundenwertung, i);
-        }
-        add(tr("Urkunden …"), kUrkunden, -1);
-        break;
-    case Ablaufschritt::Turnierende:
-        add(tr("Unterlagenpaket (alles)"), kPaket, -1); // das Übliche zuerst, Einzelnes darunter
-        liste(Liste::Turnierbericht);
-        liste(Liste::Ergebnisliste);
-        liste(Liste::Siegerehrungsliste);
-        liste(Liste::StartlisteMitErgebnis);
-        liste(Liste::WertungstabelleGesamt);
-        if (const Runde *p = platzierungsrunde(*t); p && istAjsRunde(*p)) {
-            liste(Liste::AjsErgebnis, static_cast<int>(p - t->runden.data()));
-            liste(Liste::AjsEinzelwertungen, static_cast<int>(p - t->runden.data()));
-        }
-        if (std::any_of(t->runden.begin(), t->runden.end(), [](const Runde &x) { return !istAjsRunde(x); }))
-            liste(Liste::IndividuelleWertungen);
-        if (verbandDesTurniers(*t) != Verband::TAF)
-            liste(Liste::ErgebnisNachLtv);
-        if (startbuchregel(*m_k.v, *t))
-            liste(Liste::Startbuchpunkte);
-        liste(Liste::Qualifikationsuebersicht);
-        liste(Liste::Deckblatt);
-        for (int i = 0; i < static_cast<int>(t->stichrunden.size()); ++i)
-            liste(Liste::Stichrundenwertung, i);
-        add(tr("Urkunden …"), kUrkunden, -1);
-        break;
-    }
+    const QList<Unterlage> neu = Unterlagenliste(*m_k.v, m_turnier).fuer(wahl);
     m_webseiten->setVisible(t->ablauf.schritt == Ablaufschritt::Turnierende);
     m_berichtKnopf->setVisible(std::none_of(neu.begin(), neu.end(), [](const Unterlage &u) { // steht er oben, genügt die Zeile
         return u.code == static_cast<int>(Liste::Turnierbericht);
@@ -3460,39 +3319,43 @@ void AblaufSeite::fuelleUnterlagen()
         w->deleteLater();
     }
     int zeile = 0;
-    for (const Unterlage &u : std::as_const(m_unterlagen)) {
-        auto *text = new QLabel(u.name, m_unterlagenFeld);
-        text->setObjectName(QStringLiteral("unterlageText"));
-        text->setTextFormat(Qt::PlainText);
-        text->setWordWrap(true);
-        const QString name = m_unterlagenWahl->currentIndex() > 0 ? QStringLiteral("%1: %2").arg(m_unterlagenWahl->currentText(), u.name) : u.name;
-        // Zwei Wege wie im Dialog „Drucken“: ansehen oder drucken. Gedruckt wird auch dort erst aus der Vorschau.
-        for (const Vorschauweg weg : {Vorschauweg::Ansehen, Vorschauweg::Drucken}) {
-            const bool drucken = weg == Vorschauweg::Drucken;
-            auto *b = knopf(QString(), m_unterlagenFeld);
-            b->setObjectName(unterlagenknopf(weg));
-            drucken ? setzeDrucksymbol(b) : setzeVorschausymbol(b);
-            b->setFixedSize(32, 32);
-            // Der Mac-Stil zieht im Layout 12 px der Höhe ab: Die Knöpfe stießen aneinander, ihre Klickflächen überlappten.
-            b->setAttribute(Qt::WA_LayoutUsesWidgetRect);
-            const QString zweck = (drucken ? tr("Drucken: %1") : tr("Vorschau: %1")).arg(name);
-            b->setAccessibleName(zweck);
-            b->setToolTip(zweck + QLatin1Char('\n')
-                          + (drucken ? tr("Öffnet die Vorschau, „Drucken …“ ist vorgewählt: Die Eingabetaste führt zum Druckdialog.")
-                                     : tr("Öffnet die Vorschau; dort drucken oder als PDF speichern.")));
-            // Eingereiht: der Druck kann die Seite und damit diesen Knopf neu aufbauen.
-            connect(b, &QPushButton::clicked, this, [this, u, weg] { druckeUnterlage(u, weg); }, Qt::QueuedConnection);
-            m_druckRaster->addWidget(b, zeile, drucken ? 2 : 1);
-            b->show();
-        }
-        if (u.code == kPaket || u.code == kRundenpaket) { // das Übliche hebt sich vom Einzelnen darunter ab
-            QFont f = text->font();
-            f.setBold(true);
-            text->setFont(f);
-        }
-        m_druckRaster->addWidget(text, zeile++, 0);
-        text->show();
+    for (const Unterlage &u : std::as_const(m_unterlagen))
+        baueUnterlagenzeile(u, zeile++);
+}
+
+void AblaufSeite::baueUnterlagenzeile(const Unterlage &u, int zeile)
+{
+    auto *text = new QLabel(u.name, m_unterlagenFeld);
+    text->setObjectName(QStringLiteral("unterlageText"));
+    text->setTextFormat(Qt::PlainText);
+    text->setWordWrap(true);
+    const QString name = m_unterlagenWahl->currentIndex() > 0 ? QStringLiteral("%1: %2").arg(m_unterlagenWahl->currentText(), u.name) : u.name;
+    // Zwei Wege wie im Dialog „Drucken“: ansehen oder drucken. Gedruckt wird auch dort erst aus der Vorschau.
+    for (const Vorschauweg weg : {Vorschauweg::Ansehen, Vorschauweg::Drucken}) {
+        const bool drucken = weg == Vorschauweg::Drucken;
+        auto *b = knopf(QString(), m_unterlagenFeld);
+        b->setObjectName(unterlagenknopf(weg));
+        drucken ? setzeDrucksymbol(b) : setzeVorschausymbol(b);
+        b->setFixedSize(32, 32);
+        // Der Mac-Stil zieht im Layout 12 px der Höhe ab: Die Knöpfe stießen aneinander, ihre Klickflächen überlappten.
+        b->setAttribute(Qt::WA_LayoutUsesWidgetRect);
+        const QString zweck = (drucken ? tr("Drucken: %1") : tr("Vorschau: %1")).arg(name);
+        b->setAccessibleName(zweck);
+        b->setToolTip(zweck + QLatin1Char('\n')
+                      + (drucken ? tr("Öffnet die Vorschau, „Drucken …“ ist vorgewählt: Die Eingabetaste führt zum Druckdialog.")
+                                 : tr("Öffnet die Vorschau; dort drucken oder als PDF speichern.")));
+        // Eingereiht: der Druck kann die Seite und damit diesen Knopf neu aufbauen.
+        connect(b, &QPushButton::clicked, this, [this, u, weg] { druckeUnterlage(u, weg); }, Qt::QueuedConnection);
+        m_druckRaster->addWidget(b, zeile, drucken ? 2 : 1);
+        b->show();
     }
+    if (u.code == Unterlage::kPaket || u.code == Unterlage::kRundenpaket) { // das Übliche hebt sich vom Einzelnen darunter ab
+        QFont f = text->font();
+        f.setBold(true);
+        text->setFont(f);
+    }
+    m_druckRaster->addWidget(text, zeile, 0);
+    text->show();
 }
 
 QList<QPushButton *> AblaufSeite::unterlagenKnoepfe(Vorschauweg weg) const
@@ -4413,10 +4276,7 @@ QString AblaufSeite::vortragLosHtml(const Turnier &t, const Runde &r) const
 int AblaufSeite::spaetereVortragsrunde() const
 {
     const Turnier *t = turnier();
-    if (!t || !runde() || !runde()->einzelvortrag)
-        return -1;
-    const int ri = t->ablauf.runde + 1;
-    return ri < static_cast<int>(t->runden.size()) && t->runden[static_cast<std::size_t>(ri)].einzelvortrag ? ri : -1;
+    return t ? tz::spaetereVortragsrunde(*t) : -1;
 }
 
 void AblaufSeite::fuelleSpaetereLosung()
@@ -6007,6 +5867,11 @@ Zettelpruefung AblaufSeite::zettelpruefung(const Turnier &t, const Runde &r) con
     return {t, r, m_zettelLeiste->gewaehlteId(), m_papier};
 }
 
+Zettelpruefung::Tippstand AblaufSeite::tippstand(const Turnier &t, const Runde &r) const
+{
+    return {m_zettel->letzteZeile(), m_zettel->blattVoll(), m_bisEnde, m_tasteZuviel, Zettelausdrucke::hier().verschieden(t, r)};
+}
+
 int AblaufSeite::papierfrage() const
 {
     const Turnier *t = turnier();
@@ -6103,6 +5968,13 @@ void AblaufSeite::beantworte(int startnummer, std::optional<bool> steht)
         m_zettelStand->setText(tr("Weiter bei Nr. %1").arg(r->startnummern[static_cast<size_t>(m_zettel->currentRow())]));
         m_zettelStand->setVisible(true);
     }
+}
+
+QString AblaufSeite::zettelEndeOffen() const
+{
+    const Turnier *t = turnier();
+    const Runde *r = runde();
+    return t && r ? zettelpruefung(*t, *r).endeOffen(tippstand(*t, *r)) : QString();
 }
 
 bool AblaufSeite::zettelVeraltet(int tanz) const
@@ -6620,8 +6492,7 @@ QStringList AblaufSeite::abweichungenText() const
     const Runde *r = runde();
     if (!t || !r)
         return {};
-    const Zettelpruefung::Tippstand stand{m_zettel->letzteZeile(), m_zettel->blattVoll(), m_bisEnde, m_tasteZuviel, Zettelausdrucke::hier().verschieden(*t, *r)};
-    return zettelpruefung(*t, *r).abweichungen(stand, papierfrage() != 0);
+    return zettelpruefung(*t, *r).abweichungen(tippstand(*t, *r), papierfrage() != 0);
 }
 
 void AblaufSeite::meldeAbweichung()
@@ -9453,7 +9324,7 @@ void AblaufSeite::druckeUnterlage(const Unterlage &u, Vorschauweg weg)
     const int code = u.code;
     const int ri = u.runde;
     QList<Dokument> docs;
-    if (code == kStartnummern) {
+    if (code == Unterlage::kStartnummern) {
         StartnummernDialog d(*m_k.v, m_turnier, this);
         const bool ok = fuehreAus(d);
         if (d.uebernimm(*m_k.v, ok)) // Layouts aus dem Designer, gewähltes Layout
@@ -9461,7 +9332,7 @@ void AblaufSeite::druckeUnterlage(const Unterlage &u, Vorschauweg weg)
         if (!ok)
             return;
         docs << startnummern(*m_k.v, d.auftrag());
-    } else if (code == kUrkunden) {
+    } else if (code == Unterlage::kUrkunden) {
         UrkundenDialog d(*m_k.v, m_turnier, this);
         const bool ok = fuehreAus(d);
         if (d.uebernimm(*m_k.v, ok)) // Darstellung, Layouts je Veranstaltung gespeichert
@@ -9469,15 +9340,15 @@ void AblaufSeite::druckeUnterlage(const Unterlage &u, Vorschauweg weg)
         if (!ok)
             return;
         docs << urkunden(*m_k.v, d.auftrag());
-    } else if (code == kPaket) {
+    } else if (code == Unterlage::kPaket) {
         docs = unterlagenpaket(*m_k.v, m_turnier, druckSprache());
         if (docs.isEmpty()) {
             meldung(tr("Unterlagenpaket"), tr("Noch keine Unterlagen verfügbar."));
             return;
         }
-    } else if (code == kRundenpaket) {
+    } else if (code == Unterlage::kRundenpaket) {
         for (const Unterlage &x : std::as_const(m_unterlagen))
-            if (x.code < kStartnummern)
+            if (x.code < Unterlage::kStartnummern)
                 docs << erzeuge(*m_k.v, druckauftrag(static_cast<Liste>(x.code), m_turnier, x.runde));
     } else {
         const auto liste = static_cast<Liste>(code);
@@ -9494,7 +9365,7 @@ void AblaufSeite::druckeUnterlage(const Unterlage &u, Vorschauweg weg)
             meldung(u.name, tr("Die Unterlage lässt sich noch nicht drucken:\n\n%1").arg(kernText(d.fehler)));
             return;
         }
-    if (code == kPaket) {
+    if (code == Unterlage::kPaket) {
         t->ablauf.berichtErstellt = true;
         t->ablauf.ergebnislisteErstellt = true;
     }

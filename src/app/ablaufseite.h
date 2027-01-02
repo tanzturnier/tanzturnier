@@ -13,6 +13,7 @@
 #include "kern/personalplan.h"
 #include "kern/ablauf.h"
 #include "papierstand.h"
+#include "unterlagenliste.h"
 #include "zettelpruefung.h"
 #include "seiten.h"
 #include "vorschau.h"
@@ -293,13 +294,8 @@ public:
     // Kleines und Großes Finale nach dieser Kreuzrunde festlegen oder ändern (TAF K.8); false: abgebrochen.
     bool legeFinaleFest(bool ersetzenBestaetigt = false);
     bool nimmFinaleWeg();
-    // Unterlage des Schritts: je Eintrag eine Zeile mit Name und Druckknopf, der direkt die Vorschau öffnet.
-    struct Unterlage {
-        QString name;
-        int code = 0;   // Liste oder Sonderfall (Startnummern, Urkunden, Paket)
-        int runde = -1; // Runde bzw. Stichrunde, -1: Turnier
-        bool operator==(const Unterlage &) const = default;
-    };
+    // Je Eintrag eine Zeile mit Name und Druckknopf, der direkt die Vorschau öffnet (unterlagenliste.h).
+    using Unterlage = tz::Unterlage;
     void druckeUnterlage(const Unterlage &u, Vorschauweg weg = Vorschauweg::Ansehen); // immer erst die Vorschau
     // Liste des Turniers in der Vorschau öffnen (vermerkt Ergebnisliste/Turnierbericht als erstellt).
     void zeigeListe(Liste liste, int runde = -1);
@@ -428,6 +424,7 @@ private:
     void hideEvent(QHideEvent *e) override;
     void showEvent(QShowEvent *e) override;
     void fuelleUnterlagen();
+    void baueUnterlagenzeile(const Unterlage &u, int zeile);
     void fuelleUnterlagenWahl(const Turnier &t); // nach einem Schrittwechsel wieder „Aktueller Schritt“
     void fuellePruefung();
     void fuelleCheckin();
@@ -478,7 +475,9 @@ private:
     bool papierTaste(QKeyEvent *e); // J und N beantworten die Frage, F8 stellt sie neu
     void meldePapierfrage();
     Zettelpruefung zettelpruefung(const Turnier &t, const Runde &r) const; // der gewählte Zettel
+    Zettelpruefung::Tippstand tippstand(const Turnier &t, const Runde &r) const;
     bool zettelVeraltet(int tanz = -1) const; // ohne Tanz: der ganze Zettel
+    QString zettelEndeOffen() const; // Stapel aus verschiedenen Ausdrucken, Zettel nicht bis zum letzten Feld getippt
     void meldeAbweichung();              // hält an; der nächste Druck auf Strg+Eingabe übernimmt wie abgegeben
     void zeigeZettelseite();
     void zeigeVorgabehinweis();
