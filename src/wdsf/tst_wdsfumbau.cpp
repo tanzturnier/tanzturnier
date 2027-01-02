@@ -1114,7 +1114,7 @@ private slots:
             "Richter 101:1"}));
     }
 
-    // Aus der ESV mit Turnierform des DTV: Form, Zulassung und Startgruppe kommen von der WDSF; der Name im Hinweis bleibt der alte.
+    // Aus der ESV mit Turnierform des DTV: Form und Startgruppe kommen von der WDSF, die Zulassung bleibt; der Name im Hinweis bleibt der alte.
     void wettbewerbStelltAufWdsfUm()
     {
         Startliste l = startliste();
