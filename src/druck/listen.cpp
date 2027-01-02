@@ -816,6 +816,197 @@ Zettelaufteilung zettelaufteilung(const Turnier &t, const Runde &r, bool nachGru
 
 namespace {
 
+// Warum es für die Runde keine Zettel gibt; leer = es gibt welche.
+QString zettelHindernis(const Turnier &t, const Runde &r, bool ausgefuellt)
+{
+    const auto &ids = effektiveWertungsrichter(t, r);
+    if (ids.empty())
+        return QSATZ("Der Runde sind keine Wertungsrichter zugeteilt.");
+    if (effektiveTaenze(t, r).empty())
+        return QSATZ("Für die Runde sind keine Tänze festgelegt.");
+    const bool kreuzrunde = istAuswahlrunde(r);
+    if (istAjsRunde(r))
+        return ausgefuellt ? QSATZ("Die Runde wird absolut gewertet (AJS); dafür gibt es die Einzelwertungen AJS.")
+                           : QSATZ("Die Runde wird absolut gewertet (AJS); dafür gibt es den Wertungsrichterzettel AJS.");
+    if (ausgefuellt && kreuzrunde && r.eingabeart == Eingabeart::Kreuzsumme)
+        return QSATZ("Für die Runde sind nur Kreuzsummen erfasst, keine Einzelkreuze.");
+    if (ausgefuellt && (kreuzrunde ? !kreuzeLiegenVor(r) : r.wertungen.empty() || ohneWertungen(r)))
+        return QSATZ("Für die Runde sind noch keine Wertungen erfasst.");
+    // Formation: Ohne Losung stünde nicht fest, wer welche Gebiete wertet.
+    if (!r.wrGruppen.empty() && std::any_of(ids.begin(), ids.end(), [&](int id) { return !wrGruppe(r, id); }))
+        return q(wrGruppenHindernis(t, r));
+    return {};
+}
+
+// Was für alle Zettel einer Runde gleich ist.
+struct Zettelstand {
+    const Veranstaltung &v;
+    const Turnier &t;
+    const Runde &r;
+    bool ausgefuellt, kreuzrunde;
+    // Formation (RJS): Zettel nach dem DTV-Formular, erst die unteren, dann die oberen Wertungsrichter.
+    bool rjs;
+    bool nachGruppen = false;
+    std::vector<int> nummern;
+    std::vector<std::map<int, int>> gruppeVon; // Gruppe je Tanz und Startnummer, nur mit `nachGruppen`
+    // Kriterien der Endrunde als Zeilen über dem Platz: Gedächtnisstütze, erfasst wird nur der Platz.
+    QStringList kriterien;
+    Zettelaufteilung schnitt;
+    QStringList namen, kennung; // je Wertungsrichter
+    WrZettel vorlage;
+};
+
+// Spalten der Wertungsrichter in der Reihenfolge ihrer Zettel.
+std::vector<int> zettelreihenfolge(const Zettelstand &s)
+{
+    const auto &ids = effektiveWertungsrichter(s.t, s.r);
+    std::vector<int> spalten(ids.size());
+    std::iota(spalten.begin(), spalten.end(), 0);
+    if (s.rjs)
+        std::stable_sort(spalten.begin(), spalten.end(), [&](int x, int y) {
+            return wrGruppe(s.r, ids[static_cast<std::size_t>(x)]) < wrGruppe(s.r, ids[static_cast<std::size_t>(y)]);
+        });
+    return spalten;
+}
+
+// Wer auf den leeren Zetteln steht und wer nicht.
+Zettelrunde zettelrunde(const Turnier &t, const Runde &r, const std::vector<int> &nummern)
+{
+    Zettelrunde z{t.id, static_cast<int>(&r - t.runden.data()), r.startnummern, {}};
+    for (int nr : r.startnummern)
+        if (std::find(nummern.begin(), nummern.end(), nr) == nummern.end())
+            z.ohne.push_back(nr);
+    std::sort(z.ohne.begin(), z.ohne.end());
+    return z;
+}
+
+// Gruppe je Tanz und Startnummer aus der gespeicherten Auslosung.
+std::vector<std::map<int, int>> gruppenJeTanz(const Auslosung &los, std::size_t taenze)
+{
+    std::vector<std::map<int, int>> gruppeVon(taenze);
+    for (std::size_t ti = 0; ti < taenze; ++ti) {
+        const auto &tanz = los[std::min(ti, los.size() - 1)];
+        for (std::size_t g = 0; g < tanz.size(); ++g)
+            for (int nr : tanz[g])
+                gruppeVon[ti][nr] = static_cast<int>(g) + 1;
+    }
+    return gruppeVon;
+}
+
+// Startnummern in der Reihenfolge des Zettels für Tanz `ti`.
+std::vector<int> nummernDesTanzes(const Zettelstand &s, int ti)
+{
+    std::vector<int> nummern = s.nummern;
+    if (s.nachGruppen) {
+        const auto &gruppe = s.gruppeVon[static_cast<std::size_t>(ti)];
+        const auto rang = [&](int nr) {
+            const auto it = gruppe.find(nr);
+            return std::pair(it == gruppe.end() ? 0 : it->second, nr);
+        };
+        std::sort(nummern.begin(), nummern.end(), [&](int x, int y) { return rang(x) < rang(y); });
+    }
+    return nummern;
+}
+
+// Erfasste Wertung des Wertungsrichters in Spalte `k`; 0 = keine.
+int erfassteWertung(const Runde &r, int tanz, std::size_t stelle, int k)
+{
+    if (static_cast<std::size_t>(tanz) >= r.wertungen.size())
+        return 0;
+    const auto &w = r.wertungen[static_cast<std::size_t>(tanz)];
+    return stelle < w.size() && static_cast<std::size_t>(k) < w[stelle].size() ? w[stelle][static_cast<std::size_t>(k)] : 0;
+}
+
+// Ein Feld wie abgegeben. „L“ statt des Platzes (F I 6.7.2); in Kreuzrunden bleibt
+// das Kreuz daneben, dort zählt es weiter (annahmen.h, F6).
+QString zettelfeld(bool kreuzrunde, int wertung, bool lift)
+{
+    if (kreuzrunde)
+        return (wertung ? QStringLiteral("X") : QStringLiteral("-")) + (lift ? QStringLiteral(" L") : QString());
+    return lift ? QStringLiteral("L") : wertung > 0 ? QString::number(wertung) : QString();
+}
+
+// Wie abgegeben, ohne spätere Ausfälle: der Zettel des Wertungsrichters.
+void trageWertungenEin(WrZettel &z, const Zettelstand &s, int k, int vonTanz, int bisTanz)
+{
+    const auto &alle = s.r.startnummern;
+    std::vector<int> summen(static_cast<std::size_t>(z.nummern.size()), 0);
+    z.eintraege = QList<QStringList>(s.kriterien.size());
+    for (int tj = vonTanz; tj < bisTanz; ++tj) {
+        QStringList l;
+        for (int i = 0; i < z.nummern.size(); ++i) {
+            const auto stelle = static_cast<std::size_t>(std::find(alle.begin(), alle.end(), z.nummern[i].toInt()) - alle.begin());
+            const int wertung = erfassteWertung(s.r, tj, stelle, k);
+            summen[static_cast<std::size_t>(i)] += wertung ? 1 : 0;
+            l << zettelfeld(s.kreuzrunde, wertung, feldIstLift(s.t, s.r, tj, static_cast<int>(stelle), k));
+        }
+        z.eintraege << l;
+    }
+    if (z.summenzeile)
+        for (int x : summen)
+            z.summen << QString::number(x);
+}
+
+// Ein Zettel des Wertungsrichters in Spalte `k` mit den Startnummern ab Stelle `von`.
+WrZettel einZettel(const Zettelstand &s, int k, int ti, const std::vector<int> &nummern, int von)
+{
+    const int id = effektiveWertungsrichter(s.t, s.r)[static_cast<std::size_t>(k)];
+    const Wertungsrichter *w = findeWertungsrichter(s.v, id);
+    WrZettel z = s.vorlage;
+    z.kennzeile += w ? q(verbandsnummer(*w, s.t)).trimmed() : QString();
+    z.seite = von / s.schnitt.jeZettel + 1;
+    const int bis = std::min(static_cast<int>(nummern.size()), von + s.schnitt.jeZettel);
+    for (int i = von; i < bis; ++i)
+        z.nummern << QString::number(nummern[static_cast<std::size_t>(i)]);
+    if (s.nachGruppen) {
+        const auto &gruppe = s.gruppeVon[static_cast<std::size_t>(ti)];
+        for (int i = std::max(von, 1); i < bis; ++i)
+            if (gruppe.at(nummern[static_cast<std::size_t>(i)]) != gruppe.at(nummern[static_cast<std::size_t>(i - 1)]))
+                z.gruppenwechsel << i - von;
+    }
+    const auto &taenze = effektiveTaenze(s.t, s.r);
+    const int vonTanz = s.schnitt.alleTaenze ? 0 : ti, bisTanz = s.schnitt.alleTaenze ? static_cast<int>(taenze.size()) : ti + 1;
+    z.taenze << s.kriterien;
+    for (int tj = vonTanz; tj < bisTanz; ++tj)
+        z.taenze << (s.kriterien.isEmpty() ? QStringLiteral("%1") : tx("%1: Platz")).arg(tanzName(taenze[static_cast<std::size_t>(tj)])) + (istSolotanz(s.t, s.r, tj) ? tx(" (Solo, Gruppe)") : QString());
+    if (s.ausgefuellt)
+        trageWertungenEin(z, s, k, vonTanz, bisTanz);
+    z.kuerzel = s.kennung[k];
+    z.name = s.namen[k];
+    z.position = s.kreuzrunde ? 0 : k + 1;
+    if (s.rjs)
+        setzeFormationszettel(z, s.t, *wrGruppe(s.r, id));
+    return z;
+}
+
+// Angaben, die auf jedem Zettel der Runde gleich sind; die Verbandsnummer hängt `einZettel` an die Kennzeile.
+WrZettel zettelvorlage(const Dokument &d, const Zettelstand &s)
+{
+    WrZettel z;
+    z.kennzeile = q(s.t.turnierNummer).trimmed() + QStringLiteral(" # ") + rundenKuerzel(s.t, static_cast<int>(&s.r - s.t.runden.data())) + QStringLiteral(" # ");
+    z.datum = datum(s.t.datum.empty() ? s.v.datumVon : s.t.datum);
+    z.ort = s.v.turnierstaette.ort.empty() ? d.ort : q(s.v.turnierstaette.ort);
+    z.klasse = klassenText(s.t);
+    z.runde = d.runde;
+    z.summenzeile = s.schnitt.alleTaenze;
+    z.paare = static_cast<int>(s.nummern.size());
+    if (abweichendeBezeichnung())
+        z.paareText = tx("%1 Paare").arg(z.paare);
+    if (s.kreuzrunde)
+        z.vorgabe = s.r.zuQualifizieren > 0 ? tx("%1 Kreuze").arg(s.r.zuQualifizieren) : tx("___ Kreuze");
+    if (s.ausgefuellt)
+        z.hinweis = tx("Ausgefüllt aus den erfassten Wertungen");
+    if (d.zettelrunde && !d.zettelrunde->ohne.empty()) {
+        QStringList fehlen;
+        for (int nr : d.zettelrunde->ohne)
+            fehlen << QString::number(nr);
+        z.ohne = tx("ohne Nr. %1").arg(fehlen.join(QStringLiteral(", ")));
+    }
+    return z;
+}
+
+// Kreuzzettel für Auswahlrunden, Platzzettel für die Platzierungsrunde (nach der
+// Phase; AJS hat eigene Zettel, Liste::AjsZettel).
 // `ausgefuellt`: mit den erfassten Wertungen statt als Formular.
 Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuellt = false)
 {
@@ -826,184 +1017,40 @@ Dokument wrZettel(const Veranstaltung &v, const Druckauftrag &a, bool ausgefuell
     const Runde *r = rundeFuer(d, t, a.rundenIndex);
     if (!r)
         return d;
-    const auto &ids = effektiveWertungsrichter(t, *r);
-    if (ids.empty()) {
-        d.fehler = QSATZ("Der Runde sind keine Wertungsrichter zugeteilt.");
+    d.fehler = zettelHindernis(t, *r, ausgefuellt);
+    if (!d.fehler.isEmpty())
         return d;
-    }
+    Zettelstand s{v, t, *r, ausgefuellt, istAuswahlrunde(*r), !r->wrGruppen.empty()};
     const auto &taenze = effektiveTaenze(t, *r);
-    if (taenze.empty()) {
-        d.fehler = QSATZ("Für die Runde sind keine Tänze festgelegt.");
-        return d;
-    }
-    // Kreuzzettel für Auswahlrunden, Platzzettel für die Platzierungsrunde (nach der
-    // Phase; AJS hat eigene Zettel, Liste::AjsZettel).
-    const bool kreuzrunde = istAuswahlrunde(*r);
-    if (!ausgefuellt && istAjsRunde(*r)) {
-        d.fehler = QSATZ("Die Runde wird absolut gewertet (AJS); dafür gibt es den Wertungsrichterzettel AJS.");
-        return d;
-    }
-    if (ausgefuellt) {
-        if (istAjsRunde(*r))
-            d.fehler = QSATZ("Die Runde wird absolut gewertet (AJS); dafür gibt es die Einzelwertungen AJS.");
-        else if (kreuzrunde && r->eingabeart == Eingabeart::Kreuzsumme)
-            d.fehler = QSATZ("Für die Runde sind nur Kreuzsummen erfasst, keine Einzelkreuze.");
-        else if (kreuzrunde ? !kreuzeLiegenVor(*r) : r->wertungen.empty() || ohneWertungen(*r))
-            d.fehler = QSATZ("Für die Runde sind noch keine Wertungen erfasst.");
-        if (!d.fehler.isEmpty())
-            return d;
-    }
-    // Formation (RJS): Zettel nach dem DTV-Formular, erst die unteren, dann die oberen
-    // Wertungsrichter. Ohne Losung stünde nicht fest, wer welche Gebiete wertet.
-    const bool rjs = !istAjsRunde(*r) && !r->wrGruppen.empty();
-    std::vector<int> spalten(ids.size()); // Reihenfolge der Zettel
-    for (std::size_t i = 0; i < ids.size(); ++i)
-        spalten[i] = static_cast<int>(i);
-    if (rjs) {
-        if (std::any_of(ids.begin(), ids.end(), [&](int id) { return !wrGruppe(*r, id); })) {
-            d.fehler = q(wrGruppenHindernis(t, *r));
-            return d;
-        }
-        std::stable_sort(spalten.begin(), spalten.end(), [&](int x, int y) {
-            return wrGruppe(*r, ids[static_cast<std::size_t>(x)]) < wrGruppe(*r, ids[static_cast<std::size_t>(y)]);
-        });
-    }
-    const Auslosung *los = nullptr;
-    if (kreuzrunde && !ausgefuellt && hatAuslosung(*r)) {
-        los = auslosungFuer(d, t, *r);
+    if (s.kreuzrunde && !ausgefuellt && hatAuslosung(*r)) {
+        const Auslosung *los = auslosungFuer(d, t, *r);
         if (!los)
             return d;
-        if (los->front().size() <= 1 || rjs)
-            los = nullptr; // eine Gruppe oder Einzelvorträge: nichts zu sortieren
+        // Bei einer Gruppe oder Einzelvorträgen ist nichts zu sortieren.
+        s.nachGruppen = a.nachGruppen && los->front().size() > 1 && !s.rjs;
+        if (s.nachGruppen)
+            s.gruppeVon = gruppenJeTanz(*los, taenze.size());
     }
-    std::vector<int> nummern = zettelfolge(t, *r);
-    if (ausgefuellt)
-        ohneNieGestartete(nummern, t, *r);
-    else
-        nurAntretende(nummern, *r);
-    QString ohne;
-    if (!ausgefuellt) {
-        Zettelrunde z{t.id, static_cast<int>(r - t.runden.data()), r->startnummern, {}};
-        QStringList fehlen;
-        for (int nr : r->startnummern)
-            if (std::find(nummern.begin(), nummern.end(), nr) == nummern.end())
-                z.ohne.push_back(nr);
-        std::sort(z.ohne.begin(), z.ohne.end());
-        for (int nr : z.ohne)
-            fehlen << QString::number(nr);
-        if (!fehlen.isEmpty())
-            ohne = tx("ohne Nr. %1").arg(fehlen.join(QStringLiteral(", ")));
-        d.zettelrunde = std::move(z);
+    s.nummern = zettelfolge(t, *r);
+    if (ausgefuellt) {
+        ohneNieGestartete(s.nummern, t, *r);
+    } else {
+        nurAntretende(s.nummern, *r);
+        d.zettelrunde = zettelrunde(t, *r, s.nummern);
     }
-    QStringList namen;
-    const QStringList kennung = kennungen(v, t, *r, static_cast<int>(ids.size()), &namen);
-    const int n = static_cast<int>(nummern.size());
-
-    // Gruppe je Tanz und Startnummer aus der gespeicherten Auslosung, für `nachGruppen`.
-    std::vector<std::map<int, int>> gruppeVon(taenze.size());
-    if (los)
-        for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
-            const auto &tanz = (*los)[std::min(ti, los->size() - 1)];
-            for (std::size_t g = 0; g < tanz.size(); ++g)
-                for (int nr : tanz[g])
-                    gruppeVon[ti][nr] = static_cast<int>(g) + 1;
+    s.kennung = kennungen(v, t, *r, static_cast<int>(effektiveWertungsrichter(t, *r).size()), &s.namen);
+    s.schnitt = zettelaufteilung(t, *r, s.nachGruppen);
+    if (!s.kreuzrunde && !s.rjs)
+        s.kriterien = kriterienzeilen(t, *r, regelnDesTurniers(v, t));
+    s.vorlage = zettelvorlage(d, s);
+    d.zettelJeBlatt = s.rjs ? zettelmass::rjsJeBlatt : std::clamp(a.zettelJeBlatt, 1, zettelmass::hoechstensJeBlatt);
+    const int teile = s.schnitt.alleTaenze ? 1 : static_cast<int>(taenze.size());
+    for (const int k : zettelreihenfolge(s))
+        for (int ti = 0; ti < teile; ++ti) {
+            const std::vector<int> nummern = nummernDesTanzes(s, ti);
+            for (int von = 0; von < static_cast<int>(nummern.size()); von += s.schnitt.jeZettel)
+                d.zettel << einZettel(s, k, ti, nummern, von);
         }
-
-    QString datumText = datum(t.datum.empty() ? v.datumVon : t.datum);
-    const QString ort = v.turnierstaette.ort.empty() ? d.ort : q(v.turnierstaette.ort);
-    const QString rk = rundenKuerzel(t, a.rundenIndex);
-    QString vorgabe;
-    if (kreuzrunde)
-        vorgabe = r->zuQualifizieren > 0 ? tx("%1 Kreuze").arg(r->zuQualifizieren) : tx("___ Kreuze");
-    QString hinweis;
-
-    const int anzahlTaenze = static_cast<int>(taenze.size());
-    if (ausgefuellt)
-        hinweis = tx("Ausgefüllt aus den erfassten Wertungen");
-    const Zettelaufteilung schnitt = zettelaufteilung(t, *r, a.nachGruppen && los);
-    const bool alleTaenze = schnitt.alleTaenze;
-    const int jeSeite = schnitt.jeZettel;
-
-    // Kriterien der Endrunde als Zeilen über dem Platz: Gedächtnisstütze, erfasst wird nur der Platz.
-    const QStringList kriterien = kreuzrunde || rjs ? QStringList() : kriterienzeilen(t, *r, regelnDesTurniers(v, t));
-    d.zettelJeBlatt = rjs ? zettelmass::rjsJeBlatt : std::clamp(a.zettelJeBlatt, 1, zettelmass::hoechstensJeBlatt);
-    for (const int k : spalten) {
-        const Wertungsrichter *w = findeWertungsrichter(v, ids[static_cast<std::size_t>(k)]);
-        const QString id = w ? q(verbandsnummer(*w, t)).trimmed() : QString();
-        for (int ti = 0; ti < (alleTaenze ? 1 : anzahlTaenze); ++ti) {
-            if (a.nachGruppen && los) {
-                auto &gruppe = gruppeVon[static_cast<std::size_t>(ti)];
-                std::sort(nummern.begin(), nummern.end(), [&](int x, int y) { return std::pair(gruppe[x], x) < std::pair(gruppe[y], y); });
-            }
-            for (int von = 0, seite = 1; von < n; von += jeSeite, ++seite) {
-                WrZettel z;
-                z.kennzeile = q(t.turnierNummer).trimmed() + QStringLiteral(" # ") + rk + QStringLiteral(" # ") + id;
-                z.datum = datumText;
-                z.ort = ort;
-                z.klasse = klassenText(t);
-                z.runde = d.runde;
-                z.seite = seite;
-                z.summenzeile = alleTaenze;
-                const int bis = std::min(n, von + jeSeite);
-                for (int i = von; i < bis; ++i)
-                    z.nummern << QString::number(nummern[static_cast<std::size_t>(i)]);
-                if (a.nachGruppen && los) {
-                    const auto &gruppe = gruppeVon[static_cast<std::size_t>(ti)];
-                    for (int i = std::max(von, 1); i < bis; ++i)
-                        if (gruppe.at(nummern[static_cast<std::size_t>(i)]) != gruppe.at(nummern[static_cast<std::size_t>(i - 1)]))
-                            z.gruppenwechsel << i - von;
-                }
-                z.taenze << kriterien;
-                for (int tj = alleTaenze ? 0 : ti; tj < (alleTaenze ? anzahlTaenze : ti + 1); ++tj) {
-                    const auto tu = static_cast<std::size_t>(tj);
-                    z.taenze << (kriterien.isEmpty() ? QStringLiteral("%1") : tx("%1: Platz")).arg(tanzName(taenze[tu])) + (istSolotanz(t, *r, tj) ? tx(" (Solo, Gruppe)") : QString());
-                }
-                if (ausgefuellt) {
-                    // Wie abgegeben, ohne spätere Ausfälle: der Zettel des Wertungsrichters.
-                    std::vector<int> summen(static_cast<std::size_t>(bis - von), 0);
-                    z.eintraege = QList<QStringList>(kriterien.size());
-                    for (int tj = alleTaenze ? 0 : ti; tj < (alleTaenze ? anzahlTaenze : ti + 1); ++tj) {
-                        QStringList l;
-                        for (int i = von; i < bis; ++i) {
-                            const auto s = static_cast<std::size_t>(
-                                std::find(r->startnummern.begin(), r->startnummern.end(), nummern[static_cast<std::size_t>(i)])
-                                - r->startnummern.begin());
-                            int wertung = 0;
-                            if (static_cast<std::size_t>(tj) < r->wertungen.size()) {
-                                const auto &tanz = r->wertungen[static_cast<std::size_t>(tj)];
-                                if (s < tanz.size() && static_cast<std::size_t>(k) < tanz[s].size())
-                                    wertung = tanz[s][static_cast<std::size_t>(k)];
-                            }
-                            summen[static_cast<std::size_t>(i - von)] += wertung ? 1 : 0;
-                            // „L“ statt des Platzes (F I 6.7.2). In Kreuzrunden bleibt das Kreuz daneben, dort zählt es weiter (annahmen.h, F6).
-                            const bool lift = feldIstLift(t, *r, tj, static_cast<int>(s), k);
-                            l << (kreuzrunde ? (wertung ? QStringLiteral("X") : QStringLiteral("-")) + (lift ? QStringLiteral(" L") : QString())
-                                  : lift     ? QStringLiteral("L")
-                                             : wertung > 0 ? QString::number(wertung) : QString());
-                        }
-                        z.eintraege << l;
-                    }
-                    if (z.summenzeile)
-                        for (int x : summen)
-                            z.summen << QString::number(x);
-                }
-                z.kuerzel = kennung[k];
-                z.name = namen[k];
-                z.paare = n;
-                if (abweichendeBezeichnung())
-                    z.paareText = tx("%1 Paare").arg(n);
-                z.position = kreuzrunde ? 0 : k + 1;
-                z.vorgabe = vorgabe;
-                z.hinweis = hinweis;
-                z.ohne = ohne;
-                if (rjs) {
-                    const Wrgruppe *g = wrGruppe(*r, ids[static_cast<std::size_t>(k)]);
-                    setzeFormationszettel(z, t, *g);
-                }
-                d.zettel << z;
-            }
-        }
-    }
     return d;
 }
 
@@ -1035,6 +1082,31 @@ QString stichrundenKennung(const Veranstaltung &v, const Turnier &t, const Stich
     return w && !w->kennung.empty() ? q(w->kennung) : q(wrKennung(i));
 }
 
+// Gruppe des Wertungsrichters in Spalte `k`; nullptr = keine.
+const Wrgruppe *gruppeDerStichrunde(const Turnier &t, const Stichrunde &s, int k)
+{
+    const int id = richterDerStichrunde(t, s)[static_cast<std::size_t>(k)];
+    const auto it = std::find_if(s.wrGruppen.begin(), s.wrGruppen.end(), [&](const Wrgruppe &g) {
+        return std::find(g.wertungsrichterIds.begin(), g.wertungsrichterIds.end(), id) != g.wertungsrichterIds.end();
+    });
+    return it == s.wrGruppen.end() ? nullptr : &*it;
+}
+
+// Wie in der Endrunde: je Wertungsrichter und Tanz ein Zettel. `vorlage`: was auf allen gleich ist.
+WrZettel zettelDerStichrunde(const Veranstaltung &v, const Turnier &t, const Stichrunde &s, int k, WrZettel vorlage)
+{
+    WrZettel z = std::move(vorlage);
+    const Wertungsrichter *w = findeWertungsrichter(v, richterDerStichrunde(t, s)[static_cast<std::size_t>(k)]);
+    z.kennzeile = q(t.turnierNummer).trimmed() + QStringLiteral(" # S # ") + (w ? q(verbandsnummer(*w, t)).trimmed() : QString());
+    z.kuerzel = stichrundenKennung(v, t, s, k, &z.name);
+    z.position = k + 1;
+    if (const Wrgruppe *g = gruppeDerStichrunde(t, s, k)) {
+        setzeFormationszettel(z, t, *g);
+        z.runde = tx("Stichrunde"); // schmales Feld im Formular, um welchen Platz steht in der Fußzeile
+    }
+    return z;
+}
+
 Dokument stichrundenZettel(const Veranstaltung &v, const Druckauftrag &a)
 {
     Dokument d = kopf(v, a.turnierIndex, a.liste);
@@ -1050,45 +1122,30 @@ Dokument stichrundenZettel(const Veranstaltung &v, const Druckauftrag &a)
         d.fehler = QSATZ("Der Stichrunde fehlen Wertungsrichter oder Tänze.");
         return d;
     }
-    const std::vector<int> nummern = sortiert(s->startnummern);
     const QStringList kriterien = t.runden.empty() ? QStringList() : kriterienzeilen(t, t.runden.back(), regelnDesTurniers(v, t));
-    // Wie in der Endrunde: je Wertungsrichter und Tanz ein Zettel.
     // Formation: das DTV-Formular mit den Gebieten der gelosten Gruppe, erst die unteren.
     const bool rjs = !s->wrGruppen.empty();
     std::vector<int> spalten(ids.size());
     std::iota(spalten.begin(), spalten.end(), 0);
-    const auto gruppeVon = [&](int k) -> const Wrgruppe * {
-        const auto it = std::find_if(s->wrGruppen.begin(), s->wrGruppen.end(), [&](const Wrgruppe &g) {
-            return std::find(g.wertungsrichterIds.begin(), g.wertungsrichterIds.end(), ids[static_cast<std::size_t>(k)]) != g.wertungsrichterIds.end();
-        });
-        return it == s->wrGruppen.end() ? nullptr : &*it;
-    };
     if (rjs)
-        std::stable_sort(spalten.begin(), spalten.end(), [&](int x, int y) { return gruppeVon(x) < gruppeVon(y); });
+        std::stable_sort(spalten.begin(), spalten.end(), [&](int x, int y) { return gruppeDerStichrunde(t, *s, x) < gruppeDerStichrunde(t, *s, y); });
     d.zettelJeBlatt = rjs ? zettelmass::rjsJeBlatt : std::clamp(a.zettelJeBlatt, 1, zettelmass::hoechstensJeBlatt);
+    WrZettel vorlage;
+    vorlage.datum = datum(t.datum.empty() ? v.datumVon : t.datum);
+    vorlage.ort = v.turnierstaette.ort.empty() ? d.ort : q(v.turnierstaette.ort);
+    vorlage.klasse = klassenText(t);
+    vorlage.runde = d.runde;
+    for (int nr : sortiert(s->startnummern))
+        vorlage.nummern << QString::number(nr);
+    vorlage.paare = static_cast<int>(vorlage.nummern.size());
+    if (abweichendeBezeichnung())
+        vorlage.paareText = tx("%1 Paare").arg(vorlage.paare);
+    vorlage.hinweis = tx("Plätze 1 bis %1 je Tanz, jeder Platz genau einmal").arg(vorlage.paare);
     for (const int k : spalten)
         for (const auto &einTanz : taenze) {
-            const Wertungsrichter *w = findeWertungsrichter(v, ids[static_cast<std::size_t>(k)]);
-            WrZettel z;
-            z.kennzeile = q(t.turnierNummer).trimmed() + QStringLiteral(" # S # ") + (w ? q(verbandsnummer(*w, t)).trimmed() : QString());
-            z.datum = datum(t.datum.empty() ? v.datumVon : t.datum);
-            z.ort = v.turnierstaette.ort.empty() ? d.ort : q(v.turnierstaette.ort);
-            z.klasse = klassenText(t);
-            z.runde = d.runde;
-            for (int nr : nummern)
-                z.nummern << QString::number(nr);
-            z.taenze << kriterien << (kriterien.isEmpty() ? QStringLiteral("%1") : tx("%1: Platz")).arg(tanzName(einTanz));
-            z.kuerzel = stichrundenKennung(v, t, *s, k, &z.name);
-            z.paare = static_cast<int>(nummern.size());
-            if (abweichendeBezeichnung())
-                z.paareText = tx("%1 Paare").arg(z.paare);
-            z.position = k + 1;
-            z.hinweis = tx("Plätze 1 bis %1 je Tanz, jeder Platz genau einmal").arg(nummern.size());
-            if (const Wrgruppe *g = rjs ? gruppeVon(k) : nullptr) {
-                setzeFormationszettel(z, t, *g);
-                z.runde = tx("Stichrunde"); // schmales Feld im Formular, um welchen Platz steht in der Fußzeile
-            }
-            d.zettel << z;
+            vorlage.taenze = kriterien;
+            vorlage.taenze << (kriterien.isEmpty() ? QStringLiteral("%1") : tx("%1: Platz")).arg(tanzName(einTanz));
+            d.zettel << zettelDerStichrunde(v, t, *s, k, vorlage);
         }
     return d;
 }
