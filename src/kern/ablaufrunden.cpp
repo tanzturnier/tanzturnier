@@ -31,6 +31,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <map>
+#include <optional>
 #include <set>
 
 namespace tz {
@@ -93,100 +94,94 @@ int mindestpaareAmTurniertag(const Turnier &t, const Regelwerk &regeln)
     return regeln.regeln.runden.mindestpaareTurniertag < 2 && t.meldungen.size() >= 2 ? 1 : 2;
 }
 
-bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
-                      std::string *fehler, int manuelleKreuzvorgabe, const std::string &option)
+namespace {
+
+using Fehlertext = std::optional<std::string>;
+
+struct Einstiegsangaben {
+    int aufDerFlaeche = 0;
+    int paare = 0; // mit den gesetzten, die später einsteigen
+    bool nurAnwesende = false;
+    bool sterne = false;
+    bool manuell = false;
+    bool wdsfPlan = false;
+    int manuelleKreuzvorgabe = 0;
+};
+
+Einstiegsangaben einstiegsangaben(const Turnier &t, int aufDerFlaeche, bool nurAnwesende, const Regelwerk &regeln, int manuelleKreuzvorgabe)
 {
-    // Ablauf nicht startbar oder von der Engine nicht ausführbar: kein Beginn,
-    // kein Rückfall auf Einzel (Regel-Engine Schritt 5).
-    if (const std::string sperre = ablaufsperre(t, regeln); !sperre.empty()) {
-        if (fehler)
-            *fehler = sperre;
-        return false;
-    }
-    const auto nummern = starterfeldErsteRunde(t, nurAnwesende, regeln);
-    if (static_cast<int>(nummern.size()) < mindestpaareAmTurniertag(t, regeln)) {
-        if (fehler)
-            *fehler = nurAnwesende ? satz("Es braucht mindestens zwei anwesende Paare.")
-                                   : satz("Es braucht mindestens zwei gemeldete oder anwesende Paare.");
-        return false;
-    }
+    Einstiegsangaben a;
+    a.aufDerFlaeche = aufDerFlaeche;
+    a.nurAnwesende = nurAnwesende;
+    a.manuelleKreuzvorgabe = manuelleKreuzvorgabe;
     // Mit Sternchen zählen für Tabelle 6.5.4.6 alle Paare im Turnier (auch die gesetzten).
-    const bool sterne = sternchenWirksam(t, regeln, nurAnwesende, true);
-    const int aufDerFlaeche = static_cast<int>(nummern.size());
+    a.sterne = sternchenWirksam(t, regeln, nurAnwesende, true);
     // Freilose zählen auch ohne Check-in: Er ist bis zur zweiten Runde Zeit, die Kreuzvorgabe steht vorher fest.
-    const int n = sterne                          ? sternchenPaareImTurnier(t, nurAnwesende, true)
-                  : wdsfMitFreilosen(t, regeln)   ? aufDerFlaeche + static_cast<int>(wdsfGesetztePaare(t, false).size())
-                                                  : static_cast<int>(nummernErsteRunde(t, nurAnwesende).size());
-    const bool manuell = manuelleKreuzvorgabe != 0 && brauchtManuelleKreuzvorgabe(regeln, t, n);
-    if (manuell && (manuelleKreuzvorgabe < 2 || manuelleKreuzvorgabe >= aufDerFlaeche)) {
-        if (fehler)
-            *fehler = satz("Die Kreuzvorgabe muss mindestens zwei und weniger als %1 Paare betragen.", aufDerFlaeche);
-        return false;
-    }
-    if (const std::string m = rundenfolgeNichtUmgesetzt(regeln, t, n); !manuell && !m.empty()) {
-        if (fehler)
-            *fehler = m;
-        return false;
-    }
-    Runde r;
-    r.startnummern = nummern;
-    // Einstieg aus dem Ablauf (Regel-Engine Schritt 5): Planungsbaustein und
-    // `start`. Einzel: einzel-tso-runden@1/wdsf-open-runden@1, gekapselt.
-    const bool wdsfPlan = !manuell && wdsfMitFreilosen(t, regeln);
-    std::vector<GeplanteRunde> plan;
-    if (wdsfPlan) {
-        plan = wdsfRundenfolge(t, n, n - aufDerFlaeche, regeln);
-        if (plan.empty()) {
-            if (fehler)
-                *fehler = satz("Die Zahl der Freilose passt nicht zum WDSF-Rundenplan. Bitte die bestätigten Freilose prüfen.");
-            return false;
-        }
-    }
-    Engineschritt einstieg = ersterSchritt(t, regeln, {n, n - aufDerFlaeche, manuell});
+    a.paare = a.sterne                        ? sternchenPaareImTurnier(t, nurAnwesende, true)
+              : wdsfMitFreilosen(t, regeln)   ? aufDerFlaeche + static_cast<int>(wdsfGesetztePaare(t, false).size())
+                                              : static_cast<int>(nummernErsteRunde(t, nurAnwesende).size());
+    a.manuell = manuelleKreuzvorgabe != 0 && brauchtManuelleKreuzvorgabe(regeln, t, a.paare);
+    a.wdsfPlan = !a.manuell && wdsfMitFreilosen(t, regeln);
+    return a;
+}
+
+Fehlertext pruefeKreuzvorgabe(const Turnier &t, const Einstiegsangaben &a, const Regelwerk &regeln)
+{
+    if (a.manuell && (a.manuelleKreuzvorgabe < 2 || a.manuelleKreuzvorgabe >= a.aufDerFlaeche))
+        return satz("Die Kreuzvorgabe muss mindestens zwei und weniger als %1 Paare betragen.", a.aufDerFlaeche);
+    if (const std::string m = rundenfolgeNichtUmgesetzt(regeln, t, a.paare); !a.manuell && !m.empty())
+        return m;
+    return std::nullopt;
+}
+
+// Einstieg aus dem Ablauf (Regel-Engine Schritt 5): Planungsbaustein und
+// `start`. Einzel: einzel-tso-runden@1/wdsf-open-runden@1, gekapselt.
+Fehlertext bestimmeEinstieg(const Turnier &t, const Einstiegsangaben &a, const Regelwerk &regeln, const std::string &option, Schrittziel &erstes)
+{
+    const int gesetzt = a.paare - a.aufDerFlaeche;
+    Engineschritt einstieg = ersterSchritt(t, regeln, {a.paare, gesetzt, a.manuell});
     if (einstieg.art == Schrittart::Entscheidung && !einstieg.optionen.empty())
-        einstieg = ersterSchritt(t, regeln, {n, n - aufDerFlaeche, manuell, option.empty() ? einstieg.optionen.front() : option});
-    if (einstieg.art != Schrittart::Phase || einstieg.ziele.size() != 1) {
-        if (fehler)
-            *fehler = einstieg.art == Schrittart::Fehler ? einstieg.fehler
-                      : einstieg.art == Schrittart::Entscheidung
-                          ? satz("Der Ablauf verlangt vor der ersten Runde eine Entscheidung; das kann der geführte Ablauf noch "
-                                 "nicht.")
-                          : satz("Der Ablauf beginnt mit mehreren Phasen zugleich; das kann der geführte Ablauf noch nicht.");
-        return false;
+        einstieg = ersterSchritt(t, regeln, {a.paare, gesetzt, a.manuell, option.empty() ? einstieg.optionen.front() : option});
+    if (einstieg.art == Schrittart::Phase && einstieg.ziele.size() == 1) {
+        erstes = einstieg.ziele.front();
+        return std::nullopt;
     }
-    Schrittziel erstes = einstieg.ziele.front();
-    if (wdsfPlan) {
-        r.art = plan.front().art;
-        r.zuQualifizieren = plan.front().kreuze;
-    } else if (erstes.typ == Phasentyp::Auswahl) {
-        r.art = Rundenart::Vorrunde;
-        const Ablaufbezug bezug = ablaufDesTurniers(t, regeln, false);
-        const Phase *phase = bezug.ablauf && !bezug.implizit ? bezug.ablauf->phase(erstes.phase) : nullptr;
-        const int eigene = phase ? kreuzvorgabeDerPhase(*phase, n, t.turnierform) : 0;
-        r.zuQualifizieren = manuell ? manuelleKreuzvorgabe : eigene > 0 ? eigene : kreuzvorgabeErsteRunde(n, regeln);
-        if (r.zuQualifizieren <= 0)
-            r.zuQualifizieren = (n + 1) / 2; // 6.5.4.1: mindestens die Hälfte
-        if (sterne && !manuell) {
-            if (const std::string sperre = sternchenSperreErsteRunde(t, regeln, nurAnwesende); !sperre.empty()) {
-                if (fehler)
-                    *fehler = sperre;
-                return false;
-            }
-            // F I 6.5.4.7: minus die für die erste Zwischenrunde gesetzten Paare.
-            const int gesetzte = static_cast<int>(sternchenpaareFuerRunde(t, 2, regeln, nurAnwesende, true).size());
-            r.zuQualifizieren = kreuzvorgabeOhneGesetzte(r.zuQualifizieren, gesetzte);
-            if (r.zuQualifizieren < 2 || r.zuQualifizieren >= aufDerFlaeche) {
-                if (fehler)
-                    *fehler = satz("Kreuzvorgabe nach Abzug der %1 Sternchenpaare (TSO F I 6.5.4.7) liegt nicht zwischen 2 und "
-                                   "%2. Bitte die gesetzten Paare prüfen.",
-                                   gesetzte, aufDerFlaeche - 1);
-                return false;
-            }
-        }
-    } else {
-        // Platzierung, oder Sichtung (General Look: Vorrunde ohne Kreuzvorgabe).
-        r.art = rundenartDesTyps(erstes.typ, true);
-    }
+    return einstieg.art == Schrittart::Fehler ? einstieg.fehler
+           : einstieg.art == Schrittart::Entscheidung
+               ? satz("Der Ablauf verlangt vor der ersten Runde eine Entscheidung; das kann der geführte Ablauf noch "
+                      "nicht.")
+               : satz("Der Ablauf beginnt mit mehreren Phasen zugleich; das kann der geführte Ablauf noch nicht.");
+}
+
+// F I 6.5.4.7: minus die für die erste Zwischenrunde gesetzten Paare.
+Fehlertext zieheSternchenAb(Runde &r, const Turnier &t, const Einstiegsangaben &a, const Regelwerk &regeln)
+{
+    if (const std::string sperre = sternchenSperreErsteRunde(t, regeln, a.nurAnwesende); !sperre.empty())
+        return sperre;
+    const int gesetzte = static_cast<int>(sternchenpaareFuerRunde(t, 2, regeln, a.nurAnwesende, true).size());
+    r.zuQualifizieren = kreuzvorgabeOhneGesetzte(r.zuQualifizieren, gesetzte);
+    if (r.zuQualifizieren < 2 || r.zuQualifizieren >= a.aufDerFlaeche)
+        return satz("Kreuzvorgabe nach Abzug der %1 Sternchenpaare (TSO F I 6.5.4.7) liegt nicht zwischen 2 und "
+                    "%2. Bitte die gesetzten Paare prüfen.",
+                    gesetzte, a.aufDerFlaeche - 1);
+    return std::nullopt;
+}
+
+Fehlertext setzeAuswahlrunde(Runde &r, const Turnier &t, const Einstiegsangaben &a, const Schrittziel &erstes, const Regelwerk &regeln)
+{
+    r.art = Rundenart::Vorrunde;
+    const Ablaufbezug bezug = ablaufDesTurniers(t, regeln, false);
+    const Phase *phase = bezug.ablauf && !bezug.implizit ? bezug.ablauf->phase(erstes.phase) : nullptr;
+    const int eigene = phase ? kreuzvorgabeDerPhase(*phase, a.paare, t.turnierform) : 0;
+    r.zuQualifizieren = a.manuell ? a.manuelleKreuzvorgabe : eigene > 0 ? eigene : kreuzvorgabeErsteRunde(a.paare, regeln);
+    if (r.zuQualifizieren <= 0)
+        r.zuQualifizieren = (a.paare + 1) / 2; // 6.5.4.1: mindestens die Hälfte
+    return a.sterne && !a.manuell ? zieheSternchenAb(r, t, a, regeln) : std::nullopt;
+}
+
+// Phase, Rundenangaben und Tänze der ersten Runde.
+void setzeEinstiegsphase(Runde &r, const Turnier &t, Schrittziel erstes, const Regelwerk &regeln)
+{
     // Kreuzvorgabe 0 bei bis zu 6 Paaren (z. B. mit Sternchenpaaren): General
     // Look wie die Ableitung (phaseDerRunde), nicht die Auswahlphase des Einstiegs.
     if (istGeneralLook(r) && erstes.typ != Phasentyp::Sichtung) {
@@ -202,6 +197,62 @@ bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
             setzeZielangaben(r, *p, 0);
     if (auto eigene = taenzeImAblauf(t, 0, erstes.phase, regeln); !eigene.empty())
         r.taenze = std::move(eigene);
+}
+
+Fehlertext baueErsteRunde(Runde &r, const Turnier &t, const Einstiegsangaben &a, const Regelwerk &regeln, const std::string &option)
+{
+    std::vector<GeplanteRunde> plan;
+    if (a.wdsfPlan) {
+        plan = wdsfRundenfolge(t, a.paare, a.paare - a.aufDerFlaeche, regeln);
+        if (plan.empty())
+            return satz("Die Zahl der Freilose passt nicht zum WDSF-Rundenplan. Bitte die bestätigten Freilose prüfen.");
+    }
+    Schrittziel erstes;
+    if (Fehlertext f = bestimmeEinstieg(t, a, regeln, option, erstes))
+        return f;
+    if (a.wdsfPlan) {
+        r.art = plan.front().art;
+        r.zuQualifizieren = plan.front().kreuze;
+    } else if (erstes.typ == Phasentyp::Auswahl) {
+        if (Fehlertext f = setzeAuswahlrunde(r, t, a, erstes, regeln))
+            return f;
+    } else {
+        // Platzierung, oder Sichtung (General Look: Vorrunde ohne Kreuzvorgabe).
+        r.art = rundenartDesTyps(erstes.typ, true);
+    }
+    setzeEinstiegsphase(r, t, std::move(erstes), regeln);
+    return std::nullopt;
+}
+
+// Prüft und baut die erste Runde, ohne das Turnier zu ändern.
+Fehlertext ersteRunde(Runde &r, const Turnier &t, bool nurAnwesende, const Regelwerk &regeln, int manuelleKreuzvorgabe, const std::string &option)
+{
+    // Ablauf nicht startbar oder von der Engine nicht ausführbar: kein Beginn,
+    // kein Rückfall auf Einzel (Regel-Engine Schritt 5).
+    if (const std::string sperre = ablaufsperre(t, regeln); !sperre.empty())
+        return sperre;
+    r.startnummern = starterfeldErsteRunde(t, nurAnwesende, regeln);
+    const int aufDerFlaeche = static_cast<int>(r.startnummern.size());
+    if (aufDerFlaeche < mindestpaareAmTurniertag(t, regeln))
+        return nurAnwesende ? satz("Es braucht mindestens zwei anwesende Paare.")
+                            : satz("Es braucht mindestens zwei gemeldete oder anwesende Paare.");
+    const Einstiegsangaben a = einstiegsangaben(t, aufDerFlaeche, nurAnwesende, regeln, manuelleKreuzvorgabe);
+    if (Fehlertext f = pruefeKreuzvorgabe(t, a, regeln))
+        return f;
+    return baueErsteRunde(r, t, a, regeln, option);
+}
+
+} // namespace
+
+bool legeErsteRundeAn(Turnier &t, bool nurAnwesende, const Regelwerk &regeln,
+                      std::string *fehler, int manuelleKreuzvorgabe, const std::string &option)
+{
+    Runde r;
+    if (const Fehlertext f = ersteRunde(r, t, nurAnwesende, regeln, manuelleKreuzvorgabe, option)) {
+        if (fehler)
+            *fehler = *f;
+        return false;
+    }
     t.runden.clear();
     t.runden.push_back(r);
     normalisiere(t);
