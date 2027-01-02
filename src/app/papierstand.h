@@ -24,6 +24,8 @@ public:
     int frage(const Turnier &t, const Runde &r) const; // erste Startnummer ohne Antwort, 0 = alles bekannt
     std::vector<int> ohneZeile(const Turnier &t, const Runde &r) const; // stehen nicht auf dem Zettel
     bool ohneZeile(const Turnier &t, const Runde &r, int starter) const;
+    // Eines der Paare, bei denen sich die ausgedruckten Zettel unterscheiden (Zettelausdrucke::verschieden), fehlt auf diesem hier.
+    bool zeileFehlt(const Turnier &t, const Runde &r, const std::vector<int> &verschiedene) const;
     void vergissAntworten(const Turnier &t); // neu gedruckt oder die Erfassung verlassen
     void raeumeAuf(const Turnier &t, const Runde &r); // Antworten zu Paaren, die wieder dabei sind
 

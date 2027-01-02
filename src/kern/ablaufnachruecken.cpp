@@ -3,33 +3,18 @@
 #include "kern/ablauf_intern.h"
 #include "kern/satz.h"
 #include "kern/ajs.h"
-#include "kern/stichrunde.h"
-#include "kern/trickbegrenzung.h"
 
-#include "kern/annahmen.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
-#include "kern/eingabemaske.h"
-#include "kern/checkin.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
-#include "kern/equality.h"
-#include "kern/doppelstart.h"
-#include "kern/kombiniert.h"
-#include "kern/nachtrag.h"
-#include "kern/partnerlosung.h"
-#include "kern/personalplan.h"
-#include "kern/fundstellen.h"
-#include "kern/paarsperre.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
-#include <charconv>
 #include <algorithm>
-#include <cstdio>
 #include <map>
 #include <set>
 
@@ -331,7 +316,8 @@ void vermerkeTanzwahl(Turnier &t, int ri, const std::string &tanz, const std::st
     vermerke(t, jetzt, "Chairperson", text);
 }
 
-std::string lasseTanzWeg(Turnier &t, int ri, const std::string &tanz, const std::string &entschiedenVon)
+// Warum sich an den Tänzen der Runde nichts ändern lässt; leer, wenn es geht.
+static std::string tanzWeglassenHindernis(const Turnier &t, int ri, const std::string &tanz, const std::string &entschiedenVon)
 {
     if (!tanzWeglassenMoeglich(t, ri))
         return satz("Einen Tanz weglassen geht nur bei WDSF-Turnieren mit fünf Tänzen, in einer Vor- oder Zwischenrunde.");
@@ -339,58 +325,87 @@ std::string lasseTanzWeg(Turnier &t, int ri, const std::string &tanz, const std:
         return satz("%1 gehört nicht zu den Tänzen des Turniers.", tanz);
     if (!tanz.empty() && entschiedenVon.empty())
         return satz("Es fehlt, wer entschieden hat, dass der Tanz wegfällt.");
-    Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     // Wer vor der Runde ausfällt (abTanz 0), stört nicht: Bei ihm zählt keine Stelle eines Tanzes.
     if (!r.beendet.empty() || erfassteWertungen(r) > 0 || !r.ajs.abzuege.empty() || !r.erfassteZettel.empty() || !r.erfassteTanzzettel.empty()
         || !r.lifts.empty() || std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [](const Rundenausfall &a) { return a.abTanz > 0; }))
         return satz("Ein Tanz lässt sich nur weglassen, bevor in der Runde etwas erfasst ist.");
-    const std::vector<std::string> alt = effektiveTaenze(t, r);
-    // Eine geänderte Reihenfolge bleibt: Was wieder dazukommt, steht vor dem Tanz, der im Turnier darauf folgt.
-    std::vector<std::string> neu = alt;
+    return {};
+}
+
+// Alle Tänze des Turniers außer `tanz`. Eine geänderte Reihenfolge bleibt: Was wieder dazukommt, steht vor dem Tanz, der im
+// Turnier darauf folgt.
+static std::vector<std::string> tanzfolgeOhne(const Turnier &t, std::vector<std::string> folge, const std::string &tanz)
+{
     for (std::size_t i = t.taenze.size(); i-- > 0;)
-        if (std::find(neu.begin(), neu.end(), t.taenze[i]) == neu.end())
-            neu.insert(i + 1 < t.taenze.size() ? std::find(neu.begin(), neu.end(), t.taenze[i + 1]) : neu.end(), t.taenze[i]);
-    std::erase(neu, tanz);
-    if (neu != alt) {
-        std::vector<int> stelle; // je neuem Tanz seine bisherige Stelle, -1 = kommt dazu
-        for (const std::string &x : neu) {
-            const auto it = std::find(alt.begin(), alt.end(), x);
-            stelle.push_back(it == alt.end() ? -1 : static_cast<int>(it - alt.begin()));
-        }
-        if (hatAuslosung(r) && r.auslosung.gruppen.size() == alt.size()) {
-            Auslosung gruppen;
-            for (std::size_t i = 0; i < stelle.size(); ++i) {
-                const int s = stelle[i];
-                gruppen.push_back(r.auslosung.gruppen[static_cast<std::size_t>(std::max(s, 0))]); // nicht je Tanz gelost: alle gleich
-                if (s >= 0 || !r.auslosung.jeTanz)
-                    continue;
-                // Je Tanz gelost: nur der zurückkehrende Tanz bekommt neue Gruppen, die übrigen bleiben (und ihre Ausdrucke).
-                std::vector<int> nummern;
-                for (const auto &g : gruppen.back())
-                    nummern.insert(nummern.end(), g.begin(), g.end());
-                std::sort(nummern.begin(), nummern.end());
-                const auto saat = static_cast<std::uint64_t>(r.auslosung.startwert) * 31 + i + 1;
-                gruppen.back() = loseGruppen(nummern, 1, static_cast<int>(gruppen.back().size()), saat, true).front();
-            }
-            r.auslosung.gruppen = std::move(gruppen);
-            for (Rundenausfall &a : r.ausfaelle)
-                if (a.gruppen.size() == alt.size()) {
-                    std::vector<int> g;
-                    for (int s : stelle)
-                        g.push_back(a.gruppen[static_cast<std::size_t>(std::max(s, 0))]);
-                    a.gruppen = std::move(g);
-                }
-        } else {
-            r.auslosung = {};
-            for (Rundenausfall &a : r.ausfaelle)
-                a.gruppen.clear();
-        }
-        if (r.ajs.tanzarten.size() == alt.size()) {
-            std::vector<AjsTanzart> arten;
+        if (std::find(folge.begin(), folge.end(), t.taenze[i]) == folge.end())
+            folge.insert(i + 1 < t.taenze.size() ? std::find(folge.begin(), folge.end(), t.taenze[i + 1]) : folge.end(), t.taenze[i]);
+    std::erase(folge, tanz);
+    return folge;
+}
+
+// Auslosung nach neuer Tanzfolge; `stelle`: je neuem Tanz seine bisherige Stelle, -1 = kommt dazu.
+static Auslosung umgestellteAuslosung(const Rundenauslosung &los, const std::vector<int> &stelle)
+{
+    Auslosung gruppen;
+    for (std::size_t i = 0; i < stelle.size(); ++i) {
+        const int s = stelle[i];
+        gruppen.push_back(los.gruppen[static_cast<std::size_t>(std::max(s, 0))]); // nicht je Tanz gelost: alle gleich
+        if (s >= 0 || !los.jeTanz)
+            continue;
+        // Je Tanz gelost: nur der zurückkehrende Tanz bekommt neue Gruppen, die übrigen bleiben (und ihre Ausdrucke).
+        std::vector<int> nummern;
+        for (const auto &g : gruppen.back())
+            nummern.insert(nummern.end(), g.begin(), g.end());
+        std::sort(nummern.begin(), nummern.end());
+        const auto saat = static_cast<std::uint64_t>(los.startwert) * 31 + i + 1;
+        gruppen.back() = loseGruppen(nummern, 1, static_cast<int>(gruppen.back().size()), saat, true).front();
+    }
+    return gruppen;
+}
+
+static void stelleAuslosungUm(Runde &r, const std::vector<int> &stelle, std::size_t vorher)
+{
+    if (!hatAuslosung(r) || r.auslosung.gruppen.size() != vorher) {
+        r.auslosung = {};
+        for (Rundenausfall &a : r.ausfaelle)
+            a.gruppen.clear();
+        return;
+    }
+    r.auslosung.gruppen = umgestellteAuslosung(r.auslosung, stelle);
+    for (Rundenausfall &a : r.ausfaelle)
+        if (a.gruppen.size() == vorher) {
+            std::vector<int> g;
             for (int s : stelle)
-                arten.push_back(s < 0 ? AjsTanzart::Gruppe : r.ajs.tanzarten[static_cast<std::size_t>(s)]);
-            r.ajs.tanzarten = std::move(arten);
+                g.push_back(a.gruppen[static_cast<std::size_t>(std::max(s, 0))]);
+            a.gruppen = std::move(g);
         }
+}
+
+static void stelleTanzfolgeUm(Runde &r, const std::vector<std::string> &alt, const std::vector<std::string> &neu)
+{
+    std::vector<int> stelle; // je neuem Tanz seine bisherige Stelle, -1 = kommt dazu
+    for (const std::string &x : neu) {
+        const auto it = std::find(alt.begin(), alt.end(), x);
+        stelle.push_back(it == alt.end() ? -1 : static_cast<int>(it - alt.begin()));
+    }
+    stelleAuslosungUm(r, stelle, alt.size());
+    if (r.ajs.tanzarten.size() == alt.size()) {
+        std::vector<AjsTanzart> arten;
+        for (int s : stelle)
+            arten.push_back(s < 0 ? AjsTanzart::Gruppe : r.ajs.tanzarten[static_cast<std::size_t>(s)]);
+        r.ajs.tanzarten = std::move(arten);
+    }
+}
+
+std::string lasseTanzWeg(Turnier &t, int ri, const std::string &tanz, const std::string &entschiedenVon)
+{
+    if (const std::string hindernis = tanzWeglassenHindernis(t, ri, tanz, entschiedenVon); !hindernis.empty())
+        return hindernis;
+    Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    const std::vector<std::string> alt = effektiveTaenze(t, r), neu = tanzfolgeOhne(t, alt, tanz);
+    if (neu != alt) {
+        stelleTanzfolgeUm(r, alt, neu);
         r.taenze = neu == t.taenze ? std::vector<std::string>{} : neu;
         r.wertungen.clear(); // leer, nur die Form ändert sich
         normalisiere(t);
@@ -469,6 +484,23 @@ std::string nimmNachrueckenZurueck(Turnier &t, int ri, int startnummer, bool nur
     return {};
 }
 
+// Der Zurückgekehrte kommt wieder in seine bisherigen `gruppen`.
+static void nimmInAuslosungAuf(Turnier &t, int ri, int startnummer, const std::vector<int> &gruppen)
+{
+    Runde &r = t.runden[static_cast<size_t>(ri)];
+    for (std::size_t d = 0; d < r.auslosung.gruppen.size() && d < gruppen.size(); ++d)
+        if (const int g = gruppen[d]; g >= 0 && g < static_cast<int>(r.auslosung.gruppen[d].size()))
+            r.auslosung.gruppen[d][static_cast<std::size_t>(g)].push_back(startnummer);
+    sortiereGruppen(r.auslosung.gruppen);
+    // Inzwischen neu gelost: in die kleinste Gruppe, die übrigen bleiben stehen.
+    const std::vector<int> dabei = antretendePaare(r);
+    const int taenze = static_cast<int>(effektiveTaenze(t, r).size());
+    if (!r.einzelvortrag && !pruefeAuslosung(r.auslosung.gruppen, r.startnummern, taenze).empty())
+        passeRundenauslosungAn(t, r, dabei);
+    if (r.folgeNachNummer) // nach Startnummern gibt es nichts zu bewahren
+        loseStartfolge(t, ri, 0, {});
+}
+
 std::string nimmRueckzugZurueck(Turnier &t, int ri, int startnummer, bool nurPruefen)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
@@ -480,37 +512,61 @@ std::string nimmRueckzugZurueck(Turnier &t, int ri, int startnummer, bool nurPru
     const auto n = std::find_if(r.nachgerueckt.begin(), r.nachgerueckt.end(), [startnummer](const Nachruecker &x) { return x.fuer == startnummer; });
     const int ersatz = n == r.nachgerueckt.end() ? 0 : n->startnummer;
     const auto i = static_cast<std::size_t>(std::find(r.startnummern.begin(), r.startnummern.end(), ersatz) - r.startnummern.begin());
-    if (ersatz > 0 && i < r.startnummern.size()) {
-        if (etwasErfasst(r, i) || std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [&](const Rundenausfall &x) { return x.startnummer == ersatz; }))
-            return nachrueckerHindernis(r, i);
-    }
+    const bool nachgerueckt = ersatz > 0 && i < r.startnummern.size();
+    if (nachgerueckt
+        && (etwasErfasst(r, i) || std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [&](const Rundenausfall &x) { return x.startnummer == ersatz; })))
+        return nachrueckerHindernis(r, i);
     if (nurPruefen)
         return {};
     const std::vector<int> gruppen = a->gruppen;
     const bool vorRunde = a->abTanz <= 0;
     r.ausfaelle.erase(a);
-    if (ersatz > 0 && i < r.startnummern.size()) {
+    if (nachgerueckt) {
         r.nachgerueckt.erase(n);
         for (auto &tanz : r.auslosung.gruppen)
             for (auto &g : tanz)
                 std::replace(g.begin(), g.end(), ersatz, startnummer);
         entferneAusRunde(r, i);
     }
-    if (vorRunde && hatAuslosung(r)) {
-        for (std::size_t d = 0; d < r.auslosung.gruppen.size() && d < gruppen.size(); ++d)
-            if (const int g = gruppen[d]; g >= 0 && g < static_cast<int>(r.auslosung.gruppen[d].size()))
-                r.auslosung.gruppen[d][static_cast<std::size_t>(g)].push_back(startnummer);
-        sortiereGruppen(r.auslosung.gruppen);
-        // Inzwischen neu gelost: in die kleinste Gruppe, die übrigen bleiben stehen.
-        const std::vector<int> dabei = antretendePaare(r);
-        const int taenze = static_cast<int>(effektiveTaenze(t, r).size());
-        if (!r.einzelvortrag && !pruefeAuslosung(r.auslosung.gruppen, r.startnummern, taenze).empty())
-            passeRundenauslosungAn(t, r, dabei);
-        if (r.folgeNachNummer) // nach Startnummern gibt es nichts zu bewahren
-            loseStartfolge(t, ri, 0, {});
-    }
+    if (vorRunde && hatAuslosung(r))
+        nimmInAuslosungAuf(t, ri, startnummer, gruppen);
     normalisiere(t);
     return {};
+}
+
+// Nimmt `id` samt seinen Wertungen aus der Runde und merkt sie in `g`; `ids` ist das bisherige Gericht der Runde.
+static void streicheWertungen(Runde &r, std::vector<int> ids, int id, Gerichtswechsel::Gestrichen &g)
+{
+    const auto it = std::find(ids.begin(), ids.end(), id);
+    const auto w = it - ids.begin();
+    ids.erase(it);
+    g.startnummern = r.startnummern;
+    for (auto &tanz : r.wertungen) {
+        std::vector<int> spalte;
+        for (auto &zeile : tanz) {
+            const bool da = w < static_cast<std::ptrdiff_t>(zeile.size());
+            spalte.push_back(da ? zeile[static_cast<std::size_t>(w)] : 0);
+            if (da)
+                zeile.erase(zeile.begin() + w);
+        }
+        g.werte.push_back(std::move(spalte));
+    }
+    if (r.eingabeart == Eingabeart::Kreuzsumme) { // seine Kreuze stecken in jeder Summe
+        g.kreuzsummen = r.kreuzsummen;
+        std::fill(r.kreuzsummen.begin(), r.kreuzsummen.end(), -1);
+    }
+    g.erfasst = std::erase(r.erfassteZettel, id) > 0;
+    std::erase_if(r.lifts, [&](const Liftwertung &l) {
+        if (l.wertungsrichterId != id)
+            return false;
+        g.liftTanz.push_back(l.tanz);
+        g.liftPaar.push_back(l.startnummer);
+        return true;
+    });
+    for (std::size_t k = 0; k < r.wrGruppen.size(); ++k)
+        if (std::erase(r.wrGruppen[k].wertungsrichterIds, id) > 0)
+            g.wrGruppen.push_back(static_cast<int>(k));
+    r.wertungsrichterIds = std::move(ids);
 }
 
 bool streicheAusLaufenderRunde(Turnier &t, int ri, int id)
@@ -519,8 +575,7 @@ bool streicheAusLaufenderRunde(Turnier &t, int ri, int id)
         return false;
     Runde &r = t.runden[static_cast<size_t>(ri)];
     std::vector<int> ids = effektiveWertungsrichter(t, r);
-    const auto it = std::find(ids.begin(), ids.end(), id);
-    if (it == ids.end())
+    if (std::find(ids.begin(), ids.end(), id) == ids.end())
         return false;
     Gerichtswechsel::Gestrichen g;
     g.runde = ri;
@@ -533,41 +588,59 @@ bool streicheAusLaufenderRunde(Turnier &t, int ri, int id)
     } else {
         if (ids.size() <= static_cast<std::size_t>(kMindestWertungsrichter))
             return false;
-        const auto w = it - ids.begin();
-        ids.erase(it);
-        g.startnummern = r.startnummern;
-        for (auto &tanz : r.wertungen) {
-            std::vector<int> spalte;
-            for (auto &zeile : tanz) {
-                const bool da = w < static_cast<std::ptrdiff_t>(zeile.size());
-                spalte.push_back(da ? zeile[static_cast<std::size_t>(w)] : 0);
-                if (da)
-                    zeile.erase(zeile.begin() + w);
-            }
-            g.werte.push_back(std::move(spalte));
-        }
-        if (r.eingabeart == Eingabeart::Kreuzsumme) { // seine Kreuze stecken in jeder Summe
-            g.kreuzsummen = r.kreuzsummen;
-            std::fill(r.kreuzsummen.begin(), r.kreuzsummen.end(), -1);
-        }
-        g.erfasst = std::erase(r.erfassteZettel, id) > 0;
-        std::erase_if(r.lifts, [&](const Liftwertung &l) {
-            if (l.wertungsrichterId != id)
-                return false;
-            g.liftTanz.push_back(l.tanz);
-            g.liftPaar.push_back(l.startnummer);
-            return true;
-        });
-        for (std::size_t k = 0; k < r.wrGruppen.size(); ++k)
-            if (std::erase(r.wrGruppen[k].wertungsrichterIds, id) > 0)
-                g.wrGruppen.push_back(static_cast<int>(k));
-        r.wertungsrichterIds = std::move(ids);
+        streicheWertungen(r, std::move(ids), id, g);
     }
     auto &l = t.ablauf.gerichtswechsel;
     if (const auto x = std::find_if(l.rbegin(), l.rend(), [id](const Gerichtswechsel &e) { return e.altId == id; }); x != l.rend())
         x->gestrichen = std::move(g);
     normalisiere(t);
     return true;
+}
+
+// Das Gericht der Runde mit `id` an seiner Stelle. Nur er kommt dazu: Wer vor oder nach ihm gestrichen wurde, folgt seiner
+// eigenen Rücknahme.
+static std::vector<int> gerichtMit(const Turnier &t, std::vector<int> gericht, const Gerichtswechsel::Gestrichen &g, int id)
+{
+    const auto stelle = [](const std::vector<int> &l, int wr) { return std::find(l.begin(), l.end(), wr) - l.begin(); };
+    const std::vector<int> &folge = std::find(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), id) != t.wertungsrichterIds.end()
+                                        ? t.wertungsrichterIds : g.wertungsrichterIds;
+    if (std::find(gericht.begin(), gericht.end(), id) == gericht.end())
+        gericht.insert(std::find_if(gericht.begin(), gericht.end(), [&](int wr) {
+            const auto p = stelle(folge, wr);
+            return p < static_cast<std::ptrdiff_t>(folge.size()) && p > stelle(folge, id);
+        }), id);
+    return gericht;
+}
+
+// Nach Kennung, nicht nach Stelle: Jeder behält seine eigenen Wertungen, gleich wie viele inzwischen wechselten.
+static void setzeWertungenWiederEin(Runde &r, const Gerichtswechsel::Gestrichen &g, const std::vector<int> &jetzige,
+                                    const std::vector<int> &gericht, int id)
+{
+    for (std::size_t d = 0; d < r.wertungen.size(); ++d)
+        for (std::size_t s = 0; s < r.wertungen[d].size() && s < r.startnummern.size(); ++s) {
+            const auto paar = static_cast<std::size_t>(std::find(g.startnummern.begin(), g.startnummern.end(), r.startnummern[s]) - g.startnummern.begin());
+            const std::vector<int> alt = r.wertungen[d][s];
+            std::vector<int> neu;
+            for (const int wr : gericht) {
+                const auto k = static_cast<std::size_t>(std::find(jetzige.begin(), jetzige.end(), wr) - jetzige.begin());
+                neu.push_back(wr == id ? (d < g.werte.size() && paar < g.werte[d].size() ? g.werte[d][paar] : 0) : k < alt.size() ? alt[k] : 0);
+            }
+            r.wertungen[d][s] = std::move(neu);
+        }
+}
+
+static void nimmInWrGruppenAuf(Runde &r, const Gerichtswechsel::Gestrichen &g, int id)
+{
+    for (int k : g.wrGruppen)
+        if (k >= 0 && k < static_cast<int>(r.wrGruppen.size()))
+            if (auto &ids = r.wrGruppen[static_cast<std::size_t>(k)].wertungsrichterIds; std::find(ids.begin(), ids.end(), id) == ids.end())
+                ids.push_back(id);
+    // Nach seinem Ausfall neu gelost: in die kleinste Gruppe.
+    if (g.wrGruppen.empty() && !r.wrGruppen.empty() && !wrGruppe(r, id)
+        && std::none_of(r.wrGruppen.begin(), r.wrGruppen.end(), [](const Wrgruppe &x) { return x.wertungsrichterIds.empty(); }))
+        std::min_element(r.wrGruppen.begin(), r.wrGruppen.end(), [](const Wrgruppe &a, const Wrgruppe &b) {
+            return a.wertungsrichterIds.size() < b.wertungsrichterIds.size();
+        })->wertungsrichterIds.push_back(id);
 }
 
 // Gegenstück zu streicheAusLaufenderRunde: Was die übrigen inzwischen abgegeben haben, bleibt.
@@ -586,29 +659,8 @@ void ablauf_intern::stelleGestrichenesWiederHer(Turnier &t, const Gerichtswechse
         }
         return;
     }
-    // Nach Kennung, nicht nach Stelle: Jeder behält seine eigenen Wertungen, gleich wie viele inzwischen wechselten.
-    const std::vector<int> jetzige = effektiveWertungsrichter(t, r);
-    // Nur er kommt dazu. Wer vor oder nach ihm gestrichen wurde, folgt seiner eigenen Rücknahme.
-    const auto stelle = [](const std::vector<int> &l, int wr) { return std::find(l.begin(), l.end(), wr) - l.begin(); };
-    const std::vector<int> &folge = std::find(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), id) != t.wertungsrichterIds.end()
-                                        ? t.wertungsrichterIds : g.wertungsrichterIds;
-    std::vector<int> gericht = jetzige;
-    if (std::find(gericht.begin(), gericht.end(), id) == gericht.end())
-        gericht.insert(std::find_if(gericht.begin(), gericht.end(), [&](int wr) {
-            const auto p = stelle(folge, wr);
-            return p < static_cast<std::ptrdiff_t>(folge.size()) && p > stelle(folge, id);
-        }), id);
-    for (std::size_t d = 0; d < r.wertungen.size(); ++d)
-        for (std::size_t s = 0; s < r.wertungen[d].size() && s < r.startnummern.size(); ++s) {
-            const auto paar = static_cast<std::size_t>(std::find(g.startnummern.begin(), g.startnummern.end(), r.startnummern[s]) - g.startnummern.begin());
-            const std::vector<int> alt = r.wertungen[d][s];
-            std::vector<int> neu;
-            for (const int wr : gericht) {
-                const auto k = static_cast<std::size_t>(std::find(jetzige.begin(), jetzige.end(), wr) - jetzige.begin());
-                neu.push_back(wr == id ? (d < g.werte.size() && paar < g.werte[d].size() ? g.werte[d][paar] : 0) : k < alt.size() ? alt[k] : 0);
-            }
-            r.wertungen[d][s] = std::move(neu);
-        }
+    const std::vector<int> jetzige = effektiveWertungsrichter(t, r), gericht = gerichtMit(t, jetzige, g, id);
+    setzeWertungenWiederEin(r, g, jetzige, gericht, id);
     r.wertungsrichterIds = gericht;
     // Kreuzsummen gehören zum ganzen Gericht: Die alten gelten nur, wenn wieder dieselben werten, sonst neu eingeben.
     if (g.kreuzsummen.size() == r.kreuzsummen.size() && !g.kreuzsummen.empty()) {
@@ -621,16 +673,7 @@ void ablauf_intern::stelleGestrichenesWiederHer(Turnier &t, const Gerichtswechse
         r.erfassteZettel.push_back(id);
     for (std::size_t i = 0; i < g.liftTanz.size() && i < g.liftPaar.size(); ++i)
         r.lifts.push_back({g.liftPaar[i], g.liftTanz[i], id});
-    for (int k : g.wrGruppen)
-        if (k >= 0 && k < static_cast<int>(r.wrGruppen.size()))
-            if (auto &ids = r.wrGruppen[static_cast<std::size_t>(k)].wertungsrichterIds; std::find(ids.begin(), ids.end(), id) == ids.end())
-                ids.push_back(id);
-    // Nach seinem Ausfall neu gelost: in die kleinste Gruppe.
-    if (g.wrGruppen.empty() && !r.wrGruppen.empty() && !wrGruppe(r, id)
-        && std::none_of(r.wrGruppen.begin(), r.wrGruppen.end(), [](const Wrgruppe &x) { return x.wertungsrichterIds.empty(); }))
-        std::min_element(r.wrGruppen.begin(), r.wrGruppen.end(), [](const Wrgruppe &a, const Wrgruppe &b) {
-            return a.wertungsrichterIds.size() < b.wertungsrichterIds.size();
-        })->wertungsrichterIds.push_back(id);
+    nimmInWrGruppenAuf(r, g, id);
     normalisiere(t);
 }
 

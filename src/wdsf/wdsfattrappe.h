@@ -14,6 +14,7 @@
 #include <QMap>
 #include <QSet>
 #include <QStringList>
+#include <QUrlQuery>
 
 namespace tz {
 
@@ -70,6 +71,23 @@ private:
     std::optional<HttpAntwort> vorab(const QString &pfad, const HttpAnfrage &a);
     std::optional<HttpAntwort> vorabSchreibend(const QString &zeile, const QString &typ, const HttpAnfrage &a);
     std::optional<HttpAntwort> pruefeTeilnehmer(int wettbewerb, int id, const QJsonObject &o, const QByteArray &roh) const;
+    std::optional<HttpAntwort> pruefeRunde(int wettbewerb, const QJsonObject &runde) const;
+    std::optional<HttpAntwort> pruefeWertung(int wettbewerb, const QJsonObject &wertung, QSet<int> &schon) const;
+    QJsonObject gruppe() const;
+    HttpAntwort wettbewerbsliste(const QUrlQuery &q) const;
+    HttpAntwort aendereTeilnehmer(int id, const HttpAnfrage &a);
+    HttpAntwort meldeTeilnehmer(const HttpAnfrage &a);
+    HttpAntwort meldeOffiziellen(const HttpAnfrage &a);
+    HttpAntwort aendereStatus(int id, const HttpAnfrage &a);
+
+    template <typename F> void get(const QString &pfad, F handler) { m_http.route(QStringLiteral("/api/2") + pfad, HttpMethode::Get, handler); }
+    void stammdatenrouten();
+    void veranstaltungsrouten();
+    void teilnehmerrouten();
+    void offiziellenrouten();
+    void personenrouten();
+    void paarrouten();
+    void teamrouten(); // und Ranglisten
     void schreibrouten();
 
     HttpServer m_http;
