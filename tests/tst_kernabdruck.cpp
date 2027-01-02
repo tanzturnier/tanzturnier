@@ -16,6 +16,7 @@
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
+#include "kern/engine.h"
 #include "kern/kombiniert.h"
 #include "kern/planregeln.h"
 #include "kern/rundenablauf.h"
@@ -445,7 +446,7 @@ Veranstaltung zufallsstamm(Zufall &z)
         w.verein = zufallsverein(z);
         v.wertungsrichter.push_back(w);
     }
-    for (int i = 1; i <= 40; ++i) {
+    for (int i = 1; i <= 120; ++i) {
         Starter s;
         s.id = i;
         s.partner.vorname = "Paul" + std::to_string(i);
@@ -718,6 +719,79 @@ void turniere(Aus &o, Zufall &z)
             o << "  verwarnt " << t.meldungen[i].startnummer << " " << ri << "\n";
 }
 
+// --- Stichrunden -------------------------------------------------------------------
+
+// Die ersten Paare tauschen die Plätze im Kreis: je nach Zahl der Wertungsrichter und Tänze bleiben sie gleich.
+void werteGleich(Zufall &z, Runde &r)
+{
+    const int k = 2 + z.bis(3), ab = z.bis(3);
+    for (std::size_t d = 0; d < r.wertungen.size(); ++d)
+        for (std::size_t s = 0; s < r.wertungen[d].size(); ++s)
+            for (std::size_t w = 0; w < r.wertungen[d][s].size(); ++w) {
+                const int platz = static_cast<int>(s), paare = static_cast<int>(r.wertungen[d].size());
+                const bool tauscht = platz >= ab && platz < ab + k && ab + k <= paare;
+                r.wertungen[d][s][w] = 1 + (tauscht ? ab + (platz - ab + static_cast<int>(w + d)) % k : platz);
+            }
+}
+
+void stichrunden(Aus &o, Zufall &z)
+{
+    Veranstaltung v = zufallsstamm(z);
+    const auto mitStichrunde = [&v](const Turnier &t) {
+        const Ablaufbezug b = ablaufDesTurniers(t, regelnDesTurniers(v, t), false);
+        return b.ablauf && !b.ablauf->stichrunde.empty();
+    };
+    const int versuche = z.prozent(75) ? 60 : 1; // die meisten Arten kennen keine
+    for (int i = 0; i < versuche && (i == 0 || !mitStichrunde(v.turniere.front())); ++i) {
+        v.turniere = {zufallsmeldung(z, v, 1)};
+        if (v.turniere.front().wettbewerbsart.find("JMC") != std::string::npos)
+            v.turniere.front().turnierform = z.prozent(50) ? "DM" : z.prozent(50) ? "RM" : "QT";
+        if (z.prozent(50))
+            v.turniere.front().startgruppe = "Hauptgruppe";
+    }
+    Turnier &t = v.turniere.front();
+    t.taenze = z.prozent(50) ? std::vector<std::string>{"Vortrag"} : std::vector<std::string>{"Vortrag", "Zugabe"};
+    t.wertungsrichterIds.resize(std::min<std::size_t>(t.wertungsrichterIds.size(), z.prozent(50) ? 3 : 9));
+    const Regelwerk &rw = regelnDesTurniers(v, t);
+    spiele(z, t, rw);
+    if (z.prozent(65))
+        t.meisterschaftsplaetze = 1 + z.bis(7);
+    if (z.prozent(40))
+        for (std::size_t i = 0; i < t.meldungen.size() && i < 4; ++i)
+            t.relegation.push_back(t.meldungen[i].startnummer);
+    o << t.wettbewerbsart << "/" << t.turnierform << "/" << t.startgruppe << ", " << t.meldungen.size() << " Meldungen, " << t.meisterschaftsplaetze << " Plätze\n";
+    for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri) {
+        Runde &r = t.runden[static_cast<std::size_t>(ri)];
+        if (!istAjsRunde(r) && erfassungsart(r) != Erfassungsart::Kreuze) {
+            r.zettelstandBekannt = true;
+            r.erfassteZettel = effektiveWertungsrichter(t, r);
+            werteGleich(z, r);
+        }
+        const Stichrundenanlass a = redanceAmSchnitt(t, ri, 1 + z.bis(8), rw);
+        zeige(o, a, "redance");
+        if (a.moeglich && legeStichrundeAn(t, a, "2027-03-06T15:00:00", "Turnierleiter", rw, nullptr) && z.prozent(70)) {
+            Stichrunde &s = t.stichrunden.back();
+            s.wertungen = zufallsplaetze(z, static_cast<int>(s.startnummern.size()), static_cast<int>(richterDerStichrunde(t, s).size()),
+                                         static_cast<int>(taenzeDerStichrunde(t, s).size()));
+            s.erfassteZettel = richterDerStichrunde(t, s);
+            o << "  " << stichrundenText(t, s, rw) << "\n";
+        }
+        zeige(o, redanceAmSchnitt(t, ri, 1 + z.bis(8), rw), "redance");
+    }
+    spieleStichrunden(o, z, v, t, rw);
+    if (!t.stichrunden.empty() && z.prozent(50)) { // danach ein Sieger disqualifiziert
+        Rundenausfall x;
+        x.startnummer = z.aus(t.stichrunden.back().startnummern);
+        x.art = Ausfallart::Disqualifikation;
+        t.runden.back().ausfaelle.push_back(x);
+        zeige(o, stichrundeUmPlatzEins(t, rw), "platz eins");
+        zeige(o, stichrundeZurMeisterschaft(t, rw), "meisterschaft");
+        zeige(o, gesamtergebnisImTurnier(t, rw));
+    }
+    for (const Abschlusspunkt &p : offeneAbschlusspunkte(abschlusslageImTurnier(v, t, {})))
+        o << "  offen " << p.text << "\n";
+}
+
 // --- Kombinierte Turniere ----------------------------------------------------------
 
 // Ein Partner, der dem ersten Turnier bis auf einzelne Angaben gleicht.
@@ -737,6 +811,11 @@ Turnier zufallspartner(Zufall &z, const Veranstaltung &v, int id)
     t.startklasse = z.prozent(50) || !w ? a.startklasse : eins(z, w->startklassen);
     t.taenze = z.prozent(70) ? a.taenze : t.taenze;
     t.datum = z.prozent(90) ? a.datum : t.datum;
+    if (z.prozent(90)) // eigene Starter und Nummern
+        for (Meldung &m : t.meldungen) {
+            m.starterId += 40 * (id - 1);
+            m.startnummer += 40 * (id - 1);
+        }
     return t;
 }
 
@@ -814,7 +893,16 @@ void aenderePlan(Zufall &z, Veranstaltung &v)
     case 0: verschiebePositionen(v, {id}, tag, flaeche, vor); break;
     case 1: verschiebePositionen(v, positionenMitPausen(v.zeitplan, p->turnierId), tag, flaeche, vor); break;
     case 2: teileJeTanz(v, id); break;
-    case 3: fasseTaenzeZusammen(v, id); break;
+    case 3: {
+        teileJeTanz(v, id);
+        for (const Zeitplantag &x : v.zeitplan.tage)
+            for (const Zeitplanposition &q : x.positionen)
+                if (q.art == Positionsart::Tanz && z.prozent(30)) {
+                    fasseTaenzeZusammen(v, q.id);
+                    return;
+                }
+        break;
+    }
     case 4: entfernePositionen(v, {id}); break;
     case 5: p->nichtVor = uhrzeit(z); break;
     case 6: p->gruppen = z.bis(6); break;
@@ -923,7 +1011,7 @@ struct Bereich {
 const Bereich kBereiche[] = {
     {"gesamtergebnis", gesamtergebnis, 250}, {"skating", skating, 200},         {"endrundenausfaelle", endrundenausfaelle, 250},
     {"schnitte", schnitte, 250},             {"absolute-wertung", absoluteWertung, 120}, {"turniere", turniere, 90},
-    {"kombination", kombination, 120},       {"zeitplan", zeitplan, 50},
+    {"stichrunden", stichrunden, 200}, {"kombination", kombination, 120},       {"zeitplan", zeitplan, 50},
 };
 
 std::string fall(const Bereich &b, int nr)
