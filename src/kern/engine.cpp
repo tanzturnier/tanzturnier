@@ -539,48 +539,74 @@ void pruefeParameterlos(const Bausteinbezug &b, const std::string &pfad, const s
 // „fuehrung“: „einzel“: Der Kern führt die Runden nach seinen Einzelregeln und
 // liest dabei nicht jede Angabe des Ablaufs. Was er nicht liest, muss so
 // dastehen, wie er es tut, sonst wäre die Datei eine falsche Behauptung.
-void pruefeEinzelfuehrung(const Ablaufdaten &d, const Ablaufdefinition &a, const Regelwerk &regeln, const std::string &A, const std::string &kann,
-                          std::vector<std::string> &g)
+class Einzelfuehrungspruefung
 {
-    const std::string nach = kann + " (mit „fuehrung“: „einzel“)";
-    if (!a.planung || (a.planung->kennung != "einzel-tso-runden@1" && a.planung->kennung != "wdsf-open-runden@1"))
-        g.push_back(A + ".planung: andere als einzel-tso-runden@1 und wdsf-open-runden@1" + nach);
-    if (a.platzziffern.vorhanden)
-        g.push_back(A + ".platzziffern:" + nach);
-    for (const Stichrundenregel &s : a.stichrunde)
-        if ((s.zweck != "platzEins" && s.zweck != "meisterschaft") || !s.turnierformen.empty())
-            g.push_back(A + ".stichrunde: andere als „platzEins“ und „meisterschaft“ für alle Turnierformen" + nach);
-    for (std::size_t i = 0; i < a.phasen.size(); ++i) {
-        const Phase &p = a.phasen[i];
-        const std::string P = A + ".phasen[" + std::to_string(i) + "]";
+public:
+    Einzelfuehrungspruefung(const Ablaufdaten &d, const Ablaufdefinition &a, const Regelwerk &regeln, const std::string &A, const std::string &kann,
+                            std::vector<std::string> &g)
+        : m_d(d), m_a(a), m_regeln(regeln), m_A(A), m_nach(kann + " (mit „fuehrung“: „einzel“)"), m_g(g)
+    {
+    }
+
+    void pruefe()
+    {
+        if (!m_a.planung || (m_a.planung->kennung != "einzel-tso-runden@1" && m_a.planung->kennung != "wdsf-open-runden@1"))
+            m_g.push_back(m_A + ".planung: andere als einzel-tso-runden@1 und wdsf-open-runden@1" + m_nach);
+        if (m_a.platzziffern.vorhanden)
+            m_g.push_back(m_A + ".platzziffern:" + m_nach);
+        for (const Stichrundenregel &s : m_a.stichrunde)
+            if ((s.zweck != "platzEins" && s.zweck != "meisterschaft") || !s.turnierformen.empty())
+                m_g.push_back(m_A + ".stichrunde: andere als „platzEins“ und „meisterschaft“ für alle Turnierformen" + m_nach);
+        for (std::size_t i = 0; i < m_a.phasen.size(); ++i) {
+            const std::string P = m_A + ".phasen[" + std::to_string(i) + "]";
+            pruefePhase(m_a.phasen[i], P);
+            pruefeWertungen(m_a.phasen[i], P);
+        }
+    }
+
+private:
+    void pruefePhase(const Phase &p, const std::string &P)
+    {
         const bool platz = p.typ == Phasentyp::Platzierung;
         if (platz ? p.id != "endrunde" : p.id != "vorrunde" && p.id != "zwischenrunde")
-            g.push_back(P + ".id: " + q(p.id) + nach + "; erwartet „vorrunde“, „zwischenrunde“, „endrunde“");
+            m_g.push_back(P + ".id: " + q(p.id) + m_nach + "; erwartet „vorrunde“, „zwischenrunde“, „endrunde“");
         if (platz ? p.plaetzeAb != 1 : p.typ != Phasentyp::Auswahl)
-            g.push_back(P + ": Phase dieser Art" + nach);
+            m_g.push_back(P + ": Phase dieser Art" + m_nach);
         if (p.startfolge && p.startfolge->kennung != "gruppen-gelost@1")
-            g.push_back(P + ".startfolge: " + p.startfolge->kennung + nach);
+            m_g.push_back(P + ".startfolge: " + p.startfolge->kennung + m_nach);
         if (p.mindestStarter > 0)
-            g.push_back(P + ".mindestStarter:" + nach);
+            m_g.push_back(P + ".mindestStarter:" + m_nach);
         if (!p.taenzeImWechsel.empty() || p.tanzdauerBis > 0 || !p.durchgaenge.empty())
-            g.push_back(P + ".taenze, tanzdauer, durchgaenge:" + nach);
+            m_g.push_back(P + ".taenze, tanzdauer, durchgaenge:" + m_nach);
         if (!p.hoffnungsrunde.empty())
-            g.push_back(P + ".hoffnungsrunde:" + nach);
+            m_g.push_back(P + ".hoffnungsrunde:" + m_nach);
         if (p.finalaufteilung.vorgesehen())
-            g.push_back(P + ".finalaufteilung:" + nach);
+            m_g.push_back(P + ".finalaufteilung:" + m_nach);
+    }
+
+    void pruefeWertungen(const Phase &p, const std::string &P)
+    {
+        const bool platz = p.typ == Phasentyp::Platzierung;
         for (const Phase *v : phasenvarianten(p)) {
             if (!platz && (!v->auswahl || v->auswahl->kennung != "einzel-tso-schnitt@1"))
-                g.push_back(P + ".auswahl: andere als einzel-tso-schnitt@1" + nach);
+                m_g.push_back(P + ".auswahl: andere als einzel-tso-schnitt@1" + m_nach);
             if (!platz && v->kreuzvorgabe.art != "tabelle")
-                g.push_back(P + ".kreuzvorgabe: andere als „tabelle“" + nach);
-            if (const Wertungsschema *w = d.wertung(v->wertung); w && w->einheit != "tanz")
-                g.push_back("wertungen." + w->name + ".einheit: " + q(w->einheit) + nach);
+                m_g.push_back(P + ".kreuzvorgabe: andere als „tabelle“" + m_nach);
+            if (const Wertungsschema *w = m_d.wertung(v->wertung); w && w->einheit != "tanz")
+                m_g.push_back("wertungen." + w->name + ".einheit: " + q(w->einheit) + m_nach);
         }
         // Vorgabe darf die absolute Wertung nur sein, wo die Geltung dasselbe sagt.
-        if (const Wertungsschema *w = d.wertung(p.wertung); w && w->erfassung == "ajsWerte" && !(platz && ajsGeltungDesAblaufs(d, a, regeln, "finale")))
-            g.push_back(P + ".wertung: absolute Wertung als Vorgabe" + nach + "; Vorgabe ist sie, wo regeln.ajs.geltung sie vorsieht");
+        if (const Wertungsschema *w = m_d.wertung(p.wertung); w && w->erfassung == "ajsWerte" && !(platz && ajsGeltungDesAblaufs(m_d, m_a, m_regeln, "finale")))
+            m_g.push_back(P + ".wertung: absolute Wertung als Vorgabe" + m_nach + "; Vorgabe ist sie, wo regeln.ajs.geltung sie vorsieht");
     }
-}
+
+    const Ablaufdaten &m_d;
+    const Ablaufdefinition &m_a;
+    const Regelwerk &m_regeln;
+    const std::string &m_A;
+    const std::string m_nach;
+    std::vector<std::string> &m_g;
+};
 
 } // namespace
 
@@ -606,236 +632,327 @@ const AjsGeltung *ajsGeltungDesAblaufs(const Ablaufdaten &d, const Ablaufdefinit
     return nullptr;
 }
 
-std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefinition &a, const Regelwerk &regeln)
+namespace {
+
+// Nennt, was der Kern von einem Ablauf nicht ausführen kann.
+class Ausfuehrbarkeit
 {
-    std::vector<std::string> g;
-    const std::string A = "ablaeufe." + a.name;
-    const std::string kann = " kann die Engine in diesem Programmstand nicht ausführen";
-    // Stichrunden: stichrunde-skating@1 (kern/stichrunde) für „platzEins“,
-    // „meisterschaft“ oder einen Platzbereich, auch nur für einzelne
-    // Turnierformen (kern/stichrunde, stichrundenplaetze). Voraussetzung ist der
-    // Platzbaustein aus regeln.verfahren.stichrunde.
-    for (std::size_t i = 0; i < a.stichrunde.size(); ++i) {
-        const Stichrundenregel &st = a.stichrunde[i];
-        const std::string S = A + ".stichrunde[" + std::to_string(i) + "]";
-        if (!auswertungAusRegeldatei(regeln.regeln.verfahrenFuer("stichrunde"))) {
-            g.push_back(S + ": eine Stichrunde" + kann + " (regeln.verfahren.stichrunde nennt kein Platzverfahren)");
-            continue;
+public:
+    Ausfuehrbarkeit(const Ablaufdaten &d, const Ablaufdefinition &a, const Regelwerk &regeln) : m_d(d), m_a(a), m_regeln(regeln), m_A("ablaeufe." + a.name) {}
+
+    std::vector<std::string> gruende()
+    {
+        // Stichrunden: stichrunde-skating@1 (kern/stichrunde) für „platzEins“,
+        // „meisterschaft“ oder einen Platzbereich, auch nur für einzelne
+        // Turnierformen (kern/stichrunde, stichrundenplaetze). Voraussetzung ist der
+        // Platzbaustein aus regeln.verfahren.stichrunde.
+        for (std::size_t i = 0; i < m_a.stichrunde.size(); ++i)
+            pruefeStichrunde(m_a.stichrunde[i], m_A + ".stichrunde[" + std::to_string(i) + "]");
+        pruefeAblaufangaben();
+        if (m_a.einzelfuehrung)
+            Einzelfuehrungspruefung(m_d, m_a, m_regeln, m_A, m_kann, m_g).pruefe();
+        // Jede Phase mit jeder zulässigen Wertung, wie sie damit läuft.
+        for (const auto &[i, variante] : varianten())
+            pruefeVariante(*variante, m_A + ".phasen[" + std::to_string(i) + "]");
+        // Mehrere Wertungen einer Phase nennen gemeinsame Gründe mehrfach.
+        std::set<std::string> gesehen;
+        std::erase_if(m_g, [&](const std::string &x) { return !gesehen.insert(x).second; });
+        return std::move(m_g);
+    }
+
+private:
+    void pruefeStichrunde(const Stichrundenregel &st, const std::string &S)
+    {
+        if (!auswertungAusRegeldatei(m_regeln.regeln.verfahrenFuer("stichrunde"))) {
+            m_g.push_back(S + ": eine Stichrunde" + m_kann + " (regeln.verfahren.stichrunde nennt kein Platzverfahren)");
+            return;
         }
         if (!st.zweck.empty() && st.zweck != "platzEins" && st.zweck != "meisterschaft" && st.zweck != "qualifikation" && st.zweck != "relegation"
             && st.zweck != "siegerDisqualifiziert" && st.zweck != "schnitt")
-            g.push_back(S + ".zweck: " + q(st.zweck) + kann + " (nur „platzEins“, „meisterschaft“, „qualifikation“, „relegation“, „siegerDisqualifiziert“, „schnitt“ oder ein Platzbereich)");
+            m_g.push_back(S + ".zweck: " + q(st.zweck) + m_kann + " (nur „platzEins“, „meisterschaft“, „qualifikation“, „relegation“, „siegerDisqualifiziert“, „schnitt“ oder ein Platzbereich)");
         else if (st.zweck.empty() && (st.platzVon < 1 || st.platzBis < st.platzVon))
-            g.push_back(S + ".plaetze: Stichrunde ohne Zweck und ohne Platzbereich" + kann);
-        if (st.zweck == "schnitt") // rechnet kern/formation nur dort ein
-            for (const Phase &p : a.phasen)
-                if (p.typ == Phasentyp::Auswahl
-                    && (!p.auswahl
-                        || (p.auswahl->kennung != kRundenstaerke && p.auswahl->kennung != kAufsteiger
-                            && p.auswahl->kennung != kBegegnung // K.-o.: am Schnitt nie gleich, sonst nächster Eingang
-                            && !(d.wertung(p.wertung) && d.wertung(p.wertung)->auswertung && d.wertung(p.wertung)->auswertung->kennung == kBuchstaben)))) // Setzliste
-                    g.push_back(S + ".zweck: „schnitt“ nach der Auswahl der Phase " + q(p.id) + kann + " (nur " + kRundenstaerke + ", " + kAufsteiger + ", " + kBegegnung + " und "
-                                + kBuchstaben + ")");
+            m_g.push_back(S + ".plaetze: Stichrunde ohne Zweck und ohne Platzbereich" + m_kann);
+        if (st.zweck == "schnitt")
+            pruefeSchnittStichrunde(S);
         if (st.baustein.kennung != "stichrunde-skating@1")
-            g.push_back(S + ".baustein: " + (st.baustein.kennung.empty() ? std::string("keiner") : st.baustein.kennung) + kann
-                        + " (nur stichrunde-skating@1)");
+            m_g.push_back(S + ".baustein: " + (st.baustein.kennung.empty() ? std::string("keiner") : st.baustein.kennung) + m_kann
+                          + " (nur stichrunde-skating@1)");
         else
-            pruefeParameterlos(st.baustein, S, kann, g);
+            pruefeParameterlos(st.baustein, S, m_kann, m_g);
         const std::string durchSoll = st.zweck == "platzEins" ? "gleichstandPlatzEins" : "";
         if (!st.baustein.durch.empty() && st.baustein.durch != durchSoll)
-            g.push_back(S + ".durch: " + q(st.baustein.durch) + kann + " (zuständig ist "
-                        + (durchSoll.empty() ? std::string("niemand gesondert") : q(durchSoll)) + ")");
+            m_g.push_back(S + ".durch: " + q(st.baustein.durch) + m_kann + " (zuständig ist "
+                          + (durchSoll.empty() ? std::string("niemand gesondert") : q(durchSoll)) + ")");
     }
-    if (a.planung && !a.planung->kennung.empty() && !findePlanungsbaustein(a.planung->kennung))
-        g.push_back(A + ".planung: Baustein " + a.planung->kennung + kann);
-    if (!a.planungsfolgen.empty())
-        g.push_back(A + ".planung: Planungsfolgen (rundentabelle@1)" + kann);
-    if (!a.pflichtschritte.empty())
-        g.push_back(A + ".pflichtschritte: Pflichtschritte (z. B. " + a.pflichtschritte.front().id + ")" + kann);
-    if (a.pauseMinuten >= 0 || a.pauseNachPflichtschritt >= 0)
-        g.push_back(A + ".pausen: eigene Pausen je Ablauf" + kann + " (es gelten regeln.pausen)");
-    if (a.platzziffern.vorhanden) { // kern/formation, platzziffern
-        if (!a.platzziffern.abbruch.empty() && a.platzziffern.abbruch != "letzterDerRunde")
-            g.push_back(A + ".platzziffern.abbruch: " + q(a.platzziffern.abbruch) + kann + " (nur „letzterDerRunde“)");
-        if (!a.platzziffern.dq.empty() && a.platzziffern.dq != "letzterDesTurniers")
-            g.push_back(A + ".platzziffern.dq: " + q(a.platzziffern.dq) + kann + " (nur „letzterDesTurniers“)");
+
+    // Die Stichrunde am Schnitt rechnet kern/formation nur nach diesen Bausteinen ein.
+    void pruefeSchnittStichrunde(const std::string &S)
+    {
+        const auto amSchnitt = [&](const Phase &p) {
+            if (p.auswahl->kennung == kRundenstaerke || p.auswahl->kennung == kAufsteiger)
+                return true;
+            if (p.auswahl->kennung == kBegegnung) // K.-o.: am Schnitt nie gleich, sonst nächster Eingang
+                return true;
+            const Wertungsschema *w = m_d.wertung(p.wertung);
+            return w && w->auswertung && w->auswertung->kennung == kBuchstaben; // Setzliste
+        };
+        for (const Phase &p : m_a.phasen)
+            if (p.typ == Phasentyp::Auswahl && (!p.auswahl || !amSchnitt(p)))
+                m_g.push_back(S + ".zweck: „schnitt“ nach der Auswahl der Phase " + q(p.id) + m_kann + " (nur " + kRundenstaerke + ", " + kAufsteiger + ", " + kBegegnung + " und "
+                                + kBuchstaben + ")");
     }
-    if (a.einzelfuehrung)
-        pruefeEinzelfuehrung(d, a, regeln, A, kann, g);
-    // Jede Phase mit jeder zulässigen Wertung, wie sie damit läuft.
-    std::vector<std::pair<std::size_t, const Phase *>> varianten;
-    for (std::size_t i = 0; i < a.phasen.size(); ++i) {
-        std::map<std::string, std::string> erfassungen;
-        for (const Phase *v : phasenvarianten(a.phasen[i])) {
-            varianten.emplace_back(i, v);
-            const Wertungsschema *w = d.wertung(v->wertung);
-            if (!w)
-                continue;
-            if (const auto [it, neu] = erfassungen.emplace(w->erfassung, w->name); !neu)
-                g.push_back(A + ".phasen[" + std::to_string(i) + "].weitereWertungen: " + q(it->second) + " und " + q(w->name)
-                            + " mit gleicher Erfassung " + q(w->erfassung) + kann);
+
+    void pruefeAblaufangaben()
+    {
+        if (m_a.planung && !m_a.planung->kennung.empty() && !findePlanungsbaustein(m_a.planung->kennung))
+            m_g.push_back(m_A + ".planung: Baustein " + m_a.planung->kennung + m_kann);
+        if (!m_a.planungsfolgen.empty())
+            m_g.push_back(m_A + ".planung: Planungsfolgen (rundentabelle@1)" + m_kann);
+        if (!m_a.pflichtschritte.empty())
+            m_g.push_back(m_A + ".pflichtschritte: Pflichtschritte (z. B. " + m_a.pflichtschritte.front().id + ")" + m_kann);
+        if (m_a.pauseMinuten >= 0 || m_a.pauseNachPflichtschritt >= 0)
+            m_g.push_back(m_A + ".pausen: eigene Pausen je Ablauf" + m_kann + " (es gelten regeln.pausen)");
+        if (m_a.platzziffern.vorhanden) { // kern/formation, platzziffern
+            if (!m_a.platzziffern.abbruch.empty() && m_a.platzziffern.abbruch != "letzterDerRunde")
+                m_g.push_back(m_A + ".platzziffern.abbruch: " + q(m_a.platzziffern.abbruch) + m_kann + " (nur „letzterDerRunde“)");
+            if (!m_a.platzziffern.dq.empty() && m_a.platzziffern.dq != "letzterDesTurniers")
+                m_g.push_back(m_A + ".platzziffern.dq: " + q(m_a.platzziffern.dq) + m_kann + " (nur „letzterDesTurniers“)");
         }
     }
-    for (const auto &[i, variante] : varianten) {
-        const Phase &p = *variante;
-        const std::string P = A + ".phasen[" + std::to_string(i) + "]";
+
+    std::vector<std::pair<std::size_t, const Phase *>> varianten()
+    {
+        std::vector<std::pair<std::size_t, const Phase *>> l;
+        for (std::size_t i = 0; i < m_a.phasen.size(); ++i) {
+            std::map<std::string, std::string> erfassungen;
+            for (const Phase *v : phasenvarianten(m_a.phasen[i])) {
+                l.emplace_back(i, v);
+                const Wertungsschema *w = m_d.wertung(v->wertung);
+                if (!w)
+                    continue;
+                if (const auto [it, neu] = erfassungen.emplace(w->erfassung, w->name); !neu)
+                    m_g.push_back(m_A + ".phasen[" + std::to_string(i) + "].weitereWertungen: " + q(it->second) + " und " + q(w->name)
+                                  + " mit gleicher Erfassung " + q(w->erfassung) + m_kann);
+            }
+        }
+        return l;
+    }
+
+    void pruefeVariante(const Phase &p, const std::string &P)
+    {
+        pruefeAuswahl(p, P);
+        pruefeHoffnungUndBegegnung(p, P);
+        if (p.finalaufteilung.vorgesehen() && (!p.auswahl || p.auswahl->kennung != kRundenstaerke))
+            m_g.push_back(P + ".finalaufteilung: nach dieser Auswahl" + m_kann + " (nur " + kRundenstaerke + ")");
+        if (p.hoechstensStarter > 0)
+            m_g.push_back(P + ": hoechstensStarter" + m_kann);
+        if (p.mindestStarter > 0 && p.typ != Phasentyp::Platzierung)
+            m_g.push_back(P + ".mindestStarter: in einer Phase vom Typ " + phasentypName(p.typ) + m_kann + " (nur Platzierung)");
+        // Startfolge: gruppen-gelost@1 kennt keine Parameter (Review-Fund 1).
+        if (p.startfolge && !p.startfolge->kennung.empty())
+            pruefeParameterlos(*p.startfolge, P + ".startfolge", m_kann, m_g);
+        if (p.ausgeschiedene)
+            pruefeAusgeschiedene(p, P);
+        if (p.typ == Phasentyp::Sichtung && !p.bekanntgabe.empty())
+            m_g.push_back(P + ".bekanntgabe: " + q(p.bekanntgabe) + " in einer Sichtung" + m_kann);
+        else if (!p.bekanntgabe.empty() && p.bekanntgabe != kernverhalten(p.typ).bekanntgabe)
+            m_g.push_back(P + ".bekanntgabe: " + q(p.bekanntgabe) + m_kann + " (Phasen vom Typ " + phasentypName(p.typ)
+                          + " gibt der Kern " + q(kernverhalten(p.typ).bekanntgabe) + " bekannt)");
+        pruefeParallele(p, P);
+        if (p.typ == Phasentyp::Sichtung || p.wertung.empty())
+            return;
+        const Wertungsschema *w = m_d.wertung(p.wertung);
+        if (!w)
+            return; // Fehler der Prüfung
+        if (w->erfassung == "ajsWerte" && w->ajs.regeln.vorhanden)
+            pruefeAjsBlock(p, *w, P);
+        else if (w->erfassung == "ajsWerte" && m_a.einzelfuehrung)
+            pruefeAjsDesEinzels(*w);
+        else
+            pruefeWertung(p, *w, P);
+    }
+
+    void pruefeAuswahl(const Phase &p, const std::string &P)
+    {
         if (p.auswahl && !p.auswahl->kennung.empty() && !findeAuswahlbaustein(p.auswahl->kennung))
-            g.push_back(P + ".auswahl: Baustein " + p.auswahl->kennung + kann);
+            m_g.push_back(P + ".auswahl: Baustein " + p.auswahl->kennung + m_kann);
         if (p.kreuzvorgabe.art == "anteil" && p.kreuzvorgabe.rundung.empty())
-            g.push_back(P + ".kreuzvorgabe.rundung: Anteil ohne Rundung" + kann);
-        if (p.typ == Phasentyp::Auswahl && p.auswahl && (p.auswahl->kennung == kKreuzmehrheit || p.auswahl->kennung == kKreuzschnitt || p.auswahl->kennung == kRundenstaerke || p.auswahl->kennung == kZielzahl)
+            m_g.push_back(P + ".kreuzvorgabe.rundung: Anteil ohne Rundung" + m_kann);
+        if (p.typ == Phasentyp::Auswahl && p.auswahl && (nachKreuzschnitt(p) || p.auswahl->kennung == kZielzahl)
             && (p.kreuzvorgabe.art.empty() || p.kreuzvorgabe.art == "tabelle"))
-            g.push_back(P + ".kreuzvorgabe: " + p.auswahl->kennung + " ohne Vorgabe der Art „anteil“, „fest“ oder „stufen“" + kann);
+            m_g.push_back(P + ".kreuzvorgabe: " + p.auswahl->kennung + " ohne Vorgabe der Art „anteil“, „fest“ oder „stufen“" + m_kann);
+    }
+
+    static bool nachKreuzschnitt(const Phase &p)
+    {
+        return p.auswahl && (p.auswahl->kennung == kKreuzmehrheit || p.auswahl->kennung == kKreuzschnitt || p.auswahl->kennung == kRundenstaerke);
+    }
+
+    void pruefeHoffnungUndBegegnung(const Phase &p, const std::string &P)
+    {
         // Hoffnungsrunde: Feld und Schnitte rechnet kern/formation nur aus Kreuzen.
         const bool aufsteiger = p.auswahl && p.auswahl->kennung == kAufsteiger;
-        if (!p.hoffnungsrunde.empty() && (!p.auswahl || (p.auswahl->kennung != kKreuzmehrheit && p.auswahl->kennung != kKreuzschnitt && p.auswahl->kennung != kRundenstaerke)))
-            g.push_back(P + ".hoffnungsrunde: nach dieser Auswahl" + kann + " (nur " + kKreuzmehrheit + ", " + kKreuzschnitt + " und " + kRundenstaerke + ")");
-        if (const Wertungsschema *hw = d.wertung(p.wertung); hw && (aufsteiger || !p.hoffnungsrunde.empty()) && hw->erfassung != "kreuze")
-            g.push_back(P + ".wertung: eine Hoffnungsrunde ohne Kreuze" + kann);
+        if (!p.hoffnungsrunde.empty() && !nachKreuzschnitt(p))
+            m_g.push_back(P + ".hoffnungsrunde: nach dieser Auswahl" + m_kann + " (nur " + kKreuzmehrheit + ", " + kKreuzschnitt + " und " + kRundenstaerke + ")");
+        if (const Wertungsschema *hw = m_d.wertung(p.wertung); hw && (aufsteiger || !p.hoffnungsrunde.empty()) && hw->erfassung != "kreuze")
+            m_g.push_back(P + ".wertung: eine Hoffnungsrunde ohne Kreuze" + m_kann);
         // K.-o.: Paarungen und Auswahl gehören zusammen.
         const bool begegnung = p.auswahl && p.auswahl->kennung == kBegegnung;
         if (begegnung != (p.startfolge && p.startfolge->kennung == kSetzliste))
-            g.push_back(P + ".startfolge: " + kSetzliste + " und " + kBegegnung + kann + " (nur zusammen)");
+            m_g.push_back(P + ".startfolge: " + kSetzliste + " und " + kBegegnung + m_kann + " (nur zusammen)");
         if (begegnung && (p.kreuzvorgabe.art != "anteil" || 2 * p.kreuzvorgabe.zaehler != p.kreuzvorgabe.nenner))
-            g.push_back(P + ".kreuzvorgabe: Begegnungen" + kann + " (nur mit dem Anteil 1/2)");
-        if (p.finalaufteilung.vorgesehen() && (!p.auswahl || p.auswahl->kennung != kRundenstaerke))
-            g.push_back(P + ".finalaufteilung: nach dieser Auswahl" + kann + " (nur " + kRundenstaerke + ")");
-        if (p.hoechstensStarter > 0)
-            g.push_back(P + ": hoechstensStarter" + kann);
-        if (p.mindestStarter > 0 && p.typ != Phasentyp::Platzierung)
-            g.push_back(P + ".mindestStarter: in einer Phase vom Typ " + phasentypName(p.typ) + kann + " (nur Platzierung)");
-        // Startfolge: gruppen-gelost@1 kennt keine Parameter (Review-Fund 1).
-        if (p.startfolge && !p.startfolge->kennung.empty())
-            pruefeParameterlos(*p.startfolge, P + ".startfolge", kann, g);
-        // Ausgeschiedene: der Kern platziert sie in Auswahlphasen immer nach dem
-        // Rangschlüssel (platz-nach-rangschluessel@1); in Sichtung und
-        // Platzierung scheidet niemand aus.
-        if (p.ausgeschiedene) {
-            if (p.typ != Phasentyp::Auswahl)
-                g.push_back(P + ".ausgeschiedene: in einer Phase vom Typ " + std::string(phasentypName(p.typ)) + kann);
-            else if (p.ausgeschiedene->kennung != "platz-nach-rangschluessel@1")
-                g.push_back(P + ".ausgeschiedene: " + (p.ausgeschiedene->kennung.empty() ? std::string("kein Baustein")
-                                                                                          : p.ausgeschiedene->kennung)
-                            + kann + " (nur platz-nach-rangschluessel@1)");
-            else
-                pruefeParameterlos(*p.ausgeschiedene, P + ".ausgeschiedene", kann, g);
-        }
-        if (p.typ == Phasentyp::Sichtung && !p.bekanntgabe.empty())
-            g.push_back(P + ".bekanntgabe: " + q(p.bekanntgabe) + " in einer Sichtung" + kann);
-        else if (!p.bekanntgabe.empty() && p.bekanntgabe != kernverhalten(p.typ).bekanntgabe)
-            g.push_back(P + ".bekanntgabe: " + q(p.bekanntgabe) + kann + " (Phasen vom Typ " + phasentypName(p.typ)
-                        + " gibt der Kern " + q(kernverhalten(p.typ).bekanntgabe) + " bekannt)");
+            m_g.push_back(P + ".kreuzvorgabe: Begegnungen" + m_kann + " (nur mit dem Anteil 1/2)");
+    }
+
+    // Der Kern platziert Ausgeschiedene in Auswahlphasen immer nach dem
+    // Rangschlüssel (platz-nach-rangschluessel@1); in Sichtung und
+    // Platzierung scheidet niemand aus.
+    void pruefeAusgeschiedene(const Phase &p, const std::string &P)
+    {
+        if (p.typ != Phasentyp::Auswahl)
+            m_g.push_back(P + ".ausgeschiedene: in einer Phase vom Typ " + std::string(phasentypName(p.typ)) + m_kann);
+        else if (p.ausgeschiedene->kennung != "platz-nach-rangschluessel@1")
+            m_g.push_back(P + ".ausgeschiedene: " + (p.ausgeschiedene->kennung.empty() ? std::string("kein Baustein")
+                                                                                        : p.ausgeschiedene->kennung)
+                          + m_kann + " (nur platz-nach-rangschluessel@1)");
+        else
+            pruefeParameterlos(*p.ausgeschiedene, P + ".ausgeschiedene", m_kann, m_g);
+    }
+
+    // Parallele Phasen: nur Platzierungen (Großes und Kleines Finale).
+    void pruefeParallele(const Phase &p, const std::string &P)
+    {
         for (std::size_t k = 0; k < p.weiter.size(); ++k) {
-            // Parallele Phasen: nur Platzierungen (Großes und Kleines Finale).
             int phasen = 0, plaetze = 0;
             for (const Ziel &z : p.weiter[k].ziele)
-                if (const Phase *zp = a.phase(z.ziel)) {
+                if (const Phase *zp = m_a.phase(z.ziel)) {
                     ++phasen;
                     plaetze += zp->typ == Phasentyp::Platzierung;
                 }
             if (phasen > 1 && plaetze != phasen)
-                g.push_back(P + ".weiter[" + std::to_string(k) + "].ziele: parallele Zielphasen, die nicht alle Platzierungen sind,"
-                            + kann);
-        }
-        if (p.typ == Phasentyp::Sichtung || p.wertung.empty())
-            continue;
-        const Wertungsschema *w = d.wertung(p.wertung);
-        if (!w)
-            continue; // Fehler der Prüfung
-        const bool platz = p.typ == Phasentyp::Platzierung;
-        // Absolute Wertung eines Vortrags (WDSF-Formation): eigener Weg, kern/ajs.
-        if (w->erfassung == "ajsWerte" && w->ajs.regeln.vorhanden) {
-            const std::string W = "wertungen." + w->name;
-            if (!p.taenzeImWechsel.empty())
-                g.push_back(P + ".taenze: mit absoluter Wertung" + kann);
-            if (!w->auswertung || w->auswertung->kennung != w->ajs.regeln.verfahren)
-                g.push_back(W + ".auswertung: muss das Verfahren des AJS-Blocks sein (" + w->ajs.regeln.verfahren + ")");
-            if (w->einheit != "vortrag" || !w->ajs.regeln.immerZweiWerte)
-                g.push_back(W + ".einheit: ein eigener AJS-Block" + kann + " (nur „vortrag“ mit immerZweiWerte)");
-            // Die Notensumme (Team Match) zählt die kleinste Summe, alle anderen die größte Punktzahl.
-            if ((w->rang == "niedrigerBesser") != ajsNotensumme(w->ajs.regeln))
-                g.push_back(W + ".rang: " + q(w->rang) + " mit " + w->ajs.regeln.verfahren + kann);
-            if (w->jeBegegnung || !w->aggregationUeber.empty() || w->wrGruppen)
-                g.push_back(W + ": rang, wrGruppen, jeBegegnung oder aggregation neben dem AJS-Block" + kann);
-            for (const Bausteinbezug &gb : w->gleichstand)
-                if (gb.kennung != "geteilt-mittelwert@1")
-                    g.push_back(W + ".gleichstand: " + gb.kennung + kann + " (AJS teilt den Platz)");
-            if (!platz && (!p.auswahl || p.auswahl->kennung != kPunkteschnitt))
-                g.push_back(P + ".auswahl: AJS-Runden" + kann + " (nur mit " + std::string(kPunkteschnitt) + ")");
-            continue;
-        }
-        // Absolute Wertung des Einzels: Regeln und Geltung stehen in regeln.ajs.
-        if (w->erfassung == "ajsWerte" && a.einzelfuehrung) {
-            const std::string W = "wertungen." + w->name;
-            if (!regeln.regeln.ajs.vorhanden)
-                g.push_back(W + ": absolute Wertung ohne regeln.ajs" + kann);
-            else if (!w->auswertung || w->auswertung->kennung != regeln.regeln.ajs.verfahren)
-                g.push_back(W + ".auswertung: muss das Verfahren aus regeln.ajs sein (" + regeln.regeln.ajs.verfahren + ")");
-            if (!a.wertungswahl || a.wertungswahl->kennung != "ajs-geltung@1")
-                g.push_back(A + ".wertungswahl: absolute Wertung ohne ajs-geltung@1" + kann);
-            if (w->rang == "niedrigerBesser" || w->jeBegegnung || !w->aggregationUeber.empty() || w->wrGruppen
-                || !w->gleichstand.empty() || w->ajs.vorhanden)
-                g.push_back(W + ": rang, wrGruppen, jeBegegnung, aggregation, gleichstand oder ajs neben regeln.ajs" + kann);
-            continue;
-        }
-        if (p.auswahl && p.auswahl->kennung == kPunkteschnitt)
-            g.push_back(P + ".auswahl: " + std::string(kPunkteschnitt) + " ohne absolute Wertung" + kann);
-        const std::string erfassung = platz ? "plaetze" : "kreuze";
-        // Ein Vortrag: majoritaet@1 (Regeln 5–8), sonst skating@1.
-        const std::string auswertung = !platz ? kKreuzsumme : w->einheit == "vortrag" ? kMajoritaet : kSkating;
-        const std::string W = "wertungen." + w->name;
-        if (w->erfassung != erfassung)
-            g.push_back(W + ".erfassung: " + q(w->erfassung) + " in Phase " + q(p.id) + kann + " (Typ "
-                        + phasentypName(p.typ) + " legt Runden mit " + q(erfassung) + " an)");
-        else if (!w->auswertung || w->auswertung->kennung != auswertung)
-            g.push_back(W + ".auswertung: " + (w->auswertung ? w->auswertung->kennung : std::string("keine")) + " in Phase "
-                        + q(p.id) + kann + " (Runden mit " + q(erfassung) + " rechnen mit " + auswertung + ")");
-        if (!w->einheit.empty() && w->einheit != "tanz" && w->einheit != "vortrag")
-            g.push_back(W + ".einheit: " + q(w->einheit) + kann + " (nur „tanz“ und „vortrag“)");
-        if (w->wrGruppen && (w->wrGruppen->losung != "jeRunde" || !w->wrGruppen->gleichGross || w->wrGruppen->namen.size() < 2))
-            g.push_back(W + ".wrGruppen: WR-Gruppen" + kann + " (nur mindestens zwei gleich große, gelost „jeRunde“)");
-        if (!w->aggregationUeber.empty())
-            g.push_back(W + ".aggregation" + kann);
-        // Gelesen, aber nicht ausgeführt (Review-Fund 1): muss zum Kern passen.
-        const Kernverhalten k = kernverhalten(p.typ);
-        if (!w->rang.empty() && w->rang != k.rang)
-            g.push_back(W + ".rang: " + q(w->rang) + " in Phase " + q(p.id) + kann + " (" + auswertung + " wertet "
-                        + q(k.rang) + ")");
-        // Offene Platzwertung eines Vortrags (Formation, G I 17.2): die Wertungsrichter
-        // zeigen Karten, das Programm muss dafür nichts anders machen als bei „wahl“.
-        const bool offenGezeigt = platz && w->einheit == "vortrag" && w->bekanntgabe == "offen";
-        if (!w->bekanntgabe.empty() && p.bekanntgabe.empty() && w->bekanntgabe != k.bekanntgabe && !offenGezeigt)
-            g.push_back(W + ".bekanntgabe: " + q(w->bekanntgabe) + " in Phase " + q(p.id) + kann + " (Phasen vom Typ "
-                        + phasentypName(p.typ) + " gibt der Kern " + q(k.bekanntgabe) + " bekannt)");
-        {
-            std::vector<std::string> ist = w->sonderfaelle, soll = k.sonderfaelle;
-            std::sort(ist.begin(), ist.end());
-            ist.erase(std::unique(ist.begin(), ist.end()), ist.end());
-            std::sort(soll.begin(), soll.end());
-            // Vorträge ohne Lift-Regel (Solo-Formation, G II 58.4): nur Ausfälle.
-            const bool ohneLift = platz && w->einheit == "vortrag" && ist == std::vector<std::string>{"ausfall"};
-            if (ist != soll && !ohneLift)
-                g.push_back(W + ".sonderfaelle: " + namen(ist) + " in Phase " + q(p.id) + kann + " (der Kern erfasst dort "
-                            + namen(soll) + ")");
-        }
-        if (w->jeBegegnung)
-            g.push_back(W + ".jeBegegnung: Wertung je Begegnung" + kann);
-        for (std::size_t k2 = 0; k2 < w->gleichstand.size(); ++k2) {
-            const Bausteinbezug &gb = w->gleichstand[k2];
-            const std::string G = W + ".gleichstand[" + std::to_string(k2) + "]";
-            if (gb.kennung == kUntereWr && platz && w->einheit == "vortrag" && w->wrGruppen && k2 == 0)
-                pruefeParameterlos(gb, G, kann, g);
-            else if (std::find(k.gleichstand.begin(), k.gleichstand.end(), gb.kennung) == k.gleichstand.end())
-                g.push_back(G + ": " + (gb.kennung.empty() ? std::string("offener Wert") : gb.kennung) + " in Phase "
-                            + q(p.id) + kann + " (der Kern löst den Gleichstand dort mit " + namen(k.gleichstand) + ")");
-            else
-                pruefeParameterlos(gb, G, kann, g);
+                m_g.push_back(P + ".weiter[" + std::to_string(k) + "].ziele: parallele Zielphasen, die nicht alle Platzierungen sind,"
+                              + m_kann);
         }
     }
-    // Mehrere Wertungen einer Phase nennen gemeinsame Gründe mehrfach.
-    std::set<std::string> gesehen;
-    std::erase_if(g, [&](const std::string &x) { return !gesehen.insert(x).second; });
-    return g;
+
+    // Absolute Wertung eines Vortrags (WDSF-Formation): eigener Weg, kern/ajs.
+    void pruefeAjsBlock(const Phase &p, const Wertungsschema &w, const std::string &P)
+    {
+        const std::string W = "wertungen." + w.name;
+        if (!p.taenzeImWechsel.empty())
+            m_g.push_back(P + ".taenze: mit absoluter Wertung" + m_kann);
+        if (!w.auswertung || w.auswertung->kennung != w.ajs.regeln.verfahren)
+            m_g.push_back(W + ".auswertung: muss das Verfahren des AJS-Blocks sein (" + w.ajs.regeln.verfahren + ")");
+        if (w.einheit != "vortrag" || !w.ajs.regeln.immerZweiWerte)
+            m_g.push_back(W + ".einheit: ein eigener AJS-Block" + m_kann + " (nur „vortrag“ mit immerZweiWerte)");
+        // Die Notensumme (Team Match) zählt die kleinste Summe, alle anderen die größte Punktzahl.
+        if ((w.rang == "niedrigerBesser") != ajsNotensumme(w.ajs.regeln))
+            m_g.push_back(W + ".rang: " + q(w.rang) + " mit " + w.ajs.regeln.verfahren + m_kann);
+        if (w.jeBegegnung || !w.aggregationUeber.empty() || w.wrGruppen)
+            m_g.push_back(W + ": rang, wrGruppen, jeBegegnung oder aggregation neben dem AJS-Block" + m_kann);
+        for (const Bausteinbezug &gb : w.gleichstand)
+            if (gb.kennung != "geteilt-mittelwert@1")
+                m_g.push_back(W + ".gleichstand: " + gb.kennung + m_kann + " (AJS teilt den Platz)");
+        if (p.typ != Phasentyp::Platzierung && (!p.auswahl || p.auswahl->kennung != kPunkteschnitt))
+            m_g.push_back(P + ".auswahl: AJS-Runden" + m_kann + " (nur mit " + std::string(kPunkteschnitt) + ")");
+    }
+
+    // Absolute Wertung des Einzels: Regeln und Geltung stehen in regeln.ajs.
+    void pruefeAjsDesEinzels(const Wertungsschema &w)
+    {
+        const std::string W = "wertungen." + w.name;
+        if (!m_regeln.regeln.ajs.vorhanden)
+            m_g.push_back(W + ": absolute Wertung ohne regeln.ajs" + m_kann);
+        else if (!w.auswertung || w.auswertung->kennung != m_regeln.regeln.ajs.verfahren)
+            m_g.push_back(W + ".auswertung: muss das Verfahren aus regeln.ajs sein (" + m_regeln.regeln.ajs.verfahren + ")");
+        if (!m_a.wertungswahl || m_a.wertungswahl->kennung != "ajs-geltung@1")
+            m_g.push_back(m_A + ".wertungswahl: absolute Wertung ohne ajs-geltung@1" + m_kann);
+        if (w.rang == "niedrigerBesser" || w.jeBegegnung || !w.aggregationUeber.empty() || w.wrGruppen
+            || !w.gleichstand.empty() || w.ajs.vorhanden)
+            m_g.push_back(W + ": rang, wrGruppen, jeBegegnung, aggregation, gleichstand oder ajs neben regeln.ajs" + m_kann);
+    }
+
+    void pruefeWertung(const Phase &p, const Wertungsschema &w, const std::string &P)
+    {
+        const bool platz = p.typ == Phasentyp::Platzierung;
+        if (p.auswahl && p.auswahl->kennung == kPunkteschnitt)
+            m_g.push_back(P + ".auswahl: " + std::string(kPunkteschnitt) + " ohne absolute Wertung" + m_kann);
+        const std::string erfassung = platz ? "plaetze" : "kreuze";
+        // Ein Vortrag: majoritaet@1 (Regeln 5–8), sonst skating@1.
+        const std::string auswertung = !platz ? kKreuzsumme : w.einheit == "vortrag" ? kMajoritaet : kSkating;
+        const std::string W = "wertungen." + w.name;
+        if (w.erfassung != erfassung)
+            m_g.push_back(W + ".erfassung: " + q(w.erfassung) + " in Phase " + q(p.id) + m_kann + " (Typ "
+                          + phasentypName(p.typ) + " legt Runden mit " + q(erfassung) + " an)");
+        else if (!w.auswertung || w.auswertung->kennung != auswertung)
+            m_g.push_back(W + ".auswertung: " + (w.auswertung ? w.auswertung->kennung : std::string("keine")) + " in Phase "
+                          + q(p.id) + m_kann + " (Runden mit " + q(erfassung) + " rechnen mit " + auswertung + ")");
+        if (!w.einheit.empty() && w.einheit != "tanz" && w.einheit != "vortrag")
+            m_g.push_back(W + ".einheit: " + q(w.einheit) + m_kann + " (nur „tanz“ und „vortrag“)");
+        if (w.wrGruppen && (w.wrGruppen->losung != "jeRunde" || !w.wrGruppen->gleichGross || w.wrGruppen->namen.size() < 2))
+            m_g.push_back(W + ".wrGruppen: WR-Gruppen" + m_kann + " (nur mindestens zwei gleich große, gelost „jeRunde“)");
+        if (!w.aggregationUeber.empty())
+            m_g.push_back(W + ".aggregation" + m_kann);
+        pruefeKernverhalten(p, w, auswertung);
+        if (w.jeBegegnung)
+            m_g.push_back(W + ".jeBegegnung: Wertung je Begegnung" + m_kann);
+        for (std::size_t i = 0; i < w.gleichstand.size(); ++i)
+            pruefeGleichstand(p, w, i);
+    }
+
+    // Gelesen, aber nicht ausgeführt (Review-Fund 1): muss zum Kern passen.
+    void pruefeKernverhalten(const Phase &p, const Wertungsschema &w, const std::string &auswertung)
+    {
+        const bool platz = p.typ == Phasentyp::Platzierung;
+        const std::string W = "wertungen." + w.name;
+        const Kernverhalten k = kernverhalten(p.typ);
+        if (!w.rang.empty() && w.rang != k.rang)
+            m_g.push_back(W + ".rang: " + q(w.rang) + " in Phase " + q(p.id) + m_kann + " (" + auswertung + " wertet "
+                          + q(k.rang) + ")");
+        // Offene Platzwertung eines Vortrags (Formation, G I 17.2): die Wertungsrichter
+        // zeigen Karten, das Programm muss dafür nichts anders machen als bei „wahl“.
+        const bool offenGezeigt = platz && w.einheit == "vortrag" && w.bekanntgabe == "offen";
+        if (!w.bekanntgabe.empty() && p.bekanntgabe.empty() && w.bekanntgabe != k.bekanntgabe && !offenGezeigt)
+            m_g.push_back(W + ".bekanntgabe: " + q(w.bekanntgabe) + " in Phase " + q(p.id) + m_kann + " (Phasen vom Typ "
+                          + phasentypName(p.typ) + " gibt der Kern " + q(k.bekanntgabe) + " bekannt)");
+        std::vector<std::string> ist = w.sonderfaelle, soll = k.sonderfaelle;
+        std::sort(ist.begin(), ist.end());
+        ist.erase(std::unique(ist.begin(), ist.end()), ist.end());
+        std::sort(soll.begin(), soll.end());
+        // Vorträge ohne Lift-Regel (Solo-Formation, G II 58.4): nur Ausfälle.
+        const bool ohneLift = platz && w.einheit == "vortrag" && ist == std::vector<std::string>{"ausfall"};
+        if (ist != soll && !ohneLift)
+            m_g.push_back(W + ".sonderfaelle: " + namen(ist) + " in Phase " + q(p.id) + m_kann + " (der Kern erfasst dort "
+                          + namen(soll) + ")");
+    }
+
+    void pruefeGleichstand(const Phase &p, const Wertungsschema &w, std::size_t i)
+    {
+        const Kernverhalten k = kernverhalten(p.typ);
+        const Bausteinbezug &gb = w.gleichstand[i];
+        const std::string G = "wertungen." + w.name + ".gleichstand[" + std::to_string(i) + "]";
+        if (gb.kennung == kUntereWr && p.typ == Phasentyp::Platzierung && w.einheit == "vortrag" && w.wrGruppen && i == 0)
+            pruefeParameterlos(gb, G, m_kann, m_g);
+        else if (std::find(k.gleichstand.begin(), k.gleichstand.end(), gb.kennung) == k.gleichstand.end())
+            m_g.push_back(G + ": " + (gb.kennung.empty() ? std::string("offener Wert") : gb.kennung) + " in Phase "
+                          + q(p.id) + m_kann + " (der Kern löst den Gleichstand dort mit " + namen(k.gleichstand) + ")");
+        else
+            pruefeParameterlos(gb, G, m_kann, m_g);
+    }
+
+    const Ablaufdaten &m_d;
+    const Ablaufdefinition &m_a;
+    const Regelwerk &m_regeln;
+    const std::string m_A;
+    const std::string m_kann = " kann die Engine in diesem Programmstand nicht ausführen";
+    std::vector<std::string> m_g;
+};
+
+} // namespace
+
+std::vector<std::string> nichtAusfuehrbar(const Ablaufdaten &d, const Ablaufdefinition &a, const Regelwerk &regeln)
+{
+    return Ausfuehrbarkeit(d, a, regeln).gruende();
 }
 
 // Ablauf der Art für das Turnier. Hat es schon Runden, bleibt es bei dem Ablauf, nach dem die erste angelegt ist: Ein
@@ -855,6 +972,68 @@ static std::string ablaufWieBegonnen(const Turnier &t, const Artablauf &art, con
     return sonst;
 }
 
+namespace {
+
+const Artablauf *artDesTurniers(const Turnier &t, const Ablaufdaten &d)
+{
+    if (!t.wettbewerbsart.empty())
+        return d.art(t.wettbewerbsart);
+    if (d.arten.size() == 1)
+        return &d.arten.front(); // die einzige Art der Datei
+    // Leerer Artname (Altdatei, Import ohne Art): Vorgabeart „Einzel“, falls
+    // die Datei sie führt (Bedeutung eines Turniers ohne Art seit jeher);
+    // sonst kein Raten (Schritt 8, Kleinfund 5d).
+    return d.art(kArtOhneAngabe);
+}
+
+// Datei mit impliziter Art „Einzel“: Arten, die sie nicht führt,
+// laufen wie unter Schema 1 (Bedeutung bestehender Veranstaltungen).
+bool laeuftWieEinzel(Ablaufbezug &b, const Ablaufdaten &d)
+{
+    const Artablauf *e = d.art(kArtOhneAngabe);
+    if (!e)
+        return false;
+    const Ablaufdefinition *a = d.ablaufdefinition(e->ablauf);
+    if (!e->implizit && !(a && a->einzelfuehrung))
+        return false;
+    b.implizit = true;
+    b.ablauf = a;
+    return true;
+}
+
+// Setzt Art und Ablauf nach der Regeldatei; der Name des Ablaufs, leer = steht schon fest (Ablauf oder Sperrgrund).
+std::string waehleAblauf(Ablaufbezug &b, const Turnier &t, const Regelwerk &regeln)
+{
+    const Ablaufdaten &d = *b.daten;
+    b.art = artDesTurniers(t, d);
+    if (!b.art && t.wettbewerbsart.empty()) {
+        b.sperrgruende.push_back(
+            satz("Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat %1 Arten, aber keine Art %2",
+                 d.arten.size(), q(kArtOhneAngabe)));
+        return {};
+    }
+    // Laufende Turniere gehen weiter wie begonnen.
+    const bool nurGefuehrte = regeln.regeln.schalter.nurGefuehrteArten && t.runden.empty();
+    if (nurGefuehrte && b.art && !t.turnierart.empty()) {
+        const Wettbewerbsart *w = regeln.wettbewerbsart(b.art->art);
+        if (w && !w->turnierarten.empty() && !w->turnierart(t.turnierart))
+            b.sperrgruende.push_back(satz("Wettbewerbsart %1 führt im Regelwerk die Turnierart %2 nicht", q(b.art->art), q(t.turnierart)));
+    }
+    if (!b.art && !nurGefuehrte && laeuftWieEinzel(b, d))
+        return {};
+    if (!b.art) {
+        b.sperrgruende.push_back(satz("Wettbewerbsart %1 hat im Regelwerk keinen Ablauf", q(t.wettbewerbsart)));
+        return {};
+    }
+    const std::string name = ablaufWieBegonnen(t, *b.art, d);
+    if (name.empty())
+        b.sperrgruende.push_back(
+            satz("Wettbewerbsart %1: kein Ablauf für die Turnierform %2", q(b.art->art), q(t.turnierform)));
+    return name;
+}
+
+} // namespace
+
 Ablaufbezug ablaufDesTurniers(const Turnier &t, const Regelwerk &regeln, bool pruefen)
 {
     Ablaufbezug b;
@@ -868,54 +1047,11 @@ Ablaufbezug ablaufDesTurniers(const Turnier &t, const Regelwerk &regeln, bool pr
     }
     const Ablaufdaten &d = *b.daten;
     b.implizit = d.implizit;
-    std::string name;
-    if (d.implizit) {
+    std::string name = "einzel";
+    if (d.implizit)
         b.art = d.art(t.wettbewerbsart);
-        name = "einzel";
-    } else {
-        if (!t.wettbewerbsart.empty()) {
-            b.art = d.art(t.wettbewerbsart);
-        } else if (d.arten.size() == 1) {
-            b.art = &d.arten.front(); // die einzige Art der Datei
-        } else {
-            // Leerer Artname (Altdatei, Import ohne Art): Vorgabeart „Einzel“, falls
-            // die Datei sie führt (Bedeutung eines Turniers ohne Art seit jeher);
-            // sonst kein Raten (Schritt 8, Kleinfund 5d).
-            b.art = d.art(kArtOhneAngabe);
-            if (!b.art) {
-                b.sperrgruende.push_back(
-                    satz("Das Turnier nennt keine Wettbewerbsart, und das Regelwerk hat %1 Arten, aber keine Art %2",
-                         d.arten.size(), q(kArtOhneAngabe)));
-                return b;
-            }
-        }
-        // Laufende Turniere gehen weiter wie begonnen.
-        const bool nurGefuehrte = regeln.regeln.schalter.nurGefuehrteArten && t.runden.empty();
-        if (nurGefuehrte && b.art && !t.turnierart.empty()) {
-            const Wettbewerbsart *w = regeln.wettbewerbsart(b.art->art);
-            if (w && !w->turnierarten.empty() && !w->turnierart(t.turnierart))
-                b.sperrgruende.push_back(satz("Wettbewerbsart %1 führt im Regelwerk die Turnierart %2 nicht", q(b.art->art), q(t.turnierart)));
-        }
-        if (!b.art && !t.wettbewerbsart.empty() && !nurGefuehrte)
-            // Datei mit impliziter Art „Einzel“: Arten, die sie nicht führt,
-            // laufen wie unter Schema 1 (Bedeutung bestehender Veranstaltungen).
-            if (const Artablauf *e = d.art(kArtOhneAngabe))
-                if (const Ablaufdefinition *a = d.ablaufdefinition(e->ablauf); e->implizit || (a && a->einzelfuehrung)) {
-                    b.implizit = true;
-                    b.ablauf = a;
-                    return b;
-                }
-        if (!b.art) {
-            b.sperrgruende.push_back(satz("Wettbewerbsart %1 hat im Regelwerk keinen Ablauf", q(t.wettbewerbsart)));
-            return b;
-        }
-        name = ablaufWieBegonnen(t, *b.art, d);
-        if (name.empty()) {
-            b.sperrgruende.push_back(
-                satz("Wettbewerbsart %1: kein Ablauf für die Turnierform %2", q(b.art->art), q(t.turnierform)));
-            return b;
-        }
-    }
+    else if (name = waehleAblauf(b, t, regeln); name.empty())
+        return b;
     b.ablauf = d.ablaufdefinition(name);
     if (!b.ablauf) {
         b.sperrgruende.push_back(satz("Ablauf %1 gibt es im Regelwerk nicht", q(name)));
@@ -1233,6 +1369,105 @@ static bool fuehrtInAuswahl(const Ablaufdefinition &a, const Phase &p)
     return false;
 }
 
+namespace {
+
+// Wie oft jede Phase bis zur Runde `bis` getanzt wurde.
+void zaehleGetanzte(Graphlage &lage, const Turnier &t, int bis, const Ablaufbezug &b)
+{
+    for (int i = 0; i <= bis; ++i) {
+        const std::string p = phaseImAblauf(t, i, b);
+        const auto da = std::find_if(lage.getanzt.begin(), lage.getanzt.end(), [&](const auto &x) { return x.first == p; });
+        if (da == lage.getanzt.end())
+            lage.getanzt.push_back({p, 1});
+        else
+            ++da->second;
+    }
+}
+
+// Altdaten im impliziten Ablauf: ein General Look (der implizite Ablauf
+// hat seit Review-Fund 4 keine Sichtungsphase, weil der Kern keinen
+// General Look als erste Runde anlegt) führt in die Endrunde mit allen Paaren.
+Engineschritt schrittNachGeneralLook(const Ablaufdefinition &abl, const std::string &phase, const Phase &endrunde, const Graphlage &lage)
+{
+    Phase sichtung;
+    sichtung.id = phase;
+    sichtung.typ = Phasentyp::Sichtung;
+    Uebergang u;
+    u.wenn.sonst = true;
+    Ziel z;
+    z.ziel = endrunde.id;
+    z.feld = "alle";
+    u.ziele.push_back(z);
+    sichtung.weiter.push_back(u);
+    Ablaufdefinition kopie = abl;
+    kopie.phasen.push_back(sichtung);
+    return naechsterSchritt(kopie, phase, lage);
+}
+
+// Der Ablauf sieht keine Zwischenrunde mehr vor, die Turnierleitung verlangt aber eine (Sackgasse nach Gleichstand,
+// kreuzschnitte): Die Phase wird wiederholt.
+Engineschritt wiederholePhase(const Ablaufdefinition &abl, const std::string &phase, const Graphlage &lage)
+{
+    Ablaufdefinition kopie = abl;
+    for (Phase &x : kopie.phasen)
+        if (x.id == phase) {
+            Uebergang u;
+            u.wenn.sonst = true;
+            u.ziele.push_back({phase, "gewaehlte", {}, {}, false});
+            u.uebrige = x.weiter.empty() ? std::nullopt : x.weiter.back().uebrige;
+            x.weiter = {u};
+            x.hoechstens = 0;
+        }
+    return naechsterSchritt(kopie, phase, lage);
+}
+
+// Auswahl der Phase `ph`; ihr Ergebnis steht danach auch in der Lage.
+Auswahl waehleAus(Graphlage &lage, const Turnier &t, const Regelwerk &regeln, const Schrittanfrage &a, const Phase &ph)
+{
+    if (ph.typ == Phasentyp::Platzierung || !ph.auswahl || ph.auswahl->kennung.empty())
+        return {};
+    Auswahl w;
+    const Auswahlbaustein *ab = findeAuswahlbaustein(ph.auswahl->kennung);
+    if (!ab || !ab->waehle) {
+        w.fehler = satz("Baustein %1 kann die Engine nicht ausführen", ph.auswahl->kennung);
+        return w;
+    }
+    Auswahllage al;
+    al.turnier = &t;
+    al.regeln = &regeln;
+    al.runde = a.runde;
+    al.paare = a.paare;
+    al.phase = &ph;
+    al.bezug = &*ph.auswahl;
+    w = ab->waehle(al);
+    if (!w.fehler.empty())
+        return w;
+    lage.ausgang = w.ausgang;
+    if (!w.gewaehlte.empty() || !w.uebrige.empty()) {
+        lage.gewaehlt = static_cast<int>(w.gewaehlte.size());
+        lage.uebrige = static_cast<int>(w.uebrige.size());
+    }
+    return w;
+}
+
+// Starter der Zielphasen und damit deren Plätze.
+void verteileFelder(Engineschritt &s, const Auswahl &w, const Runde &r)
+{
+    std::vector<int> g;
+    for (Schrittziel &z : s.ziele) {
+        if (z.feld == "gewaehlte")
+            z.starter = w.gewaehlte;
+        else if (z.feld == "uebrige")
+            z.starter = w.uebrige;
+        else
+            z.starter = r.startnummern;
+        g.push_back(z.starter.empty() ? -1 : static_cast<int>(z.starter.size()));
+    }
+    setzePlatzbereiche(s, g);
+}
+
+} // namespace
+
 Engineschritt naechsterSchritt(const Turnier &t, const Regelwerk &regeln, const Schrittanfrage &a)
 {
     const Ablaufbezug b = ablaufDesTurniers(t, regeln);
@@ -1247,100 +1482,27 @@ Engineschritt naechsterSchritt(const Turnier &t, const Regelwerk &regeln, const 
     lage.turnierform = t.turnierform;
     lage.option = a.option;
     lage.wunsch = a.wunsch;
-    for (int i = 0; i <= a.runde; ++i) {
-        const std::string p = phaseImAblauf(t, i, b);
-        bool da = false;
-        for (auto &[x, n] : lage.getanzt)
-            if (x == p) {
-                ++n;
-                da = true;
-            }
-        if (!da)
-            lage.getanzt.push_back({p, 1});
-    }
+    zaehleGetanzte(lage, t, a.runde, b);
     const Ablaufdefinition &abl = *b.ablauf;
-    const Phase *ph = abl.phase(phase);
     Auswahl w;
     Engineschritt s;
-    if (!ph) {
-        // Altdaten im impliziten Ablauf: ein General Look (der implizite Ablauf
-        // hat seit Review-Fund 4 keine Sichtungsphase, weil der Kern keinen
-        // General Look als erste Runde anlegt) führt in die Endrunde mit allen
-        // Paaren. Sonst unbekannte Phase: abgelehnt.
-        const Phase *ende = nullptr;
-        for (const Phase &x : abl.phasen)
-            if (!ende && x.typ == Phasentyp::Platzierung && x.plaetzeAb == 1)
-                ende = &x;
-        if (!(b.implizit && phase == "sichtung" && ende))
-            return fehler(satz("Runde %1 hat die Phase %2, die der Ablauf %3 nicht kennt", a.runde + 1, q(phase), q(abl.name)));
-        Phase s2;
-        s2.id = phase;
-        s2.typ = Phasentyp::Sichtung;
-        Uebergang u;
-        u.wenn.sonst = true;
-        Ziel z;
-        z.ziel = ende->id;
-        z.feld = "alle";
-        u.ziele.push_back(z);
-        Ablaufdefinition kopie = abl;
-        s2.weiter.push_back(u);
-        kopie.phasen.push_back(s2);
-        s = naechsterSchritt(kopie, phase, lage);
-    } else {
+    if (const Phase *ph = abl.phase(phase)) {
         const Phase &gewertet = phaseMitWertung(*ph, *b.daten, r); // Auswahl der gewählten Wertung
         lage.wertung = gewertet.wertung;
-        ph = &gewertet;
-        if (ph->typ != Phasentyp::Platzierung && ph->auswahl && !ph->auswahl->kennung.empty()) {
-            const Auswahlbaustein *ab = findeAuswahlbaustein(ph->auswahl->kennung);
-            if (!ab || !ab->waehle)
-                return fehler(satz("Baustein %1 kann die Engine nicht ausführen", ph->auswahl->kennung));
-            Auswahllage al;
-            al.turnier = &t;
-            al.regeln = &regeln;
-            al.runde = a.runde;
-            al.paare = a.paare;
-            al.phase = ph;
-            al.bezug = &*ph->auswahl;
-            w = ab->waehle(al);
-            if (!w.fehler.empty())
-                return fehler(w.fehler);
-            lage.ausgang = w.ausgang;
-            if (!w.gewaehlte.empty() || !w.uebrige.empty()) {
-                lage.gewaehlt = static_cast<int>(w.gewaehlte.size());
-                lage.uebrige = static_cast<int>(w.uebrige.size());
-            }
-        }
-        // Der Ablauf sieht keine Zwischenrunde mehr vor, die Turnierleitung verlangt aber eine (Sackgasse nach Gleichstand,
-        // kreuzschnitte): Die Phase wird wiederholt.
-        if (ph->auswahl && (ph->auswahl->kennung == kKreuzschnitt || ph->auswahl->kennung == kZielzahl) && w.ausgang == "zwischenrunde" && !fuehrtInAuswahl(abl, *ph)) {
-            Ablaufdefinition kopie = abl;
-            for (Phase &x : kopie.phasen)
-                if (x.id == phase) {
-                    Uebergang u;
-                    u.wenn.sonst = true;
-                    u.ziele.push_back({phase, "gewaehlte", {}, {}, false});
-                    u.uebrige = x.weiter.empty() ? std::nullopt : x.weiter.back().uebrige;
-                    x.weiter = {u};
-                    x.hoechstens = 0;
-                }
-            s = naechsterSchritt(kopie, phase, lage);
-        } else {
-            s = naechsterSchritt(abl, phase, lage);
-        }
+        w = waehleAus(lage, t, regeln, a, gewertet);
+        if (!w.fehler.empty())
+            return fehler(w.fehler);
+        const bool wiederholbar = gewertet.auswahl && (gewertet.auswahl->kennung == kKreuzschnitt || gewertet.auswahl->kennung == kZielzahl);
+        s = wiederholbar && w.ausgang == "zwischenrunde" && !fuehrtInAuswahl(abl, gewertet) ? wiederholePhase(abl, phase, lage)
+                                                                                         : naechsterSchritt(abl, phase, lage);
+    } else {
+        const auto ende = std::find_if(abl.phasen.begin(), abl.phasen.end(), [](const Phase &x) { return x.typ == Phasentyp::Platzierung && x.plaetzeAb == 1; });
+        if (!b.implizit || phase != "sichtung" || ende == abl.phasen.end())
+            return fehler(satz("Runde %1 hat die Phase %2, die der Ablauf %3 nicht kennt", a.runde + 1, q(phase), q(abl.name)));
+        s = schrittNachGeneralLook(abl, phase, *ende, lage);
     }
-    if (s.art != Schrittart::Phase)
-        return s;
-    std::vector<int> g;
-    for (Schrittziel &z : s.ziele) {
-        if (z.feld == "gewaehlte")
-            z.starter = w.gewaehlte;
-        else if (z.feld == "uebrige")
-            z.starter = w.uebrige;
-        else
-            z.starter = r.startnummern;
-        g.push_back(z.starter.empty() ? -1 : static_cast<int>(z.starter.size()));
-    }
-    setzePlatzbereiche(s, g);
+    if (s.art == Schrittart::Phase)
+        verteileFelder(s, w, r);
     return s;
 }
 
@@ -1402,14 +1564,35 @@ std::vector<Wertungskriterium> wertungskriterien(const Turnier &t, const Runde &
     return w ? w->kriterien : std::vector<Wertungskriterium>{};
 }
 
-std::string musikangabe(const Turnier &t, const Runde &r, const Regelwerk &regeln)
+namespace {
+
+std::string minuten(int x) { return std::to_string(x / 60) + ":" + (x % 60 < 10 ? "0" : "") + std::to_string(x % 60); }
+
+std::string tanzdauer(const Phase *p)
 {
-    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
-    const Phase *p = phaseVon(t, r, b);
-    const Wettbewerbsart *w = regeln.wettbewerbsart(t.wettbewerbsart);
-    const Turnierart *a = w ? w->turnierart(t.turnierart) : nullptr;
+    if (!p || p->tanzdauerBis == 0)
+        return {};
+    if (p->tanzdauerVon == 0)
+        return satz("bis %1", minuten(p->tanzdauerBis));
+    return minuten(p->tanzdauerVon) + (p->tanzdauerBis > p->tanzdauerVon ? "–" + minuten(p->tanzdauerBis) : "");
+}
+
+std::string durchgangsangabe(const Phase::Durchgang &x)
+{
+    std::string eins = x.starter == 0   ? satz("%1 %2 min alle zusammen", x.name, minuten(x.dauer))
+                       : x.starter == 1 ? satz("%1 %2 min einzeln", x.name, minuten(x.dauer))
+                                        : satz("%1 %2 min in Gruppen bis %3", x.name, minuten(x.dauer), x.starter);
+    std::string mit;
+    for (const std::string &tanz : x.taenze)
+        mit += (mit.empty() ? " (" : ", ") + tanz;
+    eins += mit.empty() ? "" : mit + ")";
+    return x.kann ? satz("auf Wunsch %1", eins) : eins;
+}
+
+// Tänze der Runde, wo das Regelwerk sie nennt, mit Tempo.
+std::string taenzeMitTempo(const Turnier &t, const Runde &r, const Turnierart *a, bool &tempo)
+{
     std::string s;
-    bool tempo = false;
     for (const std::string &tanz : effektiveTaenze(t, r)) {
         s += (s.empty() ? "" : ", ") + tanz;
         for (const Musiktempo &x : a ? a->tempo : std::vector<Musiktempo>{})
@@ -1418,24 +1601,23 @@ std::string musikangabe(const Turnier &t, const Runde &r, const Regelwerk &regel
                 tempo = true;
             }
     }
-    const auto zeit = [](int x) { return std::to_string(x / 60) + ":" + (x % 60 < 10 ? "0" : "") + std::to_string(x % 60); };
-    if (tempo)
-        s = satz("%1 Schläge/min", s);
-    const std::string dauer = !p || p->tanzdauerBis == 0 ? std::string()
-                              : p->tanzdauerVon == 0    ? satz("bis %1", zeit(p->tanzdauerBis))
-                              : zeit(p->tanzdauerVon) + (p->tanzdauerBis > p->tanzdauerVon ? "–" + zeit(p->tanzdauerBis) : "");
+    return tempo ? satz("%1 Schläge/min", s) : s;
+}
+
+} // namespace
+
+std::string musikangabe(const Turnier &t, const Runde &r, const Regelwerk &regeln)
+{
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    const Phase *p = phaseVon(t, r, b);
+    const Wettbewerbsart *w = regeln.wettbewerbsart(t.wettbewerbsart);
+    bool tempo = false;
+    const std::string s = taenzeMitTempo(t, r, w ? w->turnierart(t.turnierart) : nullptr, tempo);
+    const std::string dauer = tanzdauer(p);
     if (p && !p->durchgaenge.empty()) {
         std::string d;
-        for (const Phase::Durchgang &x : p->durchgaenge) {
-            std::string eins = x.starter == 0   ? satz("%1 %2 min alle zusammen", x.name, zeit(x.dauer))
-                               : x.starter == 1 ? satz("%1 %2 min einzeln", x.name, zeit(x.dauer))
-                                                : satz("%1 %2 min in Gruppen bis %3", x.name, zeit(x.dauer), x.starter);
-            std::string mit;
-            for (const std::string &tanz : x.taenze)
-                mit += (mit.empty() ? " (" : ", ") + tanz;
-            eins += mit.empty() ? "" : mit + ")";
-            d += (d.empty() ? "" : "; ") + (x.kann ? satz("auf Wunsch %1", eins) : eins);
-        }
+        for (const Phase::Durchgang &x : p->durchgaenge)
+            d += (d.empty() ? "" : "; ") + durchgangsangabe(x);
         const bool fest = std::any_of(p->durchgaenge.begin(), p->durchgaenge.end(), [](const Phase::Durchgang &x) { return !x.kann; });
         if (!fest && p->tanzdauerBis > 0)
             return satz("%1, je %2 min; %3", s, dauer, d);
@@ -1527,207 +1709,270 @@ std::string nummern(const std::vector<int> &l)
     return "[" + s + "]";
 }
 
-void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const std::string &B,
-                    std::vector<Ablaufmeldung> &m)
+// Spielt eine Beispielrechnung der Regeldatei mit der Engine nach und meldet Abweichungen.
+class Beispielrechner
 {
-    auto abw = [&](const std::string &pfad, const std::string &text) { m.push_back({pfad, "Beispielrechnung „" + b.name + "“: " + text}); };
-    Turnier t;
-    t.id = 1;
-    t.wettbewerbsart = b.wettbewerbsart;
-    t.turnierform = b.turnierform;
-    t.startgruppe = b.startgruppe;
-    std::size_t taenze = 1;
-    for (const Beispielrunde &br : b.runden)
-        if (!br.wertungen.empty()) {
-            taenze = br.wertungen.size();
-            break;
-        }
-    for (std::size_t i = 0; i < taenze; ++i)
-        t.taenze.push_back("T" + std::to_string(i + 1));
-    for (int i = 1; i <= b.wertungsrichter; ++i)
-        t.wertungsrichterIds.push_back(i);
-    for (int nr : b.starter) {
-        Meldung me;
-        me.starterId = nr;
-        me.startnummer = nr;
-        t.meldungen.push_back(me);
+public:
+    Beispielrechner(const Regelwerk &regeln, const Beispielrechnung &b, const std::string &B, std::vector<Ablaufmeldung> &m)
+        : m_regeln(regeln), m_b(b), m_B(B), m_m(m)
+    {
     }
-    const Ablaufbezug bezug = ablaufDesTurniers(t, regeln);
-    if (!bezug.ablauf || bezug.ablauf->name != b.ablauf) {
-        abw(B + ".ablauf", "das Turnier läuft nach " + (bezug.ablauf ? q(bezug.ablauf->name) : std::string("keinem Ablauf"))
-                               + ", nicht nach " + q(b.ablauf));
-        return;
-    }
-    std::string f;
-    std::string einstieg; // andere als die erste Option des Einstiegs (JMC ohne Vorrunde)
-    if (!b.runden.empty())
-        for (const auto &[id, name] : entscheidungErsteRunde(t, false, regeln).optionen)
-            if (id == b.runden.front().phase)
-                einstieg = id;
-    if (!legeErsteRundeAn(t, false, regeln, &f, 0, einstieg)) {
-        abw(B + ".runden[0]", "erste Runde abgelehnt: " + f);
-        return;
-    }
-    for (std::size_t ri = 0; ri < b.runden.size(); ++ri) {
-        const Beispielrunde &br = b.runden[ri];
-        const std::string R = B + ".runden[" + std::to_string(ri) + "]";
-        if (ri >= t.runden.size()) {
-            abw(R, "die Engine hat keine Runde " + std::to_string(ri + 1) + " angelegt");
+
+    void rechne()
+    {
+        baueTurnier();
+        m_bezug = ablaufDesTurniers(m_t, m_regeln);
+        if (!m_bezug.ablauf || m_bezug.ablauf->name != m_b.ablauf) {
+            abw(m_B + ".ablauf", "das Turnier läuft nach " + (m_bezug.ablauf ? q(m_bezug.ablauf->name) : std::string("keinem Ablauf"))
+                                     + ", nicht nach " + q(m_b.ablauf));
             return;
         }
-        if (!br.wertung.empty() && !stelleRundeAufWertungUm(t, static_cast<int>(ri), br.wertung, regeln, &f)) {
-            abw(R + ".wertung", f);
+        if (!legeErsteAn())
             return;
+        for (std::size_t ri = 0; ri < m_b.runden.size(); ++ri) {
+            if (!tanzeRunde(ri))
+                return;
+            if (ri + 1 < m_b.runden.size() && !geheWeiter(ri))
+                return;
         }
-        Runde &rd = t.runden[ri];
-        const std::string phase = phaseImAblauf(t, static_cast<int>(ri), bezug);
-        if (phase != br.phase) {
-            abw(R + ".phase", "die Engine legt die Phase " + q(phase) + " an, erwartet " + q(br.phase));
-            return;
+        pruefeFolge();
+        pruefePlaetze();
+    }
+
+private:
+    // Meldet die Abweichung; immer false, damit der Aufrufer damit abbrechen kann.
+    bool abw(const std::string &pfad, const std::string &text)
+    {
+        m_m.push_back({pfad, "Beispielrechnung „" + m_b.name + "“: " + text});
+        return false;
+    }
+
+    std::string pfad(std::size_t ri) const { return m_B + ".runden[" + std::to_string(ri) + "]"; }
+
+    const std::vector<int> &feldDer(const Beispielrunde &br) const { return br.starter.empty() ? m_b.starter : br.starter; }
+
+    void baueTurnier()
+    {
+        m_t.id = 1;
+        m_t.wettbewerbsart = m_b.wettbewerbsart;
+        m_t.turnierform = m_b.turnierform;
+        m_t.startgruppe = m_b.startgruppe;
+        const auto gewertet = std::find_if(m_b.runden.begin(), m_b.runden.end(), [](const Beispielrunde &br) { return !br.wertungen.empty(); });
+        const std::size_t taenze = gewertet == m_b.runden.end() ? 1 : gewertet->wertungen.size();
+        for (std::size_t i = 0; i < taenze; ++i)
+            m_t.taenze.push_back("T" + std::to_string(i + 1));
+        for (int i = 1; i <= m_b.wertungsrichter; ++i)
+            m_t.wertungsrichterIds.push_back(i);
+        for (int nr : m_b.starter) {
+            Meldung me;
+            me.starterId = nr;
+            me.startnummer = nr;
+            m_t.meldungen.push_back(me);
         }
-        std::vector<int> soll = br.starter.empty() ? b.starter : br.starter;
+    }
+
+    bool legeErsteAn()
+    {
+        std::string einstieg; // andere als die erste Option des Einstiegs (JMC ohne Vorrunde)
+        if (!m_b.runden.empty())
+            for (const auto &[id, name] : entscheidungErsteRunde(m_t, false, m_regeln).optionen)
+                if (id == m_b.runden.front().phase)
+                    einstieg = id;
+        return legeErsteRundeAn(m_t, false, m_regeln, &m_fehler, 0, einstieg) || abw(pfad(0), "erste Runde abgelehnt: " + m_fehler);
+    }
+
+    bool tanzeRunde(std::size_t ri)
+    {
+        const Beispielrunde &br = m_b.runden[ri];
+        const std::string R = pfad(ri);
+        if (ri >= m_t.runden.size())
+            return abw(R, "die Engine hat keine Runde " + std::to_string(ri + 1) + " angelegt");
+        if (!br.wertung.empty() && !stelleRundeAufWertungUm(m_t, static_cast<int>(ri), br.wertung, m_regeln, &m_fehler))
+            return abw(R + ".wertung", m_fehler);
+        Runde &rd = m_t.runden[ri];
+        const std::string phase = phaseImAblauf(m_t, static_cast<int>(ri), m_bezug);
+        if (phase != br.phase)
+            return abw(R + ".phase", "die Engine legt die Phase " + q(phase) + " an, erwartet " + q(br.phase));
+        std::vector<int> soll = feldDer(br);
         std::sort(soll.begin(), soll.end());
-        if (soll != rd.startnummern) {
-            abw(R + ".starter", "die Engine legt das Feld " + nummern(rd.startnummern) + " an, erwartet " + nummern(soll));
-            return;
-        }
-        // Wertungen nach Startnummer der Beispielrunde in die Reihenfolge der Runde.
-        const std::vector<int> &reihe = br.starter.empty() ? b.starter : br.starter;
+        if (soll != rd.startnummern)
+            return abw(R + ".starter", "die Engine legt das Feld " + nummern(rd.startnummern) + " an, erwartet " + nummern(soll));
+        if (erfassungsart(rd) != Erfassungsart::AjsWerte)
+            trageWertungenEin(rd, br);
+        else if (!trageAjsEin(rd, br, R))
+            return false;
+        if (rd.begegnungen && rd.auslosung.gruppen.empty()) // K.-o.-Runde nach einer Kreuz- oder AJS-Runde
+            loseStartfolge(m_t, static_cast<int>(ri), 0, {});
+        rd.erfassteZettel = m_t.wertungsrichterIds;
+        rd.zettelstandBekannt = true;
+        return true;
+    }
+
+    // Wertungen nach Startnummer der Beispielrunde in die Reihenfolge der Runde.
+    void trageWertungenEin(Runde &rd, const Beispielrunde &br) const
+    {
+        const std::vector<int> &reihe = feldDer(br);
         for (std::size_t ti = 0; ti < br.wertungen.size() && ti < rd.wertungen.size(); ++ti)
             for (std::size_t s = 0; s < reihe.size() && s < br.wertungen[ti].size(); ++s) {
-                if (erfassungsart(rd) == Erfassungsart::AjsWerte)
-                    continue;
                 const auto it = std::find(rd.startnummern.begin(), rd.startnummern.end(), reihe[s]);
                 rd.wertungen[ti][static_cast<std::size_t>(it - rd.startnummern.begin())] = br.wertungen[ti][s];
             }
-        // Absolute Wertung: je WR zwei Werte (Hundertstel) nebeneinander, WR der
-        // Reihe nach erst Gruppe 1, dann Gruppe 2; Toleranz je Runde in der Datei.
-        if (erfassungsart(rd) == Erfassungsart::AjsWerte) {
-            // AJS 24 und Vorträge mit einer Gruppe: je WR so viele Werte nebeneinander, wie der Tanz verlangt.
-            const bool skating = ajsMitSkating(rd.ajs.regeln), eineGruppe = skating || rd.ajs.regeln.gruppen.size() == 1;
-            const std::size_t halb = t.wertungsrichterIds.size() / 2;
-            if (!skating)
-                rd.ajs.toleranz = br.toleranz;
-            if (!skating && eineGruppe)
-                rd.ajs.gruppen = {t.wertungsrichterIds};
-            if (!eineGruppe)
-                rd.ajs.gruppen = {{t.wertungsrichterIds.begin(), t.wertungsrichterIds.begin() + static_cast<std::ptrdiff_t>(halb)},
-                              {t.wertungsrichterIds.begin() + static_cast<std::ptrdiff_t>(halb), t.wertungsrichterIds.end()}};
-            for (std::size_t ti = 0; eineGruppe && ti < br.wertungen.size(); ++ti) {
-                const std::size_t je = ajsSpalten(rd.ajs, static_cast<int>(ti)).size();
-                for (std::size_t s = 0; s < reihe.size() && s < br.wertungen[ti].size(); ++s)
-                    for (std::size_t k = 0; (k + 1) * je <= br.wertungen[ti][s].size() && k < t.wertungsrichterIds.size(); ++k) {
-                        const auto ab = br.wertungen[ti][s].begin() + static_cast<std::ptrdiff_t>(k * je);
-                        setzeAjsWerte(rd.ajs, static_cast<int>(ti), reihe[s], t.wertungsrichterIds[k], {ab, ab + static_cast<std::ptrdiff_t>(je)});
-                    }
+    }
+
+    // Absolute Wertung: je WR zwei Werte (Hundertstel) nebeneinander, WR der
+    // Reihe nach erst Gruppe 1, dann Gruppe 2; Toleranz je Runde in der Datei.
+    bool trageAjsEin(Runde &rd, const Beispielrunde &br, const std::string &R)
+    {
+        // AJS 24 und Vorträge mit einer Gruppe: je WR so viele Werte nebeneinander, wie der Tanz verlangt.
+        const bool skating = ajsMitSkating(rd.ajs.regeln), eineGruppe = skating || rd.ajs.regeln.gruppen.size() == 1;
+        const std::vector<int> &wr = m_t.wertungsrichterIds;
+        const auto mitte = wr.begin() + static_cast<std::ptrdiff_t>(wr.size() / 2);
+        if (!skating)
+            rd.ajs.toleranz = br.toleranz;
+        if (!skating && eineGruppe)
+            rd.ajs.gruppen = {wr};
+        if (!eineGruppe)
+            rd.ajs.gruppen = {{wr.begin(), mitte}, {mitte, wr.end()}};
+        for (std::size_t ti = 0; ti < br.wertungen.size(); ++ti)
+            for (std::size_t s = 0; s < feldDer(br).size() && s < br.wertungen[ti].size(); ++s) {
+                if (eineGruppe)
+                    trageAjsZeileEin(rd, static_cast<int>(ti), feldDer(br)[s], br.wertungen[ti][s]);
+                else
+                    trageAjsPaareEin(rd, static_cast<int>(ti), feldDer(br)[s], br.wertungen[ti][s]);
             }
-            for (std::size_t ti = 0; !eineGruppe && ti < br.wertungen.size(); ++ti)
-                for (std::size_t s = 0; s < reihe.size() && s < br.wertungen[ti].size(); ++s)
-                    for (std::size_t k = 0; 2 * k + 1 < br.wertungen[ti][s].size() && k < t.wertungsrichterIds.size(); ++k)
-                        setzeAjsWertung(rd.ajs, static_cast<int>(ti), reihe[s], t.wertungsrichterIds[k],
-                                        br.wertungen[ti][s][2 * k], br.wertungen[ti][s][2 * k + 1]);
-            if (const AjsAuswertung e = werteAjsRunde(t, rd); !e.auswertbar) {
-                abw(R + ".wertungen", e.fehler.empty() ? std::string("nicht auswertbar") : e.fehler.front());
-                return;
-            }
+        const AjsAuswertung e = werteAjsRunde(m_t, rd);
+        return e.auswertbar || abw(R + ".wertungen", e.fehler.empty() ? std::string("nicht auswertbar") : e.fehler.front());
+    }
+
+    void trageAjsZeileEin(Runde &rd, int tanz, int startnummer, const std::vector<int> &werte) const
+    {
+        const std::size_t je = ajsSpalten(rd.ajs, tanz).size();
+        for (std::size_t k = 0; (k + 1) * je <= werte.size() && k < m_t.wertungsrichterIds.size(); ++k) {
+            const auto ab = werte.begin() + static_cast<std::ptrdiff_t>(k * je);
+            setzeAjsWerte(rd.ajs, tanz, startnummer, m_t.wertungsrichterIds[k], {ab, ab + static_cast<std::ptrdiff_t>(je)});
         }
-        if (rd.begegnungen && rd.auslosung.gruppen.empty()) // K.-o.-Runde nach einer Kreuz- oder AJS-Runde
-            loseStartfolge(t, static_cast<int>(ri), 0, {});
-        rd.erfassteZettel = t.wertungsrichterIds;
-        rd.zettelstandBekannt = true;
-        if (ri + 1 == b.runden.size())
-            break;
-        // Parallele Platzierungen (Kleines, danach Großes Finale) liegen schon an.
-        if (phasentypDerRunde(rd) == Phasentyp::Platzierung && ri + 1 < t.runden.size())
-            continue;
-        if (phasentypDerRunde(rd) == Phasentyp::Platzierung) {
-            abw(R, "nach der Platzierungsphase " + q(phase) + " folgt keine Runde");
-            return;
-        }
-        const Beispielrunde &nb = b.runden[ri + 1];
-        const std::vector<int> &naechste = nb.starter.empty() ? b.starter : nb.starter;
-        // Hoffnungsrunde: Wie viele direkt weiterkommen und wie viele aufsteigen, steht in den folgenden Feldern.
-        if (const Phase *p = bezug.ablauf->phase(phase); p && !p->hoffnungsrunde.empty() && p->hoffnungsrunde == nb.phase) {
-            const std::vector<int> aktiv = aktiveStarter(t, rd);
-            const std::vector<int> danach = ri + 2 < b.runden.size() ? b.runden[ri + 2].starter : std::vector<int>{};
-            const auto auf = std::count_if(naechste.begin(), naechste.end(), [&](int n) { return std::find(danach.begin(), danach.end(), n) != danach.end(); });
-            if (!legeHoffnungsrundeAn(t, static_cast<int>(ri), static_cast<int>(aktiv.size()) - static_cast<int>(naechste.size()),
-                                      std::max(1, static_cast<int>(auf)), regeln, &f)) {
-                abw(B + ".runden[" + std::to_string(ri + 1) + "]", "Runde abgelehnt: " + f);
-                return;
-            }
-            continue;
-        }
-        int anzahl = 0;
-        for (int n : naechste)
-            anzahl += std::find(rd.startnummern.begin(), rd.startnummern.end(), n) != rd.startnummern.end();
+    }
+
+    void trageAjsPaareEin(Runde &rd, int tanz, int startnummer, const std::vector<int> &werte) const
+    {
+        for (std::size_t k = 0; 2 * k + 1 < werte.size() && k < m_t.wertungsrichterIds.size(); ++k)
+            setzeAjsWertung(rd.ajs, tanz, startnummer, m_t.wertungsrichterIds[k], werte[2 * k], werte[2 * k + 1]);
+    }
+
+    // Legt die Runde nach `ri` so an, wie das Beispiel weitergeht.
+    bool geheWeiter(std::size_t ri)
+    {
+        const Runde &rd = m_t.runden[ri];
+        const std::string phase = phaseImAblauf(m_t, static_cast<int>(ri), m_bezug);
+        if (phasentypDerRunde(rd) == Phasentyp::Platzierung) // Parallele Platzierungen (Kleines, danach Großes Finale) liegen schon an.
+            return ri + 1 < m_t.runden.size() || abw(pfad(ri), "nach der Platzierungsphase " + q(phase) + " folgt keine Runde");
+        const Beispielrunde &nb = m_b.runden[ri + 1];
+        const Phase *p = m_bezug.ablauf->phase(phase);
+        const bool ok = p && !p->hoffnungsrunde.empty() && p->hoffnungsrunde == nb.phase ? legeHoffnungAn(ri) : legeFolgeAn(ri);
+        if (!ok && !m_gemeldet)
+            abw(pfad(ri + 1), "Runde abgelehnt: " + m_fehler);
+        return ok;
+    }
+
+    // Hoffnungsrunde: Wie viele direkt weiterkommen und wie viele aufsteigen, steht in den folgenden Feldern.
+    bool legeHoffnungAn(std::size_t ri)
+    {
+        const std::vector<int> &naechste = feldDer(m_b.runden[ri + 1]);
+        const std::vector<int> aktiv = aktiveStarter(m_t, m_t.runden[ri]);
+        const std::vector<int> danach = ri + 2 < m_b.runden.size() ? m_b.runden[ri + 2].starter : std::vector<int>{};
+        const auto auf = std::count_if(naechste.begin(), naechste.end(), [&](int n) { return std::find(danach.begin(), danach.end(), n) != danach.end(); });
+        return legeHoffnungsrundeAn(m_t, static_cast<int>(ri), static_cast<int>(aktiv.size()) - static_cast<int>(naechste.size()),
+                                    std::max(1, static_cast<int>(auf)), m_regeln, &m_fehler);
+    }
+
+    bool legeFolgeAn(std::size_t ri)
+    {
+        const Beispielrunde &br = m_b.runden[ri];
+        const int runde = static_cast<int>(ri);
+        const int anzahl = anzahlWeiter(ri);
+        const std::optional<Rundenart> art = folgeart(ri, anzahl);
+        if (!art)
+            return false;
+        if (!br.entscheidung.empty() && offeneEntscheidung(m_t, runde, anzahl, m_regeln).noetig)
+            return legeNaechsteRundeNachEntscheidungAn(m_t, runde, anzahl, br.entscheidung, "Beispielrechnung", {}, m_regeln, &m_fehler);
+        return erfassungsart(m_t.runden[ri]) == Erfassungsart::AjsWerte
+                   ? legeFolgerundeNachAjsAn(m_t, runde, anzahl, *art, m_regeln, &m_fehler)
+                   : legeNaechsteRundeAn(m_t, runde, anzahl, *art, m_regeln, &m_fehler);
+    }
+
+    int anzahlWeiter(std::size_t ri) const
+    {
+        const Runde &rd = m_t.runden[ri];
         // Mehrheit der Kreuze: die Regel nennt die Zahl selbst (die nächste Runde
         // kann das Kleine Finale sein, ihr Feld sagt darüber nichts).
-        if (br.entscheidung.empty() && kreuzphase(t, static_cast<int>(ri), regeln)) {
-            const Schnittanalyse sa = schnittanalyse(t, static_cast<int>(ri), regeln);
+        if (m_b.runden[ri].entscheidung.empty() && kreuzphase(m_t, static_cast<int>(ri), m_regeln)) {
+            const Schnittanalyse sa = schnittanalyse(m_t, static_cast<int>(ri), m_regeln);
             if (sa.vorschlag >= 0)
-                anzahl = sa.optionen[static_cast<std::size_t>(sa.vorschlag)].paare;
+                return sa.optionen[static_cast<std::size_t>(sa.vorschlag)].paare;
         }
-        Rundenart art;
+        const std::vector<int> &naechste = feldDer(m_b.runden[ri + 1]);
+        return static_cast<int>(std::count_if(naechste.begin(), naechste.end(), [&](int n) { return std::find(rd.startnummern.begin(), rd.startnummern.end(), n) != rd.startnummern.end(); }));
+    }
+
+    // Art der nächsten Runde; ohne Wert ist die Abweichung schon gemeldet.
+    std::optional<Rundenart> folgeart(std::size_t ri, int anzahl)
+    {
+        const Beispielrunde &br = m_b.runden[ri];
         if (!br.entscheidung.empty()) {
-            const Phase *o = bezug.ablauf->phase(br.entscheidung);
-            art = rundenartDesTyps(o ? o->typ : Phasentyp::Auswahl, false);
-        } else if (phasentypDerRunde(rd) == Phasentyp::Sichtung) {
-            Schrittanfrage a;
-            a.runde = static_cast<int>(ri);
-            a.paare = anzahl;
-            const Engineschritt s = naechsterSchritt(t, regeln, a);
-            if (s.art != Schrittart::Phase) {
-                abw(R, s.fehler.empty() ? std::string("nach der Sichtung kein Schritt") : s.fehler);
-                return;
-            }
-            art = rundenartDesTyps(s.ziele.front().typ, false);
-        } else {
-            art = zielFuerSchnitt(t, static_cast<int>(ri), anzahl, regeln);
+            const Phase *o = m_bezug.ablauf->phase(br.entscheidung);
+            return rundenartDesTyps(o ? o->typ : Phasentyp::Auswahl, false);
         }
-        const bool mitEntscheidung =
-            !br.entscheidung.empty() && offeneEntscheidung(t, static_cast<int>(ri), anzahl, regeln).noetig;
-        const bool ajs = erfassungsart(rd) == Erfassungsart::AjsWerte;
-        const bool ok = !mitEntscheidung && ajs
-                            ? legeFolgerundeNachAjsAn(t, static_cast<int>(ri), anzahl, art, regeln, &f)
-                        : !mitEntscheidung
-                            ? legeNaechsteRundeAn(t, static_cast<int>(ri), anzahl, art, regeln, &f)
-                            : legeNaechsteRundeNachEntscheidungAn(t, static_cast<int>(ri), anzahl, br.entscheidung,
-                                                                  "Beispielrechnung", {}, regeln, &f);
-        if (!ok) {
-            abw(B + ".runden[" + std::to_string(ri + 1) + "]", "Runde abgelehnt: " + f);
+        if (phasentypDerRunde(m_t.runden[ri]) != Phasentyp::Sichtung)
+            return zielFuerSchnitt(m_t, static_cast<int>(ri), anzahl, m_regeln);
+        Schrittanfrage a;
+        a.runde = static_cast<int>(ri);
+        a.paare = anzahl;
+        const Engineschritt s = naechsterSchritt(m_t, m_regeln, a);
+        if (s.art == Schrittart::Phase)
+            return rundenartDesTyps(s.ziele.front().typ, false);
+        m_gemeldet = true;
+        abw(pfad(ri), s.fehler.empty() ? std::string("nach der Sichtung kein Schritt") : s.fehler);
+        return std::nullopt;
+    }
+
+    void pruefeFolge()
+    {
+        if (m_b.erwarteteFolge.empty())
+            return;
+        std::vector<std::string> ist;
+        for (int i = 0; i < static_cast<int>(m_t.runden.size()); ++i)
+            ist.push_back(phaseImAblauf(m_t, i, m_bezug));
+        if (ist == m_b.erwarteteFolge)
+            return;
+        std::string s;
+        for (const auto &x : ist)
+            s += (s.empty() ? "" : ", ") + x;
+        abw(m_B + ".erwartet.folge", "die Engine wählt die Folge [" + s + "]");
+    }
+
+    void pruefePlaetze()
+    {
+        if (m_b.erwartetePlaetze.empty())
+            return;
+        if (!platzierungAusgewertet(m_t)) {
+            abw(m_B + ".erwartet.plaetze", "die Platzierung ist nicht auswertbar");
             return;
         }
+        // Sichtung: Nach außen gibt es keine Plätze; das Beispiel prüft die Rangfolge der Klassen.
+        const Gesamtergebnis g = istSichtung(m_t) ? gesamtergebnisOhneStichrunden(m_t, &m_regeln) : gesamtergebnisImTurnier(m_t, m_regeln);
+        for (std::size_t i = 0; i < m_b.erwartetePlaetze.size(); ++i)
+            pruefePlatz(g, m_b.erwartetePlaetze[i], m_B + ".erwartet.plaetze[" + std::to_string(i) + "]");
     }
-    if (!b.erwarteteFolge.empty()) {
-        std::vector<std::string> ist;
-        for (int i = 0; i < static_cast<int>(t.runden.size()); ++i)
-            ist.push_back(phaseImAblauf(t, i, bezug));
-        if (ist != b.erwarteteFolge) {
-            std::string s;
-            for (const auto &x : ist)
-                s += (s.empty() ? "" : ", ") + x;
-            abw(B + ".erwartet.folge", "die Engine wählt die Folge [" + s + "]");
-        }
-    }
-    if (b.erwartetePlaetze.empty())
-        return;
-    if (!platzierungAusgewertet(t)) {
-        abw(B + ".erwartet.plaetze", "die Platzierung ist nicht auswertbar");
-        return;
-    }
-    // Sichtung: Nach außen gibt es keine Plätze; das Beispiel prüft die Rangfolge der Klassen.
-    const Gesamtergebnis g = istSichtung(t) ? gesamtergebnisOhneStichrunden(t, &regeln) : gesamtergebnisImTurnier(t, regeln);
-    for (std::size_t i = 0; i < b.erwartetePlaetze.size(); ++i) {
-        const Beispielplatz &x = b.erwartetePlaetze[i];
-        const std::string X = B + ".erwartet.plaetze[" + std::to_string(i) + "]";
+
+    void pruefePlatz(const Gesamtergebnis &g, const Beispielplatz &x, const std::string &X)
+    {
         const Ergebniszeile *z = nullptr;
         for (const auto &e : g.zeilen)
             if (e.startnummer == x.startnummer)
                 z = &e;
         if (!z || z->platz.von <= 0) {
             abw(X, "Startnummer " + std::to_string(x.startnummer) + " hat keinen Platz");
-            continue;
+            return;
         }
         const double ist = (z->platz.von + z->platz.bis) / 2.0;
         if (std::abs(ist - x.platz) > 1e-9) {
@@ -1736,7 +1981,16 @@ void rechneBeispiel(const Regelwerk &regeln, const Beispielrechnung &b, const st
             abw(X, "Startnummer " + std::to_string(x.startnummer) + " bekommt Platz " + text);
         }
     }
-}
+
+    const Regelwerk &m_regeln;
+    const Beispielrechnung &m_b;
+    const std::string &m_B;
+    std::vector<Ablaufmeldung> &m_m;
+    Turnier m_t;
+    Ablaufbezug m_bezug;
+    std::string m_fehler;
+    bool m_gemeldet = false;
+};
 
 } // namespace
 
@@ -1749,7 +2003,7 @@ std::vector<Ablaufmeldung> fuehreBeispieleAus(const Regelwerk &regeln)
         const Ablaufdefinition *a = d.ablaufdefinition(b.ablauf);
         if (!a || !a->startbar || !nichtAusfuehrbar(d, *a, regeln).empty())
             continue;
-        rechneBeispiel(regeln.fuerWettbewerbsart(b.wettbewerbsart), b, "beispiele[" + std::to_string(i) + "]", m);
+        Beispielrechner(regeln.fuerWettbewerbsart(b.wettbewerbsart), b, "beispiele[" + std::to_string(i) + "]", m).rechne();
     }
     return m;
 }

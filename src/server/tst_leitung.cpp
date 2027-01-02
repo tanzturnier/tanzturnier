@@ -24,6 +24,7 @@
 #include <QTime>
 #include <QWebSocket>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -616,6 +617,138 @@ private slots:
         QCOMPARE(taenze[1].toObject()["ausgefallen"].toArray()[0].toInt(), 202);
     }
 
+    // Gruppen behalten ihre Nummer, auch wenn niemand mehr übrig ist; eine Startfolge rückt auf.
+    void auslosungOhneAusgefallene()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &t = v.turniere[1];
+        Runde &r = t.runden[0];
+        for (int nr : {201, 202, 203, 204})
+            r.ausfaelle.push_back({nr, 0, Ausfallart::NichtAngetreten, false, "", {}});
+        const auto gruppen = [&](int tanz) { return leitungTeil(v, t, QStringLiteral("auslosung"), 0)["taenze"].toArray()[tanz].toObject()["gruppen"].toArray(); };
+        QCOMPARE(gruppen(0), (QJsonArray{QJsonArray(), QJsonArray{205, 206, 207, 208}}));
+        QCOMPARE(gruppen(1), (QJsonArray{QJsonArray{205, 207}, QJsonArray{206, 208}}));
+        r.auslosung.gruppen = {{{208}, {201}, {207}, {202}, {206}, {203}, {205}, {204}}};
+        r.auslosung.jeTanz = false;
+        QCOMPARE(gruppen(0), (QJsonArray{QJsonArray{208}, QJsonArray{207}, QJsonArray{206}, QJsonArray{205}}));
+    }
+
+    // Alle Kreuze da, Folgerunde noch nicht angelegt: Kreuzsummen, die meisten zuerst, dann nach Nummer.
+    void schnittNochOffen()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &t = v.turniere[2];
+        t.runden.resize(1);
+        for (auto &tanz : t.runden[0].wertungen)
+            std::reverse(tanz.begin(), tanz.end()); // jetzt liegen 306 bis 308 vorn
+        t.ablauf.runde = 0;
+        const QJsonObject o = leitungTeil(v, t, QStringLiteral("zwischenstand"), 0);
+        QCOMPARE(o["hinweis"].toString(), QString("Schnitt noch nicht entschieden"));
+        QVERIFY(!o["entschieden"].toBool() && !o.contains("qualifiziert"));
+        QJsonArray folge, kreuze;
+        for (const QJsonValue &z : o["kreuzsummen"].toArray()) {
+            folge.append(z["startnummer"]);
+            kreuze.append(z["kreuze"]);
+        }
+        QCOMPARE(folge, (QJsonArray{306, 307, 308, 301, 302, 303, 304, 305}));
+        QCOMPARE(kreuze, (QJsonArray{6, 6, 6, 0, 0, 0, 0, 0}));
+    }
+
+    // Zählen die Kreuze früherer Runden mit, steht bei allen die Zusammensetzung, auch bei den Ausgeschiedenen.
+    void kreuzeAusMehrerenRunden()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &t = v.turniere[2];
+        Runde zweite = t.runden[0];
+        zweite.art = Rundenart::Zwischenrunde;
+        zweite.kreuzeAusRunden = {0};
+        t.runden.insert(t.runden.begin() + 1, zweite);
+        const QJsonObject o = leitungTeil(v, t, QStringLiteral("zwischenstand"), 1);
+        QCOMPARE(o["kreuzeAusRunden"].toInt(), 2);
+        QCOMPARE(o["qualifiziert"].toArray()[0].toObject()["kreuze"].toString(), QString("12 (6 + 6)"));
+        QCOMPARE(o["ausgeschieden"].toArray()[0].toObject()["kreuze"].toString(), QString("0 (0 + 0)"));
+    }
+
+    // Die Übrigen tanzen eine eigene Platzierungsrunde: Sie stehen dort, nicht unter den Ausgeschiedenen.
+    void zweiteRundeDerUebrigen()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &t = v.turniere[2];
+        Runde klein = endrunde({306, 304, 305}, false);
+        klein.phase = "kleines-finale";
+        klein.feldAus = {0, Feldliste::Uebrige};
+        t.runden.insert(t.runden.begin() + 1, klein);
+        const QJsonObject o = leitungTeil(v, t, QStringLiteral("zwischenstand"), 0);
+        const QJsonArray weitere = o["zweiteRunden"].toArray();
+        QCOMPARE(weitere.size(), 1);
+        QJsonArray feld;
+        for (const QJsonValue &z : weitere[0]["zeilen"].toArray()) {
+            feld.append(z["startnummer"]);
+            QCOMPARE(z["kreuze"].toInt(-1), 0);
+        }
+        QCOMPARE(feld, (QJsonArray{304, 305, 306}));
+        for (const QJsonValue &z : o["ausgeschieden"].toArray())
+            QVERIFY(z["startnummer"].toInt() > 306);
+    }
+
+    // Nur Kreuzsummen eingegeben: keine Werte je Wertungsrichter.
+    void nurKreuzsummen()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &t = v.turniere[2];
+        QVERIFY(!leitungTeil(v, t, QStringLiteral("wertung"), 0)["nurSumme"].toBool());
+        QCOMPARE(leitungTeil(v, t, QStringLiteral("wertung"), 0)["zeilen"].toArray()[0].toObject()["werte"].toArray(), (QJsonArray{QJsonArray{1, 1, 1}, QJsonArray{1, 1, 1}}));
+        Runde &r = t.runden[0];
+        r.eingabeart = Eingabeart::Kreuzsumme;
+        r.kreuzsummen = {5, 6, 4, 1, 0, 0, 2, 0};
+        const QJsonObject o = leitungTeil(v, t, QStringLiteral("wertung"), 0);
+        QVERIFY(o["nurSumme"].toBool());
+        const QJsonObject erste = o["zeilen"].toArray()[0].toObject();
+        QVERIFY(!erste.contains("werte"));
+        QCOMPARE(erste["summe"].toInt(), 5);
+    }
+
+    // Regel 10 und 11 stehen am Paar und im Hinweis darunter.
+    void skatingregelGenannt()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &t = v.turniere[3];
+        Runde &r = t.runden[0];
+        t.taenze = {"Langsamer Walzer", "Quickstep", "Tango"};
+        // Plätze je Tanz: 401 1-1-3, 402 2-2-1, 403 3-3-2; 401 und 402 haben Summe 5, mehr erste Plätze entscheiden.
+        r.wertungen = {{{1, 1, 1}, {2, 2, 2}, {3, 3, 3}}, {{1, 1, 1}, {2, 2, 2}, {3, 3, 3}}, {{3, 3, 3}, {1, 1, 1}, {2, 2, 2}}};
+        const QJsonObject o = leitungTeil(v, t, QStringLiteral("wertung"), 0);
+        const QJsonObject erste = o["zeilen"].toArray()[0].toObject();
+        QCOMPARE(erste["startnummer"].toInt(), 401);
+        QCOMPARE(erste["summe"].toString(), QString("5"));
+        QCOMPARE(erste["regel"].toInt(), 10);
+        QVERIFY(o["skating"].toString().contains("Nr. 401: Regel 10"));
+    }
+
+    // Disqualifiziert: statt eines Platzes das „D“, auch in der Tabelle der Endrunde. Die übrigen behalten ihren Platz.
+    void disqualifiziertInDerEndrunde()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &t = v.turniere[3];
+        t.runden[0].wertungen[1] = {{3, 3, 3}, {1, 1, 1}, {2, 2, 2}}; // ab dem zweiten Tanz Letzter
+        t.runden[0].ausfaelle.push_back({401, 1, Ausfallart::Disqualifikation, false, "erfunden", {}});
+        QJsonObject platz;
+        for (const QJsonValue &z : leitungTeil(v, t, QStringLiteral("wertung"), 0)["zeilen"].toArray())
+            platz[QString::number(z["startnummer"].toInt())] = z["platz"];
+        QCOMPARE(platz["402"].toString(), QString("1"));
+        QCOMPARE(platz["401"].toString(), QString("D"));
+    }
+
+    // Ohne Rollen und Wertungsgericht erscheint das Turnier nicht in der Besetzung.
+    void besetzungOhneLeereTurniere()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        const int vorher = static_cast<int>(leitungBesetzung(v)["turniere"].toArray().size());
+        v.turniere[1].wertungsrichterIds.clear();
+        v.turniere[1].runden.clear();
+        QCOMPARE(leitungBesetzung(v)["turniere"].toArray().size(), vorher - 1);
+    }
+
     // R2-MT-11: Nicht nur wie viele Zettel, sondern wessen Zettel fehlen.
     void fehlendeWertungsrichter()
     {
@@ -649,6 +782,29 @@ private slots:
         Veranstaltung v = veranstaltung("2026-12-20");
         v.turniere[1].runden[0].auslosung.zeitpunkt = "2026-12-20T14:03:00";
         QCOMPARE(leitungTeil(v, v.turniere[1], QStringLiteral("auslosung"), 0)["zeitpunkt"].toString(), QString("2026-12-20T14:03:00"));
+    }
+
+    // Gemeinsam getanzte Turniere: Das führende nennt öffentlich alle Paare, das andere nur seine eigenen; Abgemeldete fehlen.
+    void oeffentlicheStarterJeTurnier()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &fuehrend = v.turniere[3], &partner = v.turniere[0];
+        fuehrend.kombination.mitTurnierIds = {partner.id};
+        fuehrend.meldungen[2].ursprungTurnierId = partner.id;
+        fuehrend.meldungen[1].status = Meldestatus::Abgemeldet;
+        for (Starter &s : v.starter)
+            if (s.id == fuehrend.meldungen[0].starterId)
+                s.teamname = "Team Eins";
+        const QJsonArray turniere = oeffentlicheVeranstaltung(v)["turniere"].toArray();
+        const QJsonArray alle = turniere[3].toObject()["starter"].toArray(), andere = turniere[0].toObject()["starter"].toArray();
+        QJsonArray nummern;
+        for (const QJsonValue &x : alle)
+            nummern.append(x["startnummer"]);
+        QCOMPARE(nummern, (QJsonArray{401, 403}));
+        QCOMPARE(alle[0].toObject()["teamname"].toString(), QString("Team Eins"));
+        QCOMPARE(andere.size(), 1);
+        QCOMPARE(andere[0].toObject()["startnummer"].toInt(), 403);
+        QVERIFY(!andere[0].toObject().contains("teamname"));
     }
 
     // R4-DTV-2: Vor dem Start einer Meisterschaft gibt auch die offene Schnittstelle keine Startnummer her, auch nicht über die Reihenfolge.

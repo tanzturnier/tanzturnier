@@ -1,0 +1,1179 @@
+## Layout Nichts
+zeile:0,90 umbruch:0 0,0 takt:80
+## Layout Tanz
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Oberzeile, Feld 96,812 760x48 | farbe:@dunkel | bedingung:1 | bedingungFeld:oberzeile | mindestbreite:200 | auftritt:1/0 200+350
+2 Oberzeile 124,812 704x48 | text:{oberzeile} | groesse:28 | kleinste:20 | textfarbe:@akzent | bedingung:1 | bedingungFeld:oberzeile | auftritt:2/3 550+250
+1 Balken 96,860 1280x156 | verlauf:ja | mindestbreite:860 | folgt:balken | auftritt:1/0 100+350
+1 Linie 96,1008 1280x8 | farbe:@akzent | mindestbreite:860 | folgt:balken | auftritt:1/0 100+350
+1 Logo, Platte 1376,860 448x156 | farbe:@logoplatte | bedingung:1 | bedingungFeld:logo | folgt:balken | auftritt:1/0 200+350
+5  1396,874 408x128 | bedingung:1 | bedingungFeld:logo | folgt:balken | auftritt:1/0 550+250
+4  132,876 132x116 | auftritt:2/3 550+250
+2 Name (mit Flagge) 292,876 1040x72 | fassung:name | text:{titel} | groesse:62 | kleinste:40 | bedingung:1 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Verein, Zusatz (mit Flagge) 292,948 1040x52 | fassung:zusatz | text:{untertitel} | groesse:38 | mager:ja | bedingung:1 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Name (ohne Flagge) 132,876 1200x72 | fassung:name | text:{titel} | groesse:62 | kleinste:40 | bedingung:2 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Verein, Zusatz (ohne Flagge) 132,948 1200x52 | fassung:zusatz | text:{untertitel} | groesse:38 | mager:ja | bedingung:2 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+## Layout Paar
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Oberzeile, Feld 96,812 760x48 | farbe:@dunkel | bedingung:1 | bedingungFeld:oberzeile | mindestbreite:200 | auftritt:1/0 200+350
+2 Oberzeile 124,812 704x48 | text:{oberzeile} | groesse:28 | kleinste:20 | textfarbe:@akzent | bedingung:1 | bedingungFeld:oberzeile | auftritt:2/3 550+250
+1 Feld links 96,860 165x156 | farbe:@platz | bedingung:1 | bedingungFeld:kennung | auftritt:1/0 0+350
+2 Nummer oder Platz 102,860 145x156 | text:{kennung} | groesse:84 | kleinste:40 | ausrichtung:1 | textfarbe:@platztext | bedingung:1 | bedingungFeld:kennung | auftritt:2/3 550+250
+1 Balken, Anfang 96,860 165x156 | bedingung:2 | bedingungFeld:kennung | auftritt:1/0 0+350
+1 Linie, Anfang 96,1008 165x8 | farbe:@akzent | bedingung:2 | bedingungFeld:kennung | auftritt:1/0 0+350
+1 Linie, Feld links 253,860 8x156 | farbe:@akzent | bedingung:1 | bedingungFeld:kennung | auftritt:1/0 0+350
+1 Balken 261,860 1115x156 | verlauf:ja | mindestbreite:695 | folgt:balken | auftritt:1/0 100+350
+1 Linie 261,1008 1115x8 | farbe:@akzent | mindestbreite:695 | folgt:balken | auftritt:1/0 100+350
+1 Logo, Platte 1376,860 448x156 | farbe:@logoplatte | bedingung:1 | bedingungFeld:logo | folgt:balken | auftritt:1/0 200+350
+5  1396,874 408x128 | bedingung:1 | bedingungFeld:logo | folgt:balken | auftritt:1/0 550+250
+4  297,876 132x116 | auftritt:2/3 550+250
+2 Name (mit Flagge) 457,876 875x72 | fassung:name | text:{titel} | groesse:62 | kleinste:40 | bedingung:1 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Verein, Zusatz (mit Flagge) 457,948 875x52 | fassung:zusatz | text:{untertitel} | groesse:38 | mager:ja | bedingung:1 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Name (ohne Flagge) 297,876 1035x72 | fassung:name | text:{titel} | groesse:62 | kleinste:40 | bedingung:2 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Verein, Zusatz (ohne Flagge) 297,948 1035x52 | fassung:zusatz | text:{untertitel} | groesse:38 | mager:ja | bedingung:2 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+## Layout Offizieller
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Oberzeile, Feld 96,812 760x48 | farbe:@dunkel | bedingung:1 | bedingungFeld:oberzeile | mindestbreite:200 | auftritt:1/0 200+350
+2 Oberzeile 124,812 704x48 | text:{oberzeile} | groesse:28 | kleinste:20 | textfarbe:@akzent | bedingung:1 | bedingungFeld:oberzeile | auftritt:2/3 550+250
+1 Balken 96,860 1280x156 | verlauf:ja | mindestbreite:860 | folgt:balken | auftritt:1/0 100+350
+1 Linie 96,1008 1280x8 | farbe:@akzent | mindestbreite:860 | folgt:balken | auftritt:1/0 100+350
+1 Logo, Platte 1376,860 448x156 | farbe:@logoplatte | bedingung:1 | bedingungFeld:logo | folgt:balken | auftritt:1/0 200+350
+5  1396,874 408x128 | bedingung:1 | bedingungFeld:logo | folgt:balken | auftritt:1/0 550+250
+4  132,876 132x116 | auftritt:2/3 550+250
+2 Name (mit Flagge) 292,876 1040x72 | fassung:name | text:{titel} | groesse:62 | kleinste:40 | bedingung:1 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Verein, Zusatz (mit Flagge) 292,948 1040x52 | fassung:zusatz | text:{untertitel} | groesse:38 | mager:ja | bedingung:1 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Name (ohne Flagge) 132,876 1200x72 | fassung:name | text:{titel} | groesse:62 | kleinste:40 | bedingung:2 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Verein, Zusatz (ohne Flagge) 132,948 1200x52 | fassung:zusatz | text:{untertitel} | groesse:38 | mager:ja | bedingung:2 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+## Layout Einteilung
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Kopf 96,64 1728x128 | verlauf:ja | auftritt:1/0 0+350
+1 Kopf, Linie 96,192 1728x8 | farbe:@akzent | auftritt:1/0 0+350
+2 Überschrift 132,74 1656x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:36 | bedingung:2 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Unterzeile 132,138 1656x44 | text:{untertitel} | groesse:34 | kleinste:26 | mager:ja | auftritt:2/3 350+250
+2 Überschrift neben den Spaltenköpfen 132,74 868x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:32 | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Spaltenköpfe 1020,72 780x66 | text:{spalten} | groesse:28 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | textfarbe:@blass | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+1 Zeile 96,200 1728x82 | farbe:@dunkel | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, jede zweite 96,200 1728x82 | farbe:@zeileHell | bedingung:1 | bedingungFeld:gerade | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, hervorgehoben 96,200 1728x82 | farbe:@hervor | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Feld 96,200 190x82 | farbe:@platz | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Marke 286,200 10x82 | farbe:@akzent | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+2 Platz oder Nummer 106,200 170x82 | text:{links} | groesse:46 | kleinste:30 | ausrichtung:1 | textfarbe:@platztext | jeZeile:ja | auftritt:2/3 550+250
+4  310,213 88x56 | jeZeile:ja | auftritt:1/0 550+200
+2 Name 424,200 760x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name ohne Flaggen 316,200 868x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:!flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen 424,200 1376x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen, ohne Flaggen 316,200 1484x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:!flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Verein 1204,200 596x82 | text:{rechts} | groesse:34 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:2 | bedingungFeld:wert1,rechtsUnten | jeZeile:ja | auftritt:2/3 550+250
+2 Verein über dem Land 1204,205 596x38 | text:{rechts} | groesse:32 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Land 1204,243 596x34 | text:{rechtsUnten} | groesse:28 | kleinste:22 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Zahlen 1020,200 780x82 | text:{werte} | groesse:40 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | bedingung:1 | bedingungFeld:wert1 | jeZeile:ja | auftritt:2/3 550+250
+1 Legende, Feld 96,192 1728x48 | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:1/0 200+350
+2 Legende 124,192 1672x48 | text:{legende} | groesse:28 | kleinste:22 | mager:ja | textfarbe:@blass | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:2/3 550+250
+## Layout Qualifizierte
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Kopf 96,64 1728x128 | verlauf:ja | auftritt:1/0 0+350
+1 Kopf, Linie 96,192 1728x8 | farbe:@akzent | auftritt:1/0 0+350
+2 Überschrift 132,74 1656x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:36 | bedingung:2 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Unterzeile 132,138 1656x44 | text:{untertitel} | groesse:34 | kleinste:26 | mager:ja | auftritt:2/3 350+250
+2 Überschrift neben den Spaltenköpfen 132,74 868x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:32 | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Spaltenköpfe 1020,72 780x66 | text:{spalten} | groesse:28 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | textfarbe:@blass | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+1 Zeile 96,200 1728x82 | farbe:@dunkel | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, jede zweite 96,200 1728x82 | farbe:@zeileHell | bedingung:1 | bedingungFeld:gerade | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, hervorgehoben 96,200 1728x82 | farbe:@hervor | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Feld 96,200 190x82 | farbe:@platz | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Marke 286,200 10x82 | farbe:@akzent | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+2 Platz oder Nummer 106,200 170x82 | text:{links} | groesse:46 | kleinste:30 | ausrichtung:1 | textfarbe:@platztext | jeZeile:ja | auftritt:2/3 550+250
+4  310,213 88x56 | jeZeile:ja | auftritt:1/0 550+200
+2 Name 424,200 760x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name ohne Flaggen 316,200 868x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:!flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen 424,200 1376x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen, ohne Flaggen 316,200 1484x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:!flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Verein 1204,200 596x82 | text:{rechts} | groesse:34 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:2 | bedingungFeld:wert1,rechtsUnten | jeZeile:ja | auftritt:2/3 550+250
+2 Verein über dem Land 1204,205 596x38 | text:{rechts} | groesse:32 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Land 1204,243 596x34 | text:{rechtsUnten} | groesse:28 | kleinste:22 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Zahlen 1020,200 780x82 | text:{werte} | groesse:40 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | bedingung:1 | bedingungFeld:wert1 | jeZeile:ja | auftritt:2/3 550+250
+1 Legende, Feld 96,192 1728x48 | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:1/0 200+350
+2 Legende 124,192 1672x48 | text:{legende} | groesse:28 | kleinste:22 | mager:ja | textfarbe:@blass | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:2/3 550+250
+## Layout Ausgeschiedene
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Kopf 96,64 1728x128 | verlauf:ja | auftritt:1/0 0+350
+1 Kopf, Linie 96,192 1728x8 | farbe:@akzent | auftritt:1/0 0+350
+2 Überschrift 132,74 1656x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:36 | bedingung:2 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Unterzeile 132,138 1656x44 | text:{untertitel} | groesse:34 | kleinste:26 | mager:ja | auftritt:2/3 350+250
+2 Überschrift neben den Spaltenköpfen 132,74 868x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:32 | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Spaltenköpfe 1020,72 780x66 | text:{spalten} | groesse:28 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | textfarbe:@blass | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+1 Zeile 96,200 1728x82 | farbe:@dunkel | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, jede zweite 96,200 1728x82 | farbe:@zeileHell | bedingung:1 | bedingungFeld:gerade | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, hervorgehoben 96,200 1728x82 | farbe:@hervor | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Feld 96,200 190x82 | farbe:@platz | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Marke 286,200 10x82 | farbe:@akzent | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+2 Platz oder Nummer 106,200 170x82 | text:{links} | groesse:46 | kleinste:30 | ausrichtung:1 | textfarbe:@platztext | jeZeile:ja | auftritt:2/3 550+250
+4  310,213 88x56 | jeZeile:ja | auftritt:1/0 550+200
+2 Name 424,200 760x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name ohne Flaggen 316,200 868x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:!flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen 424,200 1376x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen, ohne Flaggen 316,200 1484x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:!flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Verein 1204,200 596x82 | text:{rechts} | groesse:34 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:2 | bedingungFeld:wert1,rechtsUnten | jeZeile:ja | auftritt:2/3 550+250
+2 Verein über dem Land 1204,205 596x38 | text:{rechts} | groesse:32 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Land 1204,243 596x34 | text:{rechtsUnten} | groesse:28 | kleinste:22 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Zahlen 1020,200 780x82 | text:{werte} | groesse:40 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | bedingung:1 | bedingungFeld:wert1 | jeZeile:ja | auftritt:2/3 550+250
+1 Legende, Feld 96,192 1728x48 | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:1/0 200+350
+2 Legende 124,192 1672x48 | text:{legende} | groesse:28 | kleinste:22 | mager:ja | textfarbe:@blass | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:2/3 550+250
+## Layout Ergebnis
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Kopf 96,64 1728x128 | verlauf:ja | auftritt:1/0 0+350
+1 Kopf, Linie 96,192 1728x8 | farbe:@akzent | auftritt:1/0 0+350
+2 Überschrift 132,74 1656x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:36 | bedingung:2 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Unterzeile 132,138 1656x44 | text:{untertitel} | groesse:34 | kleinste:26 | mager:ja | auftritt:2/3 350+250
+2 Überschrift neben den Spaltenköpfen 132,74 868x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:32 | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Spaltenköpfe 1020,72 780x66 | text:{spalten} | groesse:28 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | textfarbe:@blass | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+1 Zeile 96,200 1728x82 | farbe:@dunkel | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, jede zweite 96,200 1728x82 | farbe:@zeileHell | bedingung:1 | bedingungFeld:gerade | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, hervorgehoben 96,200 1728x82 | farbe:@hervor | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Feld 96,200 190x82 | farbe:@platz | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Marke 286,200 10x82 | farbe:@akzent | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+2 Platz oder Nummer 106,200 170x82 | text:{links} | groesse:46 | kleinste:30 | ausrichtung:1 | textfarbe:@platztext | jeZeile:ja | auftritt:2/3 550+250
+4  310,213 88x56 | jeZeile:ja | auftritt:1/0 550+200
+2 Name 424,200 760x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name ohne Flaggen 316,200 868x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:!flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen 424,200 1376x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen, ohne Flaggen 316,200 1484x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:!flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Verein 1204,200 596x82 | text:{rechts} | groesse:34 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:2 | bedingungFeld:wert1,rechtsUnten | jeZeile:ja | auftritt:2/3 550+250
+2 Verein über dem Land 1204,205 596x38 | text:{rechts} | groesse:32 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Land 1204,243 596x34 | text:{rechtsUnten} | groesse:28 | kleinste:22 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Zahlen 1020,200 780x82 | text:{werte} | groesse:40 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | bedingung:1 | bedingungFeld:wert1 | jeZeile:ja | auftritt:2/3 550+250
+1 Legende, Feld 96,192 1728x48 | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:1/0 200+350
+2 Legende 124,192 1672x48 | text:{legende} | groesse:28 | kleinste:22 | mager:ja | textfarbe:@blass | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:2/3 550+250
+## Layout Wertung
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Kopf 96,64 1728x128 | verlauf:ja | auftritt:1/0 0+350
+1 Kopf, Linie 96,192 1728x8 | farbe:@akzent | auftritt:1/0 0+350
+2 Überschrift 132,74 1656x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:36 | bedingung:2 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Unterzeile 132,138 1656x44 | text:{untertitel} | groesse:34 | kleinste:26 | mager:ja | auftritt:2/3 350+250
+2 Überschrift neben den Spaltenköpfen 132,74 868x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:32 | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Spaltenköpfe 1020,72 780x66 | text:{spalten} | groesse:28 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | textfarbe:@blass | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+1 Zeile 96,200 1728x82 | farbe:@dunkel | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, jede zweite 96,200 1728x82 | farbe:@zeileHell | bedingung:1 | bedingungFeld:gerade | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, hervorgehoben 96,200 1728x82 | farbe:@hervor | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Feld 96,200 190x82 | farbe:@platz | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Marke 286,200 10x82 | farbe:@akzent | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+2 Platz oder Nummer 106,200 170x82 | text:{links} | groesse:46 | kleinste:30 | ausrichtung:1 | textfarbe:@platztext | jeZeile:ja | auftritt:2/3 550+250
+4  310,213 88x56 | jeZeile:ja | auftritt:1/0 550+200
+2 Name 424,200 760x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name ohne Flaggen 316,200 868x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:!flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen 424,200 1376x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen, ohne Flaggen 316,200 1484x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:!flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Verein 1204,200 596x82 | text:{rechts} | groesse:34 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:2 | bedingungFeld:wert1,rechtsUnten | jeZeile:ja | auftritt:2/3 550+250
+2 Verein über dem Land 1204,205 596x38 | text:{rechts} | groesse:32 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Land 1204,243 596x34 | text:{rechtsUnten} | groesse:28 | kleinste:22 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Zahlen 1020,200 780x82 | text:{werte} | groesse:40 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | bedingung:1 | bedingungFeld:wert1 | jeZeile:ja | auftritt:2/3 550+250
+1 Legende, Feld 96,192 1728x48 | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:1/0 200+350
+2 Legende 124,192 1672x48 | text:{legende} | groesse:28 | kleinste:22 | mager:ja | textfarbe:@blass | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:2/3 550+250
+## Layout Siegerehrung
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Oberzeile, Feld 96,812 760x48 | farbe:@dunkel | bedingung:1 | bedingungFeld:oberzeile | mindestbreite:200 | auftritt:1/0 200+350
+2 Oberzeile 124,812 704x48 | text:{oberzeile} | groesse:28 | kleinste:20 | textfarbe:@akzent | bedingung:1 | bedingungFeld:oberzeile | auftritt:2/3 550+250
+1 Feld links 96,860 156x156 | farbe:@platz | bedingung:1 | bedingungFeld:kennung | auftritt:1/0 0+350
+2 Nummer oder Platz 102,860 144x156 | text:{kennung} | groesse:84 | kleinste:40 | ausrichtung:1 | textfarbe:@platztext | bedingung:1 | bedingungFeld:kennung | auftritt:2/3 550+250
+1 Balken, Anfang 96,860 156x156 | bedingung:2 | bedingungFeld:kennung | auftritt:1/0 0+350
+1 Linie, Anfang 96,1008 156x8 | farbe:@akzent | bedingung:2 | bedingungFeld:kennung | auftritt:1/0 0+350
+1 Balken 252,860 1124x156 | verlauf:ja | mindestbreite:704 | folgt:balken | auftritt:1/0 100+350
+1 Linie 252,1008 1124x8 | farbe:@akzent | mindestbreite:704 | folgt:balken | auftritt:1/0 100+350
+1 Logo, Platte 1376,860 448x156 | farbe:@logoplatte | bedingung:1 | bedingungFeld:logo | folgt:balken | auftritt:1/0 200+350
+5  1396,874 408x128 | bedingung:1 | bedingungFeld:logo | folgt:balken | auftritt:1/0 550+250
+4  288,876 132x116 | auftritt:2/3 550+250
+2 Name (mit Flagge) 448,876 884x72 | fassung:name | text:{titel} | groesse:62 | kleinste:40 | bedingung:1 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Verein, Zusatz (mit Flagge) 448,948 884x52 | fassung:zusatz | text:{untertitel} | groesse:38 | mager:ja | bedingung:1 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Name (ohne Flagge) 288,876 1044x72 | fassung:name | text:{titel} | groesse:62 | kleinste:40 | bedingung:2 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Verein, Zusatz (ohne Flagge) 288,948 1044x52 | fassung:zusatz | text:{untertitel} | groesse:38 | mager:ja | bedingung:2 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+## Layout Pause
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Tafel 360,330 1200x420 | verlauf:ja | auftritt:1/4 0+400
+1 Linie 360,330 1200x12 | farbe:@akzent | auftritt:1/0 100+350
+2 Titel 408,372 1104x180 | text:{titel} | groesse:140 | kleinste:60 | ausrichtung:1 | auftritt:2/3 450+250
+2 Hervorgehoben 408,552 1104x100 | text:{hervorgehoben} | groesse:76 | kleinste:44 | ausrichtung:1 | textfarbe:@akzent | auftritt:2/3 450+250
+2 Unterzeile 408,652 1104x70 | text:{untertitel} | kleinste:30 | mager:ja | ausrichtung:1 | auftritt:2/3 450+250
+## Layout Infotext
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Oberzeile, Feld 96,812 760x48 | farbe:@dunkel | bedingung:1 | bedingungFeld:oberzeile | mindestbreite:200 | auftritt:1/0 200+350
+2 Oberzeile 124,812 704x48 | text:{oberzeile} | groesse:28 | kleinste:20 | textfarbe:@akzent | bedingung:1 | bedingungFeld:oberzeile | auftritt:2/3 550+250
+1 Balken 96,860 1280x156 | verlauf:ja | mindestbreite:860 | folgt:balken | auftritt:1/0 100+350
+1 Linie 96,1008 1280x8 | farbe:@akzent | mindestbreite:860 | folgt:balken | auftritt:1/0 100+350
+1 Logo, Platte 1376,860 448x156 | farbe:@logoplatte | bedingung:1 | bedingungFeld:logo | folgt:balken | auftritt:1/0 200+350
+5  1396,874 408x128 | bedingung:1 | bedingungFeld:logo | folgt:balken | auftritt:1/0 550+250
+4  132,876 132x116 | auftritt:2/3 550+250
+2 Name (mit Flagge) 292,876 1040x72 | fassung:name | text:{titel} | groesse:62 | kleinste:40 | bedingung:1 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Verein, Zusatz (mit Flagge) 292,948 1040x52 | fassung:zusatz | text:{untertitel} | groesse:38 | mager:ja | bedingung:1 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Name (ohne Flagge) 132,876 1200x72 | fassung:name | text:{titel} | groesse:62 | kleinste:40 | bedingung:2 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Verein, Zusatz (ohne Flagge) 132,948 1200x52 | fassung:zusatz | text:{untertitel} | groesse:38 | mager:ja | bedingung:2 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+## Layout Uhr
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Feld 1524,64 300x120 | verlauf:ja | auftritt:1/2 0+350
+1 Linie 1524,178 300x6 | farbe:@akzent | auftritt:1/0 100+350
+2 Uhrzeit 1524,64 300x114 | text:{titel} | groesse:76 | kleinste:40 | ausrichtung:1 | auftritt:2/3 450+250
+## Layout Eroeffnung
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Tafel 360,330 1200x420 | verlauf:ja | auftritt:1/4 0+400
+1 Linie 360,330 1200x12 | farbe:@akzent | auftritt:1/0 100+350
+2 Titel 408,372 1104x180 | text:{titel} | groesse:140 | kleinste:60 | ausrichtung:1 | auftritt:2/3 450+250
+2 Hervorgehoben 408,552 1104x100 | text:{hervorgehoben} | groesse:76 | kleinste:44 | ausrichtung:1 | textfarbe:@akzent | auftritt:2/3 450+250
+2 Unterzeile 408,652 1104x70 | text:{untertitel} | kleinste:30 | mager:ja | ausrichtung:1 | auftritt:2/3 450+250
+## Layout Wertungsgericht
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Kopf 96,64 1728x128 | verlauf:ja | auftritt:1/0 0+350
+1 Kopf, Linie 96,192 1728x8 | farbe:@akzent | auftritt:1/0 0+350
+2 Überschrift 132,74 1656x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:36 | bedingung:2 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Unterzeile 132,138 1656x44 | text:{untertitel} | groesse:34 | kleinste:26 | mager:ja | auftritt:2/3 350+250
+2 Überschrift neben den Spaltenköpfen 132,74 868x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:32 | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Spaltenköpfe 1020,72 780x66 | text:{spalten} | groesse:28 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | textfarbe:@blass | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+1 Zeile 96,200 1728x82 | farbe:@dunkel | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, jede zweite 96,200 1728x82 | farbe:@zeileHell | bedingung:1 | bedingungFeld:gerade | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, hervorgehoben 96,200 1728x82 | farbe:@hervor | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Feld 96,200 190x82 | farbe:@platz | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Marke 286,200 10x82 | farbe:@akzent | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+2 Platz oder Nummer 106,200 170x82 | text:{links} | groesse:46 | kleinste:30 | ausrichtung:1 | textfarbe:@platztext | jeZeile:ja | auftritt:2/3 550+250
+4  310,213 88x56 | jeZeile:ja | auftritt:1/0 550+200
+2 Name 424,200 760x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name ohne Flaggen 316,200 868x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:!flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen 424,200 1376x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen, ohne Flaggen 316,200 1484x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:!flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Verein 1204,200 596x82 | text:{rechts} | groesse:34 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:2 | bedingungFeld:wert1,rechtsUnten | jeZeile:ja | auftritt:2/3 550+250
+2 Verein über dem Land 1204,205 596x38 | text:{rechts} | groesse:32 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Land 1204,243 596x34 | text:{rechtsUnten} | groesse:28 | kleinste:22 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Zahlen 1020,200 780x82 | text:{werte} | groesse:40 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | bedingung:1 | bedingungFeld:wert1 | jeZeile:ja | auftritt:2/3 550+250
+1 Legende, Feld 96,192 1728x48 | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:1/0 200+350
+2 Legende 124,192 1672x48 | text:{legende} | groesse:28 | kleinste:22 | mager:ja | textfarbe:@blass | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:2/3 550+250
+## Layout Zwischenstand
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Kopf 96,64 1728x128 | verlauf:ja | auftritt:1/0 0+350
+1 Kopf, Linie 96,192 1728x8 | farbe:@akzent | auftritt:1/0 0+350
+2 Überschrift 132,74 1656x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:36 | bedingung:2 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Unterzeile 132,138 1656x44 | text:{untertitel} | groesse:34 | kleinste:26 | mager:ja | auftritt:2/3 350+250
+2 Überschrift neben den Spaltenköpfen 132,74 868x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:32 | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Spaltenköpfe 1020,72 780x66 | text:{spalten} | groesse:28 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | textfarbe:@blass | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+1 Zeile 96,200 1728x82 | farbe:@dunkel | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, jede zweite 96,200 1728x82 | farbe:@zeileHell | bedingung:1 | bedingungFeld:gerade | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, hervorgehoben 96,200 1728x82 | farbe:@hervor | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Feld 96,200 190x82 | farbe:@platz | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Marke 286,200 10x82 | farbe:@akzent | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+2 Platz oder Nummer 106,200 170x82 | text:{links} | groesse:46 | kleinste:30 | ausrichtung:1 | textfarbe:@platztext | jeZeile:ja | auftritt:2/3 550+250
+4  310,213 88x56 | jeZeile:ja | auftritt:1/0 550+200
+2 Name 424,200 760x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name ohne Flaggen 316,200 868x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:!flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen 424,200 1376x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen, ohne Flaggen 316,200 1484x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:!flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Verein 1204,200 596x82 | text:{rechts} | groesse:34 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:2 | bedingungFeld:wert1,rechtsUnten | jeZeile:ja | auftritt:2/3 550+250
+2 Verein über dem Land 1204,205 596x38 | text:{rechts} | groesse:32 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Land 1204,243 596x34 | text:{rechtsUnten} | groesse:28 | kleinste:22 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Zahlen 1020,200 780x82 | text:{werte} | groesse:40 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | bedingung:1 | bedingungFeld:wert1 | jeZeile:ja | auftritt:2/3 550+250
+1 Legende, Feld 96,192 1728x48 | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:1/0 200+350
+2 Legende 124,192 1672x48 | text:{legende} | groesse:28 | kleinste:22 | mager:ja | textfarbe:@blass | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:2/3 550+250
+## Layout Podest
+zeile:580,0 umbruch:0 0,0 takt:400 von hinten
+1 Kopf 96,64 1728x128 | verlauf:ja | auftritt:1/0 0+350
+1 Kopf, Linie 96,192 1728x8 | farbe:@akzent | auftritt:1/0 0+350
+2 Überschrift 132,74 1656x66 | text:{titel} | groesse:56 | kleinste:36 | auftritt:2/3 350+250
+2 Unterzeile 132,138 1656x44 | text:{untertitel} | groesse:34 | kleinste:26 | mager:ja | auftritt:2/3 350+250
+1 Karte 96,340 560x676 | verlauf:ja | jeZeile:ja | auftritt:1/3 250+500
+1 Karte, Platzfarbe 96,340 560x190 | farbe:@platz | jeZeile:ja | auftritt:1/3 250+350
+2 Platz 110,350 532x170 | text:{links} | groesse:140 | kleinste:60 | ausrichtung:1 | textfarbe:@platztext | jeZeile:ja | auftritt:2/3 750+250
+4  256,546 240x150 | jeZeile:ja | auftritt:1/0 750+350
+2 Name 120,720 512x140 | text:{mitte} | groesse:46 | zweizeilig:ja | ausrichtung:1 | jeZeile:ja | auftritt:2/3 750+250
+2 Verein 120,880 512x50 | text:{rechts} | groesse:30 | kleinste:22 | mager:ja | ausrichtung:1 | jeZeile:ja | auftritt:2/3 750+250
+## Layout Zeitplan
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Kopf 96,64 1728x128 | verlauf:ja | auftritt:1/0 0+350
+1 Kopf, Linie 96,192 1728x8 | farbe:@akzent | auftritt:1/0 0+350
+2 Überschrift 132,74 1656x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:36 | bedingung:2 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Unterzeile 132,138 1656x44 | text:{untertitel} | groesse:34 | kleinste:26 | mager:ja | auftritt:2/3 350+250
+2 Überschrift neben den Spaltenköpfen 132,74 868x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:32 | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Spaltenköpfe 1020,72 780x66 | text:{spalten} | groesse:28 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | textfarbe:@blass | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+1 Zeile 96,200 1728x82 | farbe:@dunkel | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, jede zweite 96,200 1728x82 | farbe:@zeileHell | bedingung:1 | bedingungFeld:gerade | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, hervorgehoben 96,200 1728x82 | farbe:@hervor | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Feld 96,200 190x82 | farbe:@platz | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Marke 286,200 10x82 | farbe:@akzent | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+2 Platz oder Nummer 106,200 170x82 | text:{links} | groesse:46 | kleinste:30 | ausrichtung:1 | textfarbe:@platztext | jeZeile:ja | auftritt:2/3 550+250
+4  310,213 88x56 | jeZeile:ja | auftritt:1/0 550+200
+2 Name 424,200 760x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name ohne Flaggen 316,200 868x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:!flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen 424,200 1376x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen, ohne Flaggen 316,200 1484x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:!flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Verein 1204,200 596x82 | text:{rechts} | groesse:34 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:2 | bedingungFeld:wert1,rechtsUnten | jeZeile:ja | auftritt:2/3 550+250
+2 Verein über dem Land 1204,205 596x38 | text:{rechts} | groesse:32 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Land 1204,243 596x34 | text:{rechtsUnten} | groesse:28 | kleinste:22 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Zahlen 1020,200 780x82 | text:{werte} | groesse:40 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | bedingung:1 | bedingungFeld:wert1 | jeZeile:ja | auftritt:2/3 550+250
+1 Legende, Feld 96,192 1728x48 | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:1/0 200+350
+2 Legende 124,192 1672x48 | text:{legende} | groesse:28 | kleinste:22 | mager:ja | textfarbe:@blass | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:2/3 550+250
+## Layout AlsNaechstes
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Oberzeile, Feld 96,812 760x48 | farbe:@dunkel | bedingung:1 | bedingungFeld:oberzeile | mindestbreite:200 | auftritt:1/0 200+350
+2 Oberzeile 124,812 704x48 | text:{oberzeile} | groesse:28 | kleinste:20 | textfarbe:@akzent | bedingung:1 | bedingungFeld:oberzeile | auftritt:2/3 550+250
+1 Feld links 96,860 296x156 | farbe:@platz | bedingung:1 | bedingungFeld:kennung | auftritt:1/0 0+350
+2 Nummer oder Platz 102,860 276x156 | text:{kennung} | groesse:84 | kleinste:40 | ausrichtung:1 | textfarbe:@platztext | bedingung:1 | bedingungFeld:kennung | auftritt:2/3 550+250
+1 Balken, Anfang 96,860 296x156 | bedingung:2 | bedingungFeld:kennung | auftritt:1/0 0+350
+1 Linie, Anfang 96,1008 296x8 | farbe:@akzent | bedingung:2 | bedingungFeld:kennung | auftritt:1/0 0+350
+1 Linie, Feld links 384,860 8x156 | farbe:@akzent | bedingung:1 | bedingungFeld:kennung | auftritt:1/0 0+350
+1 Balken 392,860 984x156 | verlauf:ja | mindestbreite:564 | folgt:balken | auftritt:1/0 100+350
+1 Linie 392,1008 984x8 | farbe:@akzent | mindestbreite:564 | folgt:balken | auftritt:1/0 100+350
+1 Logo, Platte 1376,860 448x156 | farbe:@logoplatte | bedingung:1 | bedingungFeld:logo | folgt:balken | auftritt:1/0 200+350
+5  1396,874 408x128 | bedingung:1 | bedingungFeld:logo | folgt:balken | auftritt:1/0 550+250
+4  428,876 132x116 | auftritt:2/3 550+250
+2 Name (mit Flagge) 588,876 744x72 | fassung:name | text:{titel} | groesse:62 | kleinste:40 | bedingung:1 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Verein, Zusatz (mit Flagge) 588,948 744x52 | fassung:zusatz | text:{untertitel} | groesse:38 | mager:ja | bedingung:1 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Name (ohne Flagge) 428,876 904x72 | fassung:name | text:{titel} | groesse:62 | kleinste:40 | bedingung:2 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+2 Verein, Zusatz (ohne Flagge) 428,948 904x52 | fassung:zusatz | text:{untertitel} | groesse:38 | mager:ja | bedingung:2 | bedingungFeld:flagge | folgt:balken | auftritt:2/3 550+250
+## Layout KissAndCry
+zeile:216,0 umbruch:0 0,0 takt:50
+1 Oberzeile, Feld 96,660 900x48 | farbe:@dunkel | bedingung:1 | bedingungFeld:oberzeile | auftritt:1/0 0+350
+2 Oberzeile 124,660 844x48 | text:{oberzeile} | groesse:28 | kleinste:20 | textfarbe:@akzent | auftritt:2/3 350+250
+1 Namensbalken 96,708 1728x116 | verlauf:ja | auftritt:1/0 0+350
+1 Nummer, Feld 96,708 140x116 | farbe:@dunkel | auftritt:1/0 0+350
+2 Nummer 100,708 132x116 | text:{kennung} | groesse:62 | kleinste:30 | ausrichtung:1 | auftritt:2/3 350+250
+2 Name 264,708 1000x116 | text:{titel} | groesse:56 | kleinste:36 | auftritt:2/3 350+250
+2 Verein 1284,708 512x116 | text:{untertitel} | groesse:32 | kleinste:24 | mager:ja | ausrichtung:2 | auftritt:2/3 350+250
+1 Punktefeld 96,824 212x192 | farbe:@dunkel | jeZeile:ja | auftritt:1/2 250+350
+1 Punktefeld, Linie 96,824 212x4 | farbe:@akzent | jeZeile:ja | auftritt:1/2 250+350
+2 Kategorie 102,832 200x72 | text:{mitte} | groesse:26 | kleinste:18 | mager:ja | ausrichtung:1 | jeZeile:ja | auftritt:2/3 600+250
+2 Wert 102,908 200x100 | text:{rechts} | groesse:64 | kleinste:34 | ausrichtung:1 | textfarbe:@akzent | jeZeile:ja | auftritt:2/3 600+250
+## Layout Tanzpunkte
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Kopf 96,64 1728x128 | verlauf:ja | auftritt:1/0 0+350
+1 Kopf, Linie 96,192 1728x8 | farbe:@akzent | auftritt:1/0 0+350
+2 Überschrift 132,74 1656x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:36 | bedingung:2 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Unterzeile 132,138 1656x44 | text:{untertitel} | groesse:34 | kleinste:26 | mager:ja | auftritt:2/3 350+250
+2 Überschrift neben den Spaltenköpfen 132,74 868x66 | fassung:titel | text:{titel} | groesse:56 | kleinste:32 | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+2 Spaltenköpfe 1020,72 780x66 | text:{spalten} | groesse:28 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | textfarbe:@blass | bedingung:1 | bedingungFeld:spalte1 | auftritt:2/3 350+250
+1 Zeile 96,200 1728x82 | farbe:@dunkel | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, jede zweite 96,200 1728x82 | farbe:@zeileHell | bedingung:1 | bedingungFeld:gerade | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, hervorgehoben 96,200 1728x82 | farbe:@hervor | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Feld 96,200 190x82 | farbe:@platz | jeZeile:ja | auftritt:1/0 200+350
+1 Zeile, Marke 286,200 10x82 | farbe:@akzent | bedingung:1 | bedingungFeld:hervor | jeZeile:ja | auftritt:1/0 200+350
+2 Platz oder Nummer 106,200 170x82 | text:{links} | groesse:46 | kleinste:30 | ausrichtung:1 | textfarbe:@platztext | jeZeile:ja | auftritt:2/3 550+250
+4  310,213 88x56 | jeZeile:ja | auftritt:1/0 550+200
+2 Name 424,200 760x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name ohne Flaggen 316,200 868x82 | text:{mitte} | groesse:44 | kleinste:30 | bedingung:1 | bedingungFeld:!flaggen,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen 424,200 1376x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Name neben den Zahlen, ohne Flaggen 316,200 1484x82 | text:{mitte} | groesse:44 | kleinste:30 | zweizeilig:ja | bedingung:1 | bedingungFeld:!flaggen,wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Verein 1204,200 596x82 | text:{rechts} | groesse:34 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:2 | bedingungFeld:wert1,rechtsUnten | jeZeile:ja | auftritt:2/3 550+250
+2 Verein über dem Land 1204,205 596x38 | text:{rechts} | groesse:32 | kleinste:24 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Land 1204,243 596x34 | text:{rechtsUnten} | groesse:28 | kleinste:22 | mager:ja | ausrichtung:2 | textfarbe:@blass | bedingung:1 | bedingungFeld:rechtsUnten,!wert1 | jeZeile:ja | auftritt:2/3 550+250
+2 Zahlen 1020,200 780x82 | text:{werte} | groesse:40 | kleinste:20 | ausrichtung:2 | spaltenbreite:130 | bedingung:1 | bedingungFeld:wert1 | jeZeile:ja | auftritt:2/3 550+250
+1 Legende, Feld 96,192 1728x48 | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:1/0 200+350
+2 Legende 124,192 1672x48 | text:{legende} | groesse:28 | kleinste:22 | mager:ja | textfarbe:@blass | bedingung:1 | bedingungFeld:legende | nachZeilen:ja | auftritt:2/3 550+250
+## Layout Startnummern
+zeile:268,0 umbruch:6 0,188 takt:50
+1 Kopf 96,64 1728x128 | verlauf:ja | auftritt:1/0 0+350
+1 Kopf, Linie 96,192 1728x8 | farbe:@akzent | auftritt:1/0 0+350
+2 Überschrift 132,74 1656x66 | text:{titel} | groesse:56 | kleinste:36 | auftritt:2/3 850+250
+2 Unterzeile 132,138 1656x44 | text:{untertitel} | groesse:34 | kleinste:26 | mager:ja | auftritt:2/3 850+250
+1 Kachel 168,280 240x160 | verlauf:ja | jeZeile:ja | auftritt:1/2 200+350
+1 Kachel, Linie 168,280 240x8 | farbe:@akzent | jeZeile:ja | auftritt:1/2 200+350
+2 Nummer 178,288 220x152 | text:{links} | groesse:96 | kleinste:40 | ausrichtung:1 | jeZeile:ja | auftritt:2/3 550+250
+1 Nächste Gruppe, Feld 96,880 1728x136 | farbe:@dunkel | bedingung:1 | bedingungFeld:danach | auftritt:1/0 500+350
+2 Nächste Gruppe 132,890 1656x48 | text:{danachTitel} | groesse:36 | kleinste:26 | mager:ja | ausrichtung:1 | textfarbe:@blass | bedingung:1 | bedingungFeld:danach | auftritt:2/3 850+250
+2 Nummern der nächsten Gruppe 132,944 1656x60 | text:{danach} | groesse:46 | kleinste:24 | ausrichtung:1 | bedingung:1 | bedingungFeld:danach | auftritt:2/3 850+250
+## Layout RandTafel
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Tafel 96,64 700x100 | verlauf:ja | mindestbreite:260 | auftritt:1/0 0+300
+1 Tafel, Kante 96,64 8x100 | farbe:@akzent | auftritt:1/0 0+300
+2 Tanz 124,72 652x48 | text:{titel} | groesse:38 | kleinste:26 | auftritt:2/3 300+300
+2 Runde 124,120 652x34 | text:{untertitel} | groesse:26 | kleinste:20 | mager:ja | textfarbe:@blass | auftritt:2/3 300+300
+## Layout RandUhr
+zeile:0,90 umbruch:0 0,0 takt:80
+1 Feld 1614,64 210x80 | verlauf:ja | auftritt:1/2 0+300
+1 Linie 1614,138 210x6 | farbe:@akzent | auftritt:1/2 0+300
+2 Uhrzeit 1614,64 210x74 | text:{uhrzeit} | groesse:50 | kleinste:30 | ausrichtung:1 | auftritt:2/3 300+300
+## Neue Elemente
+0  0,0 1920x1080 | auftritt:0/0 0+350
+1  96,860 900x156 | auftritt:1/0 0+350
+2  132,880 820x76 | text:{titel} | auftritt:2/3 200+250
+3  1500,80 320x180 | auftritt:1/0 0+350
+4  132,884 132x100 | auftritt:0/0 0+350
+5  1560,870 240x130 | auftritt:0/0 0+350
+## Beispiel Nichts
+titel:Nichts
+untertitel:Hauptgruppe S Standard · Endrunde
+seiten:1
+felder:disziplinTitel=Standard / Nichts¦nation=GER¦ORT¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+- links:1 | mitte:Anna Muster / Ben Beispiel | rechts:TSC Musterstadt | flagge:land/GER | nummer:1 | nation:GER
+- links:2 | mitte:Clara Probe / David Test | rechts:Tanzclub Beispielhausen | flagge:land/AUT | nummer:2 | nation:AUT
+- links:3 | mitte:Eva Entwurf / Felix Vorlage | rechts:TSG Probeheim | flagge:land/SUI | nummer:3 | nation:SUI
+- links:4 | mitte:Greta Raster / Henri Feld | rechts:TC Entwurf | flagge:land/ITA | nummer:4 | nation:ITA
+- links:5 | mitte:Ida Zeile / Jonas Spalte | rechts:TSA Rasterfeld | flagge:land/FRA | nummer:5 | nation:FRA
+- links:6 | mitte:Kira Balken / Lars Linie | rechts:TSV Vorlage | flagge:land/NED | nummer:6 | nation:NED
+## Beispiel Nichts, lange Namen
+titel:Nichts
+untertitel:Hauptgruppe S Standard · Endrunde
+seiten:1
+felder:disziplinTitel=Standard / Nichts¦nation=GER¦ORT¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+- links:1 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | flagge:land/GER | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:1 | nation:GER
+- links:2 | mitte:Clara Probe / David Test | rechts:Tanzclub Beispielhausen | flagge:land/AUT | nummer:2 | nation:AUT
+- links:3 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | flagge:land/SUI | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:3 | nation:SUI
+- links:4 | mitte:Greta Raster / Henri Feld | rechts:TC Entwurf | flagge:land/ITA | nummer:4 | nation:ITA
+- links:5 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | flagge:land/FRA | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:5 | nation:FRA
+- links:6 | mitte:Kira Balken / Lars Linie | rechts:TSV Vorlage | flagge:land/NED | nummer:6 | nation:NED
+## Beispiel Nichts, 8 Zeilen
+titel:Nichts
+untertitel:Hauptgruppe S Standard · Endrunde
+seiten:1
+felder:disziplinTitel=Standard / Nichts¦nation=GER¦ORT¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+- links:1 | mitte:Anna Muster / Ben Beispiel | rechts:TSC Musterstadt | flagge:land/GER | nummer:1 | nation:GER
+- links:2 | mitte:Clara Probe / David Test | rechts:Tanzclub Beispielhausen | flagge:land/AUT | nummer:2 | nation:AUT
+- links:3 | mitte:Eva Entwurf / Felix Vorlage | rechts:TSG Probeheim | flagge:land/SUI | nummer:3 | nation:SUI
+- links:4 | mitte:Greta Raster / Henri Feld | rechts:TC Entwurf | flagge:land/ITA | nummer:4 | nation:ITA
+- links:5 | mitte:Ida Zeile / Jonas Spalte | rechts:TSA Rasterfeld | flagge:land/FRA | nummer:5 | nation:FRA
+- links:6 | mitte:Kira Balken / Lars Linie | rechts:TSV Vorlage | flagge:land/NED | nummer:6 | nation:NED
+- links:1 | mitte:Anna Muster / Ben Beispiel | rechts:TSC Musterstadt | flagge:land/GER | nummer:1 | nation:GER
+- links:2 | mitte:Clara Probe / David Test | rechts:Tanzclub Beispielhausen | flagge:land/AUT | nummer:2 | nation:AUT
+## Beispiel Tanz
+form:1
+bild:1
+titel:Langsamer Walzer
+untertitel:Hauptgruppe C Standard · Endrunde · Tanz 1 von 5 · 6 Paare
+seiten:1
+felder:disziplinTitel=Standard / Langsamer Walzer¦ort=Musterstadt¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 1 von 5¦tanz=Langsamer Walzer¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Tanz, lange Namen
+form:1
+bild:1
+titel:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch
+titelKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D.
+untertitel:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V.
+seiten:1
+felder:disziplinTitel=Standard / Langsamer Walzer¦ort=Musterstadt¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 1 von 5¦tanz=Langsamer Walzer¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Tanz, 8 Zeilen
+form:1
+bild:1
+titel:Langsamer Walzer
+untertitel:Hauptgruppe C Standard · Endrunde · Tanz 1 von 5 · 6 Paare
+seiten:1
+felder:disziplinTitel=Standard / Langsamer Walzer¦ort=Musterstadt¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 1 von 5¦tanz=Langsamer Walzer¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Paar
+form:1
+bild:2
+kennung:11
+titel:Lukas Berger / Mia Vogt
+titelKurz:L. Berger / M. Vogt¦Berger / Vogt
+oberzeile:Hauptgruppe C Standard · Endrunde
+untertitel:TSC Blau-Gold Musterstadt
+seiten:1
+felder:disziplinTitel=Standard / Lukas Berger / Mia Vogt¦ort=Musterstadt¦startnummer=11¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Paar, lange Namen
+form:1
+bild:2
+kennung:11
+titel:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch
+titelKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D.
+oberzeile:Hauptgruppe C Standard · Endrunde
+untertitel:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V.
+seiten:1
+felder:disziplinTitel=Standard / Lukas Berger / Mia Vogt¦ort=Musterstadt¦startnummer=11¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Paar, 8 Zeilen
+form:1
+bild:2
+kennung:11
+titel:Lukas Berger / Mia Vogt
+titelKurz:L. Berger / M. Vogt¦Berger / Vogt
+oberzeile:Hauptgruppe C Standard · Endrunde
+untertitel:TSC Blau-Gold Musterstadt
+seiten:1
+felder:disziplinTitel=Standard / Lukas Berger / Mia Vogt¦ort=Musterstadt¦startnummer=11¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Offizieller
+form:1
+bild:3
+titel:Gerd Sommerfeld
+untertitel:Turnierleitung · TSC Rheinufer
+untertitelKurz:Turnierleitung
+seiten:1
+felder:disziplinTitel=Standard / Gerd Sommerfeld¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Offizieller, lange Namen
+form:1
+bild:3
+titel:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch
+titelKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D.
+untertitel:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V.
+untertitelKurz:Turnierleitung
+seiten:1
+felder:disziplinTitel=Standard / Gerd Sommerfeld¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Offizieller, 8 Zeilen
+form:1
+bild:3
+titel:Gerd Sommerfeld
+untertitel:Turnierleitung · TSC Rheinufer
+untertitelKurz:Turnierleitung
+seiten:1
+felder:disziplinTitel=Standard / Gerd Sommerfeld¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Einteilung
+form:2
+bild:4
+titel:Langsamer Walzer, Gruppe 1 / 2
+untertitel:Hauptgruppe C Standard · Vorrunde
+seiten:1
+felder:disziplinTitel=Standard / Langsamer Walzer, Gruppe 1 / 2¦ort=Musterstadt¦runde=Vorrunde¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:13 | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13
+- links:15 | mitte:Tim Albrecht / Hannah Peters | rechts:Grün-Gold-Club Nordheim | mitteKurz:T. Albrecht / H. Peters¦Albrecht / Peters | nummer:15
+- links:16 | mitte:Paul Winter / Clara Engel | rechts:TC Rot-Weiß Beispielhausen | mitteKurz:P. Winter / C. Engel¦Winter / Engel | nummer:16
+- links:18 | mitte:Niklas Roth / Ida Baumann | rechts:Grün-Gold-Club Nordheim | mitteKurz:N. Roth / I. Baumann¦Roth / Baumann | nummer:18
+- links:19 | mitte:Erik Seidel / Nora Fuchs | rechts:TSC Blau-Gold Musterstadt | mitteKurz:E. Seidel / N. Fuchs¦Seidel / Fuchs | nummer:19
+## Beispiel Einteilung, lange Namen
+form:2
+bild:4
+titel:Langsamer Walzer, Gruppe 1 / 2
+untertitel:Hauptgruppe C Standard · Vorrunde
+seiten:1
+felder:disziplinTitel=Standard / Langsamer Walzer, Gruppe 1 / 2¦ort=Musterstadt¦runde=Vorrunde¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:13 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:13
+- links:15 | mitte:Tim Albrecht / Hannah Peters | rechts:Grün-Gold-Club Nordheim | mitteKurz:T. Albrecht / H. Peters¦Albrecht / Peters | nummer:15
+- links:16 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:16
+- links:18 | mitte:Niklas Roth / Ida Baumann | rechts:Grün-Gold-Club Nordheim | mitteKurz:N. Roth / I. Baumann¦Roth / Baumann | nummer:18
+- links:19 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:19
+## Beispiel Einteilung, 8 Zeilen
+form:2
+bild:4
+titel:Langsamer Walzer, Gruppe 1 / 2
+untertitel:Hauptgruppe C Standard · Vorrunde
+seiten:1
+felder:disziplinTitel=Standard / Langsamer Walzer, Gruppe 1 / 2¦ort=Musterstadt¦runde=Vorrunde¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:13 | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13
+- links:15 | mitte:Tim Albrecht / Hannah Peters | rechts:Grün-Gold-Club Nordheim | mitteKurz:T. Albrecht / H. Peters¦Albrecht / Peters | nummer:15
+- links:16 | mitte:Paul Winter / Clara Engel | rechts:TC Rot-Weiß Beispielhausen | mitteKurz:P. Winter / C. Engel¦Winter / Engel | nummer:16
+- links:18 | mitte:Niklas Roth / Ida Baumann | rechts:Grün-Gold-Club Nordheim | mitteKurz:N. Roth / I. Baumann¦Roth / Baumann | nummer:18
+- links:19 | mitte:Erik Seidel / Nora Fuchs | rechts:TSC Blau-Gold Musterstadt | mitteKurz:E. Seidel / N. Fuchs¦Seidel / Fuchs | nummer:19
+- links:13 | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13
+- links:15 | mitte:Tim Albrecht / Hannah Peters | rechts:Grün-Gold-Club Nordheim | mitteKurz:T. Albrecht / H. Peters¦Albrecht / Peters | nummer:15
+- links:16 | mitte:Paul Winter / Clara Engel | rechts:TC Rot-Weiß Beispielhausen | mitteKurz:P. Winter / C. Engel¦Winter / Engel | nummer:16
+## Beispiel Qualifizierte
+form:2
+bild:5
+titel:Qualifiziert für die Endrunde
+untertitel:Hauptgruppe C Standard · Vorrunde · 6 von 9 weiter
+seiten:1
+felder:disziplinTitel=Standard / Qualifiziert für die Endrunde¦ort=Musterstadt¦runde=Vorrunde¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:11 | mitte:Lukas Berger / Mia Vogt | rechts:TSC Blau-Gold Musterstadt | mitteKurz:L. Berger / M. Vogt¦Berger / Vogt | nummer:11
+- links:12 | mitte:Jonas Keller / Lea Hartmann | rechts:TC Rot-Weiß Beispielhausen | mitteKurz:J. Keller / L. Hartmann¦Keller / Hartmann | nummer:12
+- links:13 | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13
+- links:14 | mitte:David Sommer / Emma Kraus | rechts:TSC Blau-Gold Musterstadt | mitteKurz:D. Sommer / E. Kraus¦Sommer / Kraus | nummer:14
+- links:15 | mitte:Tim Albrecht / Hannah Peters | rechts:Grün-Gold-Club Nordheim | mitteKurz:T. Albrecht / H. Peters¦Albrecht / Peters | nummer:15
+- links:16 | mitte:Paul Winter / Clara Engel | rechts:TC Rot-Weiß Beispielhausen | mitteKurz:P. Winter / C. Engel¦Winter / Engel | nummer:16
+## Beispiel Qualifizierte, lange Namen
+form:2
+bild:5
+titel:Qualifiziert für die Endrunde
+untertitel:Hauptgruppe C Standard · Vorrunde · 6 von 9 weiter
+seiten:1
+felder:disziplinTitel=Standard / Qualifiziert für die Endrunde¦ort=Musterstadt¦runde=Vorrunde¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:11 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:11
+- links:12 | mitte:Jonas Keller / Lea Hartmann | rechts:TC Rot-Weiß Beispielhausen | mitteKurz:J. Keller / L. Hartmann¦Keller / Hartmann | nummer:12
+- links:13 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:13
+- links:14 | mitte:David Sommer / Emma Kraus | rechts:TSC Blau-Gold Musterstadt | mitteKurz:D. Sommer / E. Kraus¦Sommer / Kraus | nummer:14
+- links:15 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:15
+- links:16 | mitte:Paul Winter / Clara Engel | rechts:TC Rot-Weiß Beispielhausen | mitteKurz:P. Winter / C. Engel¦Winter / Engel | nummer:16
+## Beispiel Qualifizierte, 8 Zeilen
+form:2
+bild:5
+titel:Qualifiziert für die Endrunde
+untertitel:Hauptgruppe C Standard · Vorrunde · 6 von 9 weiter
+seiten:1
+felder:disziplinTitel=Standard / Qualifiziert für die Endrunde¦ort=Musterstadt¦runde=Vorrunde¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:11 | mitte:Lukas Berger / Mia Vogt | rechts:TSC Blau-Gold Musterstadt | mitteKurz:L. Berger / M. Vogt¦Berger / Vogt | nummer:11
+- links:12 | mitte:Jonas Keller / Lea Hartmann | rechts:TC Rot-Weiß Beispielhausen | mitteKurz:J. Keller / L. Hartmann¦Keller / Hartmann | nummer:12
+- links:13 | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13
+- links:14 | mitte:David Sommer / Emma Kraus | rechts:TSC Blau-Gold Musterstadt | mitteKurz:D. Sommer / E. Kraus¦Sommer / Kraus | nummer:14
+- links:15 | mitte:Tim Albrecht / Hannah Peters | rechts:Grün-Gold-Club Nordheim | mitteKurz:T. Albrecht / H. Peters¦Albrecht / Peters | nummer:15
+- links:16 | mitte:Paul Winter / Clara Engel | rechts:TC Rot-Weiß Beispielhausen | mitteKurz:P. Winter / C. Engel¦Winter / Engel | nummer:16
+- links:11 | mitte:Lukas Berger / Mia Vogt | rechts:TSC Blau-Gold Musterstadt | mitteKurz:L. Berger / M. Vogt¦Berger / Vogt | nummer:11
+- links:12 | mitte:Jonas Keller / Lea Hartmann | rechts:TC Rot-Weiß Beispielhausen | mitteKurz:J. Keller / L. Hartmann¦Keller / Hartmann | nummer:12
+## Beispiel Ausgeschiedene
+form:2
+bild:6
+titel:Ausgeschieden in der Vorrunde
+untertitel:Hauptgruppe C Standard
+seiten:1
+felder:disziplinTitel=Standard / Ausgeschieden in der Vorrunde¦ort=Musterstadt¦runde=Vorrunde¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:17 | mitte:Moritz Frank / Lina Schuster | rechts:Tanzsportclub Am See | rechtsUnten:Platz 7 | mitteKurz:M. Frank / L. Schuster¦Frank / Schuster | nummer:17
+- links:18 | mitte:Niklas Roth / Ida Baumann | rechts:Grün-Gold-Club Nordheim | rechtsUnten:Platz 8–9 | mitteKurz:N. Roth / I. Baumann¦Roth / Baumann | nummer:18
+- links:19 | mitte:Erik Seidel / Nora Fuchs | rechts:TSC Blau-Gold Musterstadt | rechtsUnten:Platz 8–9 | mitteKurz:E. Seidel / N. Fuchs¦Seidel / Fuchs | nummer:19
+## Beispiel Ausgeschiedene, lange Namen
+form:2
+bild:6
+titel:Ausgeschieden in der Vorrunde
+untertitel:Hauptgruppe C Standard
+seiten:1
+felder:disziplinTitel=Standard / Ausgeschieden in der Vorrunde¦ort=Musterstadt¦runde=Vorrunde¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:17 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | rechtsUnten:Platz 7 | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:17
+- links:18 | mitte:Niklas Roth / Ida Baumann | rechts:Grün-Gold-Club Nordheim | rechtsUnten:Platz 8–9 | mitteKurz:N. Roth / I. Baumann¦Roth / Baumann | nummer:18
+- links:19 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | rechtsUnten:Platz 8–9 | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:19
+## Beispiel Ausgeschiedene, 8 Zeilen
+form:2
+bild:6
+titel:Ausgeschieden in der Vorrunde
+untertitel:Hauptgruppe C Standard
+seiten:1
+felder:disziplinTitel=Standard / Ausgeschieden in der Vorrunde¦ort=Musterstadt¦runde=Vorrunde¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:17 | mitte:Moritz Frank / Lina Schuster | rechts:Tanzsportclub Am See | rechtsUnten:Platz 7 | mitteKurz:M. Frank / L. Schuster¦Frank / Schuster | nummer:17
+- links:18 | mitte:Niklas Roth / Ida Baumann | rechts:Grün-Gold-Club Nordheim | rechtsUnten:Platz 8–9 | mitteKurz:N. Roth / I. Baumann¦Roth / Baumann | nummer:18
+- links:19 | mitte:Erik Seidel / Nora Fuchs | rechts:TSC Blau-Gold Musterstadt | rechtsUnten:Platz 8–9 | mitteKurz:E. Seidel / N. Fuchs¦Seidel / Fuchs | nummer:19
+- links:17 | mitte:Moritz Frank / Lina Schuster | rechts:Tanzsportclub Am See | rechtsUnten:Platz 7 | mitteKurz:M. Frank / L. Schuster¦Frank / Schuster | nummer:17
+- links:18 | mitte:Niklas Roth / Ida Baumann | rechts:Grün-Gold-Club Nordheim | rechtsUnten:Platz 8–9 | mitteKurz:N. Roth / I. Baumann¦Roth / Baumann | nummer:18
+- links:19 | mitte:Erik Seidel / Nora Fuchs | rechts:TSC Blau-Gold Musterstadt | rechtsUnten:Platz 8–9 | mitteKurz:E. Seidel / N. Fuchs¦Seidel / Fuchs | nummer:19
+- links:17 | mitte:Moritz Frank / Lina Schuster | rechts:Tanzsportclub Am See | rechtsUnten:Platz 7 | mitteKurz:M. Frank / L. Schuster¦Frank / Schuster | nummer:17
+- links:18 | mitte:Niklas Roth / Ida Baumann | rechts:Grün-Gold-Club Nordheim | rechtsUnten:Platz 8–9 | mitteKurz:N. Roth / I. Baumann¦Roth / Baumann | nummer:18
+## Beispiel Ergebnis
+form:2
+bild:7
+titel:Ergebnis
+untertitel:Hauptgruppe C Standard · Seite 1 von 2
+seiten:2
+felder:disziplinTitel=Standard / Ergebnis¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:1. | mitte:Lukas Berger / Mia Vogt | rechts:TSC Blau-Gold Musterstadt | rang:1 | mitteKurz:L. Berger / M. Vogt¦Berger / Vogt | nummer:11
+- links:2. | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | rang:2 | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13
+- links:3. | mitte:Jonas Keller / Lea Hartmann | rechts:TC Rot-Weiß Beispielhausen | rang:3 | mitteKurz:J. Keller / L. Hartmann¦Keller / Hartmann | nummer:12
+- links:4. | mitte:David Sommer / Emma Kraus | rechts:TSC Blau-Gold Musterstadt | rang:4 | mitteKurz:D. Sommer / E. Kraus¦Sommer / Kraus | nummer:14
+- links:5. | mitte:Tim Albrecht / Hannah Peters | rechts:Grün-Gold-Club Nordheim | rang:5 | mitteKurz:T. Albrecht / H. Peters¦Albrecht / Peters | nummer:15
+- links:6. | mitte:Paul Winter / Clara Engel | rechts:TC Rot-Weiß Beispielhausen | rang:6 | mitteKurz:P. Winter / C. Engel¦Winter / Engel | nummer:16
+## Beispiel Ergebnis, lange Namen
+form:2
+bild:7
+titel:Ergebnis
+untertitel:Hauptgruppe C Standard · Seite 1 von 2
+seiten:2
+felder:disziplinTitel=Standard / Ergebnis¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:1. | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | rang:1 | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:11
+- links:2. | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | rang:2 | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13
+- links:3. | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | rang:3 | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:12
+- links:4. | mitte:David Sommer / Emma Kraus | rechts:TSC Blau-Gold Musterstadt | rang:4 | mitteKurz:D. Sommer / E. Kraus¦Sommer / Kraus | nummer:14
+- links:5. | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | rang:5 | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:15
+- links:6. | mitte:Paul Winter / Clara Engel | rechts:TC Rot-Weiß Beispielhausen | rang:6 | mitteKurz:P. Winter / C. Engel¦Winter / Engel | nummer:16
+## Beispiel Ergebnis, 8 Zeilen
+form:2
+bild:7
+titel:Ergebnis
+untertitel:Hauptgruppe C Standard · Seite 1 von 2
+seiten:2
+felder:disziplinTitel=Standard / Ergebnis¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:1. | mitte:Lukas Berger / Mia Vogt | rechts:TSC Blau-Gold Musterstadt | rang:1 | mitteKurz:L. Berger / M. Vogt¦Berger / Vogt | nummer:11
+- links:2. | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | rang:2 | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13
+- links:3. | mitte:Jonas Keller / Lea Hartmann | rechts:TC Rot-Weiß Beispielhausen | rang:3 | mitteKurz:J. Keller / L. Hartmann¦Keller / Hartmann | nummer:12
+- links:4. | mitte:David Sommer / Emma Kraus | rechts:TSC Blau-Gold Musterstadt | rang:4 | mitteKurz:D. Sommer / E. Kraus¦Sommer / Kraus | nummer:14
+- links:5. | mitte:Tim Albrecht / Hannah Peters | rechts:Grün-Gold-Club Nordheim | rang:5 | mitteKurz:T. Albrecht / H. Peters¦Albrecht / Peters | nummer:15
+- links:6. | mitte:Paul Winter / Clara Engel | rechts:TC Rot-Weiß Beispielhausen | rang:6 | mitteKurz:P. Winter / C. Engel¦Winter / Engel | nummer:16
+- links:1. | mitte:Lukas Berger / Mia Vogt | rechts:TSC Blau-Gold Musterstadt | rang:1 | mitteKurz:L. Berger / M. Vogt¦Berger / Vogt | nummer:11
+- links:2. | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | rang:2 | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13
+## Beispiel Wertung
+form:2
+bild:8
+titel:Wertung Endrunde
+untertitel:Hauptgruppe C Standard · Niedrigste Summe gewinnt, bei Gleichstand die Skatingregel
+untertitelKurz:Hauptgruppe C Standard · Niedrigste Summe gewinnt¦Hauptgruppe C Standard
+spalten:Langsamer Walzer¦Tango¦Wiener Walzer¦Slowfox¦Quickstep¦Summe
+summenspalte:ja
+seiten:1
+felder:disziplinTitel=Standard / Wertung Endrunde¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:1. | mitte:Lukas Berger / Mia Vogt | rechts:TSC Blau-Gold Musterstadt | rang:1 | mitteKurz:L. Berger / M. Vogt¦Berger / Vogt | nummer:11 | werte:2¦1¦1¦1¦1¦6
+- links:2. | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | rang:2 | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13 | werte:3¦2¦2¦2¦5¦14
+- links:3. | mitte:Jonas Keller / Lea Hartmann | rechts:TC Rot-Weiß Beispielhausen | rang:3 | mitteKurz:J. Keller / L. Hartmann¦Keller / Hartmann | nummer:12 | werte:1¦3¦3¦3¦4¦14
+- links:4. | mitte:David Sommer / Emma Kraus | rechts:TSC Blau-Gold Musterstadt | rang:4 | mitteKurz:D. Sommer / E. Kraus¦Sommer / Kraus | nummer:14 | werte:4¦4¦4¦5¦2¦19
+- links:5. | mitte:Tim Albrecht / Hannah Peters | rechts:Grün-Gold-Club Nordheim | rang:5 | mitteKurz:T. Albrecht / H. Peters¦Albrecht / Peters | nummer:15 | werte:5¦5¦6¦4¦3¦23
+- links:6. | mitte:Paul Winter / Clara Engel | rechts:TC Rot-Weiß Beispielhausen | rang:6 | mitteKurz:P. Winter / C. Engel¦Winter / Engel | nummer:16 | werte:6¦6¦5¦6¦6¦29
+## Beispiel Wertung, lange Namen
+form:2
+bild:8
+titel:Wertung Endrunde
+untertitel:Hauptgruppe C Standard · Niedrigste Summe gewinnt, bei Gleichstand die Skatingregel
+untertitelKurz:Hauptgruppe C Standard · Niedrigste Summe gewinnt¦Hauptgruppe C Standard
+spalten:Langsamer Walzer¦Tango¦Wiener Walzer¦Slowfox¦Quickstep¦Summe
+summenspalte:ja
+seiten:1
+felder:disziplinTitel=Standard / Wertung Endrunde¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:1. | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | rang:1 | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:11 | werte:2¦1¦1¦1¦1¦6
+- links:2. | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | rang:2 | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13 | werte:3¦2¦2¦2¦5¦14
+- links:3. | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | rang:3 | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:12 | werte:1¦3¦3¦3¦4¦14
+- links:4. | mitte:David Sommer / Emma Kraus | rechts:TSC Blau-Gold Musterstadt | rang:4 | mitteKurz:D. Sommer / E. Kraus¦Sommer / Kraus | nummer:14 | werte:4¦4¦4¦5¦2¦19
+- links:5. | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | rang:5 | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:15 | werte:5¦5¦6¦4¦3¦23
+- links:6. | mitte:Paul Winter / Clara Engel | rechts:TC Rot-Weiß Beispielhausen | rang:6 | mitteKurz:P. Winter / C. Engel¦Winter / Engel | nummer:16 | werte:6¦6¦5¦6¦6¦29
+## Beispiel Wertung, 8 Zeilen
+form:2
+bild:8
+titel:Wertung Endrunde
+untertitel:Hauptgruppe C Standard · Niedrigste Summe gewinnt, bei Gleichstand die Skatingregel
+untertitelKurz:Hauptgruppe C Standard · Niedrigste Summe gewinnt¦Hauptgruppe C Standard
+spalten:Langsamer Walzer¦Tango¦Wiener Walzer¦Slowfox¦Quickstep¦Summe
+summenspalte:ja
+seiten:1
+felder:disziplinTitel=Standard / Wertung Endrunde¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:1. | mitte:Lukas Berger / Mia Vogt | rechts:TSC Blau-Gold Musterstadt | rang:1 | mitteKurz:L. Berger / M. Vogt¦Berger / Vogt | nummer:11 | werte:2¦1¦1¦1¦1¦6
+- links:2. | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | rang:2 | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13 | werte:3¦2¦2¦2¦5¦14
+- links:3. | mitte:Jonas Keller / Lea Hartmann | rechts:TC Rot-Weiß Beispielhausen | rang:3 | mitteKurz:J. Keller / L. Hartmann¦Keller / Hartmann | nummer:12 | werte:1¦3¦3¦3¦4¦14
+- links:4. | mitte:David Sommer / Emma Kraus | rechts:TSC Blau-Gold Musterstadt | rang:4 | mitteKurz:D. Sommer / E. Kraus¦Sommer / Kraus | nummer:14 | werte:4¦4¦4¦5¦2¦19
+- links:5. | mitte:Tim Albrecht / Hannah Peters | rechts:Grün-Gold-Club Nordheim | rang:5 | mitteKurz:T. Albrecht / H. Peters¦Albrecht / Peters | nummer:15 | werte:5¦5¦6¦4¦3¦23
+- links:6. | mitte:Paul Winter / Clara Engel | rechts:TC Rot-Weiß Beispielhausen | rang:6 | mitteKurz:P. Winter / C. Engel¦Winter / Engel | nummer:16 | werte:6¦6¦5¦6¦6¦29
+- links:1. | mitte:Lukas Berger / Mia Vogt | rechts:TSC Blau-Gold Musterstadt | rang:1 | mitteKurz:L. Berger / M. Vogt¦Berger / Vogt | nummer:11 | werte:2¦1¦1¦1¦1¦6
+- links:2. | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | rang:2 | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13 | werte:3¦2¦2¦2¦5¦14
+## Beispiel Siegerehrung
+form:1
+bild:9
+kennung:1.
+titel:Lukas Berger / Mia Vogt
+titelKurz:L. Berger / M. Vogt¦Berger / Vogt
+oberzeile:Sieger · Hauptgruppe C Standard
+untertitel:TSC Blau-Gold Musterstadt
+rang:1
+sieger:ja
+seiten:1
+felder:disziplinTitel=Standard / Lukas Berger / Mia Vogt¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Siegerehrung, lange Namen
+form:1
+bild:9
+kennung:1.
+titel:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch
+titelKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D.
+oberzeile:Sieger · Hauptgruppe C Standard
+untertitel:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V.
+rang:1
+sieger:ja
+seiten:1
+felder:disziplinTitel=Standard / Lukas Berger / Mia Vogt¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Siegerehrung, 8 Zeilen
+form:1
+bild:9
+kennung:1.
+titel:Lukas Berger / Mia Vogt
+titelKurz:L. Berger / M. Vogt¦Berger / Vogt
+oberzeile:Sieger · Hauptgruppe C Standard
+untertitel:TSC Blau-Gold Musterstadt
+rang:1
+sieger:ja
+seiten:1
+felder:disziplinTitel=Standard / Lukas Berger / Mia Vogt¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Pause
+form:4
+bild:10
+titel:Pause
+untertitel:mit Hauptgruppe S Standard · Endrunde
+hervorgehoben:Weiter um 15:30 Uhr
+seiten:1
+felder:disziplinTitel=Standard / Pause¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Pause, lange Namen
+form:4
+bild:10
+titel:Pause
+untertitel:mit Hauptgruppe S Standard · Endrunde
+hervorgehoben:Weiter um 15:30 Uhr
+seiten:1
+felder:disziplinTitel=Standard / Pause¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Pause, 8 Zeilen
+form:4
+bild:10
+titel:Pause
+untertitel:mit Hauptgruppe S Standard · Endrunde
+hervorgehoben:Weiter um 15:30 Uhr
+seiten:1
+felder:disziplinTitel=Standard / Pause¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Infotext
+form:1
+bild:11
+titel:Herzlich willkommen
+untertitel:Herbstpokal Musterstadt 2026
+seiten:1
+felder:disziplinTitel=Standard / Herzlich willkommen¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Infotext, lange Namen
+form:1
+bild:11
+titel:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch
+titelKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D.
+untertitel:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V.
+seiten:1
+felder:disziplinTitel=Standard / Herzlich willkommen¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Infotext, 8 Zeilen
+form:1
+bild:11
+titel:Herzlich willkommen
+untertitel:Herbstpokal Musterstadt 2026
+seiten:1
+felder:disziplinTitel=Standard / Herzlich willkommen¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Uhr
+form:5
+bild:12
+titel:HH:MM
+seiten:1
+felder:disziplinTitel=Standard / HH:MM¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Uhr, lange Namen
+form:5
+bild:12
+titel:HH:MM
+seiten:1
+felder:disziplinTitel=Standard / HH:MM¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Uhr, 8 Zeilen
+form:5
+bild:12
+titel:HH:MM
+seiten:1
+felder:disziplinTitel=Standard / HH:MM¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Eroeffnung
+form:4
+bild:13
+titel:Herbstpokal Musterstadt 2026
+untertitel:Musterstadt · 19. Dezember 2026
+hervorgehoben:Hauptgruppe C Standard
+seiten:1
+felder:disziplinTitel=Standard / Herbstpokal Musterstadt 2026¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Eroeffnung, lange Namen
+form:4
+bild:13
+titel:Herbstpokal Musterstadt 2026
+untertitel:Musterstadt · 19. Dezember 2026
+hervorgehoben:Hauptgruppe C Standard
+seiten:1
+felder:disziplinTitel=Standard / Herbstpokal Musterstadt 2026¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Eroeffnung, 8 Zeilen
+form:4
+bild:13
+titel:Herbstpokal Musterstadt 2026
+untertitel:Musterstadt · 19. Dezember 2026
+hervorgehoben:Hauptgruppe C Standard
+seiten:1
+felder:disziplinTitel=Standard / Herbstpokal Musterstadt 2026¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Wertungsgericht
+form:2
+bild:14
+titel:Wertungsgericht
+untertitel:Hauptgruppe C Standard · Endrunde
+seiten:1
+felder:disziplinTitel=Standard / Wertungsgericht¦ort=Musterstadt¦runde=Endrunde¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:AM | mitte:Petra Lindner | rechts:Tanzclub Südstadt
+- links:BN | mitte:Holger Brandt | rechts:TSC Rheinufer
+- links:CO | mitte:Sabine Ostermann | rechts:TC Grün-Weiß Talheim
+- links:DP | mitte:Frank Weidemann | rechts:Tanzsportgemeinschaft Waldrand
+- links:EQ | mitte:Ulrike Haas | rechts:Club Tanzkreis Bergdorf
+## Beispiel Wertungsgericht, lange Namen
+form:2
+bild:14
+titel:Wertungsgericht
+untertitel:Hauptgruppe C Standard · Endrunde
+seiten:1
+felder:disziplinTitel=Standard / Wertungsgericht¦ort=Musterstadt¦runde=Endrunde¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:AM | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D.
+- links:BN | mitte:Holger Brandt | rechts:TSC Rheinufer
+- links:CO | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D.
+- links:DP | mitte:Frank Weidemann | rechts:Tanzsportgemeinschaft Waldrand
+- links:EQ | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D.
+## Beispiel Wertungsgericht, 8 Zeilen
+form:2
+bild:14
+titel:Wertungsgericht
+untertitel:Hauptgruppe C Standard · Endrunde
+seiten:1
+felder:disziplinTitel=Standard / Wertungsgericht¦ort=Musterstadt¦runde=Endrunde¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:AM | mitte:Petra Lindner | rechts:Tanzclub Südstadt
+- links:BN | mitte:Holger Brandt | rechts:TSC Rheinufer
+- links:CO | mitte:Sabine Ostermann | rechts:TC Grün-Weiß Talheim
+- links:DP | mitte:Frank Weidemann | rechts:Tanzsportgemeinschaft Waldrand
+- links:EQ | mitte:Ulrike Haas | rechts:Club Tanzkreis Bergdorf
+- links:AM | mitte:Petra Lindner | rechts:Tanzclub Südstadt
+- links:BN | mitte:Holger Brandt | rechts:TSC Rheinufer
+- links:CO | mitte:Sabine Ostermann | rechts:TC Grün-Weiß Talheim
+## Beispiel Zwischenstand
+form:2
+bild:15
+titel:Zwischenstand nach 3 von 5 Tänzen
+untertitel:Hauptgruppe S Standard · Endrunde
+spalten:LW¦TG¦WW¦Σ
+summenspalte:ja
+seiten:1
+felder:disziplinTitel=Standard / Zwischenstand nach 3 von 5 Tänzen¦nation=GER¦ORT¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+- links:1 | mitte:Anna Muster / Ben Beispiel | rang:1 | flagge:land/GER | nummer:1 | nation:GER | werte:1¦2¦1¦4
+- links:2 | mitte:Clara Probe / David Test | rang:2 | flagge:land/AUT | nummer:2 | nation:AUT | werte:2¦3¦2¦7
+- links:3 | mitte:Eva Entwurf / Felix Vorlage | rang:3 | flagge:land/SUI | nummer:3 | nation:SUI | werte:3¦4¦3¦10
+- links:4 | mitte:Greta Raster / Henri Feld | rang:4 | flagge:land/ITA | nummer:4 | nation:ITA | werte:4¦5¦4¦13
+- links:5 | mitte:Ida Zeile / Jonas Spalte | rang:5 | flagge:land/FRA | nummer:5 | nation:FRA | werte:5¦6¦5¦16
+- links:6 | mitte:Kira Balken / Lars Linie | rang:6 | flagge:land/NED | nummer:6 | nation:NED | werte:6¦1¦6¦19
+## Beispiel Zwischenstand, lange Namen
+form:2
+bild:15
+titel:Zwischenstand nach 3 von 5 Tänzen
+untertitel:Hauptgruppe S Standard · Endrunde
+spalten:LW¦TG¦WW¦Σ
+summenspalte:ja
+seiten:1
+felder:disziplinTitel=Standard / Zwischenstand nach 3 von 5 Tänzen¦nation=GER¦ORT¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+- links:1 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rang:1 | flagge:land/GER | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:1 | nation:GER | werte:1¦2¦1¦4
+- links:2 | mitte:Clara Probe / David Test | rang:2 | flagge:land/AUT | nummer:2 | nation:AUT | werte:2¦3¦2¦7
+- links:3 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rang:3 | flagge:land/SUI | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:3 | nation:SUI | werte:3¦4¦3¦10
+- links:4 | mitte:Greta Raster / Henri Feld | rang:4 | flagge:land/ITA | nummer:4 | nation:ITA | werte:4¦5¦4¦13
+- links:5 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rang:5 | flagge:land/FRA | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:5 | nation:FRA | werte:5¦6¦5¦16
+- links:6 | mitte:Kira Balken / Lars Linie | rang:6 | flagge:land/NED | nummer:6 | nation:NED | werte:6¦1¦6¦19
+## Beispiel Zwischenstand, 8 Zeilen
+form:2
+bild:15
+titel:Zwischenstand nach 3 von 5 Tänzen
+untertitel:Hauptgruppe S Standard · Endrunde
+spalten:LW¦TG¦WW¦Σ
+summenspalte:ja
+seiten:1
+felder:disziplinTitel=Standard / Zwischenstand nach 3 von 5 Tänzen¦nation=GER¦ORT¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+- links:1 | mitte:Anna Muster / Ben Beispiel | rang:1 | flagge:land/GER | nummer:1 | nation:GER | werte:1¦2¦1¦4
+- links:2 | mitte:Clara Probe / David Test | rang:2 | flagge:land/AUT | nummer:2 | nation:AUT | werte:2¦3¦2¦7
+- links:3 | mitte:Eva Entwurf / Felix Vorlage | rang:3 | flagge:land/SUI | nummer:3 | nation:SUI | werte:3¦4¦3¦10
+- links:4 | mitte:Greta Raster / Henri Feld | rang:4 | flagge:land/ITA | nummer:4 | nation:ITA | werte:4¦5¦4¦13
+- links:5 | mitte:Ida Zeile / Jonas Spalte | rang:5 | flagge:land/FRA | nummer:5 | nation:FRA | werte:5¦6¦5¦16
+- links:6 | mitte:Kira Balken / Lars Linie | rang:6 | flagge:land/NED | nummer:6 | nation:NED | werte:6¦1¦6¦19
+- links:1 | mitte:Anna Muster / Ben Beispiel | rang:1 | flagge:land/GER | nummer:1 | nation:GER | werte:1¦2¦1¦4
+- links:2 | mitte:Clara Probe / David Test | rang:2 | flagge:land/AUT | nummer:2 | nation:AUT | werte:2¦3¦2¦7
+## Beispiel Podest
+form:6
+bild:16
+titel:Siegerehrung
+untertitel:Hauptgruppe C Standard
+seiten:1
+felder:disziplinTitel=Standard / Siegerehrung¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:1. | mitte:Lukas Berger / Mia Vogt | rechts:TSC Blau-Gold Musterstadt | rang:1 | mitteKurz:L. Berger / M. Vogt¦Berger / Vogt | nummer:11
+- links:2. | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | rang:2 | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13
+- links:3. | mitte:Jonas Keller / Lea Hartmann | rechts:TC Rot-Weiß Beispielhausen | rang:3 | mitteKurz:J. Keller / L. Hartmann¦Keller / Hartmann | nummer:12
+## Beispiel Podest, lange Namen
+form:6
+bild:16
+titel:Siegerehrung
+untertitel:Hauptgruppe C Standard
+seiten:1
+felder:disziplinTitel=Standard / Siegerehrung¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:1. | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | rang:1 | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:11
+- links:2. | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | rang:2 | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13
+- links:3. | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rechts:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V. | rang:3 | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:12
+## Beispiel Podest, 8 Zeilen
+form:6
+bild:16
+titel:Siegerehrung
+untertitel:Hauptgruppe C Standard
+seiten:1
+felder:disziplinTitel=Standard / Siegerehrung¦ort=Musterstadt¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+- links:1. | mitte:Lukas Berger / Mia Vogt | rechts:TSC Blau-Gold Musterstadt | rang:1 | mitteKurz:L. Berger / M. Vogt¦Berger / Vogt | nummer:11
+- links:2. | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | rang:2 | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13
+- links:3. | mitte:Jonas Keller / Lea Hartmann | rechts:TC Rot-Weiß Beispielhausen | rang:3 | mitteKurz:J. Keller / L. Hartmann¦Keller / Hartmann | nummer:12
+- links:1. | mitte:Lukas Berger / Mia Vogt | rechts:TSC Blau-Gold Musterstadt | rang:1 | mitteKurz:L. Berger / M. Vogt¦Berger / Vogt | nummer:11
+- links:2. | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | rang:2 | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13
+- links:3. | mitte:Jonas Keller / Lea Hartmann | rechts:TC Rot-Weiß Beispielhausen | rang:3 | mitteKurz:J. Keller / L. Hartmann¦Keller / Hartmann | nummer:12
+- links:1. | mitte:Lukas Berger / Mia Vogt | rechts:TSC Blau-Gold Musterstadt | rang:1 | mitteKurz:L. Berger / M. Vogt¦Berger / Vogt | nummer:11
+- links:2. | mitte:Felix Brandner / Sophie Lorenz | rechts:Tanzsportclub Am See | rang:2 | mitteKurz:F. Brandner / S. Lorenz¦Brandner / Lorenz | nummer:13
+## Beispiel Zeitplan
+form:2
+bild:17
+titel:Zeitplan
+untertitel:Fläche A
+seiten:1
+felder:disziplinTitel=Standard / Zeitplan¦nation=GER¦ORT¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+- links:Jetzt | mitte:Hauptgruppe S Standard · Endrunde | nummer:Jetzt
+- links:15:10 | mitte:Siegerehrung | nummer:15:10
+- links:15:20 | mitte:Pause | nummer:15:20
+- links:15:40 | mitte:Hauptgruppe S Latein · Vorrunde | nummer:15:40
+## Beispiel Zeitplan, lange Namen
+form:2
+bild:17
+titel:Zeitplan
+untertitel:Fläche A
+seiten:1
+felder:disziplinTitel=Standard / Zeitplan¦nation=GER¦ORT¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+- links:Jetzt | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:Jetzt
+- links:15:10 | mitte:Siegerehrung | nummer:15:10
+- links:15:20 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:15:20
+- links:15:40 | mitte:Hauptgruppe S Latein · Vorrunde | nummer:15:40
+## Beispiel Zeitplan, 8 Zeilen
+form:2
+bild:17
+titel:Zeitplan
+untertitel:Fläche A
+seiten:1
+felder:disziplinTitel=Standard / Zeitplan¦nation=GER¦ORT¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+- links:Jetzt | mitte:Hauptgruppe S Standard · Endrunde | nummer:Jetzt
+- links:15:10 | mitte:Siegerehrung | nummer:15:10
+- links:15:20 | mitte:Pause | nummer:15:20
+- links:15:40 | mitte:Hauptgruppe S Latein · Vorrunde | nummer:15:40
+- links:Jetzt | mitte:Hauptgruppe S Standard · Endrunde | nummer:Jetzt
+- links:15:10 | mitte:Siegerehrung | nummer:15:10
+- links:15:20 | mitte:Pause | nummer:15:20
+- links:15:40 | mitte:Hauptgruppe S Latein · Vorrunde | nummer:15:40
+## Beispiel AlsNaechstes
+form:1
+bild:18
+kennung:15:10
+titel:Siegerehrung
+untertitel:Als Nächstes · Fläche A
+seiten:1
+felder:disziplinTitel=Standard / Siegerehrung¦nation=GER¦ORT¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+## Beispiel AlsNaechstes, lange Namen
+form:1
+bild:18
+kennung:15:10
+titel:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch
+titelKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D.
+untertitel:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V.
+seiten:1
+felder:disziplinTitel=Standard / Siegerehrung¦nation=GER¦ORT¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+## Beispiel AlsNaechstes, 8 Zeilen
+form:1
+bild:18
+kennung:15:10
+titel:Siegerehrung
+untertitel:Als Nächstes · Fläche A
+seiten:1
+felder:disziplinTitel=Standard / Siegerehrung¦nation=GER¦ORT¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+## Beispiel KissAndCry
+form:7
+bild:19
+kennung:42
+titel:Anna Muster / Ben Beispiel
+oberzeile:Hauptgruppe S Standard · Endrunde · Tango
+untertitel:TSC Musterstadt
+flagge:land/GER
+seiten:1
+felder:disziplinTitel=Standard / Anna Muster / Ben Beispiel¦gesamt=37,00¦gesamtWort=Gesamt¦komponente1=TQ¦komponente2=MM¦komponente3=PS¦komponente4=CP¦nation=GER¦ORT¦platz=1.¦platzWort=Platz¦punkte1=9,25¦punkte2=9,00¦punkte3=9,25¦punkte4=9,50¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+- links:TQ | mitte:Technical Quality | rechts:9,25 | nummer:TQ
+- links:MM | mitte:Movement to Music | rechts:9,00 | nummer:MM
+- links:PS | mitte:Partnering Skill | rechts:9,25 | nummer:PS
+- links:CP | mitte:Choreography | rechts:9,50 | nummer:CP
+- mitte:Gesamt | rechts:37,00
+- mitte:Platz | rechts:1.
+## Beispiel KissAndCry, lange Namen
+form:7
+bild:19
+kennung:42
+titel:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch
+titelKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D.
+oberzeile:Hauptgruppe S Standard · Endrunde · Tango
+untertitel:Tanzsportgemeinschaft Schwarz-Weiß Oberhausen-Rheinhausen im TSV 1899 e. V.
+flagge:land/GER
+seiten:1
+felder:disziplinTitel=Standard / Anna Muster / Ben Beispiel¦gesamt=37,00¦gesamtWort=Gesamt¦komponente1=TQ¦komponente2=MM¦komponente3=PS¦komponente4=CP¦nation=GER¦ORT¦platz=1.¦platzWort=Platz¦punkte1=9,25¦punkte2=9,00¦punkte3=9,25¦punkte4=9,50¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+- links:TQ | mitte:Technical Quality | rechts:9,25 | nummer:TQ
+- links:MM | mitte:Movement to Music | rechts:9,00 | nummer:MM
+- links:PS | mitte:Partnering Skill | rechts:9,25 | nummer:PS
+- links:CP | mitte:Choreography | rechts:9,50 | nummer:CP
+- mitte:Gesamt | rechts:37,00
+- mitte:Platz | rechts:1.
+## Beispiel KissAndCry, 8 Zeilen
+form:7
+bild:19
+kennung:42
+titel:Anna Muster / Ben Beispiel
+oberzeile:Hauptgruppe S Standard · Endrunde · Tango
+untertitel:TSC Musterstadt
+flagge:land/GER
+seiten:1
+felder:disziplinTitel=Standard / Anna Muster / Ben Beispiel¦gesamt=37,00¦gesamtWort=Gesamt¦komponente1=TQ¦komponente2=MM¦komponente3=PS¦komponente4=CP¦nation=GER¦ORT¦platz=1.¦platzWort=Platz¦punkte1=9,25¦punkte2=9,00¦punkte3=9,25¦punkte4=9,50¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+- links:TQ | mitte:Technical Quality | rechts:9,25 | nummer:TQ
+- links:MM | mitte:Movement to Music | rechts:9,00 | nummer:MM
+- links:PS | mitte:Partnering Skill | rechts:9,25 | nummer:PS
+- links:CP | mitte:Choreography | rechts:9,50 | nummer:CP
+- mitte:Gesamt | rechts:37,00
+- mitte:Platz | rechts:1.
+- links:TQ | mitte:Technical Quality | rechts:9,25 | nummer:TQ
+- links:MM | mitte:Movement to Music | rechts:9,00 | nummer:MM
+## Beispiel Tanzpunkte
+form:2
+bild:20
+titel:Punkte Tango
+untertitel:Hauptgruppe S Standard · Endrunde
+spalten:Punkte
+seiten:1
+felder:disziplinTitel=Standard / Tango¦nation=GER¦ORT¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+- links:1 | mitte:Anna Muster / Ben Beispiel | rang:1 | flagge:land/GER | nummer:1 | nation:GER | werte:38,250
+- links:2 | mitte:Clara Probe / David Test | rang:2 | flagge:land/AUT | nummer:2 | nation:AUT | werte:37,250
+- links:3 | mitte:Eva Entwurf / Felix Vorlage | rang:3 | flagge:land/SUI | nummer:3 | nation:SUI | werte:36,250
+- links:4 | mitte:Greta Raster / Henri Feld | rang:4 | flagge:land/ITA | nummer:4 | nation:ITA | werte:35,250
+- links:5 | mitte:Ida Zeile / Jonas Spalte | rang:5 | flagge:land/FRA | nummer:5 | nation:FRA | werte:34,250
+- links:6 | mitte:Kira Balken / Lars Linie | rang:6 | flagge:land/NED | nummer:6 | nation:NED | werte:33,250
+## Beispiel Tanzpunkte, lange Namen
+form:2
+bild:20
+titel:Punkte Tango
+untertitel:Hauptgruppe S Standard · Endrunde
+spalten:Punkte
+seiten:1
+felder:disziplinTitel=Standard / Tango¦nation=GER¦ORT¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+- links:1 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rang:1 | flagge:land/GER | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:1 | nation:GER | werte:38,250
+- links:2 | mitte:Clara Probe / David Test | rang:2 | flagge:land/AUT | nummer:2 | nation:AUT | werte:37,250
+- links:3 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rang:3 | flagge:land/SUI | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:3 | nation:SUI | werte:36,250
+- links:4 | mitte:Greta Raster / Henri Feld | rang:4 | flagge:land/ITA | nummer:4 | nation:ITA | werte:35,250
+- links:5 | mitte:Maximilian-Alexander von Hohenstein-Wittgenberg / Anna-Katharina Schulze-Delitzsch | rang:5 | flagge:land/FRA | mitteKurz:M.-A. von Hohenstein-Wittgenberg / A.-K. Schulze-Delitzsch¦von Hohenstein-Wittgenberg / Schulze-Delitzsch¦von Hohenstein-W. / Schulze-D.¦von Hohen. / Schulze-D. | nummer:5 | nation:FRA | werte:34,250
+- links:6 | mitte:Kira Balken / Lars Linie | rang:6 | flagge:land/NED | nummer:6 | nation:NED | werte:33,250
+## Beispiel Tanzpunkte, 8 Zeilen
+form:2
+bild:20
+titel:Punkte Tango
+untertitel:Hauptgruppe S Standard · Endrunde
+spalten:Punkte
+seiten:1
+felder:disziplinTitel=Standard / Tango¦nation=GER¦ORT¦runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦startnummer=42¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+- links:1 | mitte:Anna Muster / Ben Beispiel | rang:1 | flagge:land/GER | nummer:1 | nation:GER | werte:38,250
+- links:2 | mitte:Clara Probe / David Test | rang:2 | flagge:land/AUT | nummer:2 | nation:AUT | werte:37,250
+- links:3 | mitte:Eva Entwurf / Felix Vorlage | rang:3 | flagge:land/SUI | nummer:3 | nation:SUI | werte:36,250
+- links:4 | mitte:Greta Raster / Henri Feld | rang:4 | flagge:land/ITA | nummer:4 | nation:ITA | werte:35,250
+- links:5 | mitte:Ida Zeile / Jonas Spalte | rang:5 | flagge:land/FRA | nummer:5 | nation:FRA | werte:34,250
+- links:6 | mitte:Kira Balken / Lars Linie | rang:6 | flagge:land/NED | nummer:6 | nation:NED | werte:33,250
+- links:1 | mitte:Anna Muster / Ben Beispiel | rang:1 | flagge:land/GER | nummer:1 | nation:GER | werte:38,250
+- links:2 | mitte:Clara Probe / David Test | rang:2 | flagge:land/AUT | nummer:2 | nation:AUT | werte:37,250
+## Beispiel Startnummern
+form:3
+bild:4
+titel:Langsamer Walzer, Gruppe 1 / 2
+untertitel:Hauptgruppe C Standard · Vorrunde
+nummern:13¦15¦16¦18¦19
+danachTitel:Danach: Langsamer Walzer, Gruppe 2 / 2
+danach:11¦12¦14¦17
+seiten:1
+felder:disziplinRunde=Standard / Vorrunde¦disziplinTitel=Standard / Langsamer Walzer, Gruppe 1 / 2¦ort=Musterstadt¦runde=Vorrunde¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Startnummern, lange Namen
+form:3
+bild:4
+titel:Langsamer Walzer, Gruppe 1 / 2
+untertitel:Hauptgruppe C Standard · Vorrunde
+nummern:13¦15¦16¦18¦19
+danachTitel:Danach: Langsamer Walzer, Gruppe 2 / 2
+danach:11¦12¦14¦17
+seiten:1
+felder:disziplinRunde=Standard / Vorrunde¦disziplinTitel=Standard / Langsamer Walzer, Gruppe 1 / 2¦ort=Musterstadt¦runde=Vorrunde¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel Startnummern, 8 Zeilen
+form:3
+bild:4
+titel:Langsamer Walzer, Gruppe 1 / 2
+untertitel:Hauptgruppe C Standard · Vorrunde
+nummern:13¦15¦16¦18¦19¦13¦15¦16
+danachTitel:Danach: Langsamer Walzer, Gruppe 2 / 2
+danach:11¦12¦14¦17
+seiten:1
+felder:disziplinRunde=Standard / Vorrunde¦disziplinTitel=Standard / Langsamer Walzer, Gruppe 1 / 2¦ort=Musterstadt¦runde=Vorrunde¦turnier=Hauptgruppe C Standard¦veranstaltung=Herbstpokal Musterstadt 2026
+## Beispiel RandTafel
+ecke1:Tango
+ecke2:Endrunde · Tanz 2 von 5
+zusatzuhr:ja
+seiten:1
+randfelder:runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+## Beispiel RandTafel, lange Namen
+ecke1:Langsamer Walzer
+ecke2:Endrunde · Tanz 2 von 5
+zusatzuhr:ja
+seiten:1
+randfelder:runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦tanz=Langsamer Walzer¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+## Beispiel RandTafel, 8 Zeilen
+ecke1:Tango
+ecke2:Endrunde · Tanz 2 von 5
+zusatzuhr:ja
+seiten:1
+randfelder:runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+## Beispiel RandUhr
+ecke1:Tango
+ecke2:Endrunde · Tanz 2 von 5
+zusatzuhr:ja
+seiten:1
+randfelder:runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+## Beispiel RandUhr, lange Namen
+ecke1:Langsamer Walzer
+ecke2:Endrunde · Tanz 2 von 5
+zusatzuhr:ja
+seiten:1
+randfelder:runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦tanz=Langsamer Walzer¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier
+## Beispiel RandUhr, 8 Zeilen
+ecke1:Tango
+ecke2:Endrunde · Tanz 2 von 5
+zusatzuhr:ja
+seiten:1
+randfelder:runde=Endrunde¦rundeTanz=Endrunde · Tanz 2 von 5¦tanz=Tango¦turnier=Hauptgruppe S Standard¦veranstaltung=Tanzturnier

@@ -310,6 +310,7 @@ private slots:
         leere(end, 6);
         std::erase_if(f.d->abgaben, [](const DigiAbgabe &a) { return a.runde == 1 && a.wertungsrichterId == 6; });
         QVERIFY(textVon(f.drucke()).contains(QStringLiteral("Noch ohne Abgabe und Wertung: F Frank Test")));
+        QVERIFY2(x.contains(QStringLiteral("Nicht verglichen: 0 vom Papier erfasst, 11 aus anderen Gründen")), qPrintable(x));
         QVERIFY(x.contains(QStringLiteral("Vorrunde | 3 | 2 | 1 | 1 | 0 | 4 | 2")));
         QVERIFY(x.contains(QStringLiteral("Endrunde | 0 | 0 | 0 | 0 | 0 | 7 | 0")));
         f.drucke(DruckSprache::Englisch);

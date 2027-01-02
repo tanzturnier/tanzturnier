@@ -121,62 +121,46 @@ Cent sollDerMeldung(Cent startgeld, Cent zuschlag, const Meldung &m)
     return soll;
 }
 
-Startgeldabrechnung berechneStartgeld(const Veranstaltung &v)
+namespace {
+
+void nimmZahlung(Startgeldabrechnung &a, const Zahlung &z)
 {
-    Startgeldabrechnung a;
-    std::map<int, Cent> bezahlt;
-    std::map<int, int> buchungen;
-    for (const Zahlung &z : v.zahlungen) {
-        bezahlt[z.starterId] += z.betrag;
-        ++buchungen[z.starterId];
-        a.gesamt.bezahlt += z.betrag;
-        zahlartSumme(a.gesamt, z.art, z.betrag);
-        const std::string kasse = z.benutzer.empty() ? z.rechner : z.rechner + (z.rechner.empty() ? "(" : " (") + z.benutzer + ")";
-        for (StartgeldSumme *x : {&a.jeTag[z.zeitpunkt.substr(0, 10)], &a.jeKasse[kasse]}) {
-            x->bezahlt += z.betrag;
-            zahlartSumme(*x, z.art, z.betrag);
-        }
+    a.gesamt.bezahlt += z.betrag;
+    zahlartSumme(a.gesamt, z.art, z.betrag);
+    const std::string kasse = z.benutzer.empty() ? z.rechner : z.rechner + (z.rechner.empty() ? "(" : " (") + z.benutzer + ")";
+    for (StartgeldSumme *x : {&a.jeTag[z.zeitpunkt.substr(0, 10)], &a.jeKasse[kasse]}) {
+        x->bezahlt += z.betrag;
+        zahlartSumme(*x, z.art, z.betrag);
     }
-    a.turniere.resize(v.turniere.size());
-    for (std::size_t i = 0; i < v.turniere.size(); ++i)
-        a.turniere[i].turnier = static_cast<int>(i);
-    for (const Starter &st : v.starter) {
-        StartgeldStarter s = rechneStarter(v, st.id, bezahlt[st.id], buchungen[st.id]);
-        for (const StartgeldMeldung &m : s.meldungen) {
-            StartgeldTurnier &t = a.turniere[static_cast<std::size_t>(m.turnier)];
-            t.soll += m.soll;
-            t.bezahlt += m.bezahlt;
-            t.offen += m.offen;
-            if (m.status != Meldestatus::Abgemeldet) {
-                ++t.meldungen;
-                if (m.offen > 0)
-                    ++t.offeneMeldungen;
-            }
-        }
-        if (s.soll == 0 && s.buchungen == 0)
-            continue; // zählt in den Turnieren mit (z. B. befreit), steht aber nicht in der Liste
-        a.gesamt.soll += s.soll;
-        a.gesamt.offen += s.offen;
-        a.gesamt.ueberzahlt += s.ueberzahlt;
-        if (s.offen > 0)
-            ++a.gesamt.starterMitOffen;
-        a.starter.push_back(std::move(s));
-    }
-    // Buchungen ohne Eintrag in der Starterliste (z. B. Starter gelöscht):
-    // eigene Zeile hinten, damit die Summen aufgehen.
-    for (const auto &[id, betrag] : bezahlt) {
-        if (starterVorhanden(v, id))
-            continue;
-        StartgeldStarter s = rechneStarter(v, id, betrag, buchungen[id]);
-        a.gesamt.soll += s.soll;
-        a.gesamt.offen += s.offen;
-        a.gesamt.ueberzahlt += s.ueberzahlt;
-        if (s.offen > 0)
-            ++a.gesamt.starterMitOffen;
-        a.starter.push_back(std::move(s));
-    }
+}
+
+// Starter in die Gesamtsummen und in die Liste
+void nimmStarter(Startgeldabrechnung &a, StartgeldStarter s)
+{
+    a.gesamt.soll += s.soll;
+    a.gesamt.offen += s.offen;
+    a.gesamt.ueberzahlt += s.ueberzahlt;
+    if (s.offen > 0)
+        ++a.gesamt.starterMitOffen;
+    a.starter.push_back(std::move(s));
+}
+
+void nimmMeldung(StartgeldTurnier &t, const StartgeldMeldung &m)
+{
+    t.soll += m.soll;
+    t.bezahlt += m.bezahlt;
+    t.offen += m.offen;
+    if (m.status == Meldestatus::Abgemeldet)
+        return;
+    ++t.meldungen;
+    if (m.offen > 0)
+        ++t.offeneMeldungen;
+}
+
+std::vector<StartgeldVerein> vereinssummen(const Veranstaltung &v, const std::vector<StartgeldStarter> &starter)
+{
     std::map<std::string, StartgeldVerein> vereine;
-    for (const StartgeldStarter &s : a.starter) {
+    for (const StartgeldStarter &s : starter) {
         const Starter *st = findeStarter(v, s.starterId);
         const std::string name = st ? vereinOderNation(st->verein) : std::string();
         StartgeldVerein &x = vereine[name];
@@ -186,8 +170,41 @@ Startgeldabrechnung berechneStartgeld(const Veranstaltung &v)
         x.bezahlt += s.bezahlt;
         x.offen += s.offen;
     }
+    std::vector<StartgeldVerein> l;
     for (auto &[name, x] : vereine)
-        a.vereine.push_back(std::move(x));
+        l.push_back(std::move(x));
+    return l;
+}
+
+} // namespace
+
+Startgeldabrechnung berechneStartgeld(const Veranstaltung &v)
+{
+    Startgeldabrechnung a;
+    std::map<int, Cent> bezahlt;
+    std::map<int, int> buchungen;
+    for (const Zahlung &z : v.zahlungen) {
+        bezahlt[z.starterId] += z.betrag;
+        ++buchungen[z.starterId];
+        nimmZahlung(a, z);
+    }
+    a.turniere.resize(v.turniere.size());
+    for (std::size_t i = 0; i < v.turniere.size(); ++i)
+        a.turniere[i].turnier = static_cast<int>(i);
+    for (const Starter &st : v.starter) {
+        StartgeldStarter s = rechneStarter(v, st.id, bezahlt[st.id], buchungen[st.id]);
+        for (const StartgeldMeldung &m : s.meldungen)
+            nimmMeldung(a.turniere[static_cast<std::size_t>(m.turnier)], m);
+        if (s.soll == 0 && s.buchungen == 0)
+            continue; // zählt in den Turnieren mit (z. B. befreit), steht aber nicht in der Liste
+        nimmStarter(a, std::move(s));
+    }
+    // Buchungen ohne Eintrag in der Starterliste (z. B. Starter gelöscht):
+    // eigene Zeile hinten, damit die Summen aufgehen.
+    for (const auto &[id, betrag] : bezahlt)
+        if (!starterVorhanden(v, id))
+            nimmStarter(a, rechneStarter(v, id, betrag, buchungen[id]));
+    a.vereine = vereinssummen(v, a.starter);
     return a;
 }
 
@@ -408,7 +425,10 @@ std::string betragText(Cent c)
     return r;
 }
 
-std::optional<Cent> leseBetrag(const std::string &text)
+namespace {
+
+// Ohne Leerzeichen, „€“ und „EUR“ am Ende
+std::string ohneWaehrung(const std::string &text)
 {
     std::string t;
     for (std::size_t i = 0; i < text.size(); ++i) {
@@ -423,37 +443,55 @@ std::optional<Cent> leseBetrag(const std::string &text)
     }
     if (t.size() >= 3 && (t.compare(t.size() - 3, 3, "EUR") == 0 || t.compare(t.size() - 3, 3, "eur") == 0))
         t.resize(t.size() - 3);
+    return t;
+}
+
+// Dezimaltrenner: das letzte Komma; ohne Komma ein Punkt mit 1–2 Ziffern danach.
+std::size_t dezimaltrenner(const std::string &t)
+{
+    if (const std::size_t komma = t.rfind(','); komma != std::string::npos)
+        return komma;
+    const std::size_t p = t.rfind('.');
+    return p != std::string::npos && t.size() - p - 1 <= 2 && t.find('.') == p ? p : std::string::npos;
+}
+
+// Tausenderpunkte nur in Dreiergruppen.
+std::optional<std::string> ohneTausenderpunkte(const std::string &ganz)
+{
+    if (ganz.find('.') == std::string::npos)
+        return ganz;
+    std::string ohne;
+    std::size_t gruppe = 0;
+    bool erste = true;
+    for (char c : ganz) {
+        if (c == '.') {
+            if ((erste && (gruppe == 0 || gruppe > 3)) || (!erste && gruppe != 3))
+                return std::nullopt;
+            erste = false;
+            gruppe = 0;
+            continue;
+        }
+        ohne += c;
+        ++gruppe;
+    }
+    if (gruppe != 3)
+        return std::nullopt;
+    return ohne;
+}
+
+} // namespace
+
+std::optional<Cent> leseBetrag(const std::string &text)
+{
+    const std::string t = ohneWaehrung(text);
     if (t.empty())
         return Cent{0};
-    // Dezimaltrenner: das letzte Komma; ohne Komma ein Punkt mit 1–2 Ziffern danach.
-    std::size_t trenner = t.rfind(',');
-    if (trenner == std::string::npos) {
-        const std::size_t p = t.rfind('.');
-        if (p != std::string::npos && t.size() - p - 1 <= 2 && t.find('.') == p)
-            trenner = p;
-    }
-    std::string ganz = trenner == std::string::npos ? t : t.substr(0, trenner);
+    const std::size_t trenner = dezimaltrenner(t);
+    const std::optional<std::string> gelesen = ohneTausenderpunkte(trenner == std::string::npos ? t : t.substr(0, trenner));
+    if (!gelesen)
+        return std::nullopt;
+    const std::string &ganz = *gelesen;
     const std::string nach = trenner == std::string::npos ? std::string() : t.substr(trenner + 1);
-    // Tausenderpunkte nur in Dreiergruppen.
-    if (ganz.find('.') != std::string::npos) {
-        std::string ohne;
-        std::size_t gruppe = 0;
-        bool erste = true;
-        for (char c : ganz) {
-            if (c == '.') {
-                if ((erste && (gruppe == 0 || gruppe > 3)) || (!erste && gruppe != 3))
-                    return std::nullopt;
-                erste = false;
-                gruppe = 0;
-                continue;
-            }
-            ohne += c;
-            ++gruppe;
-        }
-        if (gruppe != 3)
-            return std::nullopt;
-        ganz = ohne;
-    }
     if (ganz.empty() && nach.empty())
         return std::nullopt;
     if (nach.size() > 2 || ganz.size() > 12)

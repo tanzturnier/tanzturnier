@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cstdlib>
+#include <optional>
 #include <set>
 
 namespace tz {
@@ -132,38 +133,68 @@ bool aktiveBearbeitbar(const Starter &s)
            && (!s.ausEsv || std::all_of(s.aufstellung.begin(), s.aufstellung.end(), [](const Aktiver &a) { return a.vonHand; }));
 }
 
+namespace {
+
+template <class L> auto findeAktiven(L &aufstellung, const std::string &schluessel)
+{
+    return std::find_if(aufstellung.begin(), aufstellung.end(), [&](const Aktiver &x) { return aktivenschluessel(x) == schluessel; });
+}
+
+bool hatGetanzt(const Turnier &t, const Starter &s, const std::string &schluessel)
+{
+    if (std::none_of(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) { return m.starterId == s.id; }))
+        return false;
+    for (std::size_t i = 0; i < t.runden.size(); ++i)
+        if (const auto l = startende(t, static_cast<int>(i), s); std::find(l.begin(), l.end(), schluessel) != l.end())
+            return true;
+    return false;
+}
+
+Aktivenfehler entferneAktiven(Veranstaltung &v, Starter &s, const std::string &schluessel)
+{
+    if (std::any_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) { return hatGetanzt(t, s, schluessel); }))
+        return Aktivenfehler::HatGetanzt;
+    for (Turnier &t : v.turniere)
+        for (Rundenaufstellung &x : t.ersatzleute)
+            if (x.starterId == s.id)
+                std::erase(x.aktive, schluessel);
+    s.aufstellung.erase(findeAktiven(s.aufstellung, schluessel));
+    return Aktivenfehler::Keiner;
+}
+
+// Der Schlüssel hängt an Namen und Nummer: auch in den Aufstellungen und bei den Ersatzleuten ändern.
+void ersetzeSchluessel(Veranstaltung &v, int starterId, const std::string &alt, const std::string &neu)
+{
+    const auto umbenennen = [&](std::vector<Rundenaufstellung> &l) {
+        for (Rundenaufstellung &x : l)
+            if (x.starterId == starterId)
+                std::replace(x.aktive.begin(), x.aktive.end(), alt, neu);
+    };
+    for (Turnier &t : v.turniere) {
+        umbenennen(t.ersatzleute);
+        for (Runde &r : t.runden)
+            umbenennen(r.aufstellungen);
+    }
+}
+
+} // namespace
+
 Aktivenfehler aendereAktive(Veranstaltung &v, const Aktivenaenderung &a)
 {
     Starter *s = findeStarter(v, a.starterId);
     if (!s || !aktiveBearbeitbar(*s))
         return Aktivenfehler::NichtBearbeitbar;
-    const auto stelle = [&](const std::string &schluessel) {
-        return std::find_if(s->aufstellung.begin(), s->aufstellung.end(), [&](const Aktiver &x) { return aktivenschluessel(x) == schluessel; });
-    };
-    const auto alt = a.alt.empty() ? s->aufstellung.end() : stelle(a.alt);
+    const auto alt = a.alt.empty() ? s->aufstellung.end() : findeAktiven(s->aufstellung, a.alt);
     if (!a.alt.empty() && alt == s->aufstellung.end())
         return Aktivenfehler::Unbekannt;
-    if (!a.neu) {
-        if (a.alt.empty())
-            return Aktivenfehler::Unbekannt;
-        for (const Turnier &t : v.turniere)
-            if (std::any_of(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) { return m.starterId == s->id; }))
-                for (std::size_t i = 0; i < t.runden.size(); ++i)
-                    if (const auto l = startende(t, static_cast<int>(i), *s); std::find(l.begin(), l.end(), a.alt) != l.end())
-                        return Aktivenfehler::HatGetanzt;
-        for (Turnier &t : v.turniere)
-            for (Rundenaufstellung &x : t.ersatzleute)
-                if (x.starterId == s->id)
-                    std::erase(x.aktive, a.alt);
-        s->aufstellung.erase(alt);
-        return Aktivenfehler::Keiner;
-    }
+    if (!a.neu)
+        return a.alt.empty() ? Aktivenfehler::Unbekannt : entferneAktiven(v, *s, a.alt);
     Aktiver neu = *a.neu;
     neu.vonHand = true;
     if (neu.person.nachname.empty() || neu.person.vorname.empty())
         return Aktivenfehler::NameFehlt;
     const std::string schluessel = aktivenschluessel(neu);
-    if (const auto da = stelle(schluessel); da != s->aufstellung.end() && da != alt)
+    if (const auto da = findeAktiven(s->aufstellung, schluessel); da != s->aufstellung.end() && da != alt)
         return Aktivenfehler::Doppelt;
     if (a.alt.empty()) {
         neu.startet = false; // aufgestellt wird je Runde
@@ -172,16 +203,7 @@ Aktivenfehler aendereAktive(Veranstaltung &v, const Aktivenaenderung &a)
     }
     neu.startet = alt->startet;
     *alt = neu;
-    const auto umbenennen = [&](std::vector<Rundenaufstellung> &l) {
-        for (Rundenaufstellung &x : l)
-            if (x.starterId == s->id)
-                std::replace(x.aktive.begin(), x.aktive.end(), a.alt, schluessel);
-    };
-    for (Turnier &t : v.turniere) {
-        umbenennen(t.ersatzleute);
-        for (Runde &r : t.runden)
-            umbenennen(r.aufstellungen);
-    }
+    ersetzeSchluessel(v, s->id, a.alt, schluessel);
     return Aktivenfehler::Keiner;
 }
 
@@ -217,64 +239,80 @@ void merkeAenderung(Teamaenderung &t, const Aktivenaenderung &a)
     merkeAenderung(t, Teamaenderung{{w}, false, {}});
 }
 
+namespace {
+
+// Unter welchem Schlüssel der Aktive hier steht; leer = nicht (mehr) eingetragen.
+std::string hiesigerSchluessel(const Starter &s, const Aktivenwechsel &w)
+{
+    const auto da = [&s](const std::string &schluessel) { return findeAktiven(s.aufstellung, schluessel) != s.aufstellung.end(); };
+    if (!w.jetzt.empty() && da(w.jetzt))
+        return w.jetzt; // schon eingetragen, etwa beim zweiten Mal
+    const auto f = std::find_if(w.frueher.begin(), w.frueher.end(), da);
+    return f == w.frueher.end() ? std::string() : *f;
+}
+
+// Liefert, was offen bleibt.
+std::optional<std::string> uebernimmWechsel(Veranstaltung &v, const Starter &s, const Starter &von, const Aktivenwechsel &w)
+{
+    Aktivenaenderung x{s.id, hiesigerSchluessel(s, w), {}};
+    if (w.jetzt.empty()) {
+        if (x.alt.empty())
+            return {}; // schon entfernt
+    } else {
+        const auto neu = findeAktiven(von.aufstellung, w.jetzt);
+        if (neu == von.aufstellung.end())
+            return w.jetzt;
+        if (x.alt.empty() && !w.frueher.empty() && !w.neu) // dort entfernt oder anders berichtigt
+            return aktiverText(*neu);
+        x.neu = *neu;
+    }
+    if (aendereAktive(v, x) == Aktivenfehler::Keiner)
+        return {};
+    return x.neu ? aktiverText(*x.neu) : x.alt;
+}
+
+// Steht die Auswahl `hier` noch so wie in `vorher`, mit den Schlüsseln nach der Berichtigung?
+bool auswahlWieVorher(const std::set<std::string> &hier, const std::vector<std::string> &l, const std::vector<Aktivenwechsel> &wechsel)
+{
+    std::set<std::string> vorher(l.begin(), l.end());
+    for (const Aktivenwechsel &w : wechsel)
+        for (const std::string &f : w.frueher)
+            if (f != w.jetzt && vorher.erase(f) && !w.jetzt.empty())
+                vorher.insert(w.jetzt);
+    return hier == vorher;
+}
+
+void uebernimmStartende(Starter &s, const Starter &von, const Teamaenderung &a, std::vector<std::string> &offen)
+{
+    const auto menge = [](const std::vector<std::string> &l) { return std::set<std::string>(l.begin(), l.end()); };
+    const std::set<std::string> hier = menge(aufgestellte(s)), soll = menge(aufgestellte(von));
+    if (!a.vorher.empty() && hier != soll
+        && std::none_of(a.vorher.begin(), a.vorher.end(), [&](const auto &l) { return auswahlWieVorher(hier, l, a.aktive); })) {
+        offen.push_back(satz("Auswahl der Startenden (hier inzwischen anders)"));
+        return;
+    }
+    for (const Aktiver &y : von.aufstellung) {
+        const auto da = findeAktiven(s.aufstellung, aktivenschluessel(y));
+        if (da != s.aufstellung.end())
+            da->startet = y.startet;
+        else if (y.startet && std::find(offen.begin(), offen.end(), aktiverText(y)) == offen.end())
+            offen.push_back(aktiverText(y));
+    }
+}
+
+} // namespace
+
 std::vector<std::string> uebernimmTeamaenderung(Veranstaltung &v, const Starter &von, const Teamaenderung &a)
 {
     std::vector<std::string> offen;
     Starter *s = findeStarter(v, von.id);
     if (!s)
         return {von.teamname};
-    const auto finde = [](const Starter &x, const std::string &schluessel) {
-        return std::find_if(x.aufstellung.begin(), x.aufstellung.end(), [&](const Aktiver &y) { return aktivenschluessel(y) == schluessel; });
-    };
-    for (const Aktivenwechsel &w : a.aktive) {
-        Aktivenaenderung x{s->id, {}, {}};
-        if (!w.jetzt.empty() && finde(*s, w.jetzt) != s->aufstellung.end())
-            x.alt = w.jetzt; // schon eingetragen, etwa beim zweiten Mal
-        else
-            for (const std::string &f : w.frueher)
-                if (finde(*s, f) != s->aufstellung.end()) {
-                    x.alt = f;
-                    break;
-                }
-        if (w.jetzt.empty()) {
-            if (x.alt.empty())
-                continue; // schon entfernt
-        } else if (const auto neu = finde(von, w.jetzt); neu != von.aufstellung.end()) {
-            if (x.alt.empty() && !w.frueher.empty() && !w.neu) { // dort entfernt oder anders berichtigt
-                offen.push_back(aktiverText(*neu));
-                continue;
-            }
-            x.neu = *neu;
-        } else {
-            offen.push_back(w.jetzt);
-            continue;
-        }
-        if (aendereAktive(v, x) != Aktivenfehler::Keiner)
-            offen.push_back(x.neu ? aktiverText(*x.neu) : x.alt);
-    }
-    if (a.startende) {
-        const auto menge = [](const std::vector<std::string> &l) { return std::set<std::string>(l.begin(), l.end()); };
-        const std::set<std::string> hier = menge(aufgestellte(*s)), soll = menge(aufgestellte(von));
-        const auto wieVorher = [&](const std::vector<std::string> &l) {
-            std::set<std::string> vorher = menge(l); // mit den Schlüsseln nach der Berichtigung
-            for (const Aktivenwechsel &w : a.aktive)
-                for (const std::string &f : w.frueher)
-                    if (f != w.jetzt && vorher.erase(f) && !w.jetzt.empty())
-                        vorher.insert(w.jetzt);
-            return hier == vorher;
-        };
-        if (!a.vorher.empty() && hier != soll && std::none_of(a.vorher.begin(), a.vorher.end(), wieVorher)) {
-            offen.push_back(satz("Auswahl der Startenden (hier inzwischen anders)"));
-            return offen;
-        }
-        for (const Aktiver &y : von.aufstellung) {
-            const auto da = std::find_if(s->aufstellung.begin(), s->aufstellung.end(), [&](const Aktiver &z) { return aktivenschluessel(z) == aktivenschluessel(y); });
-            if (da != s->aufstellung.end())
-                da->startet = y.startet;
-            else if (y.startet && std::find(offen.begin(), offen.end(), aktiverText(y)) == offen.end())
-                offen.push_back(aktiverText(y));
-        }
-    }
+    for (const Aktivenwechsel &w : a.aktive)
+        if (const std::optional<std::string> x = uebernimmWechsel(v, *s, von, w))
+            offen.push_back(*x);
+    if (a.startende)
+        uebernimmStartende(*s, von, a, offen);
     return offen;
 }
 
@@ -318,6 +356,91 @@ const Staatsangehoerigkeitsregel *staatsangehoerigkeitsregel(const Turnier &t, c
     return immer || hat(r.startklassen, t.startklasse) || hat(r.turnierformen, t.turnierform) ? &r : nullptr;
 }
 
+namespace {
+
+struct Zusammensetzung {
+    int herren = 0, damen = 0, unbekannt = 0;
+    int ausland = 0, inland = 0, ohneNation = 0;
+    int alle() const { return herren + damen + unbekannt; }
+};
+
+// `nation`: verlangte Nationalität, leer = keine
+Zusammensetzung zaehle(const Starter &s, const std::vector<std::string> &aktive, const std::string &nation)
+{
+    Zusammensetzung z;
+    for (const Aktiver &a : s.aufstellung) {
+        if (std::find(aktive.begin(), aktive.end(), aktivenschluessel(a)) == aktive.end())
+            continue;
+        ++(a.geschlecht == "m" ? z.herren : a.geschlecht == "w" ? z.damen : z.unbekannt);
+        z.ausland += !a.nationalitaet.empty() && a.nationalitaet != "GER";
+        z.inland += !nation.empty() && a.nationalitaet == nation;
+        z.ohneNation += a.nationalitaet.empty();
+    }
+    return z;
+}
+
+// Grenzen laut Startliste
+void pruefeTeamgrenzen(std::vector<std::string> &r, const Turnier &t, const Starter &s, const Zusammensetzung &z)
+{
+    const auto grenzen = [&](int n, const std::string &wer) {
+        if (s.aufstellungMin >= 0 && n < s.aufstellungMin)
+            r.push_back(satz("%1: %2 aufgestellt, mindestens %3 verlangt", wer, n, s.aufstellungMin));
+        if (s.aufstellungMax >= 0 && n > s.aufstellungMax)
+            r.push_back(satz("%1: %2 aufgestellt, höchstens %3 erlaubt", wer, n, s.aufstellungMax));
+    };
+    if (t.wettbewerbsart == "Formation") {
+        grenzen(z.herren, SATZTEXT("Herren"));
+        grenzen(z.damen, SATZTEXT("Damen"));
+        if (z.unbekannt > 0 && (s.aufstellungMin >= 0 || s.aufstellungMax >= 0))
+            r.push_back(satz("bei %1 Aktiven fehlt das Geschlecht", z.unbekannt));
+    } else {
+        grenzen(z.alle(), SATZTEXT("Aktive"));
+    }
+}
+
+// Grenzen der Wettbewerbsart, wenn die Startliste keine nennt
+void pruefeArtgrenzen(std::vector<std::string> &r, const Artablauf &a, int n)
+{
+    const bool paare = a.teilnehmer.einheit == "paar";
+    const int je = paare ? 2 : 1;
+    if (a.teilnehmer.startendMin > 0 && n < a.teilnehmer.startendMin * je)
+        r.push_back(satz("%1: %2 aufgestellt, mindestens %3 verlangt", SATZTEXT("Aktive"), n, a.teilnehmer.startendMin * je));
+    if (a.teilnehmer.startendMax > 0 && n > a.teilnehmer.startendMax * je)
+        r.push_back(satz("%1: %2 aufgestellt, höchstens %3 erlaubt", SATZTEXT("Aktive"), n, a.teilnehmer.startendMax * je));
+    if (paare && n % 2)
+        r.push_back(satz("%1 Aktive ergeben keine ganzen Paare", n));
+}
+
+// Gemeldet wird nur die Zahl der Damen und Herren, nicht wer mit wem tanzt: Mindestens die halbe
+// Differenz sind gleichgeschlechtliche Paare (G I 2.1).
+void pruefeGleichgeschlechtliche(std::vector<std::string> &r, const Paarzusammensetzung &g, const std::string &startklasse, const Zusammensetzung &z)
+{
+    const int paare = (z.herren + z.damen) / 2, gleich = std::abs(z.herren - z.damen) / 2;
+    if (g.hoechstanteilProzent >= 0 && std::find(g.startklassen.begin(), g.startklassen.end(), startklasse) != g.startklassen.end()
+        && 100 * gleich > g.hoechstanteilProzent * paare)
+        r.push_back(satz("%1 Damen und %2 Herren: Mindestens %3 von %4 Paaren sind gleichgeschlechtlich, höchstens %5 % erlaubt (%6)", z.damen,
+                         z.herren, gleich, paare, g.hoechstanteilProzent, g.fundstelle));
+}
+
+void pruefeNationalitaet(std::vector<std::string> &r, const Staatsangehoerigkeitsregel &anteil, const std::string &nation, const Zusammensetzung &z)
+{
+    if (nation.empty())
+        r.push_back(satz("Land des Teams fehlt, die Nationalität der Startenden ist nicht prüfbar (%1)", anteil.fundstelle));
+    const int n = z.alle();
+    if (nation.empty() || n == 0)
+        return;
+    const int noetig = (n * anteil.mindestanteilProzent + 99) / 100; // aufgerundet: 50 % von 13 sind 7
+    if (z.inland < noetig)
+        r.push_back(satz("%1 von %2 Startenden mit Nationalität %3, mindestens %4 verlangt (%5 %, %6)", z.inland, n, nation, noetig,
+                         anteil.mindestanteilProzent, anteil.fundstelle));
+    if (z.inland < anteil.mindestanzahl)
+        r.push_back(satz("%1 von %2 Startenden mit Nationalität %3, mindestens %4 verlangt (%5)", z.inland, n, nation, anteil.mindestanzahl, anteil.fundstelle));
+    if (z.ohneNation > 0)
+        r.push_back(satz("bei %1 Startenden fehlt die Nationalität, sie zählen nicht als %2 (%3)", z.ohneNation, nation, anteil.fundstelle));
+}
+
+} // namespace
+
 std::vector<std::string> pruefeAufstellung(const Turnier &t, const Regelwerk &regeln, const Starter &s, const std::vector<std::string> &aktive)
 {
     std::vector<std::string> r;
@@ -328,63 +451,17 @@ std::vector<std::string> pruefeAufstellung(const Turnier &t, const Regelwerk &re
         return {satz("niemand aufgestellt")};
     const Staatsangehoerigkeitsregel *anteil = staatsangehoerigkeitsregel(t, regeln);
     const std::string nation = !anteil ? std::string() : anteil->nation.empty() ? s.verein.nation : anteil->nation;
-    int herren = 0, damen = 0, unbekannt = 0, ausland = 0, inland = 0, ohneNation = 0;
-    for (const Aktiver &a : s.aufstellung) {
-        if (std::find(aktive.begin(), aktive.end(), aktivenschluessel(a)) == aktive.end())
-            continue;
-        ++(a.geschlecht == "m" ? herren : a.geschlecht == "w" ? damen : unbekannt);
-        ausland += !a.nationalitaet.empty() && a.nationalitaet != "GER";
-        inland += !nation.empty() && a.nationalitaet == nation;
-        ohneNation += a.nationalitaet.empty();
-    }
-    const auto grenzen = [&](int n, const std::string &wer) {
-        if (s.aufstellungMin >= 0 && n < s.aufstellungMin)
-            r.push_back(satz("%1: %2 aufgestellt, mindestens %3 verlangt", wer, n, s.aufstellungMin));
-        if (s.aufstellungMax >= 0 && n > s.aufstellungMax)
-            r.push_back(satz("%1: %2 aufgestellt, höchstens %3 erlaubt", wer, n, s.aufstellungMax));
-    };
-    if (t.wettbewerbsart == "Formation") {
-        grenzen(herren, SATZTEXT("Herren"));
-        grenzen(damen, SATZTEXT("Damen"));
-        if (unbekannt > 0 && (s.aufstellungMin >= 0 || s.aufstellungMax >= 0))
-            r.push_back(satz("bei %1 Aktiven fehlt das Geschlecht", unbekannt));
-    } else {
-        grenzen(herren + damen + unbekannt, SATZTEXT("Aktive"));
-    }
-    if (const Artablauf *a = regeln.ablaeufe.art(t.wettbewerbsart); a && s.aufstellungMin < 0 && s.aufstellungMax < 0) {
-        const bool paare = a->teilnehmer.einheit == "paar";
-        const int n = herren + damen + unbekannt, je = paare ? 2 : 1;
-        if (a->teilnehmer.startendMin > 0 && n < a->teilnehmer.startendMin * je)
-            r.push_back(satz("%1: %2 aufgestellt, mindestens %3 verlangt", SATZTEXT("Aktive"), n, a->teilnehmer.startendMin * je));
-        if (a->teilnehmer.startendMax > 0 && n > a->teilnehmer.startendMax * je)
-            r.push_back(satz("%1: %2 aufgestellt, höchstens %3 erlaubt", SATZTEXT("Aktive"), n, a->teilnehmer.startendMax * je));
-        if (paare && n % 2)
-            r.push_back(satz("%1 Aktive ergeben keine ganzen Paare", n));
-    }
-    // Gemeldet wird nur die Zahl der Damen und Herren, nicht wer mit wem tanzt: Mindestens die halbe
-    // Differenz sind gleichgeschlechtliche Paare (G I 2.1).
-    if (const Artablauf *a = regeln.ablaeufe.art(t.wettbewerbsart); a && unbekannt == 0 && herren + damen > 0) {
-        const Paarzusammensetzung &g = a->teilnehmer.gleichgeschlechtlich;
-        const int paare = (herren + damen) / 2, gleich = std::abs(herren - damen) / 2;
-        if (g.hoechstanteilProzent >= 0 && std::find(g.startklassen.begin(), g.startklassen.end(), t.startklasse) != g.startklassen.end()
-            && 100 * gleich > g.hoechstanteilProzent * paare)
-            r.push_back(satz("%1 Damen und %2 Herren: Mindestens %3 von %4 Paaren sind gleichgeschlechtlich, höchstens %5 % erlaubt (%6)", damen,
-                             herren, gleich, paare, g.hoechstanteilProzent, g.fundstelle));
-    }
-    if (s.aufstellungAusland >= 0 && ausland > s.aufstellungAusland)
-        r.push_back(satz("%1 ausländische Aktive aufgestellt, höchstens %2 erlaubt", ausland, s.aufstellungAusland));
-    if (anteil && nation.empty())
-        r.push_back(satz("Land des Teams fehlt, die Nationalität der Startenden ist nicht prüfbar (%1)", anteil->fundstelle));
-    if (const int n = herren + damen + unbekannt; anteil && !nation.empty() && n > 0) {
-        const int noetig = (n * anteil->mindestanteilProzent + 99) / 100; // aufgerundet: 50 % von 13 sind 7
-        if (inland < noetig)
-            r.push_back(satz("%1 von %2 Startenden mit Nationalität %3, mindestens %4 verlangt (%5 %, %6)", inland, n, nation, noetig,
-                             anteil->mindestanteilProzent, anteil->fundstelle));
-        if (inland < anteil->mindestanzahl)
-            r.push_back(satz("%1 von %2 Startenden mit Nationalität %3, mindestens %4 verlangt (%5)", inland, n, nation, anteil->mindestanzahl, anteil->fundstelle));
-        if (ohneNation > 0)
-            r.push_back(satz("bei %1 Startenden fehlt die Nationalität, sie zählen nicht als %2 (%3)", ohneNation, nation, anteil->fundstelle));
-    }
+    const Zusammensetzung z = zaehle(s, aktive, nation);
+    pruefeTeamgrenzen(r, t, s, z);
+    const Artablauf *a = regeln.ablaeufe.art(t.wettbewerbsart);
+    if (a && s.aufstellungMin < 0 && s.aufstellungMax < 0)
+        pruefeArtgrenzen(r, *a, z.alle());
+    if (a && z.unbekannt == 0 && z.herren + z.damen > 0)
+        pruefeGleichgeschlechtliche(r, a->teilnehmer.gleichgeschlechtlich, t.startklasse, z);
+    if (s.aufstellungAusland >= 0 && z.ausland > s.aufstellungAusland)
+        r.push_back(satz("%1 ausländische Aktive aufgestellt, höchstens %2 erlaubt", z.ausland, s.aufstellungAusland));
+    if (anteil)
+        pruefeNationalitaet(r, *anteil, nation, z);
     return r;
 }
 
@@ -397,6 +474,61 @@ bool gleichePerson(const Person &a, const Person &b)
     return din5007(a.nachname) == din5007(b.nachname) && din5007(a.vorname) == din5007(b.vorname);
 }
 
+namespace {
+
+// Startende, die nicht als Ersatz gemeldet sind
+std::string nichtGemeldeterErsatz(const Turnier &t, const Regelwerk &regeln, const Starter &s, int startnummer, int runde)
+{
+    const auto erlaubt = einsetzbare(t, regeln, s, startnummer, runde), tanzen = startende(t, runde, s);
+    std::string fremd;
+    for (const Aktiver *x : sortierteAktive(s))
+        if (const std::string id = aktivenschluessel(*x); std::find(tanzen.begin(), tanzen.end(), id) != tanzen.end()
+                                                          && std::find(erlaubt.begin(), erlaubt.end(), id) == erlaubt.end())
+            fremd += (fremd.empty() ? "" : ", ") + x->person.vorname + " " + x->person.nachname;
+    return fremd;
+}
+
+void pruefeErsatz(std::vector<std::string> &r, const Turnier &t, const Regelwerk &regeln, const Artablauf *a, const Starter &s, int startnummer, int runde)
+{
+    if (stammrunde(t, s, startnummer, runde) != runde) {
+        if (const std::string fremd = nichtGemeldeterErsatz(t, regeln, s, startnummer, runde); !fremd.empty())
+            r.push_back(satz("nicht als Ersatz gemeldet: %1", fremd));
+    } else if (const int n = static_cast<int>(ersatzleute(t, s.id).size()); a && n > a->teilnehmer.ersatzMax) {
+        r.push_back(satz("%1 Ersatzleute gemeldet, höchstens %2 erlaubt", n, a->teilnehmer.ersatzMax));
+    }
+}
+
+// Wer im Team bis zu dieser Runde getanzt hat; vor der ersten Runde die Vormerkung.
+std::set<std::string> tanzendeBis(const Turnier &t, const Starter &team, int startnummer, int runde)
+{
+    std::set<std::string> dort;
+    const auto nimm = [&](int i) {
+        const std::vector<std::string> l = startende(t, i, team);
+        dort.insert(l.begin(), l.end());
+    };
+    if (t.runden.empty())
+        nimm(0);
+    for (int i : getanzteRunden(t, startnummer))
+        if (i <= runde)
+            nimm(i);
+    return dort;
+}
+
+void pruefeNurEinTeam(std::vector<std::string> &r, const Turnier &t, const Starter &s, const std::vector<std::string> &dabei, const Starter &anderes,
+                      int startnummer, int runde, const std::string &fundstelle)
+{
+    const std::set<std::string> dort = tanzendeBis(t, anderes, startnummer, runde);
+    for (const Aktiver &x : s.aufstellung)
+        if (std::find(dabei.begin(), dabei.end(), aktivenschluessel(x)) != dabei.end()
+            && std::any_of(anderes.aufstellung.begin(), anderes.aufstellung.end(), [&](const Aktiver &y) {
+                   return dort.count(aktivenschluessel(y)) && gleichePerson(x.person, y.person);
+               }))
+            r.push_back(satz("%1 %2 tanzt auch in Nr. %3 %4, erlaubt ist nur ein Team (%5)", x.person.vorname, x.person.nachname, startnummer,
+                             anzeigename(anderes), fundstelle));
+}
+
+} // namespace
+
 std::vector<std::string> aufstellungsbefund(const Veranstaltung &v, const Turnier &t, const Regelwerk &regeln, const Starter &s, int startnummer, int runde)
 {
     if (unveraendert(t, s, startnummer, runde))
@@ -405,44 +537,15 @@ std::vector<std::string> aufstellungsbefund(const Veranstaltung &v, const Turnie
     const Artablauf *a = regeln.ablaeufe.art(t.wettbewerbsart);
     if (const int n = ersatzeinsaetze(t, s, startnummer, runde); a && a->teilnehmer.ersatzMax > 0 && n > a->teilnehmer.ersatzMax)
         r.push_back(satz("%1 Ersatzleute im Turnier eingesetzt, höchstens %2 erlaubt", n, a->teilnehmer.ersatzMax));
-    if (hatErsatz(t, regeln)) {
-        if (stammrunde(t, s, startnummer, runde) == runde) {
-            if (const int n = static_cast<int>(ersatzleute(t, s.id).size()); a && n > a->teilnehmer.ersatzMax)
-                r.push_back(satz("%1 Ersatzleute gemeldet, höchstens %2 erlaubt", n, a->teilnehmer.ersatzMax));
-        } else {
-            const auto erlaubt = einsetzbare(t, regeln, s, startnummer, runde), tanzen = startende(t, runde, s);
-            std::string fremd;
-            for (const Aktiver *x : sortierteAktive(s))
-                if (const std::string id = aktivenschluessel(*x); std::find(tanzen.begin(), tanzen.end(), id) != tanzen.end()
-                                                                  && std::find(erlaubt.begin(), erlaubt.end(), id) == erlaubt.end())
-                    fremd += (fremd.empty() ? "" : ", ") + x->person.vorname + " " + x->person.nachname;
-            if (!fremd.empty())
-                r.push_back(satz("nicht als Ersatz gemeldet: %1", fremd));
-        }
-    }
+    if (hatErsatz(t, regeln))
+        pruefeErsatz(r, t, regeln, a, s, startnummer, runde);
     if (!a || a->teilnehmer.nurEinTeam.empty())
         return r;
     const auto dabei = startende(t, runde, s);
     for (const Meldung &m : t.meldungen) {
         const Starter *anderes = m.startnummer != startnummer && m.starterId != s.id ? findeStarter(v, m.starterId) : nullptr;
-        if (!anderes || m.status == Meldestatus::Abgemeldet)
-            continue;
-        // Wer dort bis zu dieser Runde getanzt hat; vor der ersten Runde die Vormerkung.
-        std::set<std::string> dort;
-        if (t.runden.empty())
-            for (const std::string &x : startende(t, 0, *anderes))
-                dort.insert(x);
-        for (int i : getanzteRunden(t, m.startnummer))
-            if (i <= runde)
-                for (const std::string &x : startende(t, i, *anderes))
-                    dort.insert(x);
-        for (const Aktiver &x : s.aufstellung)
-            if (std::find(dabei.begin(), dabei.end(), aktivenschluessel(x)) != dabei.end()
-                && std::any_of(anderes->aufstellung.begin(), anderes->aufstellung.end(), [&](const Aktiver &y) {
-                       return dort.count(aktivenschluessel(y)) && gleichePerson(x.person, y.person);
-                   }))
-                r.push_back(satz("%1 %2 tanzt auch in Nr. %3 %4, erlaubt ist nur ein Team (%5)", x.person.vorname, x.person.nachname, m.startnummer,
-                                 anzeigename(*anderes), a->teilnehmer.nurEinTeam));
+        if (anderes && m.status != Meldestatus::Abgemeldet)
+            pruefeNurEinTeam(r, t, s, dabei, *anderes, m.startnummer, runde, a->teilnehmer.nurEinTeam);
     }
     return r;
 }

@@ -107,6 +107,94 @@ std::string programmtag(const Veranstaltung &v, const std::string &jetzt)
     return it == tage.end() ? tage.back() : *it;
 }
 
+namespace {
+
+// Programm eines Tages; am laufenden Tag mit Prognose
+class Tagesprogramm
+{
+public:
+    Tagesprogramm(const Veranstaltung &v, const std::string &tag, const std::string &laufend, const std::string &jetzt, bool englisch)
+        : m_v(v), m_tag(tag), m_laufend(laufend), m_englisch(englisch), m_heute(tag == laufend), m_plan(berechneZeitplan(v)),
+          m_prognose(m_heute ? berechnePrognose(v, tag, jetzt) : Zeitplanprognose{})
+    {
+    }
+
+    bool heute() const { return m_heute; }
+
+    Programmflaeche flaeche(const Zeitplantag &t, const std::string &name) const
+    {
+        Programmflaeche f{t.flaecheId, name, {}, false, 0};
+        for (const Zeitplanposition &p : t.positionen) {
+            const Planzeit *z = m_plan.zeit(p.id);
+            // Vor dem Tag nur, was veröffentlicht ist. Am Tag selbst alles: Ein
+            // nachträglich eingefügter Block belegt die Fläche schon in der Prognose.
+            if (!z || z->ohneRunde || (p.veroeffentlicht.empty() && !m_heute))
+                continue;
+            f.punkte.push_back(punkt(p, *z));
+        }
+        // Vorgezogenes und Nachgeholtes steht dort, wo es wirklich liegt.
+        std::stable_sort(f.punkte.begin(), f.punkte.end(), [](const Programmpunkt &a, const Programmpunkt &b) {
+            return a.stand != b.stand && a.stand < b.stand;
+        });
+        for (const Flaechenverspaetung &x : m_prognose.flaechen)
+            if (x.flaecheId == t.flaecheId) {
+                f.verspaetungBekannt = x.bekannt;
+                f.verspaetung = x.minuten;
+            }
+        return f;
+    }
+
+private:
+    Programmpunkt punkt(const Zeitplanposition &p, const Planzeit &z) const
+    {
+        Programmpunkt x;
+        x.positionId = p.id;
+        x.turnierId = p.turnierId;
+        x.geplant = p.veroeffentlicht;
+        x.text = text(p, z);
+        if (const Prognosezeit *l = m_prognose.zeit(p.id)) {
+            x.stand = l->stand;
+            x.start = l->start;
+            x.ende = l->ende;
+            x.geschaetzt = l->geschaetzt;
+        } else {
+            x.stand = m_tag < m_laufend ? Prognosezeit::Stand::Beendet : Prognosezeit::Stand::Kommt;
+            x.start = x.geplant;
+        }
+        return x;
+    }
+
+    std::string text(const Zeitplanposition &p, const Planzeit &z) const
+    {
+        switch (p.art) {
+        case Positionsart::FreierBlock: return blockTitel(p.titel, m_englisch);
+        case Positionsart::Siegerehrung: return m_englisch ? "Prize-giving" : "Siegerehrung";
+        case Positionsart::Runde: return rundenname(p, z);
+        case Positionsart::Tanz:
+            return rundenname(p, z) + " – "
+                   + (z.taenze.empty() ? (m_englisch ? "Dance " : "Tanz ") + std::to_string(p.tanz + 1) : z.taenze.front());
+        }
+        return {};
+    }
+
+    std::string rundenname(const Zeitplanposition &p, const Planzeit &z) const
+    {
+        const auto x = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [&](const Turnier &u) { return u.id == p.turnierId; });
+        return x == m_v.turniere.end() ? programmrundenName(p.runde, z.generalLook, m_englisch)
+                                       : programmrundenName(m_v, *x, p.runde, z.generalLook, m_englisch);
+    }
+
+    const Veranstaltung &m_v;
+    const std::string &m_tag;
+    std::string m_laufend;
+    bool m_englisch;
+    bool m_heute;
+    Zeitplanrechnung m_plan;
+    Zeitplanprognose m_prognose;
+};
+
+} // namespace
+
 Programm berechneProgramm(const Veranstaltung &v, const std::string &tag, const std::string &jetzt, bool englisch,
                           int flaecheId)
 {
@@ -115,60 +203,13 @@ Programm berechneProgramm(const Veranstaltung &v, const std::string &tag, const 
     if (std::find(tage.begin(), tage.end(), tag) == tage.end())
         return pr;
     pr.tag = tag;
-    const std::string laufend = laufenderTag(tage, jetzt);
-    pr.prognose = tag == laufend;
-    const Zeitplanrechnung plan = berechneZeitplan(v);
-    const Zeitplanprognose prognose = pr.prognose ? berechnePrognose(v, tag, jetzt) : Zeitplanprognose{};
+    const Tagesprogramm programm(v, tag, laufenderTag(tage, jetzt), jetzt, englisch);
+    pr.prognose = programm.heute();
 
     auto fuelle = [&](const Zeitplantag &t, const std::string &name) {
         if (t.tag != tag || (flaecheId != 0 && t.flaecheId != flaecheId))
             return;
-        Programmflaeche f{t.flaecheId, name, {}, false, 0};
-        const auto rundenname = [&](const Zeitplanposition &p, const Planzeit &z) {
-            const auto x = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &u) { return u.id == p.turnierId; });
-            return x == v.turniere.end() ? programmrundenName(p.runde, z.generalLook, englisch)
-                                         : programmrundenName(v, *x, p.runde, z.generalLook, englisch);
-        };
-        for (const Zeitplanposition &p : t.positionen) {
-            const Planzeit *z = plan.zeit(p.id);
-            // Vor dem Tag nur, was veröffentlicht ist. Am Tag selbst alles: Ein
-            // nachträglich eingefügter Block belegt die Fläche schon in der Prognose.
-            if (!z || z->ohneRunde || (p.veroeffentlicht.empty() && !pr.prognose))
-                continue;
-            Programmpunkt x;
-            x.positionId = p.id;
-            x.turnierId = p.turnierId;
-            x.geplant = p.veroeffentlicht;
-            switch (p.art) {
-            case Positionsart::FreierBlock: x.text = blockTitel(p.titel, englisch); break;
-            case Positionsart::Siegerehrung: x.text = englisch ? "Prize-giving" : "Siegerehrung"; break;
-            case Positionsart::Runde: x.text = rundenname(p, *z); break;
-            case Positionsart::Tanz:
-                x.text = rundenname(p, *z) + " – "
-                         + (z->taenze.empty() ? (englisch ? "Dance " : "Tanz ") + std::to_string(p.tanz + 1) : z->taenze.front());
-                break;
-            }
-            if (const Prognosezeit *l = prognose.zeit(p.id)) {
-                x.stand = l->stand;
-                x.start = l->start;
-                x.ende = l->ende;
-                x.geschaetzt = l->geschaetzt;
-            } else {
-                x.stand = tag < laufend ? Prognosezeit::Stand::Beendet : Prognosezeit::Stand::Kommt;
-                x.start = x.geplant;
-            }
-            f.punkte.push_back(std::move(x));
-        }
-        // Vorgezogenes und Nachgeholtes steht dort, wo es wirklich liegt.
-        std::stable_sort(f.punkte.begin(), f.punkte.end(), [](const Programmpunkt &a, const Programmpunkt &b) {
-            return a.stand != b.stand && a.stand < b.stand;
-        });
-        for (const Flaechenverspaetung &x : prognose.flaechen)
-            if (x.flaecheId == t.flaecheId) {
-                f.verspaetungBekannt = x.bekannt;
-                f.verspaetung = x.minuten;
-            }
-        if (!f.punkte.empty())
+        if (Programmflaeche f = programm.flaeche(t, name); !f.punkte.empty())
             pr.flaechen.push_back(std::move(f));
     };
     // Reihenfolge der Flächen wie in den Stammdaten, „ohne Fläche“ zuletzt.

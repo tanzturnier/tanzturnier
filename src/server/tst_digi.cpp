@@ -532,6 +532,12 @@ private slots:
                        {{"turnierId", 7}, {"runde", 0}, {"wertungsrichterId", 1}, {"begruendung", "Testkorrektur"}}, {}, true)
                      .status,
                  200);
+        QVERIFY(m_server.digi().protokoll().last()["text"].toString().contains("zur Korrektur geöffnet von Verwaltungsseite (lokal)"));
+        // Kein abgesendeter Bogen: nichts zu öffnen.
+        const Http keiner = sende("POST", "/api/digi/v1/verwaltung/entsperren",
+                                  {{"turnierId", 7}, {"runde", 0}, {"wertungsrichterId", 99}, {"begruendung", "Testkorrektur"}}, {}, true);
+        QCOMPARE(keiner.status, 404);
+        QVERIFY(!keiner.json["entsperrt"].toBool(true));
         const QJsonArray korrigiert = matrix({{1, 0, 1, 0, 1, 0}, {0, 1, 0, 1, 1, 0}});
         QCOMPARE(sende("PUT", pfad + "/entwurf", {{"revision", 9}, {"werte", korrigiert}}, a).status, 200);
         QCOMPARE(sende("POST", pfad + "/absenden", {{"revision", 9}, {"werte", korrigiert}}, a).status, 200);

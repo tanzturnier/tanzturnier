@@ -46,6 +46,25 @@ bool beendet(const Veranstaltung &v, const Turnier &t)
            && !stichrundeUmPlatzEins(t, regelnDesTurniers(v, t)).moeglich;
 }
 
+bool mitPlatz(const Ergebniszeile &z) { return z.status == Ergebnisstatus::Platziert && !z.platz.ohnePlatz(); }
+
+// Punkte und Platzierung eines platzierten Paars
+void rechnePunkte(Startbuchzeile &x, const Ergebniszeile &z, const Gesamtergebnis &g, const Turnier &t, const Startbuchregel &regel,
+                  const Startbuchregel::Punkte &p, int teilnehmer)
+{
+    for (const Ergebniszeile &y : g.zeilen)
+        x.geschlagen += mitPlatz(y) && y.platz.von > z.platz.bis;
+    if (z.platz.von <= static_cast<int>(p.mindestens.size()))
+        x.mindestpunkte = p.mindestens[static_cast<std::size_t>(z.platz.von - 1)];
+    int punkte = x.geschlagen * p.jeGeschlagenes;
+    if (p.hoechstens > 0)
+        punkte = std::min(punkte, p.hoechstens);
+    x.punkte = std::max(punkte, x.mindestpunkte);
+    const bool finale = z.letzteRunde >= 0 && z.letzteRunde < static_cast<int>(t.runden.size())
+                        && istPlatzierungsrunde(t.runden[static_cast<std::size_t>(z.letzteRunde)]);
+    x.platzierung = finale && x.geschlagen > 0 && x.geschlagen * 100 >= regel.platzierungAbProzent * teilnehmer;
+}
+
 // Nur Punkte und Platzierungen dieses Turniers, ohne Buchstand.
 Startbuchergebnis nurTurnier(const Veranstaltung &v, const Turnier &t, const Startbuchregel &regel)
 {
@@ -68,33 +87,21 @@ Startbuchergebnis nurTurnier(const Veranstaltung &v, const Turnier &t, const Sta
     e.naechsteKlasse = naechsteStartbuchklasse(regel, t.startklasse);
     const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
     for (const Ergebniszeile &z : g.zeilen)
-        e.teilnehmer += z.status == Ergebnisstatus::Platziert && !z.platz.ohnePlatz();
+        e.teilnehmer += mitPlatz(z);
     for (const Ergebniszeile &z : g.zeilen) {
-        Startbuchzeile x;
+        Startbuchzeile &x = e.zeilen.emplace_back();
         x.startnummer = z.startnummer;
         for (const Meldung &m : t.meldungen)
             if (m.startnummer == z.startnummer && m.status != Meldestatus::Abgemeldet)
                 x.starterId = m.starterId;
         x.platz = z.platz;
-        if (z.status != Ergebnisstatus::Platziert || z.platz.ohnePlatz()) {
-            x.aufstieg = Dreiwert::Nein;
-            x.hinweis = z.status == Ergebnisstatus::Disqualifiziert ? satz("Disqualifiziert: keine Punkte, keine Platzierung")
-                                                                   : satz("Ohne Platz");
-            e.zeilen.push_back(x);
+        if (mitPlatz(z)) {
+            rechnePunkte(x, z, g, t, regel, *p, e.teilnehmer);
             continue;
         }
-        for (const Ergebniszeile &y : g.zeilen)
-            x.geschlagen += y.status == Ergebnisstatus::Platziert && !y.platz.ohnePlatz() && y.platz.von > z.platz.bis;
-        if (z.platz.von <= static_cast<int>(p->mindestens.size()))
-            x.mindestpunkte = p->mindestens[static_cast<std::size_t>(z.platz.von - 1)];
-        int punkte = x.geschlagen * p->jeGeschlagenes;
-        if (p->hoechstens > 0)
-            punkte = std::min(punkte, p->hoechstens);
-        x.punkte = std::max(punkte, x.mindestpunkte);
-        const bool finale = z.letzteRunde >= 0 && z.letzteRunde < static_cast<int>(t.runden.size())
-                            && istPlatzierungsrunde(t.runden[static_cast<std::size_t>(z.letzteRunde)]);
-        x.platzierung = finale && x.geschlagen > 0 && x.geschlagen * 100 >= regel.platzierungAbProzent * e.teilnehmer;
-        e.zeilen.push_back(x);
+        x.aufstieg = Dreiwert::Nein;
+        x.hinweis = z.status == Ergebnisstatus::Disqualifiziert ? satz("Disqualifiziert: keine Punkte, keine Platzierung")
+                                                               : satz("Ohne Platz");
     }
     return e;
 }
@@ -105,28 +112,30 @@ void direktaufstieg(const Veranstaltung &v, const Turnier &t, const Startbuchreg
     if (!enthaelt(regel.direktaufstiegFormen, t.turnierform) || e.naechsteKlasse.empty())
         return;
     const int eigene = klassenrang(regel, t.startklasse);
+    const auto schonAufgestiegen = [&](const Startbuchzeile &z) {
+        const Starter *s = findeStarter(v, z.starterId);
+        return s && (hoechsteKlasse(regel, *s, t) > eigene || !startbuchsumme(v, t, z.starterId).aufgestiegenMit.empty());
+    };
     for (int platz = 1; platz <= regel.direktaufstiegBisPlatz; ++platz) {
-        std::vector<Startbuchzeile *> hier;
-        for (Startbuchzeile &z : e.zeilen)
-            if (z.platz.von == platz)
-                hier.push_back(&z);
         std::vector<Startbuchzeile *> offen;
-        for (Startbuchzeile *z : hier) {
-            const Starter *s = findeStarter(v, z->starterId);
-            if (s && (hoechsteKlasse(regel, *s, t) > eigene || !startbuchsumme(v, t, z->starterId).aufgestiegenMit.empty())) {
-                z->aufstieg = Dreiwert::Nein;
-                z->hinweis = satz("Schon vor diesem Turnier aufgestiegen: Der Direktaufstieg geht auf den nächsten Platz über.");
-            } else {
-                offen.push_back(z);
+        for (Startbuchzeile &z : e.zeilen) {
+            if (z.platz.von != platz)
+                continue;
+            if (!schonAufgestiegen(z)) {
+                offen.push_back(&z);
+                continue;
             }
+            z.aufstieg = Dreiwert::Nein;
+            z.hinweis = satz("Schon vor diesem Turnier aufgestiegen: Der Direktaufstieg geht auf den nächsten Platz über.");
         }
         if (offen.empty())
             continue;
+        const bool allein = offen.size() == 1;
         for (Startbuchzeile *z : offen) {
-            z->direktaufstieg = offen.size() == 1;
-            z->aufstieg = offen.size() == 1 ? Dreiwert::Ja : Dreiwert::Unbekannt;
-            z->hinweis = offen.size() == 1 ? satz("Direktaufstieg in die %1-Klasse", e.naechsteKlasse)
-                                           : satz("Direktaufstieg bei geteiltem Platz: entscheidet die Turnierleitung");
+            z->direktaufstieg = allein;
+            z->aufstieg = allein ? Dreiwert::Ja : Dreiwert::Unbekannt;
+            z->hinweis = allein ? satz("Direktaufstieg in die %1-Klasse", e.naechsteKlasse)
+                                : satz("Direktaufstieg bei geteiltem Platz: entscheidet die Turnierleitung");
         }
         return;
     }
@@ -176,6 +185,41 @@ std::string startbuchgrenzenText(const Startbuchregel &r)
     return s;
 }
 
+namespace {
+
+Startbuchangabe neueAngabe(const Starter &s, const Turnier &t, const Startbuchregel &r)
+{
+    Startbuchangabe neu;
+    neu.art = t.wettbewerbsart;
+    neu.startgruppe = t.startgruppe;
+    neu.klassen = r.klassenfolge;
+    for (const Startbuchstand &b : s.startbuch)
+        if (b.turnierart == neu.art && b.startgruppe == neu.startgruppe && !b.startklasse.empty()) {
+            neu.startklasse = b.startklasse;
+            neu.punkte = b.punkte;
+            neu.platzierungen = b.platzierungen;
+        }
+    return neu;
+}
+
+std::string angabenhinweis(const Veranstaltung &v, const Startbuchangabe &a, const Turnier &t, const Startbuchregel &r, int starterId)
+{
+    if (a.startklasse.empty())
+        return satz("Startbuch vorlegen lassen und den Stand eintragen.");
+    if (a.startklasse != t.startklasse)
+        return satz("Laut Startbuch %1-Klasse, gemeldet in %2: mit der Turnierleitung klären.", a.startklasse, t.startklasse);
+    if (a.punkte < 0 || a.platzierungen < 0)
+        return satz("Punkte oder Platzierungen fehlen noch: Ohne sie lässt sich ein Aufstieg nicht feststellen.");
+    const Startbuchsumme x = startbuchsumme(v, t, starterId);
+    if (!x.aufgestiegenMit.empty())
+        return satz("Aufstieg heute mit „%1“ erreicht: gilt sofort, mit der Turnierleitung klären.", x.aufgestiegenMit);
+    if (!naechsteStartbuchklasse(r, t.startklasse).empty() && startbuchGrenzeErreicht(r, x.punkte, x.platzierungen) == Dreiwert::Ja)
+        return satz("Der Stand genügt schon für den Aufstieg (%1): mit der Turnierleitung klären.", startbuchgrenzenText(r));
+    return {};
+}
+
+} // namespace
+
 std::vector<Startbuchangabe> startbuchangaben(const Veranstaltung &v, const std::vector<int> &turniere, int starterId)
 {
     std::vector<Startbuchangabe> l;
@@ -188,33 +232,14 @@ std::vector<Startbuchangabe> startbuchangaben(const Veranstaltung &v, const std:
         if (!r || !mitStartbuch(*r, t))
             continue;
         auto a = std::find_if(l.begin(), l.end(), [&](const Startbuchangabe &x) { return x.art == t.wettbewerbsart && x.startgruppe == t.startgruppe; });
-        if (a == l.end()) {
-            Startbuchangabe neu;
-            neu.art = t.wettbewerbsart;
-            neu.startgruppe = t.startgruppe;
-            neu.klassen = r->klassenfolge;
-            for (const Startbuchstand &b : s->startbuch)
-                if (b.turnierart == neu.art && b.startgruppe == neu.startgruppe && !b.startklasse.empty()) {
-                    neu.startklasse = b.startklasse;
-                    neu.punkte = b.punkte;
-                    neu.platzierungen = b.platzierungen;
-                }
-            l.push_back(neu);
-            a = l.end() - 1;
-        }
+        if (a == l.end())
+            a = l.insert(a, neueAngabe(*s, t, *r));
         a->turniere.push_back(i);
         if (("/" + a->gemeldeteKlasse + "/").find("/" + t.startklasse + "/") == std::string::npos)
             a->gemeldeteKlasse += (a->gemeldeteKlasse.empty() ? "" : "/") + t.startklasse;
-        if (a->startklasse.empty())
-            a->hinweis = satz("Startbuch vorlegen lassen und den Stand eintragen.");
-        else if (a->startklasse != t.startklasse)
-            a->hinweis = satz("Laut Startbuch %1-Klasse, gemeldet in %2: mit der Turnierleitung klären.", a->startklasse, t.startklasse);
-        else if (a->punkte < 0 || a->platzierungen < 0)
-            a->hinweis = satz("Punkte oder Platzierungen fehlen noch: Ohne sie lässt sich ein Aufstieg nicht feststellen.");
-        else if (const Startbuchsumme x = startbuchsumme(v, t, starterId); !x.aufgestiegenMit.empty())
-            a->hinweis = satz("Aufstieg heute mit „%1“ erreicht: gilt sofort, mit der Turnierleitung klären.", x.aufgestiegenMit);
-        else if (!naechsteStartbuchklasse(*r, t.startklasse).empty() && startbuchGrenzeErreicht(*r, x.punkte, x.platzierungen) == Dreiwert::Ja)
-            a->hinweis = satz("Der Stand genügt schon für den Aufstieg (%1): mit der Turnierleitung klären.", startbuchgrenzenText(*r));
+        // Ohne neuen Hinweis bleibt der eines früheren Turniers stehen.
+        if (std::string h = angabenhinweis(v, *a, t, *r, starterId); !h.empty())
+            a->hinweis = std::move(h);
     }
     return l;
 }
@@ -252,6 +277,33 @@ const Startbuchstand *startbuchstand(const Starter &s, const Turnier &t)
     return nullptr;
 }
 
+namespace {
+
+// Beendete Turniere derselben Disziplin, Altersgruppe und Klasse vor `t`, nach ihrem Ende geordnet
+std::vector<const Turnier *> turniereDavor(const Veranstaltung &v, const Turnier &t)
+{
+    std::vector<const Turnier *> davor;
+    for (const Turnier &x : v.turniere)
+        if (x.id != t.id && x.wettbewerbsart == t.wettbewerbsart && x.startgruppe == t.startgruppe && x.startklasse == t.startklasse
+            && x.verband == t.verband && beendet(v, x) && (t.ablauf.ende.empty() || x.ablauf.ende < t.ablauf.ende))
+            davor.push_back(&x);
+    std::sort(davor.begin(), davor.end(), [](const Turnier *a, const Turnier *c) { return a->ablauf.ende < c->ablauf.ende; });
+    return davor;
+}
+
+void nimmZeile(Startbuchsumme &s, const Startbuchzeile &z, const Startbuchergebnis &e, const Startbuchregel &regel, const Turnier &x)
+{
+    if (s.punkte >= 0)
+        s.punkte += z.punkte;
+    if (s.platzierungen >= 0)
+        s.platzierungen += z.platzierung ? 1 : 0;
+    if (s.aufgestiegenMit.empty() && !e.naechsteKlasse.empty()
+        && (z.direktaufstieg || startbuchGrenzeErreicht(regel, s.punkte, s.platzierungen) == Dreiwert::Ja))
+        s.aufgestiegenMit = x.titel.empty() ? x.turnierNummer : x.titel;
+}
+
+} // namespace
+
 Startbuchsumme startbuchsumme(const Veranstaltung &v, const Turnier &t, int starterId)
 {
     Startbuchsumme s;
@@ -262,26 +314,12 @@ Startbuchsumme startbuchsumme(const Veranstaltung &v, const Turnier &t, int star
     const Startbuchstand *b = startbuchstand(*starter, t);
     s.punkte = b ? b->punkte : -1;
     s.platzierungen = b ? b->platzierungen : -1;
-    std::vector<const Turnier *> davor;
-    for (const Turnier &x : v.turniere)
-        if (x.id != t.id && x.wettbewerbsart == t.wettbewerbsart && x.startgruppe == t.startgruppe && x.startklasse == t.startklasse
-            && x.verband == t.verband && beendet(v, x) && (t.ablauf.ende.empty() || x.ablauf.ende < t.ablauf.ende))
-            davor.push_back(&x);
-    std::sort(davor.begin(), davor.end(), [](const Turnier *a, const Turnier *c) { return a->ablauf.ende < c->ablauf.ende; });
-    for (const Turnier *x : davor) {
+    for (const Turnier *x : turniereDavor(v, t)) {
         Startbuchergebnis e = nurTurnier(v, *x, *regel);
         direktaufstieg(v, *x, *regel, e);
-        for (const Startbuchzeile &z : e.zeilen) {
-            if (z.starterId != starterId)
-                continue;
-            if (s.punkte >= 0)
-                s.punkte += z.punkte;
-            if (s.platzierungen >= 0)
-                s.platzierungen += z.platzierung ? 1 : 0;
-            if (s.aufgestiegenMit.empty() && !e.naechsteKlasse.empty()
-                && (z.direktaufstieg || startbuchGrenzeErreicht(*regel, s.punkte, s.platzierungen) == Dreiwert::Ja))
-                s.aufgestiegenMit = x->titel.empty() ? x->turnierNummer : x->titel;
-        }
+        for (const Startbuchzeile &z : e.zeilen)
+            if (z.starterId == starterId)
+                nimmZeile(s, z, e, *regel, *x);
     }
     return s;
 }

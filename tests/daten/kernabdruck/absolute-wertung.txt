@@ -1,0 +1,1093 @@
+== absolute-wertung 0
+3.0 ajs-3: 6 Starter, 12 Wertungsrichter, 5 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 9 Wertung(en) fehlen (zuerst Tanz 1, Paar 2). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Paar 4 disqualifiziert: letzter Platz der Runde.
+  hinweis: 60 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 1
+3.0 ajs-3: 2 Starter, 10 Wertungsrichter, 3 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0,1
+  hinweis: Paar 1 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz 2 nicht gezählt).
+  hinweis: 18 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  2 107472 1-1 k b0/0/0 bis-1 000 sk0.000/9 [1 37238-0 0.000 TQ9000m1800:..... MM8900m1800:..... PS9688m1950:..x.. CP9650m1950:.....] [0 34234-0 0.000 TQ8417m1750:.x..x MM8700m1750:..... PS8417m1750:.x..x CP8700m1750:.....] [0 36000-0 0.000 TQ8500m1700:...x. MM9500m1850:.x..x PS8500m1700:...x. CP9500m1850:.x..x]
+  1 35513 2-2 k b0/0/0 bis1 110 sk0.000/9 [1 35513-0 0.000 TQ8300m1650:..... MM9313m1850:....x PS8800m1750:..... CP9100m1800:.....] [0 0-0 0.000] [0 0-0 0.000]
+  auswahl 2,1 |  00 2/2/2 
+== absolute-wertung 2
+3.0 ajs-3: 5 Starter, 10 Wertungsrichter, 3 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 2,3,4,1,0
+  hinweis: Paar 1: Rückzug ab Tanz 3 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 10 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  1 74150 5-5 k b0/0/0 bis2 000 sk0.000/9 [0 37500-0 0.000 TQ9300m2000:..... MM9450m1900:..... PS9300m2000:..... CP9450m1900:.....] [1 36650-0 0.000 TQ8950m1750:..... MM9450m1900:..... PS9350m1900:..... CP8900m1750:.....] [1 0-0 0.000]
+  4 108900 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 35200-0 0.000 TQ8450m1650:..... MM9150m1850:..... PS8450m1650:..... CP9150m1850:.....] [1 37000-0 0.000 TQ9050m1850:..... MM9550m1900:..... PS9200m1850:..... CP9200m1850:.....] [1 36700-0 0.000 TQ9200m1800:..... MM9400m1900:..... PS9100m1800:..... CP9000m1800:.....]
+  2 110900 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 38100-0 0.000 TQ9500m1950:..... MM9550m1950:..... PS9500m1950:..... CP9550m1950:.....] [1 36850-0 0.000 TQ9100m1850:..... MM9150m1800:..... PS9500m1950:..... CP9100m1800:.....] [1 35950-0 0.000 TQ8850m1800:..... MM8800m1700:..... PS9350m1850:..... CP8950m1800:.....]
+  3 109250 2-2 k b0/0/0 bis3 000 sk0.000/9 [0 36300-0 0.000 TQ9000m1800:..... MM9150m1850:..... PS9000m1800:..... CP9150m1850:.....] [1 35750-0 0.000 TQ8800m1800:..... MM8750m1750:..... PS9450m1900:..... CP8750m1750:.....] [1 37200-0 0.000 TQ9600m1950:..... MM9650m1900:..... PS9100m1800:..... CP8850m1750:.....]
+  5 108950 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 35900-0 0.000 TQ9000m1850:..... MM8950m1800:..... PS9000m1850:..... CP8950m1800:.....] [1 37350-0 0.000 TQ9450m1950:..... MM9550m1950:..... PS9250m1800:..... CP9100m1900:.....] [1 35700-0 0.000 TQ8600m1700:..... MM8900m1800:..... PS9000m1850:..... CP9200m1800:.....]
+  auswahl 2,3,5,4,1 |  00 5/5/5 
+== absolute-wertung 3
+24 ajs-skating@1: 2 Starter, 3 Wertungsrichter, 3 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: Zahl der verlangten Kreuze fehlt.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 4
+3.0 ajs-3: 9 Starter, 10 Wertungsrichter, 3 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 4,1,5,6,0,2,8,7,3
+  hinweis: Gleichstand mit 108,850 Punkten: Platz 6.–7. geteilt.
+  1 109300 5-5 k b0/0/0 bis-1 000 sk0.000/9 [0 36000-1000 0.000 TQ9400m1900:..... MM9100m1800:..... PS9400m1900:..... CP9100m1800:.....] [0 36100-0 0.000 TQ9050m1800:..... MM9000m1800:..... PS9050m1800:..... CP9000m1800:.....] [1 37200-0 0.000 TQ9500m1950:..... MM9300m1850:..... PS9200m1900:..... CP9200m1850:.....]
+  4 110500 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 35800-0 0.000 TQ9050m1850:..... MM8850m1800:..... PS9050m1850:..... CP8850m1800:.....] [0 37700-0 0.000 TQ9600m1950:..... MM9250m1850:..... PS9600m1950:..... CP9250m1850:.....] [1 37000-0 0.000 TQ9400m1900:..... MM9100m1850:..... PS9200m1850:..... CP9300m1900:.....]
+  2 108850 6-7 k b0/0/0 bis-1 000 sk0.000/9 [0 36300-0 0.000 TQ9300m1900:..... MM8850m1800:..... PS9300m1900:..... CP8850m1800:.....] [0 36200-0 0.000 TQ9150m1800:..... MM8950m1800:..... PS9150m1800:..... CP8950m1800:.....] [1 36350-0 0.000 TQ8900m1800:..... MM9050m1750:..... PS9200m1850:..... CP9200m1800:.....]
+  8 108000 9-9 k b0/0/0 bis-1 000 sk0.000/9 [0 35900-0 0.000 TQ8700m1750:..... MM9250m1950:..... PS8700m1750:..... CP9250m1950:.....] [0 35700-0 0.000 TQ9050m1800:..... MM8800m1800:..... PS9050m1800:..... CP8800m1800:.....] [1 36400-0 0.000 TQ9300m1850:..... MM9500m1900:..... PS8800m1750:..... CP8800m1800:.....]
+  9 112200 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 37700-0 0.000 TQ9400m1950:..... MM9450m1950:..... PS9400m1950:..... CP9450m1950:.....] [0 37500-0 0.000 TQ9500m1950:..... MM9250m1850:..... PS9500m1950:..... CP9250m1850:.....] [1 37000-0 0.000 TQ9400m1950:..... MM8600m1650:..... PS9400m1900:..... CP9600m1950:.....]
+  7 110350 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 37200-0 0.000 TQ9650m2000:..... MM8950m1750:..... PS9650m2000:..... CP8950m1750:.....] [0 36100-0 0.000 TQ9150m1850:..... MM8900m1750:..... PS9150m1850:..... CP8900m1750:.....] [1 37050-0 0.000 TQ9050m1800:..... MM9550m2000:..... PS9250m1900:..... CP9200m1850:.....]
+  3 110050 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 37000-0 0.000 TQ9400m1900:..... MM9100m1850:..... PS9400m1900:..... CP9100m1850:.....] [0 36000-0 0.000 TQ9100m1800:..... MM8900m1750:..... PS9100m1800:..... CP8900m1750:.....] [1 37050-0 0.000 TQ9200m1850:..... MM9450m1950:..... PS9150m1850:..... CP9250m1750:.....]
+  6 108800 8-8 k b0/0/0 bis-1 000 sk0.000/9 [0 36700-0 0.000 TQ9150m1900:..... MM9200m1900:..... PS9150m1900:..... CP9200m1900:.....] [0 35600-0 0.000 TQ8550m1700:..... MM9250m1950:..... PS8550m1700:..... CP9250m1950:.....] [1 36500-0 0.000 TQ9100m1800:..... MM9250m1850:..... PS9150m1850:..... CP9000m1800:.....]
+  5 108850 6-7 k b0/0/0 bis-1 000 sk0.000/9 [0 35500-0 0.000 TQ9200m1850:..... MM8550m1700:..... PS9200m1850:..... CP8550m1700:.....] [0 36600-0 0.000 TQ9150m1900:..... MM9150m1800:..... PS9150m1900:..... CP9150m1800:.....] [1 36750-0 0.000 TQ9400m1900:..... MM8950m1800:..... PS9050m1900:..... CP9350m1900:.....]
+  auswahl 9,4,7,3,1 |  00 5/5/5 
+== absolute-wertung 5
+24 ajs-skating@1: 7 Starter, 8 Wertungsrichter, 5 Tänze
+  art 20 vollständig 1 auswertbar 0 folge 
+  fehler: Tanz 1, Paar 2: Wert 10,07 liegt außerhalb von 1,0 bis 10,0.
+  fehler: Tanz 1, Paar 2: Wert 9,67 liegt nicht im Raster von 0,1.
+  fehler: Tanz 1, Paar 6: Wert 9,97 liegt nicht im Raster von 0,1.
+  fehler: Tanz 1, Paar 5: Wert 10,07 liegt außerhalb von 1,0 bis 10,0.
+  fehler: Tanz 2, Paar 2: Wert 9,47 liegt nicht im Raster von 0,1.
+  fehler: Tanz 2, Paar 6: Wert 9,67 liegt nicht im Raster von 0,1.
+  fehler: Tanz 2, Paar 3: Wert 9,97 liegt nicht im Raster von 0,1.
+  fehler: Tanz 2, Paar 7: Wert 9,67 liegt nicht im Raster von 0,1.
+  fehler: Tanz 3, Paar 6: Wert 9,97 liegt nicht im Raster von 0,1.
+  fehler: Tanz 3, Paar 6: Wert 9,87 liegt nicht im Raster von 0,1.
+  hinweis: Paar 4: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 40 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 6
+3.0 ajs-3: 5 Starter, 8 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0,2,3,4,1
+  1 183130 1-1 k b0/0/0 bis-1 000 sk0.000/9 [1 36876-0 0.000 TQ8813m1750:.... MM9000m1775:.... PS9500m1950:.... CP9563m1900:....] [0 36626-0 0.000 TQ8688m1750:.... MM9625m1950:.... PS8688m1750:.... CP9625m1950:....] [1 37000-0 0.000 TQ9500m1950:.... MM9125m1825:.... PS9250m1850:.... CP9125m1825:....] [0 35752-0 0.000 TQ9188m1850:.... MM8688m1750:.... PS9188m1850:.... CP8688m1750:....] [0 36876-0 0.000 TQ9125m1850:.... MM9313m1900:.... PS9125m1850:.... CP9313m1900:....]
+  3 179568 5-5 k b0/0/0 bis-1 000 sk0.000/9 [1 36189-0 0.000 TQ9000m1800:.... MM9063m1850:.... PS9188m1850:.... CP8938m1775:....] [0 34876-0 0.000 TQ8500m1700:.... MM8938m1775:.... PS8500m1700:.... CP8938m1775:....] [1 36751-0 0.000 TQ9125m1825:.... MM9563m1975:.... PS8938m1800:.... CP9125m1850:....] [0 36126-0 0.000 TQ9000m1775:.... MM9063m1800:.... PS9000m1775:.... CP9063m1800:....] [0 35626-0 0.000 TQ8813m1750:.... MM9000m1800:.... PS8813m1750:.... CP9000m1800:....]
+  4 183068 2-2 k b0/0/0 bis-1 000 sk0.000/9 [1 36814-0 0.000 TQ9313m1900:.... MM9063m1800:.... PS9000m1775:.... CP9438m1875:....] [0 36126-0 0.000 TQ9063m1850:.... MM9000m1800:.... PS9063m1850:.... CP9000m1800:....] [1 36626-0 0.000 TQ9438m1900:.... MM9125m1825:.... PS8875m1750:.... CP9188m1825:....] [0 37752-0 0.000 TQ9188m1800:.... MM9688m1950:.... PS9188m1800:.... CP9688m1950:....] [0 35750-0 0.000 TQ9000m1800:.... MM8875m1800:.... PS9000m1800:.... CP8875m1800:....]
+  5 182132 3-3 k b0/0/0 bis-1 000 sk0.000/9 [1 36689-0 0.000 TQ9313m1875:.... MM9125m1800:.... PS9313m1900:.... CP8938m1775:....] [0 36502-0 0.000 TQ9063m1800:.... MM9188m1850:.... PS9063m1800:.... CP9188m1850:....] [1 36189-0 0.000 TQ9313m1900:.... MM9250m1850:.... PS8813m1775:.... CP8813m1775:....] [0 35876-0 0.000 TQ8813m1775:.... MM9125m1825:.... PS8813m1775:.... CP9125m1825:....] [0 36876-0 0.000 TQ8938m1750:.... MM9500m1950:.... PS8938m1750:.... CP9500m1950:....]
+  2 180565 4-4 k b0/0/0 bis-1 000 sk0.000/9 [1 35126-0 0.000 TQ8375m1675:.... MM9063m1825:.... PS8938m1775:.... CP8750m1775:....] [0 37000-0 0.000 TQ9250m1825:.... MM9250m1900:.... PS9250m1825:.... CP9250m1900:....] [1 35313-0 0.000 TQ8813m1725:.... MM9250m1850:.... PS8875m1750:.... CP8375m1650:....] [0 36376-0 0.000 TQ9000m1750:.... MM9188m1850:.... PS9000m1750:.... CP9188m1850:....] [0 36750-0 0.000 TQ9500m1950:.... MM8875m1750:.... PS9500m1950:.... CP8875m1750:....]
+  auswahl 1,4,5,2,3 |  00 5/5/5 
+== absolute-wertung 7
+24 ajs-skating@1: 9 Starter, 4 Wertungsrichter, 4 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: Zahl der verlangten Kreuze fehlt.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 8
+3.0 ajs-3: 2 Starter, 12 Wertungsrichter, 2 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 2 Wertung(en) fehlen (zuerst Tanz 1, Paar 2). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Paar 2: Rückzug ab Tanz 2 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 12 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 9
+3.0 ajs-3: 4 Starter, 12 Wertungsrichter, 1 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 11 Wertungsrichter zugeordnet; AJS 3.0 sieht 8, 10 oder 12 vor.
+  fehler: Die Gruppen sind nicht gleich groß (6 / 5).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 10
+3.0 ajs-3: 3 Starter, 12 Wertungsrichter, 3 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 3 Wertung(en) fehlen (zuerst Tanz 1, Paar 1). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Paar 2: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 36 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 11
+3.0 ajs-3: 8 Starter, 10 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 0 folge 
+  fehler: Tanz 1, Paar 5: Wert 8,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 2: Wert 8,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 2: Wert 9,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 4: Wert 9,07 liegt nicht im Raster von 0,25.
+  fehler: Tanz 2, Paar 5: Wert 9,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 2, Paar 1: Wert 9,07 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 7: Wert 8,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 4: Wert 9,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 4, Paar 1: Wert 8,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 5, Paar 7: Wert 10,07 liegt außerhalb von 1,00 bis 10,00.
+  hinweis: Paar 6: Rückzug ab Tanz 5 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 10 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 12
+3.0 ajs-3: 6 Starter, 10 Wertungsrichter, 2 Tänze
+  art 00 vollständig 1 auswertbar 0 folge 
+  fehler: Tanz 1, Paar 1: Wert 9,07 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 2: Wert 8,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 3: Wert 9,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 3: Wert 9,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 2, Paar 5: Wert 9,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 2, Paar 3: Wert 8,82 liegt nicht im Raster von 0,25.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 13
+3.0 ajs-3: 1 Starter, 12 Wertungsrichter, 4 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0
+  1 146667 1-1 k b0/0/0 bis-1 000 sk0.000/9 [1 36208-0 0.000 TQ8792m1725:...... MM9333m1875:...... PS8875m1800:...... CP9208m1850:......] [1 36500-0 0.000 TQ9042m1825:...... MM8875m1675:...... PS9125m1825:...... CP9458m1925:......] [1 36875-0 0.000 TQ9292m1875:...... MM9208m1850:...... PS9083m1800:...... CP9292m1850:......] [0 37084-0 0.000 TQ9500m1925:...... MM9042m1800:...... PS9500m1925:...... CP9042m1800:......]
+  auswahl 1 |  00 1/1/1 
+== absolute-wertung 14
+3.0 ajs-3: 4 Starter, 12 Wertungsrichter, 4 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 3 Wertung(en) fehlen (zuerst Tanz 3, Paar 3). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 15
+3.0 ajs-3: 8 Starter, 12 Wertungsrichter, 5 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 17 Wertung(en) fehlen (zuerst Tanz 1, Paar 4). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 16
+3.0 ajs-3: 1 Starter, 12 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0
+  hinweis: Paar 1 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz 3 nicht gezählt).
+  hinweis: 36 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  1 71800 1-1 k b0/0/0 bis2 110 sk0.000/9 [0 35334-0 0.000 TQ9167m1850:...... MM8500m1725:.x.x.. PS9167m1850:...... CP8500m1725:.x.x..] [1 36466-0 0.000 TQ9125m1825:...... MM9208m1825:...... PS8800m1775:...x.. CP9333m1900:......] [0 0-0 0.000] [0 0-0 0.000] [1 0-0 0.000]
+  auswahl 1 |  00 1/1/1 
+== absolute-wertung 17
+3.0 ajs-3: 5 Starter, 8 Wertungsrichter, 3 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 3 Wertung(en) fehlen (zuerst Tanz 2, Paar 2). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Wertungsrichter (ID 4) für diese Runde ausgefallen: Median und Mittel über die übrigen der Gruppe TQ+PS.
+  hinweis: Paar 2: Rückzug ab Tanz 3 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 8 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 18
+3.0 ajs-3: 7 Starter, 12 Wertungsrichter, 4 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 8 Wertung(en) fehlen (zuerst Tanz 1, Paar 1). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 19
+24 ajs-skating@1: 1 Starter, 8 Wertungsrichter, 3 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: Zahl der verlangten Kreuze fehlt.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 20
+3.0 ajs-3: 7 Starter, 10 Wertungsrichter, 5 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 12 Wertung(en) fehlen (zuerst Tanz 1, Paar 2). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  fehler: Tanz 1, Paar 2: Wert 10,07 liegt außerhalb von 1,00 bis 10,00.
+  fehler: Tanz 1, Paar 2: Wert 9,07 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 4: Wert 10,07 liegt außerhalb von 1,00 bis 10,00.
+  fehler: Tanz 1, Paar 7: Wert 8,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 3: Wert 8,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 3: Wert 9,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 6: Wert 9,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 2, Paar 7: Wert 8,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 2, Paar 6: Wert 9,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 5: Wert 9,07 liegt nicht im Raster von 0,25.
+  hinweis: Paar 7: Rückzug ab Tanz 5 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 10 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 21
+24 ajs-skating@1: 4 Starter, 3 Wertungsrichter, 1 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: Zahl der verlangten Kreuze fehlt.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 22
+3.0 ajs-3: 8 Starter, 12 Wertungsrichter, 1 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 7 Wertung(en) fehlen (zuerst Tanz 1, Paar 7). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Wertungsrichter (ID 9) für diese Runde ausgefallen: Median und Mittel über die übrigen der Gruppe MM+CP.
+  hinweis: Paar 8 disqualifiziert: letzter Platz der Runde.
+  hinweis: 12 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 23
+3.0 ajs-3: 7 Starter, 8 Wertungsrichter, 4 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 9 Wertung(en) fehlen (zuerst Tanz 1, Paar 2). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Paar 5: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 31 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 24
+3.0 ajs-3: 1 Starter, 10 Wertungsrichter, 2 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0
+  hinweis: Paar 1: Rückzug ab Tanz 2 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 10 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  1 35613 1-1 k b0/0/0 bis1 000 sk0.000/9 [1 35613-0 0.000 TQ9100m1800:..... MM8563m1750:..x.. PS8900m1750:..... CP9050m1800:.....] [0 0-0 0.000]
+  auswahl 1 |  00 1/1/1 
+== absolute-wertung 25
+3.0 ajs-3: 8 Starter, 12 Wertungsrichter, 4 Tänze
+  art 00 vollständig 1 auswertbar 0 folge 
+  fehler: Tanz 1, Paar 8: Wert 10,07 liegt außerhalb von 1,00 bis 10,00.
+  fehler: Tanz 2, Paar 6: Wert 9,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 5: Wert 9,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 5: Wert 9,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 5: Wert 8,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 8: Wert 9,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 8: Wert 9,07 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 3: Wert 9,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 4, Paar 1: Wert 8,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 4, Paar 5: Wert 9,07 liegt nicht im Raster von 0,25.
+  hinweis: Paar 2: Rückzug ab Tanz 4 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 12 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 26
+3.0 ajs-3: 5 Starter, 8 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 4,2,1,0,3
+  hinweis: Paar 1: Rückzug ab Tanz 5 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 8 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  2 179191 4-4 k b0/0/0 bis-1 000 sk0.000/9 [1 36626-0 0.000 TQ9188m1850:.... MM9500m1925:.... PS8813m1750:.... CP9125m1825:....] [1 35313-1000 0.000 TQ9375m1925:.... MM9063m1800:.... PS8625m1725:.... CP9250m1850:....] [0 35126-0 0.000 TQ8313m1650:.... MM9250m1850:.... PS8313m1650:.... CP9250m1850:....] [0 35500-0 0.000 TQ9000m1825:.... MM8750m1750:.... PS9000m1825:.... CP8750m1750:....] [0 36626-0 0.000 TQ9188m1825:.... MM9125m1825:.... PS9188m1825:.... CP9125m1825:....]
+  3 182129 3-3 k b0/0/0 bis-1 000 sk0.000/9 [1 36188-0 0.000 TQ9125m1800:.... MM8688m1700:.... PS9250m1875:.... CP9125m1825:....] [1 37439-0 0.000 TQ9750m1925:x... MM9313m1875:.... PS9313m1850:.... CP9063m1800:....] [0 36752-0 0.000 TQ9188m1850:.... MM9188m1825:.... PS9188m1850:.... CP9188m1825:....] [0 35750-0 0.000 TQ8625m1725:.... MM9250m1875:.... PS8625m1725:.... CP9250m1875:....] [0 36000-0 0.000 TQ9000m1775:.... MM9000m1800:.... PS9000m1775:.... CP9000m1800:....]
+  5 183631 2-2 k b0/0/0 bis-1 000 sk0.000/9 [1 36439-0 0.000 TQ9063m1775:.... MM8813m1725:.... PS9500m1950:.... CP9063m1825:....] [1 36938-0 0.000 TQ9500m1925:.... MM9000m1775:.... PS9063m1800:.... CP9375m1900:....] [0 35752-0 0.000 TQ9063m1800:.... MM8813m1775:.... PS9063m1800:.... CP8813m1775:....] [0 37126-0 0.000 TQ9125m1825:.... MM9438m1925:.... PS9125m1825:.... CP9438m1925:....] [0 37376-0 0.000 TQ9375m1875:.... MM9313m1900:.... PS9375m1875:.... CP9313m1900:....]
+  1 146879 5-5 k b0/0/0 bis4 000 sk0.000/9 [1 36813-0 0.000 TQ9000m1800:.... MM9250m1850:.... PS9313m1850:.... CP9250m1900:....] [1 35814-0 0.000 TQ8875m1775:.... MM9188m1800:.... PS8938m1800:.... CP8813m1725:....] [0 36626-0 0.000 TQ9188m1825:.... MM9125m1800:.... PS9188m1825:.... CP9125m1800:....] [0 37626-0 0.000 TQ9250m1850:.... MM9563m1900:.... PS9250m1850:.... CP9563m1900:....] [0 0-0 0.000]
+  4 184359 1-1 k b0/0/0 bis-1 000 sk0.000/9 [1 37481-0 0.000 TQ8938m1750:.... MM9313m1850:.... PS9313m1850:.... CP9917m1975:.x..] [1 35876-0 0.000 TQ8688m1700:.... MM8938m1750:.... PS9000m1775:.... CP9250m1850:....] [0 36250-0 0.000 TQ9250m1850:.... MM8875m1725:.... PS9250m1850:.... CP8875m1725:....] [0 37752-0 0.000 TQ9313m1900:.... MM9563m1900:.... PS9313m1900:.... CP9563m1900:....] [0 37000-0 0.000 TQ9375m1900:.... MM9125m1800:.... PS9375m1900:.... CP9125m1800:....]
+  auswahl 4 |  00 1/1/1 
+== absolute-wertung 27
+24 ajs-skating@1: 9 Starter, 8 Wertungsrichter, 3 Tänze
+  art 20 vollständig 0 auswertbar 0 folge 
+  fehler: 6 Wertung(en) fehlen (zuerst Tanz 1, Paar 8). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Paar 1: Rückzug ab Tanz 2 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 16 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 28
+24 ajs-skating@1: 7 Starter, 6 Wertungsrichter, 5 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: Zahl der verlangten Kreuze fehlt.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 29
+3.0 ajs-3: 6 Starter, 10 Wertungsrichter, 4 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0,5,1,2,3,4
+  hinweis: Paar 2: Rückzug ab Tanz 2 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: Paar 5: Rückzug ab Tanz 3 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 50 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  1 147652 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 37150-0 0.000 TQ9200m1800:..... MM9375m1900:x.... PS9200m1800:..... CP9375m1900:x....] [0 36826-0 0.000 TQ8813m1750:x.... MM9600m1950:..... PS8813m1750:x.... CP9600m1950:.....] [0 36876-0 0.000 TQ9438m1900:...x. MM9000m1850:..... PS9438m1900:...x. CP9000m1850:.....] [0 36800-0 0.000 TQ9450m1900:..... MM8950m1800:..... PS9450m1900:..... CP8950m1800:.....]
+  3 146350 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 37850-0 0.000 TQ9375m1900:...x. MM9550m1900:..... PS9375m1900:...x. CP9550m1900:.....] [0 36400-0 0.000 TQ8700m1700:..... MM9500m1900:..... PS8700m1700:..... CP9500m1900:.....] [0 36200-0 0.000 TQ9000m1800:..... MM9100m1800:..... PS9000m1800:..... CP9100m1800:.....] [0 35900-0 0.000 TQ9050m1800:..... MM8900m1750:..... PS9050m1800:..... CP8900m1750:.....]
+  6 145084 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 35634-0 0.000 TQ9400m1850:..... MM8417m1700:x...x PS9400m1850:..... CP8417m1700:x...x] [0 36000-0 0.000 TQ9000m1850:..... MM9000m1800:..... PS9000m1850:..... CP9000m1800:.....] [0 37850-0 0.000 TQ9625m1900:x.... MM9300m1850:..... PS9625m1900:x.... CP9300m1850:.....] [0 35600-0 0.000 TQ8900m1700:..... MM8900m1800:..... PS8900m1700:..... CP8900m1800:.....]
+  5 72950 5-5 k b0/0/0 bis2 000 sk0.000/9 [0 36200-0 0.000 TQ9100m1850:..... MM9000m1750:..... PS9100m1850:..... CP9000m1750:.....] [0 36750-0 0.000 TQ8625m1700:.x... MM9750m1950:x.... PS8625m1700:.x... CP9750m1950:x....] [0 0-0 0.000] [0 0-0 0.000]
+  2 37400 6-6 k b0/0/0 bis1 000 sk0.000/9 [0 37400-0 0.000 TQ9250m1850:..... MM9450m1900:..... PS9250m1850:..... CP9450m1900:.....] [0 0-0 0.000] [0 0-0 0.000] [0 0-0 0.000]
+  4 147600 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 36450-0 0.000 TQ9350m1900:..... MM8875m1750:x.... PS9350m1900:..... CP8875m1750:x....] [0 37400-0 0.000 TQ9400m1850:..... MM9300m1850:..... PS9400m1850:..... CP9300m1850:.....] [0 38750-0 0.000 TQ9875m2000:....x MM9500m1900:..... PS9875m2000:....x CP9500m1900:.....] [0 35000-0 0.000 TQ8900m1800:..... MM8600m1700:..... PS8900m1800:..... CP8600m1700:.....]
+  auswahl 1 |  00 1/1/1 
+== absolute-wertung 30
+3.0 ajs-3: 4 Starter, 8 Wertungsrichter, 1 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 7 Wertungsrichter zugeordnet; AJS 3.0 sieht 8, 10 oder 12 vor.
+  fehler: Die Gruppen sind nicht gleich groß (4 / 3).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 31
+3.0 ajs-3: 1 Starter, 12 Wertungsrichter, 1 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0
+  1 37376 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 37376-0 0.000 TQ9688m1875:.xx... MM9000m1825:...... PS9688m1875:.xx... CP9000m1825:......]
+  auswahl 1 |  00 1/1/1 
+== absolute-wertung 32
+3.0 ajs-3: 6 Starter, 8 Wertungsrichter, 1 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 7 Wertungsrichter zugeordnet; AJS 3.0 sieht 8, 10 oder 12 vor.
+  fehler: Die Gruppen sind nicht gleich groß (4 / 3).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 33
+24 ajs-skating@1: 6 Starter, 3 Wertungsrichter, 5 Tänze
+  art 20 vollständig 1 auswertbar 1 folge 3,0,4,1,2,5
+  hinweis: Paar 2: Rückzug ab Tanz 4 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 6 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  5 0 2-2 k b0/0/0 bis-1 000 sk2.000/9 [0 0-0 3.000 TQ+MM+PS+CP9800m0:4,1,4...] [0 0-0 3.000 TQ+MM+PS+CP9700m0:6,3,3...] [0 0-0 1.000 TQ+MM+PS+CP9833m0:6,1,1...] [0 0-0 2.000 TQ+MM+PS+CP9800m0:2,5,2...] [0 0-0 4.000 TQ+MM+PS+CP9700m0:5,3,2...]
+  6 0 4-4 k b0/0/0 bis-1 000 sk4.000/11 [0 0-0 4.000 TQ+MM+PS+CP9733m0:1,4,6...] [0 0-0 5.000 TQ+MM+PS+CP9667m0:3,4,6...] [0 0-0 3.000 TQ+MM+PS+CP9733m0:2,6,3...] [0 0-0 1.000 TQ+MM+PS+CP9933m0:1,3,1...] [0 0-0 5.000 TQ+MM+PS+CP9600m0:4,4,5...]
+  1 0 5-5 k b0/0/0 bis-1 000 sk5.000/10 [0 0-0 5.000 TQ+MM+PS+CP9667m0:5,3,5...] [0 0-0 4.000 TQ+MM+PS+CP9767m0:4,1,5...] [0 0-0 6.000 TQ+MM+PS+CP9633m0:4,4,6...] [0 0-0 5.000 TQ+MM+PS+CP9567m0:5,4,5...] [0 0-0 2.000 TQ+MM+PS+CP9800m0:3,1,4...]
+  3 0 1-1 k b0/0/0 bis-1 000 sk1.000/9 [0 0-0 1.000 TQ+MM+PS+CP9833m0:2,5,1...] [0 0-0 2.000 TQ+MM+PS+CP9900m0:2,2,2...] [0 0-0 5.000 TQ+MM+PS+CP9767m0:1,5,4...] [0 0-0 3.000 TQ+MM+PS+CP9833m0:3,1,3...] [0 0-0 1.000 TQ+MM+PS+CP9933m0:2,2,1...]
+  4 0 3-3 k b0/0/0 bis-1 000 sk3.000/11 [0 0-0 6.000 TQ+MM+PS+CP9633m0:6,6,2...] [0 0-0 1.000 TQ+MM+PS+CP9833m0:1,6,1...] [0 0-0 4.000 TQ+MM+PS+CP9733m0:3,3,5...] [0 0-0 4.000 TQ+MM+PS+CP9700m0:4,2,4...] [0 0-0 3.000 TQ+MM+PS+CP9733m0:1,5,3...]
+  2 0 6-6 k b0/0/0 bis3 000 sk6.000/10 [0 0-0 2.000 TQ+MM+PS+CP9833m0:3,2,3...] [0 0-0 6.000 TQ+MM+PS+CP9633m0:5,5,4...] [0 0-0 2.000 TQ+MM+PS+CP9800m0:5,2,2...] [0 0-0 6.000] [0 0-0 6.000]
+  auswahl 3,5,4 |  00 3/3/3 
+== absolute-wertung 34
+3.0 ajs-3: 5 Starter, 10 Wertungsrichter, 2 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 4,3,1,2,0
+  5 71725 5-5 k b0/0/0 bis-1 000 sk0.000/9 [1 35475-0 0.000 TQ9300m1850:..... MM8950m1850:..... PS8625m1750:..x.. CP8600m1700:.....] [1 36250-0 0.000 TQ9050m1800:..... MM8750m1700:..... PS9400m1900:..... CP9050m1800:.....]
+  4 73438 3-3 k b0/0/0 bis-1 000 sk0.000/9 [1 35650-0 0.000 TQ8875m1750:..x.. MM8950m1800:..... PS9200m1850:..... CP8625m1700:.x...] [1 37788-0 0.000 TQ9150m1800:..... MM9600m1900:..... PS9100m1850:..... CP9938m2000:...x.]
+  2 73300 4-4 k b0/0/0 bis-1 000 sk0.000/9 [1 37300-0 0.000 TQ9200m1900:..... MM9750m1950:...x. PS9300m1900:..... CP9050m1800:.....] [1 36000-0 0.000 TQ9050m1850:..... MM8850m1750:..... PS8850m1800:..... CP9250m1800:.....]
+  1 74501 2-2 k b0/0/0 bis2 000 sk0.000/9 [1 37050-0 0.000 TQ9200m1900:..... MM9250m1850:..... PS9400m1900:..... CP9200m1800:.....] [1 37451-0 0.000 TQ8700m1700:..... MM9563m1950:.x... PS9750m2000:..x.. CP9438m1900:...x.]
+  3 74726 1-1 k b0/0/0 bis-1 000 sk0.000/9 [1 36700-0 0.000 TQ9100m1800:..... MM9050m1800:..... PS9250m1850:..... CP9300m1900:.....] [1 38026-0 0.000 TQ9438m1900:.x... MM9688m1950:.x... PS9750m1950:..x.. CP9150m1850:.....]
+  auswahl 3,1,4,2 |  00 4/4/4 
+== absolute-wertung 35
+3.0 ajs-3: 7 Starter, 12 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0,4,5,3,1,2,6
+  hinweis: Paar 2: Rückzug ab Tanz 3 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: Paar 6 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz 5 nicht gezählt).
+  hinweis: 48 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  3 182789 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 36250-0 0.000 TQ8958m1775:...... MM9167m1825:...... PS8958m1775:...... CP9167m1825:......] [1 35749-0 0.000 TQ8833m1750:...... MM9333m1850:...... PS8750m1700:...... CP8833m1750:......] [0 37750-0 0.000 TQ9083m1800:...... MM9792m1950:...... PS9083m1800:...... CP9792m1950:......] [1 36624-0 0.000 TQ9208m1875:...... MM8958m1750:...... PS9125m1850:...... CP9333m1900:......] [0 36416-0 0.000 TQ9083m1850:...... MM9125m1825:...... PS9083m1850:...... CP9125m1825:......]
+  7 180751 5-5 k b0/0/0 bis-1 000 sk0.000/9 [0 37000-0 0.000 TQ9125m1850:...... MM9375m1900:...... PS9125m1850:...... CP9375m1900:......] [1 36458-0 0.000 TQ9000m1800:...... MM9250m1825:...... PS9125m1825:...... CP9083m1800:......] [0 35084-0 0.000 TQ8792m1775:...... MM8750m1725:...... PS8792m1775:...... CP8750m1725:......] [1 35791-0 0.000 TQ8833m1775:...... MM8917m1750:...... PS9208m1875:...... CP8833m1750:......] [0 36418-0 0.000 TQ8917m1725:...... MM9292m1825:...... PS8917m1725:...... CP9292m1825:......]
+  2 72917 6-6 k b0/0/0 bis2 000 sk0.000/9 [0 36334-0 0.000 TQ9167m1875:...... MM9000m1775:...... PS9167m1875:...... CP9000m1775:......] [1 36583-0 0.000 TQ9458m1900:...... MM9000m1800:...... PS9083m1800:...... CP9042m1825:......] [0 0-0 0.000] [1 0-0 0.000] [0 0-0 0.000]
+  5 181043 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 36084-0 0.000 TQ9125m1800:...... MM8917m1750:...... PS9125m1800:...... CP8917m1750:......] [1 36874-0 0.000 TQ9333m1875:...... MM9083m1825:...... PS9500m1925:...... CP8958m1775:......] [0 35584-0 0.000 TQ8667m1675:...... MM9125m1850:...... PS8667m1675:...... CP9125m1850:......] [1 36583-0 0.000 TQ9500m1950:...... MM8958m1750:...... PS9250m1850:...... CP8875m1775:......] [0 35918-0 0.000 TQ9042m1800:...... MM8917m1750:...... PS9042m1800:...... CP8917m1750:......]
+  4 182751 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 37334-0 0.000 TQ9500m1975:...... MM9167m1875:...... PS9500m1975:...... CP9167m1875:......] [1 36708-0 0.000 TQ9083m1825:...... MM9292m1850:...... PS9333m1825:...... CP9000m1800:......] [0 35750-0 0.000 TQ8917m1775:...... MM8958m1800:...... PS8917m1775:...... CP8958m1800:......] [1 36041-0 0.000 TQ8833m1725:...... MM8833m1775:...... PS9167m1875:...... CP9208m1850:......] [0 36918-0 0.000 TQ9292m1875:...... MM9167m1825:...... PS9292m1875:...... CP9167m1825:......]
+  1 181458 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 36750-0 0.000 TQ9125m1825:...... MM9250m1875:...... PS9125m1825:...... CP9250m1875:......] [1 36125-0 0.000 TQ8792m1700:...... MM8708m1725:...... PS9167m1850:...... CP9458m1900:......] [0 35666-0 0.000 TQ8875m1750:...... MM8958m1800:...... PS8875m1750:...... CP8958m1800:......] [1 37251-0 0.000 TQ9542m1975:...... MM9042m1825:...... PS9292m1875:...... CP9375m1875:......] [0 35666-0 0.000 TQ8750m1725:...... MM9083m1775:...... PS8750m1725:...... CP9083m1775:......]
+  6 144750 7-7 k b0/0/0 bis4 110 sk0.000/9 [0 36582-0 0.000 TQ9208m1875:...... MM9083m1775:...... PS9208m1875:...... CP9083m1775:......] [1 35375-0 0.000 TQ9125m1800:...... MM8667m1700:...... PS8625m1700:...... CP8958m1775:......] [0 36668-0 0.000 TQ9292m1850:...... MM9042m1825:...... PS9292m1850:...... CP9042m1825:......] [1 36125-0 0.000 TQ8875m1775:...... MM9375m1900:...... PS8958m1800:...... CP8917m1750:......] [0 0-0 0.000]
+  auswahl 3,4,1,5,7,2 |  00 6/6/6 
+== absolute-wertung 36
+3.0 ajs-3: 2 Starter, 12 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 1,0
+  hinweis: Paar 2 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz 2 nicht gezählt).
+  hinweis: 48 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  2 36876 2-2 k b0/0/0 bis1 110 sk0.000/9 [1 36876-0 0.000 TQ9375m1925:...... MM9292m1875:...... PS8792m1725:...... CP9417m1900:......] [0 0-0 0.000] [1 0-0 0.000] [1 0-0 0.000] [0 0-0 0.000]
+  1 182748 1-1 k b0/0/0 bis5 000 sk0.000/9 [1 35916-0 0.000 TQ8958m1775:...... MM8875m1750:...... PS9250m1850:...... CP8833m1775:......] [0 36416-0 0.000 TQ9250m1850:...... MM8958m1800:...... PS9250m1850:...... CP8958m1800:......] [1 36584-0 0.000 TQ9292m1875:...... MM9292m1875:...... PS9083m1800:...... CP8917m1725:......] [1 37250-0 0.000 TQ9250m1850:...... MM9250m1875:...... PS9625m1925:...... CP9125m1850:......] [0 36582-0 0.000 TQ9333m1875:...... MM8958m1825:...... PS9333m1875:...... CP8958m1825:......]
+  auswahl 1,2 |  00 2/2/2 
+== absolute-wertung 37
+3.0 ajs-3: 4 Starter, 10 Wertungsrichter, 5 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 9 Wertungsrichter zugeordnet; AJS 3.0 sieht 8, 10 oder 12 vor.
+  fehler: Die Gruppen sind nicht gleich groß (5 / 4).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 38
+24 ajs-skating@1: 7 Starter, 5 Wertungsrichter, 5 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: 4 Wertung(en) fehlen (zuerst Tanz 1, Paar 4). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Paar 4: Rückzug ab Tanz 4 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 10 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 39
+3.0 ajs-3: 3 Starter, 12 Wertungsrichter, 1 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 2,0,1
+  2 36833 2-2 k b0/0/0 bis-1 000 sk0.000/9 [1 36833-0 0.000 TQ9208m1850:...... MM9083m1800:...... PS9125m1850:...... CP9417m1900:......]
+  1 36147 3-3 k b0/0/0 bis-1 000 sk0.000/9 [1 36147-0 0.000 TQ8688m1775:xx.... MM9042m1800:...... PS9500m1925:...... CP8917m1775:......]
+  3 37401 1-1 k b0/0/0 bis1 000 sk0.000/9 [1 37401-0 0.000 TQ9667m1975:...... MM9650m1900:.....x PS8667m1725:...... CP9417m1900:......]
+  auswahl 3,2,1 |  00 3/3/3 
+== absolute-wertung 40
+24 ajs-skating@1: 1 Starter, 7 Wertungsrichter, 3 Tänze
+  art 20 vollständig 1 auswertbar 1 folge 0
+  1 0 1-1 k b0/0/0 bis-1 000 sk1.000/9 [1 0-0 1.000 TQ10000m0:1,1,1,1,1,1,1....... MM10000m0:1,1,1,1,1,1,1....... PS10000m0:1,1,1,1,1,1,1....... CP10000m0:1,1,1,1,1,1,1.......] [0 0-0 1.000 TQ+PS10000m0:1,1,1,1,1,1,1....... MM+CP10000m0:1,1,1,1,1,1,1.......] [0 0-0 1.000 TQ+PS10000m0:1,1,1,1,1,1,1....... MM+CP10000m0:1,1,1,1,1,1,1.......]
+  auswahl 1 |  00 1/1/1 
+== absolute-wertung 41
+3.0 ajs-3: 4 Starter, 12 Wertungsrichter, 3 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0,1,2,3
+  hinweis: Paar 2 disqualifiziert: letzter Platz der Runde.
+  hinweis: 36 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  3 111050 1-1 k b0/0/0 bis3 000 sk0.000/9 [0 36300-0 0.000 TQ9400m1850:.....x MM8750m1775:.x.... PS9400m1850:.....x CP8750m1775:.x....] [0 37000-0 0.000 TQ9000m1800:...... MM9500m1875:x..... PS9000m1800:...... CP9500m1875:x.....] [0 37750-0 0.000 TQ9125m1800:...... MM9750m1925:.x.x.. PS9125m1800:...... CP9750m1925:.x.x..]
+  4 109176 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 35500-0 0.000 TQ9350m1875:...x.. MM8400m1675:...x.. PS9350m1875:...x.. CP8400m1675:...x..] [0 38300-0 0.000 TQ9600m1900:...x.. MM9550m1900:.x.... PS9600m1900:...x.. CP9550m1900:.x....] [0 35376-0 0.000 TQ9250m1850:...... MM8438m1725:x..x.. PS9250m1850:...... CP8438m1725:x..x..]
+  1 104408 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 34542-0 0.000 TQ8958m1800:...... MM8313m1675:....xx PS8958m1800:...... CP8313m1675:....xx] [0 34866-0 0.000 TQ8850m1800:.....x MM8583m1700:...... PS8850m1800:.....x CP8583m1700:......] [0 35000-0 0.000 TQ8875m1825:.xx... MM8625m1775:.xx... PS8875m1825:.xx... CP8625m1775:.xx...]
+  2 0 4-4 k b0/0/0 bis0 110 sk0.000/9 [0 0-0 0.000] [0 0-0 0.000] [0 0-0 0.000]
+  auswahl 3,4,1 |  00 3/3/3 
+== absolute-wertung 42
+3.0 ajs-3: 6 Starter, 12 Wertungsrichter, 4 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 4,2,1,3,0,5
+  hinweis: Paar 4 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz 2 nicht gezählt).
+  hinweis: 36 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  6 141609 5-5 k b0/0/0 bis-1 000 sk0.000/9 [0 34734-0 0.000 TQ8450m1675:x..... MM8917m1775:...... PS8450m1675:x..... CP8917m1775:......] [1 35292-0 0.000 TQ9250m1900:...... MM8750m1750:...... PS8667m1750:...... CP8625m1700:......] [1 36417-0 0.000 TQ9458m1875:...... MM9125m1775:...... PS8917m1775:...... CP8917m1800:......] [0 35166-0 0.000 TQ8875m1725:...... MM8708m1700:...... PS8875m1725:...... CP8708m1700:......]
+  5 144750 3-3 k b0/0/0 bis4 000 sk0.000/9 [0 35168-0 0.000 TQ8542m1675:...... MM9042m1750:...... PS8542m1675:...... CP9042m1750:......] [1 35750-0 0.000 TQ8625m1700:...... MM8958m1750:...... PS8750m1700:...... CP9417m1925:......] [1 36416-0 0.000 TQ8958m1750:...... MM9125m1800:...... PS9083m1825:...... CP9250m1850:......] [0 37416-0 0.000 TQ9250m1875:...... MM9458m1925:...... PS9250m1875:...... CP9458m1925:......]
+  2 147833 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 36500-0 0.000 TQ9250m1825:...... MM9000m1775:...... PS9250m1825:...... CP9000m1775:......] [1 36958-0 0.000 TQ8958m1800:...... MM9125m1850:...... PS9458m1925:...... CP9417m1875:......] [1 36625-0 0.000 TQ9167m1850:...... MM9000m1800:...... PS9125m1875:...... CP9333m1900:......] [0 37750-0 0.000 TQ9292m1875:...... MM9583m1925:...... PS9292m1875:...... CP9583m1925:......]
+  1 144666 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 36666-0 0.000 TQ8875m1775:...... MM9458m1925:...... PS8875m1775:...... CP9458m1925:......] [1 36292-0 0.000 TQ8792m1700:...... MM9167m1825:...... PS9500m1950:...... CP8833m1775:......] [1 35708-0 0.000 TQ8875m1750:...... MM8875m1800:...... PS8875m1775:...... CP9083m1825:......] [0 36000-0 0.000 TQ9042m1800:...... MM8958m1800:...... PS9042m1800:...... CP8958m1800:......]
+  3 149002 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 37960-0 0.000 TQ9938m1975:.x..x. MM9042m1800:...... PS9938m1975:.x..x. CP9042m1800:......] [1 37042-0 0.000 TQ9208m1875:...... MM9292m1825:...... PS9417m1950:...... CP9125m1775:......] [1 36666-0 0.000 TQ9083m1825:...... MM9500m1900:...... PS9083m1800:...... CP9000m1800:......] [0 37334-0 0.000 TQ9875m2000:...... MM8792m1750:...... PS9875m2000:...... CP8792m1750:......]
+  4 35916 6-6 k b0/0/0 bis1 110 sk0.000/9 [0 35916-0 0.000 TQ8833m1775:...... MM9125m1800:...... PS8833m1775:...... CP9125m1800:......] [1 0-0 0.000] [1 0-0 0.000] [0 0-0 0.000]
+  auswahl 3,2,5,1,6,4 |  00 6/6/6 
+== absolute-wertung 43
+3.0 ajs-3: 8 Starter, 12 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 2,0,1,4,7,3,6,5
+  3 182399 2-2 k b0/0/0 bis-1 000 sk0.000/9 [1 37309-0 0.000 TQ9600m1900:.x.... MM8750m1750:.x.... PS9667m1950:...... CP9292m1875:......] [0 35584-0 0.000 TQ8542m1675:...... MM9250m1850:...... PS8542m1675:...... CP9250m1850:......] [0 36500-0 0.000 TQ8750m1775:...x.. MM9500m1900:.....x PS8750m1775:...x.. CP9500m1900:.....x] [0 35918-0 0.000 TQ8792m1750:...... MM9167m1825:...... PS8792m1750:...... CP9167m1825:......] [1 37088-0 0.000 TQ9375m1850:...... MM9063m1825:...xx. PS9750m1900:..x..x CP8900m1800:...x..]
+  5 182090 3-3 k b0/0/0 bis-1 000 sk0.000/9 [1 36500-0 0.000 TQ9750m1925:.....x MM8650m1725:....x. PS9200m1825:....x. CP8900m1800:....x.] [0 35834-0 0.000 TQ9000m1825:.x..xx MM8917m1775:...... PS9000m1825:.x..xx CP8917m1775:......] [0 36184-0 0.000 TQ8800m1775:....x. MM9292m1875:...... PS8800m1775:....x. CP9292m1875:......] [0 36334-0 0.000 TQ9625m1875:..xx.. MM8542m1700:...... PS9625m1875:..xx.. CP8542m1700:......] [1 37238-0 0.000 TQ9938m1975:.xx... MM8800m1800:..x... PS9500m1900:...... CP9000m1800:......]
+  4 184840 1-1 k b0/0/0 bis-1 000 sk0.000/9 [1 36159-0 0.000 TQ9292m1850:...... MM9450m1875:....x. PS8917m1800:...... CP8500m1700:.....x] [0 37834-0 0.000 TQ9625m1875:xx.... MM9292m1850:...... PS9625m1875:xx.... CP9292m1850:......] [0 37250-0 0.000 TQ9583m1925:...... MM9042m1825:...... PS9583m1925:...... CP9042m1825:......] [0 36184-0 0.000 TQ8792m1750:...... MM9300m1850:..x... PS8792m1750:...... CP9300m1850:..x...] [1 37413-0 0.000 TQ9400m1850:..x... MM8625m1775:x...x. PS9938m1975:.xx... CP9450m1875:.....x]
+  1 180825 6-6 k b0/0/0 bis-1 000 sk0.000/9 [1 36325-0 0.000 TQ8650m1750:....x. MM8650m1750:.x.... PS9400m1850:..x... CP9625m1875:..x.x.] [0 35834-0 0.000 TQ8625m1725:...... MM9292m1850:...... PS8625m1725:...... CP9292m1850:......] [0 36266-0 0.000 TQ9050m1800:x..... MM9083m1825:...... PS9050m1800:x..... CP9083m1825:......] [0 36084-0 0.000 TQ9125m1825:...... MM8917m1800:...... PS9125m1825:...... CP8917m1800:......] [1 36316-0 0.000 TQ9125m1825:...xx. MM9833m1950:...... PS8958m1775:...... CP8400m1700:.x....]
+  8 181444 4-4 k b0/0/0 bis-1 000 sk0.000/9 [1 35859-0 0.000 TQ8792m1750:...... MM8917m1825:.x..xx PS9400m1875:x..... CP8750m1775:..x...] [0 36276-0 0.000 TQ9188m1825:.xx... MM8950m1800:.x.... PS9188m1825:.xx... CP8950m1800:.x....] [0 37766-0 0.000 TQ9300m1825:....x. MM9583m1925:...... PS9300m1825:....x. CP9583m1925:......] [0 35400-0 0.000 TQ9250m1850:...... MM8450m1700:....x. PS9250m1850:...... CP8450m1700:....x.] [1 36143-0 0.000 TQ8688m1750:..x..x MM8850m1775:.x.... PS9542m1900:...... CP9063m1825:.x...x]
+  6 178941 8-8 k b0/0/0 bis-1 000 sk0.000/9 [1 34750-0 0.000 TQ8700m1750:.....x MM8375m1700:.x.x.. PS8800m1750:..x... CP8875m1750:......] [0 37566-0 0.000 TQ9333m1875:...... MM9450m1900:.x.... PS9333m1875:...... CP9450m1900:.x....] [0 34550-0 0.000 TQ8375m1700:.x...x MM8900m1800:x..... PS8375m1700:.x...x CP8900m1800:x.....] [0 34500-0 0.000 TQ8500m1725:x...x. MM8750m1750:...... PS8500m1725:x...x. CP8750m1750:......] [1 37575-0 0.000 TQ9208m1825:...... MM9417m1875:...... PS9350m1850:....x. CP9600m1925:....x.]
+  7 180604 7-7 k b0/0/0 bis-1 000 sk0.000/9 [1 36196-0 0.000 TQ8800m1800:.....x MM9125m1825:.x..x. PS8833m1750:...... CP9438m1850:..x.x.] [0 36800-0 0.000 TQ9600m1900:.x.... MM8800m1800:...x.. PS9600m1900:.x.... CP8800m1800:...x..] [0 34850-0 0.000 TQ8800m1800:.....x MM8625m1725:...... PS8800m1800:.....x CP8625m1725:......] [0 37200-0 0.000 TQ9350m1850:....x. MM9250m1875:...... PS9350m1850:....x. CP9250m1875:......] [1 35558-0 0.000 TQ9083m1800:...... MM8625m1725:...... PS8750m1775:x..... CP9100m1825:x.....]
+  2 181209 5-5 k b0/0/0 bis-1 000 sk0.000/9 [1 36496-0 0.000 TQ8850m1750:..x... MM9438m1875:x...x. PS9083m1800:...... CP9125m1825:x....x] [0 34876-0 0.000 TQ8750m1775:.x.... MM8688m1775:x...x. PS8750m1775:.x.... CP8688m1775:x...x.] [0 37850-0 0.000 TQ9125m1825:...... MM9800m1950:.....x PS9125m1825:...... CP9800m1950:.....x] [0 35582-0 0.000 TQ8833m1800:...... MM8958m1800:...... PS8833m1800:...... CP8958m1800:......] [1 36405-0 0.000 TQ9200m1825:...x.. MM9850m1975:..x... PS8438m1725:....xx CP8917m1800:......]
+  auswahl 4,3,5 |  00 3/3/3 
+== absolute-wertung 44
+3.0 ajs-3: 5 Starter, 8 Wertungsrichter, 2 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 3,4,1,0,2
+  3 72002 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 36876-0 0.000 TQ9188m1875:.... MM9250m1850:.... PS9188m1875:.... CP9250m1850:....] [0 35126-0 0.000 TQ8813m1700:.... MM8750m1750:.... PS8813m1700:.... CP8750m1750:....]
+  5 72378 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 36252-0 0.000 TQ9063m1850:.... MM9063m1825:.... PS9063m1850:.... CP9063m1825:....] [0 36126-0 0.000 TQ9000m1800:.... MM9063m1800:.... PS9000m1800:.... CP9063m1800:....]
+  2 71878 5-5 k b0/0/0 bis-1 000 sk0.000/9 [0 35502-0 0.000 TQ8438m1650:.... MM9313m1875:.... PS8438m1650:.... CP9313m1875:....] [0 36376-0 0.000 TQ8813m1700:.... MM9375m1925:.... PS8813m1700:.... CP9375m1925:....]
+  1 73876 1-1 k b0/0/0 bis2 000 sk0.000/9 [0 36876-0 0.000 TQ8938m1800:.... MM9500m1900:.... PS8938m1800:.... CP9500m1900:....] [0 37000-0 0.000 TQ9625m1950:.... MM8875m1775:.... PS9625m1950:.... CP8875m1775:....]
+  4 72876 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 37376-0 0.000 TQ9125m1800:.... MM9563m1900:.... PS9125m1800:.... CP9563m1900:....] [0 35500-0 0.000 TQ8875m1775:.... MM8875m1775:.... PS8875m1775:.... CP8875m1775:....]
+  auswahl 1,4 |  00 2/2/2 
+== absolute-wertung 45
+3.0 ajs-3: 3 Starter, 10 Wertungsrichter, 4 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 1,2,0
+  2 139152 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 34626-0 0.000 TQ8563m1700:..x.. MM8750m1750:..... PS8563m1700:..x.. CP8750m1750:.....] [0 35326-0 0.000 TQ8563m1750:...x. MM9100m1800:..... PS8563m1750:...x. CP9100m1800:.....] [0 34950-0 0.000 TQ8850m1800:..... MM8625m1750:.x... PS8850m1800:..... CP8625m1750:.x...] [0 34250-0 0.000 TQ8500m1750:.x.x. MM8625m1750:....x PS8500m1750:.x.x. CP8625m1750:....x]
+  1 149000 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 37600-0 0.000 TQ9500m1900:..... MM9300m1850:..... PS9500m1900:..... CP9300m1850:.....] [0 36500-0 0.000 TQ9000m1800:.x... MM9250m1850:..... PS9000m1800:.x... CP9250m1850:.....] [0 37000-0 0.000 TQ9100m1800:..... MM9400m1900:..... PS9100m1800:..... CP9400m1900:.....] [0 37900-0 0.000 TQ9400m1900:..... MM9550m1900:..... PS9400m1900:..... CP9550m1900:.....]
+  3 148060 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 37534-0 0.000 TQ9917m1950:x..x. MM8850m1800:..... PS9917m1950:x..x. CP8850m1800:.....] [0 36300-0 0.000 TQ9150m1800:..... MM9000m1800:..... PS9150m1800:..... CP9000m1800:.....] [0 38676-0 0.000 TQ9938m2000:.x... MM9400m1850:..... PS9938m2000:.x... CP9400m1850:.....] [0 35550-0 0.000 TQ8625m1750:....x MM9150m1800:..... PS8625m1750:....x CP9150m1800:.....]
+  auswahl 1,3 |  00 2/2/2 
+== absolute-wertung 46
+3.0 ajs-3: 5 Starter, 8 Wertungsrichter, 3 Tänze
+  art 00 vollständig 1 auswertbar 0 folge 
+  fehler: Tanz 3, Paar 3: Wert 9,07 liegt nicht im Raster von 0,25.
+  hinweis: Paar 4: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 24 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 47
+3.0 ajs-3: 8 Starter, 8 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 7,0,4,3,1,5,6,2
+  7 184212 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 38834-0 0.000 TQ9917m1975:...x MM9500m1900:.... PS9917m1975:...x CP9500m1900:....] [1 36126-0 0.000 TQ8688m1725:.... MM8875m1775:.... PS9000m1750:.... CP9563m1900:....] [0 35750-1000 0.000 TQ9250m1875:.... MM9125m1800:.... PS9250m1875:.... CP9125m1800:....] [0 36876-0 0.000 TQ9313m1850:.... MM9125m1825:.... PS9313m1850:.... CP9125m1825:....] [0 36626-0 0.000 TQ9125m1825:.... MM9188m1850:.... PS9125m1825:.... CP9188m1850:....]
+  6 183067 5-5 k b0/0/0 bis-1 000 sk0.000/9 [0 36376-0 0.000 TQ9125m1800:.... MM9063m1800:.... PS9125m1800:.... CP9063m1800:....] [1 37063-0 0.000 TQ9500m1950:.... MM9188m1850:.... PS9000m1800:.... CP9375m1875:....] [0 35626-0 0.000 TQ8875m1775:.... MM8938m1750:.... PS8875m1775:.... CP8938m1750:....] [0 36626-0 0.000 TQ8875m1750:.... MM9438m1875:.... PS8875m1750:.... CP9438m1875:....] [0 37376-0 0.000 TQ9250m1875:.... MM9438m1900:.... PS9250m1875:.... CP9438m1900:....]
+  1 182006 8-8 k b0/0/0 bis-1 000 sk0.000/9 [0 35626-0 0.000 TQ9250m1825:.... MM8563m1675:.... PS9250m1825:.... CP8563m1675:....] [1 37126-0 0.000 TQ8750m1725:.... MM9563m1925:.... PS9063m1825:.... CP9750m1925:x...] [0 36252-0 0.000 TQ8563m1700:.... MM9563m1950:.... PS8563m1700:.... CP9563m1950:....] [0 35876-0 0.000 TQ9000m1825:.... MM8938m1775:.... PS9000m1825:.... CP8938m1775:....] [0 37126-0 0.000 TQ9375m1900:.... MM9188m1875:.... PS9375m1900:.... CP9188m1875:....]
+  5 183381 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 35752-0 0.000 TQ8938m1775:.... MM8938m1775:.... PS8938m1775:.... CP8938m1775:....] [1 36751-0 0.000 TQ9438m1875:.... MM8750m1700:.... PS9125m1825:.... CP9438m1900:....] [0 38126-0 0.000 TQ9625m1925:.... MM9438m1925:.... PS9625m1925:.... CP9438m1925:....] [0 36126-0 0.000 TQ9063m1800:.... MM9000m1775:.... PS9063m1800:.... CP9000m1775:....] [0 36626-0 0.000 TQ9000m1775:.... MM9313m1875:.... PS9000m1775:.... CP9313m1875:....]
+  3 184027 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 36252-0 0.000 TQ8938m1750:.... MM9188m1825:.... PS8938m1750:.... CP9188m1825:....] [1 35689-0 0.000 TQ9188m1850:.... MM8875m1725:.... PS9188m1850:.... CP8438m1675:....] [0 36876-0 0.000 TQ9188m1800:.... MM9250m1850:.... PS9188m1800:.... CP9250m1850:....] [0 37126-0 0.000 TQ9063m1775:.... MM9500m1925:.... PS9063m1775:.... CP9500m1925:....] [0 38084-0 0.000 TQ9917m1975:...x MM9125m1850:.... PS9917m1975:...x CP9125m1850:....]
+  4 182880 6-6 k b0/0/0 bis-1 000 sk0.000/9 [0 37126-0 0.000 TQ9250m1875:.... MM9313m1900:.... PS9250m1875:.... CP9313m1900:....] [1 35126-0 0.000 TQ9188m1800:.... MM8250m1650:.x.. PS9188m1825:.... CP8500m1700:....] [0 35876-0 0.000 TQ8688m1725:.... MM9250m1875:.... PS8688m1725:.... CP9250m1875:....] [0 37376-0 0.000 TQ9125m1825:.... MM9563m1925:.... PS9125m1825:.... CP9563m1925:....] [0 37376-0 0.000 TQ9188m1875:.... MM9500m1950:.... PS9188m1875:.... CP9500m1950:....]
+  2 182753 7-7 k b0/0/0 bis-1 000 sk0.000/9 [0 36876-0 0.000 TQ9188m1825:.... MM9250m1875:.... PS9188m1825:.... CP9250m1875:....] [1 35751-0 0.000 TQ8875m1750:.... MM9063m1825:.... PS9063m1825:.... CP8750m1725:....] [0 37376-0 0.000 TQ9313m1900:.... MM9375m1900:.... PS9313m1900:.... CP9375m1900:....] [0 35750-0 0.000 TQ9000m1800:.... MM8875m1775:.... PS9000m1800:.... CP8875m1775:....] [0 37000-0 0.000 TQ9375m1900:.... MM9125m1825:.... PS9375m1900:.... CP9125m1825:....]
+  8 184815 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 36250-0 0.000 TQ9500m1925:.... MM8625m1725:.... PS9500m1925:.... CP8625m1725:....] [1 37189-0 0.000 TQ9438m1900:.... MM9438m1900:.... PS9313m1875:.... CP9000m1800:....] [0 37250-0 0.000 TQ9000m1775:.... MM9625m1975:.... PS9000m1775:.... CP9625m1975:....] [0 37126-0 0.000 TQ9375m1875:.... MM9188m1875:.... PS9375m1875:.... CP9188m1875:....] [0 37000-0 0.000 TQ9000m1800:.... MM9500m1900:.... PS9000m1800:.... CP9500m1900:....]
+  auswahl 8 |  00 1/1/1 
+== absolute-wertung 48
+24 ajs-skating@1: 9 Starter, 3 Wertungsrichter, 3 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: Zahl der verlangten Kreuze fehlt.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 49
+24 ajs-skating@1: 6 Starter, 5 Wertungsrichter, 5 Tänze
+  art 10 vollständig 1 auswertbar 1 folge 4,3,5,1,0,2
+  hinweis: Gleichstand mit 60 Kreuzen: Platz 1.–6. geteilt.
+  5 60 1-6 k b0/0/0 bis-1 000 sk0.000/9 [1 20-0 0.000 TQ9720m0:1,1,1,1,1..... MM9720m0:1,1,1,1,1..... PS9720m0:1,1,1,1,1..... CP9720m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9640m0:1,1,1,1,1..... MM+CP9640m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9860m0:1,1,1,1,1..... MM+CP9860m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9760m0:1,1,1,1,1..... MM+CP9760m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9860m0:1,1,1,1,1..... MM+CP9860m0:1,1,1,1,1.....]
+  4 60 1-6 k b0/0/0 bis-1 000 sk0.000/9 [1 20-0 0.000 TQ9700m0:1,1,1,1,1..... MM9700m0:1,1,1,1,1..... PS9700m0:1,1,1,1,1..... CP9700m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9840m0:1,1,1,1,1..... MM+CP9840m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9880m0:1,1,1,1,1..... MM+CP9880m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9820m0:1,1,1,1,1..... MM+CP9820m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9720m0:1,1,1,1,1..... MM+CP9720m0:1,1,1,1,1.....]
+  6 60 1-6 k b0/0/0 bis-1 000 sk0.000/9 [1 20-0 0.000 TQ9680m0:1,1,1,1,1..... MM9680m0:1,1,1,1,1..... PS9680m0:1,1,1,1,1..... CP9680m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9760m0:1,1,1,1,1..... MM+CP9760m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9600m0:1,1,1,1,1..... MM+CP9600m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9740m0:1,1,1,1,1..... MM+CP9740m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9580m0:1,1,1,1,1..... MM+CP9580m0:1,1,1,1,1.....]
+  2 60 1-6 k b0/0/0 bis-1 000 sk0.000/9 [1 20-0 0.000 TQ9720m0:1,1,1,1,1..... MM9720m0:1,1,1,1,1..... PS9720m0:1,1,1,1,1..... CP9720m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9860m0:1,1,1,1,1..... MM+CP9860m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9780m0:1,1,1,1,1..... MM+CP9780m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9680m0:1,1,1,1,1..... MM+CP9680m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9820m0:1,1,1,1,1..... MM+CP9820m0:1,1,1,1,1.....]
+  1 60 1-6 k b0/0/0 bis-1 000 sk0.000/9 [1 20-0 0.000 TQ9800m0:1,1,1,1,1..... MM9800m0:1,1,1,1,1..... PS9800m0:1,1,1,1,1..... CP9800m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9800m0:1,1,1,1,1..... MM+CP9800m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9740m0:1,1,1,1,1..... MM+CP9740m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9780m0:1,1,1,1,1..... MM+CP9780m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9760m0:1,1,1,1,1..... MM+CP9760m0:1,1,1,1,1.....]
+  3 60 1-6 k b0/0/0 bis-1 000 sk0.000/9 [1 20-0 0.000 TQ9880m0:1,1,1,1,1..... MM9880m0:1,1,1,1,1..... PS9880m0:1,1,1,1,1..... CP9880m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9600m0:1,1,1,1,1..... MM+CP9600m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9640m0:1,1,1,1,1..... MM+CP9640m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9720m0:1,1,1,1,1..... MM+CP9720m0:1,1,1,1,1.....] [0 10-0 0.000 TQ+PS9760m0:1,1,1,1,1..... MM+CP9760m0:1,1,1,1,1.....]
+  auswahl  | 1,2,3,4,5,6 10 6/0/6 6 Paare stehen an der Grenze mit 60 Kreuzen gleich: nach WDSF kommen alle weiter (6 Paare; Chairperson's Handbook 3.11, Rules E.8.1.2).
+== absolute-wertung 50
+3.0 ajs-3: 6 Starter, 8 Wertungsrichter, 3 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 4,3,0,5,2,1
+  hinweis: Paar 1: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 24 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  3 109441 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 37002-0 0.000 TQ9313m1850:.... MM9188m1825:.... PS9313m1850:.... CP9188m1825:....] [0 36376-0 0.000 TQ8813m1750:.... MM9375m1875:.... PS8813m1750:.... CP9375m1875:....] [1 36063-0 0.000 TQ9500m1900:.... MM9125m1825:.... PS8563m1700:.... CP8875m1800:....]
+  1 0 6-6 k b0/0/0 bis0 100 sk0.000/9 [0 0-0 0.000] [0 0-0 0.000] [1 0-0 0.000]
+  2 107461 5-5 k b0/0/0 bis-1 000 sk0.000/9 [0 37000-0 0.000 TQ9375m1900:.... MM9125m1825:.... PS9375m1900:.... CP9125m1825:....] [0 34502-0 0.000 TQ8688m1700:.... MM8563m1700:.... PS8688m1700:.... CP8563m1700:....] [1 35959-0 0.000 TQ8667m1775:..x. MM8667m1775:.x.. PS9125m1800:.... CP9500m1875:...x]
+  4 109692 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 35502-0 0.000 TQ8813m1750:.... MM8938m1775:.... PS8813m1750:.... CP8938m1775:....] [0 37626-0 0.000 TQ9438m1900:.... MM9375m1850:.... PS9438m1900:.... CP9375m1850:....] [1 36564-0 0.000 TQ8688m1725:.... MM8938m1775:.... PS9438m1900:.... CP9500m1900:....]
+  6 112941 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 38376-0 0.000 TQ9438m1850:.... MM9750m1950:.... PS9438m1850:.... CP9750m1950:....] [0 38252-0 0.000 TQ9188m1800:.... MM9938m2000:.... PS9188m1800:.... CP9938m2000:....] [1 36313-0 0.000 TQ9750m1925:...x MM8875m1750:.... PS9188m1850:.... CP8500m1700:....]
+  5 108044 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 35376-0 0.000 TQ8750m1775:...x MM8938m1775:.... PS8750m1775:...x CP8938m1775:....] [0 36376-0 0.000 TQ8500m1700:.... MM9688m1950:.... PS8500m1700:.... CP9688m1950:....] [1 36292-0 0.000 TQ9000m1825:.... MM8875m1750:.... PS9667m1925:...x CP8750m1750:....]
+  auswahl 6,4 |  00 2/2/2 
+== absolute-wertung 51
+24 ajs-skating@1: 2 Starter, 3 Wertungsrichter, 5 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: Zahl der verlangten Kreuze fehlt.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 52
+3.0 ajs-3: 6 Starter, 8 Wertungsrichter, 4 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 3 Wertung(en) fehlen (zuerst Tanz 1, Paar 2). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 53
+3.0 ajs-3: 2 Starter, 8 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 1,0
+  hinweis: Wertungsrichter (ID 6) für diese Runde ausgefallen: Median und Mittel über die übrigen der Gruppe TQ+PS.
+  hinweis: Paar 1 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz 2 nicht gezählt).
+  hinweis: 32 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  1 36834 2-2 k b0/0/0 bis1 110 sk0.000/9 [0 36834-0 0.000 TQ8500m1700:... MM9917m1975:..x. PS8500m1700:... CP9917m1975:..x.] [1 0-0 0.000] [1 0-0 0.000] [0 0-0 0.000] [1 0-0 0.000]
+  2 179667 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 36000-0 0.000 TQ8667m1750:... MM9333m1825:...x PS8667m1750:... CP9333m1825:...x] [1 35458-0 0.000 TQ8583m1700:... MM8875m1800:.... PS8875m1800:.x. CP9125m1825:.xx.] [1 37125-0 0.000 TQ8667m1700:... MM8875m1775:.... PS9750m1950:x.. CP9833m1950:.x..] [0 35084-0 0.000 TQ8667m1750:... MM8875m1775:.... PS8667m1750:... CP8875m1775:....] [1 36000-0 0.000 TQ8917m1750:... MM8750m1725:.... PS9500m1900:.x. CP8833m1800:..x.]
+  auswahl 2,1 |  00 2/2/2 
+== absolute-wertung 54
+3.0 ajs-3: 4 Starter, 8 Wertungsrichter, 3 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 3,1,2,0
+  hinweis: Paar 2: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 24 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  2 0 4-4 k b0/0/0 bis0 101 sk0.000/9 [0 0-0 0.000] [0 0-0 0.000] [1 0-0 0.000]
+  3 108752 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 36626-0 0.000 TQ9250m1850:.... MM9063m1825:.... PS9250m1850:.... CP9063m1825:....] [0 36000-0 0.000 TQ8875m1775:.... MM9125m1850:.... PS8875m1775:.... CP9125m1850:....] [1 36126-0 0.000 TQ9375m1875:.... MM8563m1675:.... PS9000m1825:.... CP9188m1850:....]
+  4 108567 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 35752-0 0.000 TQ8813m1775:.... MM9063m1850:.... PS8813m1775:.... CP9063m1850:....] [0 36626-0 0.000 TQ9188m1850:.... MM9125m1850:.... PS9188m1850:.... CP9125m1850:....] [1 36189-0 0.000 TQ9188m1850:.... MM8813m1775:.... PS9313m1875:.... CP8875m1750:....]
+  1 110355 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 36126-0 0.000 TQ9063m1775:.... MM9000m1775:.... PS9063m1775:.... CP9000m1775:....] [0 38166-0 0.000 TQ9833m1950:x... MM9250m1800:.... PS9833m1950:x... CP9250m1800:....] [1 36063-0 0.000 TQ9250m1875:.... MM8938m1775:.... PS9000m1800:.... CP8875m1775:....]
+  auswahl 1,3,4,2 |  00 4/4/4 
+== absolute-wertung 55
+24 ajs-skating@1: 7 Starter, 6 Wertungsrichter, 1 Tänze
+  art 10 vollständig 1 auswertbar 1 folge 4,3,0,6,5,1,2
+  hinweis: Gleichstand mit 12 Kreuzen: Platz 1.–7. geteilt.
+  3 12 1-7 k b0/0/0 bis-1 000 sk0.000/9 [0 12-0 0.000 TQ+PS9817m0:1,1,1,1,1,1...... MM+CP9817m0:1,1,1,1,1,1......]
+  6 12 1-7 k b0/0/0 bis-1 000 sk0.000/9 [0 12-0 0.000 TQ+PS9650m0:1,1,1,1,1,1...... MM+CP9650m0:1,1,1,1,1,1......]
+  7 12 1-7 k b0/0/0 bis-1 000 sk0.000/9 [0 12-0 0.000 TQ+PS9717m0:1,1,1,1,1,1...... MM+CP9717m0:1,1,1,1,1,1......]
+  2 12 1-7 k b0/0/0 bis-1 000 sk0.000/9 [0 12-0 0.000 TQ+PS9633m0:1,1,1,1,1,1...... MM+CP9633m0:1,1,1,1,1,1......]
+  1 12 1-7 k b0/0/0 bis-1 000 sk0.000/9 [0 12-0 0.000 TQ+PS9700m0:1,1,1,1,1,1...... MM+CP9700m0:1,1,1,1,1,1......]
+  5 12 1-7 k b0/0/0 bis-1 000 sk0.000/9 [0 12-0 0.000 TQ+PS9800m0:1,1,1,1,1,1...... MM+CP9800m0:1,1,1,1,1,1......]
+  4 12 1-7 k b0/0/0 bis-1 000 sk0.000/9 [0 12-0 0.000 TQ+PS9583m0:1,1,1,1,1,1...... MM+CP9583m0:1,1,1,1,1,1......]
+  auswahl  | 1,2,3,4,5,6,7 11 7/0/7 7 Paare stehen an der Grenze zum Finale mit 12 Kreuzen gleich: Vorgabe ist, dass alle weiterkommen (7 Paare); die Chairperson kann stattdessen keines nehmen (0 Paare).
+== absolute-wertung 56
+3.0 ajs-3: 5 Starter, 8 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 1,2,4,0,3
+  hinweis: Paar 4: Rückzug ab Tanz 5 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 8 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  2 180191 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 35376-0 0.000 TQ9188m1800:.... MM8500m1725:...x PS9188m1800:.... CP8500m1725:...x] [0 36000-0 0.000 TQ9000m1775:.... MM9000m1825:.... PS9000m1775:.... CP9000m1825:....] [1 36313-0 0.000 TQ8875m1775:.... MM9625m1900:.... PS9063m1825:.... CP8750m1725:....] [0 37376-0 0.000 TQ9563m1925:.... MM9125m1850:.... PS9563m1925:.... CP9125m1850:....] [0 35126-0 0.000 TQ8688m1700:.... MM8875m1750:.... PS8688m1700:.... CP8875m1750:....]
+  5 185440 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 36500-0 0.000 TQ9500m1925:.... MM8750m1775:.... PS9500m1925:.... CP8750m1775:....] [0 36376-0 0.000 TQ9688m2000:.... MM8500m1675:.... PS9688m2000:.... CP8500m1675:....] [1 37146-0 0.000 TQ9563m1950:.... MM9125m1800:.... PS8625m1700:.... CP9833m1950:...x] [0 38542-0 0.000 TQ9438m1875:.... MM9833m1950:x... PS9438m1875:.... CP9833m1950:x...] [0 36876-0 0.000 TQ9313m1850:.... MM9125m1825:.... PS9313m1850:.... CP9125m1825:....]
+  1 183757 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 36252-0 0.000 TQ9063m1800:.... MM9063m1800:.... PS9063m1800:.... CP9063m1800:....] [0 36376-0 0.000 TQ9438m1875:.... MM8750m1775:.... PS9438m1875:.... CP8750m1775:....] [1 36251-0 0.000 TQ9125m1825:.... MM8813m1725:.... PS9125m1825:.... CP9188m1825:....] [0 38126-0 0.000 TQ9625m1950:.... MM9438m1900:.... PS9625m1950:.... CP9438m1900:....] [0 36752-0 0.000 TQ9063m1800:.... MM9313m1900:.... PS9063m1800:.... CP9313m1900:....]
+  4 144316 5-5 k b0/0/0 bis4 000 sk0.000/9 [0 36002-0 0.000 TQ8938m1750:.... MM9063m1825:.... PS8938m1750:.... CP9063m1825:....] [0 34000-0 0.000 TQ8500m1675:.... MM8500m1725:...x PS8500m1675:.... CP8500m1725:...x] [1 36938-0 0.000 TQ9125m1850:.... MM9000m1775:.... PS9063m1825:.... CP9750m1975:....] [0 37376-0 0.000 TQ9125m1825:.... MM9563m1950:.... PS9125m1825:.... CP9563m1950:....] [0 0-0 0.000]
+  3 183568 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 37876-0 0.000 TQ9625m1925:.... MM9313m1825:.... PS9625m1925:.... CP9313m1825:....] [0 36376-0 0.000 TQ9000m1750:.... MM9188m1850:.... PS9000m1750:.... CP9188m1850:....] [1 37314-0 0.000 TQ9750m1950:.... MM9188m1825:.... PS9313m1875:.... CP9063m1825:....] [0 36750-0 0.000 TQ9250m1900:.... MM9125m1825:.... PS9250m1900:.... CP9125m1825:....] [0 35252-0 0.000 TQ9063m1825:.... MM8563m1700:.... PS9063m1825:.... CP8563m1700:....]
+  auswahl 5,1,3,2,4 |  00 5/5/5 
+== absolute-wertung 57
+24 ajs-skating@1: 2 Starter, 7 Wertungsrichter, 2 Tänze
+  art 20 vollständig 1 auswertbar 1 folge 1,0
+  hinweis: Gleichstand auch nach Skatingregel 11: Platz 1.–2. geteilt.
+  2 0 1-2 k b0/0/0 bis-1 000 sk1.500/11 [0 0-0 2.000 TQ+PS9943m0:2,1,2,1,2,1,2....... MM+CP9943m0:2,1,2,1,2,1,2.......] [0 0-0 1.000 TQ+PS9957m0:2,1,2,1,2,1,1....... MM+CP9957m0:2,1,2,1,2,1,1.......]
+  1 0 1-2 k b0/0/0 bis-1 000 sk1.500/11 [0 0-0 1.000 TQ+PS9957m0:1,2,1,2,1,2,1....... MM+CP9957m0:1,2,1,2,1,2,1.......] [0 0-0 2.000 TQ+PS9943m0:1,2,1,2,1,2,2....... MM+CP9943m0:1,2,1,2,1,2,2.......]
+  auswahl 1,2 |  00 2/2/2 
+== absolute-wertung 58
+3.0 ajs-9: 9 Starter, 8 Wertungsrichter, 1 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: AJS-Verfahren „ajs-9“ (Fassung 3.0) ist in diesem Programm nicht umgesetzt – es wird nicht gerechnet.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 59
+24 ajs-skating@1: 5 Starter, 7 Wertungsrichter, 3 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: Zahl der verlangten Kreuze fehlt.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 60
+24 ajs-skating@1: 4 Starter, 7 Wertungsrichter, 1 Tänze
+  art 20 vollständig 1 auswertbar 1 folge 2,0,3,1
+  hinweis: Paar 2 disqualifiziert: letzter Platz der Runde.
+  hinweis: Paar 3: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 7 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  4 0 2-2 k b0/0/0 bis-1 000 sk3.000/9 [1 0-0 3.000 TQ9714m0:3,3,3,3,3,3,3....... MM9714m0:3,3,3,3,3,3,3....... PS9714m0:3,3,3,3,3,3,3....... CP9714m0:3,3,3,3,3,3,3.......]
+  3 0 3-4 k b0/0/0 bis0 101 sk0.000/9 [1 0-0 0.000]
+  1 0 1-1 k b0/0/0 bis-1 000 sk1.000/9 [1 0-0 1.000 TQ9957m0:1,1,1,1,1,1,2....... MM9957m0:1,1,1,1,1,1,2....... PS9957m0:1,1,1,1,1,1,2....... CP9957m0:1,1,1,1,1,1,2.......]
+  2 0 3-4 k b0/0/0 bis1 110 sk2.000/9 [1 0-0 2.000 TQ9843m0:2,2,2,2,2,2,1....... MM9843m0:2,2,2,2,2,2,1....... PS9843m0:2,2,2,2,2,2,1....... CP9843m0:2,2,2,2,2,2,1.......]
+  auswahl 1,4,2,3 |  00 4/4/4 
+== absolute-wertung 61
+3.0 ajs-3: 2 Starter, 10 Wertungsrichter, 1 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0,1
+  2 36717 1-1 k b0/0/0 bis1 000 sk0.000/9 [1 36717-0 0.000 TQ9450m1900:..... MM9100m1850:..... PS9500m1900:x.... CP8667m1750:..x.x]
+  1 35271 2-2 k b0/0/0 bis-1 000 sk0.000/9 [1 35271-0 0.000 TQ8500m1750:..xx. MM8750m1750:....x PS9688m1950:.x... CP8333m1700:.x.x.]
+  auswahl 2,1 |  00 2/2/2 
+== absolute-wertung 62
+3.0 ajs-3: 7 Starter, 12 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0,3,2,5,4,6,1
+  hinweis: Wertungsrichter (ID 12) für diese Runde ausgefallen: Median und Mittel über die übrigen der Gruppe TQ+PS.
+  3 185985 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 36900-0 0.000 TQ9450m1900:..... MM9000m1850:...... PS9450m1900:..... CP9000m1850:......] [1 37700-0 0.000 TQ9625m1900:x.... MM9375m1900:...... PS9250m1900:.x... CP9450m1875:....x.] [0 36500-0 0.000 TQ9000m1800:..... MM9250m1850:...... PS9000m1800:..... CP9250m1850:......] [1 36175-0 0.000 TQ9500m1900:...x. MM9000m1800:...... PS8800m1750:..... CP8875m1775:......] [0 38710-0 0.000 TQ9688m1900:....x MM9667m1950:...... PS9688m1900:....x CP9667m1950:......]
+  2 179401 7-7 k b0/0/0 bis-1 000 sk0.000/9 [0 34400-0 0.000 TQ8500m1700:.x... MM8700m1750:..x... PS8500m1700:.x... CP8700m1750:..x...] [1 36000-0 0.000 TQ9625m1900:x.... MM9083m1825:...... PS8250m1650:xx... CP9042m1825:......] [0 36984-0 0.000 TQ9450m1950:..... MM9042m1800:...... PS9450m1950:..... CP9042m1800:......] [1 36717-0 0.000 TQ9150m1850:..... MM8850m1775:.x.... PS9050m1850:..... CP9667m1950:......] [0 35300-0 0.000 TQ8800m1750:..... MM8850m1775:..x... PS8800m1750:..... CP8850m1775:..x...]
+  6 183884 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 36266-0 0.000 TQ9050m1800:..... MM9083m1800:...... PS9050m1800:..... CP9083m1800:......] [1 35858-0 0.000 TQ9100m1800:..... MM8700m1750:.x.... PS9100m1800:..... CP8958m1800:......] [0 37576-0 0.000 TQ8850m1750:..... MM9938m1975:..x..x PS8850m1750:..... CP9938m1975:..x..x] [1 36350-0 0.000 TQ8500m1700:..... MM9417m1900:...... PS9100m1800:..... CP9333m1875:......] [0 37834-0 0.000 TQ10000m2000:x.... MM8917m1775:...... PS10000m2000:x.... CP8917m1775:......]
+  1 184496 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 36800-0 0.000 TQ9000m1750:...x. MM9400m1875:x..... PS9000m1750:...x. CP9400m1875:x.....] [1 36146-0 0.000 TQ9000m1800:..... MM9250m1825:...... PS8813m1750:.x... CP9083m1825:......] [0 37400-0 0.000 TQ9100m1850:..... MM9600m1925:.x.... PS9100m1850:..... CP9600m1925:.x....] [1 37550-0 0.000 TQ9600m1950:..... MM9250m1825:...... PS9200m1850:..... CP9500m1875:....x.] [0 36600-0 0.000 TQ9300m1850:..... MM9000m1825:...... PS9300m1850:..... CP9000m1825:......]
+  4 182475 5-5 k b0/0/0 bis-1 000 sk0.000/9 [0 36616-0 0.000 TQ8850m1750:..... MM9458m1925:...... PS8850m1750:..... CP9458m1925:......] [1 36767-0 0.000 TQ9500m1900:..... MM9167m1825:...... PS9350m1850:..... CP8750m1750:.....x] [0 36900-0 0.000 TQ9200m1850:..... MM9250m1850:...... PS9200m1850:..... CP9250m1850:......] [1 35908-0 0.000 TQ9550m1950:..... MM8583m1700:...... PS8900m1750:..... CP8875m1775:......] [0 36284-0 0.000 TQ9100m1850:..... MM9042m1825:...... PS9100m1850:..... CP9042m1825:......]
+  7 183715 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 37792-0 0.000 TQ9688m1950:...x. MM9208m1825:...... PS9688m1950:...x. CP9208m1825:......] [1 37663-0 0.000 TQ9625m1900:x.... MM9125m1800:...... PS9563m1900:.x... CP9350m1875:.....x] [0 36460-0 0.000 TQ8688m1750:..x.. MM9542m1950:...... PS8688m1750:..x.. CP9542m1950:......] [1 37100-0 0.000 TQ9750m1950:x.... MM8750m1750:....x. PS9350m1900:..... CP9250m1825:......] [0 34700-0 0.000 TQ8650m1700:..... MM8700m1750:...x.. PS8650m1700:..... CP8700m1750:...x..]
+  5 182093 6-6 k b0/0/0 bis-1 000 sk0.000/9 [0 35634-0 0.000 TQ9150m1850:..... MM8667m1725:...... PS9150m1850:..... CP8667m1725:......] [1 36084-0 0.000 TQ9150m1800:..... MM9167m1800:...... PS8850m1750:..... CP8917m1775:......] [0 37384-0 0.000 TQ9150m1850:..... MM9542m1900:...... PS9150m1850:..... CP9542m1900:......] [1 37475-0 0.000 TQ9350m1900:..... MM9083m1825:...... PS9500m1900:..... CP9542m1925:......] [0 35516-0 0.000 TQ8800m1750:..... MM8958m1775:...... PS8800m1750:..... CP8958m1775:......]
+  auswahl 3,1,6,7,4,5 |  00 6/6/6 
+== absolute-wertung 63
+3.0 ajs-3: 4 Starter, 10 Wertungsrichter, 4 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 9 Wertungsrichter zugeordnet; AJS 3.0 sieht 8, 10 oder 12 vor.
+  fehler: Die Gruppen sind nicht gleich groß (5 / 4).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 64
+3.0 ajs-3: 5 Starter, 8 Wertungsrichter, 1 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 3,0,4,2,1
+  4 36814 2-2 k b0/0/0 bis-1 000 sk0.000/9 [1 36814-0 0.000 TQ8938m1775:.... MM9375m1925:.... PS9438m1900:.... CP9063m1800:....]
+  3 35501 5-5 k b0/0/0 bis-1 000 sk0.000/9 [1 35501-0 0.000 TQ9125m1825:.... MM8500m1675:.... PS8813m1700:.... CP9063m1775:....]
+  5 36188 4-4 k b0/0/0 bis-1 000 sk0.000/9 [1 36188-0 0.000 TQ9500m1900:.... MM8563m1675:.... PS8875m1750:.... CP9250m1875:....]
+  1 37313 1-1 k b0/0/0 bis-1 000 sk0.000/9 [1 37313-0 0.000 TQ9750m1950:.... MM9188m1825:.... PS9125m1800:.... CP9250m1850:....]
+  2 36189 3-3 k b0/0/0 bis-1 000 sk0.000/9 [1 36189-0 0.000 TQ8813m1750:.... MM9188m1850:.... PS9125m1825:.... CP9063m1775:....]
+  auswahl 1,4,2,5,3 |  00 5/5/5 
+== absolute-wertung 65
+3.0 ajs-3: 8 Starter, 12 Wertungsrichter, 1 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0,7,4,5,6,3,1,2
+  hinweis: Paar 6 disqualifiziert: letzter Platz der Runde.
+  hinweis: 12 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  1 37729 1-1 k b0/0/0 bis-1 000 sk0.000/9 [1 37729-0 0.000 TQ9208m1850:...... MM9938m1975:x.x... PS9083m1825:...... CP9500m1950:......]
+  2 35375 7-7 k b0/0/0 bis-1 000 sk0.000/9 [1 35375-0 0.000 TQ8958m1750:...... MM8500m1700:...x.. PS8750m1700:...... CP9167m1800:......]
+  6 0 8-8 k b0/0/0 bis0 110 sk0.000/9 [1 0-0 0.000]
+  7 35604 6-6 k b0/0/0 bis-1 000 sk0.000/9 [1 35604-0 0.000 TQ9458m1875:...... MM8625m1725:...... PS9083m1800:...... CP8438m1700:.x.x..]
+  8 37041 3-3 k b0/0/0 bis-1 000 sk0.000/9 [1 37041-0 0.000 TQ9208m1800:...... MM9625m1975:...... PS9208m1825:...... CP9000m1800:......]
+  4 36334 4-4 k b0/0/0 bis-1 000 sk0.000/9 [1 36334-0 0.000 TQ8875m1750:...... MM8917m1800:...... PS9250m1900:...... CP9292m1900:......]
+  5 35959 5-5 k b0/0/0 bis-1 000 sk0.000/9 [1 35959-0 0.000 TQ9167m1825:...... MM8667m1700:...... PS9083m1850:...... CP9042m1825:......]
+  3 37292 2-2 k b0/0/0 bis-1 000 sk0.000/9 [1 37292-0 0.000 TQ9375m1875:...... MM9542m1900:...... PS9208m1825:...... CP9167m1825:......]
+  auswahl 1,3,8,4,5,7 |  00 6/6/6 
+== absolute-wertung 66
+3.0 ajs-3: 7 Starter, 8 Wertungsrichter, 4 Tänze
+  art 00 vollständig 1 auswertbar 0 folge 
+  fehler: Tanz 1, Paar 7: Wert 9,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 2, Paar 6: Wert 9,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 6: Wert 10,07 liegt außerhalb von 1,00 bis 10,00.
+  fehler: Tanz 3, Paar 1: Wert 9,07 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 7: Wert 8,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 7: Wert 8,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 4, Paar 2: Wert 8,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 4, Paar 2: Wert 8,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 4, Paar 2: Wert 8,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 4, Paar 3: Wert 8,57 liegt nicht im Raster von 0,25.
+  hinweis: Wertungsrichter (ID 4) für diese Runde ausgefallen: Median und Mittel über die übrigen der Gruppe MM+CP.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 67
+24 ajs-skating@1: 5 Starter, 7 Wertungsrichter, 3 Tänze
+  art 20 vollständig 1 auswertbar 1 folge 0,3,4,2,1
+  hinweis: Paar 2: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: Paar 3: Rückzug ab Tanz 2 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 35 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  5 0 1-1 k b0/0/0 bis-1 000 sk1.000/9 [0 0-0 1.000 TQ9943m0:3,2,1,1,1,1,1....... MM9943m0:3,2,1,1,1,1,1....... PS9943m0:3,2,1,1,1,1,1....... CP9943m0:3,2,1,1,1,1,1.......] [0 0-0 3.000 TQ9743m0:3,3,3,1,3,3,2....... MM9743m0:3,3,3,1,3,3,2....... PS9743m0:3,3,3,1,3,3,2....... CP9743m0:3,3,3,1,3,3,2.......] [0 0-0 1.500 TQ9814m0:2,3,1,1,1,3,2....... MM9814m0:2,3,1,1,1,3,2....... PS9814m0:2,3,1,1,1,3,2....... CP9814m0:2,3,1,1,1,3,2.......]
+  2 0 5-5 k b0/0/0 bis0 101 sk0.000/9 [0 0-0 0.000] [0 0-0 0.000] [0 0-0 0.000]
+  3 0 4-4 k b0/0/0 bis1 000 sk4.000/9 [0 0-0 3.000 TQ9700m0:4,3,3,2,4,3,4....... MM9700m0:4,3,3,2,4,3,4....... PS9700m0:4,3,3,2,4,3,4....... CP9700m0:4,3,3,2,4,3,4.......] [0 0-0 4.000] [0 0-0 4.000]
+  1 0 2-2 k b0/0/0 bis-1 000 sk2.000/9 [0 0-0 4.000 TQ9729m0:1,4,4,4,3,4,2....... MM9729m0:1,4,4,4,3,4,2....... PS9729m0:1,4,4,4,3,4,2....... CP9729m0:1,4,4,4,3,4,2.......] [0 0-0 1.000 TQ9843m0:1,1,2,2,2,2,1....... MM9843m0:1,1,2,2,2,2,1....... PS9843m0:1,1,2,2,2,2,1....... CP9843m0:1,1,2,2,2,2,1.......] [0 0-0 1.500 TQ9829m0:3,1,2,2,3,1,1....... MM9829m0:3,1,2,2,3,1,1....... PS9829m0:3,1,2,2,3,1,1....... CP9829m0:3,1,2,2,3,1,1.......]
+  4 0 3-3 k b0/0/0 bis-1 000 sk3.000/9 [0 0-0 2.000 TQ9857m0:2,1,2,3,2,2,3....... MM9857m0:2,1,2,3,2,2,3....... PS9857m0:2,1,2,3,2,2,3....... CP9857m0:2,1,2,3,2,2,3.......] [0 0-0 2.000 TQ9829m0:2,2,1,3,1,1,3....... MM9829m0:2,2,1,3,1,1,3....... PS9829m0:2,2,1,3,1,1,3....... CP9829m0:2,2,1,3,1,1,3.......] [0 0-0 3.000 TQ9771m0:1,2,3,3,2,2,3....... MM9771m0:1,2,3,3,2,2,3....... PS9771m0:1,2,3,3,2,2,3....... CP9771m0:1,2,3,3,2,2,3.......]
+  auswahl 5,1,4,3 |  00 4/4/4 
+== absolute-wertung 68
+3.0 ajs-3: 7 Starter, 10 Wertungsrichter, 1 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 4 Wertung(en) fehlen (zuerst Tanz 1, Paar 2). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Paar 1: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 10 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 69
+24 ajs-skating@1: 9 Starter, 7 Wertungsrichter, 5 Tänze
+  art 10 vollständig 1 auswertbar 1 folge 5,8,0,3,1,2,6,7,4
+  hinweis: Paar 6: Rückzug ab Tanz 5 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: Paar 8: Rückzug ab Tanz 4 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 21 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  hinweis: Gleichstand mit 56 Kreuzen: Platz 2.–4. geteilt.
+  hinweis: Gleichstand mit 54 Kreuzen: Platz 5.–6. geteilt.
+  2 56 2-4 k b0/0/0 bis-1 000 sk0.000/9 [1 20-0 0.000 TQ9629m0:1,0,1,1,1,0,1....... MM9629m0:1,0,1,1,1,0,1....... PS9629m0:1,0,1,1,1,0,1....... CP9629m0:1,0,1,1,1,0,1.......] [0 10-0 0.000 TQ+PS9743m0:1,1,0,1,1,0,1....... MM+CP9743m0:1,1,0,1,1,0,1.......] [0 8-0 0.000 TQ+PS9557m0:0,1,1,1,1,0,0....... MM+CP9557m0:0,1,1,1,1,0,0.......] [0 8-0 0.000 TQ+PS9643m0:1,0,0,1,1,1,0....... MM+CP9643m0:1,0,0,1,1,1,0.......] [0 10-0 0.000 TQ+PS9629m0:0,0,1,1,1,1,1....... MM+CP9629m0:0,0,1,1,1,1,1.......]
+  4 54 5-6 k b0/0/0 bis-1 000 sk0.000/9 [1 16-0 0.000 TQ9629m0:1,0,1,1,1,0,0....... MM9629m0:1,0,1,1,1,0,0....... PS9629m0:1,0,1,1,1,0,0....... CP9629m0:1,0,1,1,1,0,0.......] [0 8-0 0.000 TQ+PS9514m0:1,0,0,1,1,1,0....... MM+CP9514m0:1,0,0,1,1,1,0.......] [0 12-0 0.000 TQ+PS9700m0:1,1,1,1,1,1,0....... MM+CP9700m0:1,1,1,1,1,1,0.......] [0 10-0 0.000 TQ+PS9629m0:0,1,1,1,0,1,1....... MM+CP9629m0:0,1,1,1,0,1,1.......] [0 8-0 0.000 TQ+PS9543m0:1,1,1,0,0,0,1....... MM+CP9543m0:1,1,1,0,0,0,1.......]
+  6 54 5-6 k b0/0/0 bis4 000 sk0.000/9 [1 24-0 0.000 TQ9700m0:1,1,0,1,1,1,1....... MM9700m0:1,1,0,1,1,1,1....... PS9700m0:1,1,0,1,1,1,1....... CP9700m0:1,1,0,1,1,1,1.......] [0 10-0 0.000 TQ+PS9586m0:0,1,1,1,0,1,1....... MM+CP9586m0:0,1,1,1,0,1,1.......] [0 6-0 0.000 TQ+PS9429m0:1,0,0,0,0,1,1....... MM+CP9429m0:1,0,0,0,0,1,1.......] [0 14-0 0.000 TQ+PS9600m0:1,1,1,1,1,1,1....... MM+CP9600m0:1,1,1,1,1,1,1.......] [0 0-0 0.000]
+  3 56 2-4 k b0/0/0 bis-1 000 sk0.000/9 [1 16-0 0.000 TQ9586m0:1,1,0,1,0,1,0....... MM9586m0:1,1,0,1,0,1,0....... PS9586m0:1,1,0,1,0,1,0....... CP9586m0:1,1,0,1,0,1,0.......] [0 12-0 0.000 TQ+PS9557m0:1,1,0,1,1,1,1....... MM+CP9557m0:1,1,0,1,1,1,1.......] [0 4-0 0.000 TQ+PS9429m0:0,1,0,1,0,0,0....... MM+CP9429m0:0,1,0,1,0,0,0.......] [0 14-0 0.000 TQ+PS9871m0:1,1,1,1,1,1,1....... MM+CP9871m0:1,1,1,1,1,1,1.......] [0 10-0 0.000 TQ+PS9700m0:0,0,1,1,1,1,1....... MM+CP9700m0:0,0,1,1,1,1,1.......]
+  8 36 9-9 k b0/0/0 bis3 000 sk0.000/9 [1 16-0 0.000 TQ9500m0:0,0,1,0,1,1,1....... MM9500m0:0,0,1,0,1,1,1....... PS9500m0:0,0,1,0,1,1,1....... CP9500m0:0,0,1,0,1,1,1.......] [0 10-0 0.000 TQ+PS9700m0:1,0,1,1,1,1,0....... MM+CP9700m0:1,0,1,1,1,1,0.......] [0 10-0 0.000 TQ+PS9629m0:1,1,0,0,1,1,1....... MM+CP9629m0:1,1,0,0,1,1,1.......] [0 0-0 0.000] [0 0-0 0.000]
+  5 58 1-1 k b0/0/0 bis-1 000 sk0.000/9 [1 24-0 0.000 TQ9729m0:0,1,1,1,1,1,1....... MM9729m0:0,1,1,1,1,1,1....... PS9729m0:0,1,1,1,1,1,1....... CP9729m0:0,1,1,1,1,1,1.......] [0 8-0 0.000 TQ+PS9600m0:0,1,1,1,0,0,1....... MM+CP9600m0:0,1,1,1,0,0,1.......] [0 12-0 0.000 TQ+PS9657m0:1,0,1,1,1,1,1....... MM+CP9657m0:1,0,1,1,1,1,1.......] [0 6-0 0.000 TQ+PS9386m0:0,0,1,1,1,0,0....... MM+CP9386m0:0,0,1,1,1,0,0.......] [0 8-0 0.000 TQ+PS9629m0:1,1,1,1,0,0,0....... MM+CP9629m0:1,1,1,1,0,0,0.......]
+  7 52 7-7 k b0/0/0 bis-1 000 sk0.000/9 [1 20-0 0.000 TQ9514m0:1,1,1,0,0,1,1....... MM9514m0:1,1,1,0,0,1,1....... PS9514m0:1,1,1,0,0,1,1....... CP9514m0:1,1,1,0,0,1,1.......] [0 10-0 0.000 TQ+PS9571m0:1,1,1,0,1,1,0....... MM+CP9571m0:1,1,1,0,1,1,0.......] [0 8-0 0.000 TQ+PS9543m0:0,0,1,1,1,0,1....... MM+CP9543m0:0,0,1,1,1,0,1.......] [0 6-0 0.000 TQ+PS9600m0:1,0,0,0,0,1,1....... MM+CP9600m0:1,0,0,0,0,1,1.......] [0 8-0 0.000 TQ+PS9543m0:1,1,0,0,1,1,0....... MM+CP9543m0:1,1,0,0,1,1,0.......]
+  9 48 8-8 k b0/0/0 bis-1 000 sk0.000/9 [1 16-0 0.000 TQ9543m0:1,1,0,0,1,1,0....... MM9543m0:1,1,0,0,1,1,0....... PS9543m0:1,1,0,0,1,1,0....... CP9543m0:1,1,0,0,1,1,0.......] [0 6-0 0.000 TQ+PS9471m0:0,0,1,0,1,0,1....... MM+CP9471m0:0,0,1,0,1,0,1.......] [0 12-0 0.000 TQ+PS9743m0:1,1,1,1,0,1,1....... MM+CP9743m0:1,1,1,1,0,1,1.......] [0 8-0 0.000 TQ+PS9557m0:1,1,0,1,0,0,1....... MM+CP9557m0:1,1,0,1,0,0,1.......] [0 6-0 0.000 TQ+PS9500m0:1,0,0,0,1,1,0....... MM+CP9500m0:1,0,0,0,1,1,0.......]
+  1 56 2-4 k b0/0/0 bis-1 000 sk0.000/9 [1 16-0 0.000 TQ9571m0:0,1,1,1,0,0,1....... MM9571m0:0,1,1,1,0,0,1....... PS9571m0:0,1,1,1,0,0,1....... CP9571m0:0,1,1,1,0,0,1.......] [0 10-0 0.000 TQ+PS9657m0:1,1,1,0,0,1,1....... MM+CP9657m0:1,1,1,0,0,1,1.......] [0 12-0 0.000 TQ+PS9714m0:1,1,1,0,1,1,1....... MM+CP9714m0:1,1,1,0,1,1,1.......] [0 6-0 0.000 TQ+PS9443m0:0,1,1,0,1,0,0....... MM+CP9443m0:0,1,1,0,1,0,0.......] [0 12-0 0.000 TQ+PS9586m0:1,1,0,1,1,1,1....... MM+CP9586m0:1,1,0,1,1,1,1.......]
+  auswahl 5,1,2,3 | 4,6 11 6/4/6 2 Paare stehen an der Grenze zum Finale mit 54 Kreuzen gleich: Vorgabe ist, dass alle weiterkommen (6 Paare); die Chairperson kann stattdessen keines nehmen (4 Paare).
+== absolute-wertung 70
+3.0 ajs-3: 7 Starter, 10 Wertungsrichter, 2 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 5 Wertung(en) fehlen (zuerst Tanz 1, Paar 7). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Paar 3 disqualifiziert: letzter Platz der Runde.
+  hinweis: 19 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 71
+3.0 ajs-3: 7 Starter, 12 Wertungsrichter, 1 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 3 Wertung(en) fehlen (zuerst Tanz 1, Paar 4). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 72
+3.0 ajs-3: 4 Starter, 8 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 1,0,2,3
+  2 182503 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 36752-0 0.000 TQ9063m1800:.... MM9313m1875:.... PS9063m1800:.... CP9313m1875:....] [0 37000-0 0.000 TQ9750m1925:.x.. MM8750m1775:..x. PS9750m1925:.x.. CP8750m1775:..x.] [0 35750-0 0.000 TQ9000m1775:.... MM8875m1750:.... PS9000m1775:.... CP8875m1750:....] [0 36750-0 0.000 TQ9250m1850:.... MM9125m1825:.... PS9250m1850:.... CP9125m1825:....] [1 36251-0 0.000 TQ8750m1775:.... MM8938m1775:.... PS9500m1925:.... CP9063m1800:....]
+  4 183525 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 36752-0 0.000 TQ8938m1775:.... MM9438m1875:.... PS8938m1775:.... CP9438m1875:....] [0 37750-0 0.000 TQ9250m1850:.... MM9625m1925:.... PS9250m1850:.... CP9625m1925:....] [0 36876-0 0.000 TQ9063m1825:.... MM9375m1900:.... PS9063m1825:.... CP9375m1900:....] [0 35876-0 0.000 TQ9000m1825:.... MM8938m1775:.... PS9000m1825:.... CP8938m1775:....] [1 36271-0 0.000 TQ8583m1725:...x MM9375m1850:.... PS9250m1850:.... CP9063m1800:....]
+  1 182107 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 35166-0 0.000 TQ9000m1825:.... MM8583m1725:.x.. PS9000m1825:.... CP8583m1725:.x..] [0 36126-0 0.000 TQ9063m1800:.... MM9000m1825:.... PS9063m1800:.... CP9000m1825:....] [0 36126-0 0.000 TQ9125m1800:.... MM8938m1750:.... PS9125m1800:.... CP8938m1750:....] [0 37500-0 0.000 TQ9000m1800:.... MM9750m1925:...x PS9000m1800:.... CP9750m1925:...x] [1 37189-0 0.000 TQ9188m1850:.... MM9313m1900:.... PS9188m1825:.... CP9500m1875:....]
+  3 180694 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 37126-0 0.000 TQ9625m1925:.... MM8938m1750:.... PS9625m1925:.... CP8938m1750:....] [0 34752-0 0.000 TQ8313m1650:.... MM9063m1800:.... PS8313m1650:.... CP9063m1800:....] [0 36002-0 0.000 TQ8938m1750:.... MM9063m1825:.... PS8938m1750:.... CP9063m1825:....] [0 36876-0 0.000 TQ9438m1900:.... MM9000m1800:.... PS9438m1900:.... CP9000m1800:....] [1 35938-0 0.000 TQ8500m1675:.... MM8500m1700:.... PS9438m1875:.... CP9500m1900:...x]
+  auswahl 4,2,1,3 |  00 4/4/4 
+== absolute-wertung 73
+3.0 ajs-3: 9 Starter, 8 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 7,0,8,5,4,1,2,3,6
+  2 184067 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 36752-0 0.000 TQ9063m1825:.... MM9313m1875:.... PS9063m1825:.... CP9313m1875:....] [0 37500-0 0.000 TQ9500m1925:.... MM9250m1825:.... PS9500m1925:.... CP9250m1825:....] [0 37002-0 0.000 TQ9313m1875:.... MM9188m1850:.... PS9313m1875:.... CP9188m1850:....] [1 36063-0 0.000 TQ8750m1750:.... MM8875m1775:.... PS9250m1800:.... CP9188m1875:....] [0 36750-0 0.000 TQ8875m1725:.... MM9500m1950:.... PS8875m1725:.... CP9500m1950:....]
+  5 183007 6-6 k b0/0/0 bis5 000 sk0.000/9 [0 35626-0 0.000 TQ8313m1650:.... MM9500m1900:.... PS8313m1650:.... CP9500m1900:....] [0 36376-0 0.000 TQ9375m1900:.... MM8813m1750:.... PS9375m1900:.... CP8813m1750:....] [0 37002-0 0.000 TQ8813m1725:.... MM9688m1950:.... PS8813m1725:.... CP9688m1950:....] [1 36501-0 0.000 TQ9000m1800:.... MM9438m1900:.... PS8938m1775:.... CP9125m1825:....] [0 37502-0 0.000 TQ9563m1975:.... MM9188m1825:.... PS9563m1975:.... CP9188m1825:....]
+  4 183006 7-7 k b0/0/0 bis-1 000 sk0.000/9 [0 36252-0 0.000 TQ8813m1750:.... MM9313m1900:.... PS8813m1750:.... CP9313m1900:....] [0 37502-0 0.000 TQ9063m1800:.... MM9688m1950:.... PS9063m1800:.... CP9688m1950:....] [0 36750-0 0.000 TQ9000m1775:.... MM9375m1900:.... PS9000m1775:.... CP9375m1900:....] [1 36876-0 0.000 TQ9125m1850:.... MM9688m1950:.... PS8938m1775:.... CP9125m1800:....] [0 35626-0 0.000 TQ8938m1775:.... MM8875m1750:.... PS8938m1775:.... CP8875m1750:....]
+  3 182630 8-8 k b0/0/0 bis-1 000 sk0.000/9 [0 35626-0 0.000 TQ8938m1800:.... MM8875m1775:.... PS8938m1800:.... CP8875m1775:....] [0 36376-0 0.000 TQ9375m1850:.... MM8813m1775:.... PS9375m1850:.... CP8813m1775:....] [0 36876-0 0.000 TQ8875m1750:.... MM9563m1900:.... PS8875m1750:.... CP9563m1900:....] [1 36750-0 0.000 TQ9625m1950:.... MM9250m1875:.... PS9125m1825:.... CP8750m1700:....] [0 37002-0 0.000 TQ9188m1850:.... MM9313m1875:.... PS9188m1850:.... CP9313m1875:....]
+  9 183069 5-5 k b0/0/0 bis-1 000 sk0.000/9 [0 36376-0 0.000 TQ9063m1775:.... MM9125m1800:.... PS9063m1775:.... CP9125m1800:....] [0 35626-0 0.000 TQ9000m1775:.... MM8813m1700:.... PS9000m1775:.... CP8813m1700:....] [0 37002-0 0.000 TQ9188m1800:.... MM9313m1900:.... PS9188m1800:.... CP9313m1900:....] [1 36189-0 0.000 TQ9188m1825:.... MM8813m1750:.... PS8938m1800:.... CP9250m1900:....] [0 37876-0 0.000 TQ9125m1850:.... MM9813m1950:.... PS9125m1850:.... CP9813m1950:....]
+  6 183441 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 35750-0 0.000 TQ8500m1700:.... MM9375m1875:.... PS8500m1700:.... CP9375m1875:....] [0 37126-0 0.000 TQ9000m1800:.... MM9563m1900:.... PS9000m1800:.... CP9563m1900:....] [0 36876-0 0.000 TQ9000m1750:.... MM9438m1950:.... PS9000m1750:.... CP9438m1950:....] [1 36939-0 0.000 TQ9438m1925:.... MM9438m1925:.... PS9313m1850:.... CP8750m1750:....] [0 36750-0 0.000 TQ8875m1725:.... MM9500m1900:.... PS8875m1725:.... CP9500m1900:....]
+  7 179131 9-9 k b0/0/0 bis-1 000 sk0.000/9 [0 35626-0 0.000 TQ8813m1725:.... MM9000m1800:.... PS8813m1725:.... CP9000m1800:....] [0 36250-0 0.000 TQ8750m1675:.... MM9375m1925:.... PS8750m1675:.... CP9375m1925:....] [0 35502-0 0.000 TQ9063m1825:.... MM8688m1725:.... PS9063m1825:.... CP8688m1725:....] [1 36001-0 0.000 TQ9313m1900:.... MM9125m1800:.... PS9000m1750:.... CP8563m1700:....] [0 35752-0 0.000 TQ9063m1750:.... MM8813m1775:.... PS9063m1750:.... CP8813m1775:....]
+  8 186377 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 36250-0 0.000 TQ9375m1875:.... MM8750m1750:.... PS9375m1875:.... CP8750m1750:....] [0 37250-0 0.000 TQ9375m1900:.... MM9250m1850:.... PS9375m1900:.... CP9250m1850:....] [0 38626-0 0.000 TQ9875m1975:.... MM9438m1950:.... PS9875m1975:.... CP9438m1950:....] [1 36751-0 0.000 TQ9063m1800:.... MM8875m1750:.... PS9375m1875:.... CP9438m1900:....] [0 37500-0 0.000 TQ9375m1875:.... MM9375m1875:.... PS9375m1875:.... CP9375m1875:....]
+  1 183628 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 37250-0 0.000 TQ9250m1825:.... MM9375m1925:.... PS9250m1825:.... CP9375m1925:....] [0 35500-0 0.000 TQ9000m1800:.... MM8750m1725:.... PS9000m1800:.... CP8750m1725:....] [0 37126-0 0.000 TQ9188m1825:.... MM9375m1875:.... PS9188m1825:.... CP9375m1875:....] [1 37126-0 0.000 TQ9625m1925:.... MM9688m1975:.... PS9188m1850:.... CP8625m1675:....] [0 36626-0 0.000 TQ9188m1825:.... MM9125m1825:.... PS9188m1825:.... CP9125m1825:....]
+  auswahl 8,2,1,6,9,5 |  00 6/6/6 
+== absolute-wertung 74
+3.0 ajs-3: 7 Starter, 12 Wertungsrichter, 2 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 3,2,6,0,1,4,5
+  hinweis: Wertungsrichter (ID 7) für diese Runde ausgefallen: Median und Mittel über die übrigen der Gruppe TQ+PS.
+  hinweis: Paar 3 disqualifiziert: letzter Platz der Runde.
+  hinweis: Paar 5 disqualifiziert: letzter Platz der Runde.
+  hinweis: 48 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  1 73042 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 35666-0 0.000 TQ8750m1800:.x... MM9083m1800:...... PS8750m1800:.x... CP9083m1800:......] [0 37376-0 0.000 TQ9313m1850:....x MM9375m1875:...... PS9313m1850:....x CP9375m1875:......]
+  2 73000 5-5 k b0/0/0 bis-1 000 sk0.000/9 [0 35400-0 0.000 TQ8250m1650:x..x. MM9450m1875:.x.... PS8250m1650:x..x. CP9450m1875:.x....] [0 37600-0 0.000 TQ9150m1850:..... MM9650m1925:x..... PS9150m1850:..... CP9650m1925:x.....]
+  4 75002 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 36250-0 0.000 TQ8375m1700:.x... MM9750m1950:x..... PS8375m1700:.x... CP9750m1950:x.....] [0 38752-0 0.000 TQ9688m1950:.x... MM9688m1875:...x.x PS9688m1950:.x... CP9688m1875:...x.x]
+  6 76250 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 38916-0 0.000 TQ9750m1850:..xx. MM9708m1975:...... PS9750m1850:..xx. CP9708m1975:......] [0 37334-0 0.000 TQ9500m1850:x.x.. MM9167m1850:...... PS9500m1850:x.x.. CP9167m1850:......]
+  3 0 6-7 k b0/0/0 bis0 110 sk0.000/9 [0 0-0 0.000] [0 0-0 0.000]
+  5 0 6-7 k b0/0/0 bis0 110 sk0.000/9 [0 0-0 0.000] [0 0-0 0.000]
+  7 73884 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 36584-0 0.000 TQ9000m1800:..... MM9292m1850:...... PS9000m1800:..... CP9292m1850:......] [0 37300-0 0.000 TQ9300m1900:..... MM9350m1850:....x. PS9300m1900:..... CP9350m1850:....x.]
+  auswahl 6,4,7,1,2 |  00 5/5/5 Nach Rückzügen oder Disqualifikationen kommen alle 5 übrigen Paare weiter.
+== absolute-wertung 75
+24 ajs-skating@1: 3 Starter, 7 Wertungsrichter, 5 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: Zahl der verlangten Kreuze fehlt.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 76
+24 ajs-skating@1: 6 Starter, 6 Wertungsrichter, 5 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: 7 Wertung(en) fehlen (zuerst Tanz 1, Paar 3). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Paar 1: Rückzug ab Tanz 4 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 11 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 77
+3.0 ajs-3: 9 Starter, 12 Wertungsrichter, 3 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 9 Wertung(en) fehlen (zuerst Tanz 1, Paar 1). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  fehler: Tanz 1, Paar 9: Wert 8,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 7: Wert 8,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 1: Wert 9,07 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 8: Wert 8,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 6: Wert 9,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 6: Wert 9,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 4: Wert 8,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 2, Paar 5: Wert 8,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 9: Wert 9,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 5: Wert 8,32 liegt nicht im Raster von 0,25.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 78
+24 ajs-skating@1: 8 Starter, 4 Wertungsrichter, 5 Tänze
+  art 20 vollständig 1 auswertbar 1 folge 2,3,5,4,6,7,1,0
+  1 0 8-8 k b0/0/0 bis-1 000 sk8.000/9 [0 0-0 6.000 TQ+MM+PS+CP9575m0:5,8,2,6....] [0 0-0 5.000 TQ+MM+PS+CP9600m0:4,4,6,6....] [0 0-0 8.000 TQ+MM+PS+CP9500m0:8,8,4,4....] [1 0-0 5.000 TQ9650m0:4,3,6,5.... MM9650m0:4,3,6,5.... PS9650m0:4,3,6,5.... CP9650m0:4,3,6,5....] [0 0-0 8.000 TQ+MM+PS+CP9500m0:4,8,7,5....]
+  5 0 7-7 k b0/0/0 bis-1 000 sk7.000/9 [0 0-0 7.000 TQ+MM+PS+CP9675m0:2,7,7,1....] [0 0-0 4.000 TQ+MM+PS+CP9675m0:6,3,3,5....] [0 0-0 6.000 TQ+MM+PS+CP9575m0:7,6,5,3....] [1 0-0 6.000 TQ9700m0:6,8,1,1.... MM9700m0:6,8,1,1.... PS9700m0:6,8,1,1.... CP9700m0:6,8,1,1....] [0 0-0 6.000 TQ+MM+PS+CP9650m0:7,1,4,6....]
+  4 0 1-1 k b0/0/0 bis-1 000 sk1.000/9 [0 0-0 3.000 TQ+MM+PS+CP9625m0:7,3,5,4....] [0 0-0 2.000 TQ+MM+PS+CP9700m0:8,1,4,3....] [0 0-0 1.000 TQ+MM+PS+CP9875m0:6,1,1,1....] [1 0-0 1.000 TQ9825m0:1,1,2,7.... MM9825m0:1,1,2,7.... PS9825m0:1,1,2,7.... CP9825m0:1,1,2,7....] [0 0-0 3.000 TQ+MM+PS+CP9650m0:8,4,2,4....]
+  2 0 2-2 k b0/0/0 bis-1 000 sk2.000/9 [0 0-0 2.000 TQ+MM+PS+CP9750m0:3,2,1,8....] [0 0-0 3.000 TQ+MM+PS+CP9750m0:3,5,2,4....] [0 0-0 7.000 TQ+MM+PS+CP9500m0:2,7,8,7....] [1 0-0 4.000 TQ9650m0:7,5,4,2.... MM9650m0:7,5,4,2.... PS9650m0:7,5,4,2.... CP9650m0:7,5,4,2....] [0 0-0 2.000 TQ+MM+PS+CP9700m0:2,3,3,8....]
+  8 0 4-4 k b0/0/0 bis-1 000 sk4.000/10 [0 0-0 5.000 TQ+MM+PS+CP9650m0:4,1,6,7....] [0 0-0 1.000 TQ+MM+PS+CP9825m0:2,2,5,2....] [0 0-0 2.000 TQ+MM+PS+CP9850m0:4,2,2,2....] [1 0-0 8.000 TQ9400m0:8,6,8,6.... MM9400m0:8,6,8,6.... PS9400m0:8,6,8,6.... CP9400m0:8,6,8,6....] [0 0-0 4.000 TQ+MM+PS+CP9650m0:6,5,5,2....]
+  7 0 3-3 k b0/0/0 bis-1 000 sk3.000/10 [0 0-0 1.000 TQ+MM+PS+CP9825m0:1,5,3,2....] [0 0-0 7.000 TQ+MM+PS+CP9550m0:7,6,1,8....] [0 0-0 4.000 TQ+MM+PS+CP9575m0:5,5,3,8....] [1 0-0 7.000 TQ9550m0:5,2,7,8.... MM9550m0:5,2,7,8.... PS9550m0:5,2,7,8.... CP9550m0:5,2,7,8....] [0 0-0 1.000 TQ+MM+PS+CP9825m0:5,2,1,3....]
+  3 0 5-5 k b0/0/0 bis-1 000 sk5.000/9 [0 0-0 4.000 TQ+MM+PS+CP9575m0:6,6,4,5....] [0 0-0 8.000 TQ+MM+PS+CP9400m0:5,8,8,7....] [0 0-0 3.000 TQ+MM+PS+CP9650m0:3,4,6,5....] [1 0-0 3.000 TQ9725m0:2,4,5,4.... MM9725m0:2,4,5,4.... PS9725m0:2,4,5,4.... CP9725m0:2,4,5,4....] [0 0-0 7.000 TQ+MM+PS+CP9525m0:1,7,8,7....]
+  6 0 6-6 k b0/0/0 bis-1 000 sk6.000/9 [0 0-0 8.000 TQ+MM+PS+CP9525m0:8,4,8,3....] [0 0-0 6.000 TQ+MM+PS+CP9700m0:1,7,7,1....] [0 0-0 5.000 TQ+MM+PS+CP9675m0:1,3,7,6....] [1 0-0 2.000 TQ9700m0:3,7,3,3.... MM9700m0:3,7,3,3.... PS9700m0:3,7,3,3.... CP9700m0:3,7,3,3....] [0 0-0 5.000 TQ+MM+PS+CP9700m0:3,6,6,1....]
+  auswahl 4,2,7,8,3,6 |  00 6/6/6 
+== absolute-wertung 79
+3.0 ajs-3: 5 Starter, 12 Wertungsrichter, 3 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 7 Wertung(en) fehlen (zuerst Tanz 1, Paar 2). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Wertungsrichter (ID 7) für diese Runde ausgefallen: Median und Mittel über die übrigen der Gruppe MM+CP.
+  hinweis: Paar 5 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz 2 nicht gezählt).
+  hinweis: 24 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 80
+3.0 ajs-3: 2 Starter, 10 Wertungsrichter, 3 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 9 Wertungsrichter zugeordnet; AJS 3.0 sieht 8, 10 oder 12 vor.
+  fehler: Die Gruppen sind nicht gleich groß (5 / 4).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 81
+3.0 ajs-3: 1 Starter, 10 Wertungsrichter, 3 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0
+  1 110800 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 35900-0 0.000 TQ8850m1700:..... MM9100m1850:..... PS8850m1700:..... CP9100m1850:.....] [0 37900-0 0.000 TQ9550m1950:..... MM9400m1900:..... PS9550m1950:..... CP9400m1900:.....] [0 37000-0 0.000 TQ9450m1950:..... MM9050m1850:..... PS9450m1950:..... CP9050m1850:.....]
+  auswahl 1 |  00 1/1/1 
+== absolute-wertung 82
+3.0 ajs-3: 4 Starter, 12 Wertungsrichter, 1 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 2,1,0,3
+  2 36733 3-3 k b0/0/0 bis-1 000 sk0.000/9 [1 36733-0 0.000 TQ9400m1875:x..... MM9500m1875:..x... PS8833m1775:...... CP9000m1825:......]
+  4 37042 2-2 k b0/0/0 bis-1 000 sk0.000/9 [1 37042-0 0.000 TQ9125m1825:...... MM8917m1800:...... PS9450m1875:...x.. CP9550m1900:....x.]
+  1 37958 1-1 k b0/0/0 bis-1 000 sk0.000/9 [1 37958-0 0.000 TQ9250m1850:...... MM9625m1950:...... PS9583m1925:...... CP9500m1850:...x..]
+  3 35858 4-4 k b0/0/0 bis-1 000 sk0.000/9 [1 35858-0 0.000 TQ8700m1750:x..... MM8800m1775:.....x PS9208m1850:...... CP9150m1850:.x....]
+  auswahl 1,4,2 |  00 3/3/3 
+== absolute-wertung 83
+24 ajs-skating@1: 9 Starter, 7 Wertungsrichter, 1 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: Zahl der verlangten Kreuze fehlt.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 84
+3.0 ajs-3: 4 Starter, 8 Wertungsrichter, 1 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0,3,1,2
+  3 37750 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 37750-0 0.000 TQ9750m1925:.x.. MM9125m1825:.... PS9750m1925:.x.. CP9125m1825:....]
+  4 37126 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 37126-0 0.000 TQ9188m1850:.... MM9375m1900:.... PS9188m1850:.... CP9375m1900:....]
+  2 35666 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 35666-0 0.000 TQ8583m1750:.x.. MM9250m1850:.... PS8583m1750:.x.. CP9250m1850:....]
+  1 37376 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 37376-0 0.000 TQ9375m1900:.... MM9313m1900:.... PS9375m1900:.... CP9313m1900:....]
+  auswahl 3,1,4,2 |  00 4/4/4 
+== absolute-wertung 85
+3.0 ajs-3: 7 Starter, 10 Wertungsrichter, 2 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 6,5,0,1,3,4,2
+  hinweis: Gleichstand mit 72,400 Punkten: Platz 4.–6. geteilt.
+  2 72600 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 37100-0 0.000 TQ9250m1850:..... MM9300m1900:..... PS9250m1850:..... CP9300m1900:.....] [0 35500-0 0.000 TQ9100m1800:..... MM8650m1750:..... PS9100m1800:..... CP8650m1750:.....]
+  1 72400 4-6 k b0/0/0 bis-1 000 sk0.000/9 [0 36700-0 0.000 TQ9050m1750:..... MM9300m1850:..... PS9050m1750:..... CP9300m1850:.....] [0 35700-0 0.000 TQ9000m1750:..... MM8850m1700:..... PS9000m1750:..... CP8850m1700:.....]
+  6 72200 7-7 k b0/0/0 bis-1 000 sk0.000/9 [0 36100-0 0.000 TQ8900m1700:..... MM9150m1800:..... PS8900m1700:..... CP9150m1800:.....] [0 36100-0 0.000 TQ8950m1850:..... MM9100m1800:..... PS8950m1850:..... CP9100m1800:.....]
+  4 72400 4-6 k b0/0/0 bis-1 000 sk0.000/9 [0 36300-0 0.000 TQ8950m1800:..... MM9200m1800:..... PS8950m1800:..... CP9200m1800:.....] [0 36100-0 0.000 TQ9150m1800:..... MM8900m1750:..... PS9150m1800:..... CP8900m1750:.....]
+  7 72400 4-6 k b0/0/0 bis-1 000 sk0.000/9 [0 35200-0 0.000 TQ8950m1800:..... MM8650m1650:..... PS8950m1800:..... CP8650m1650:.....] [0 37200-0 0.000 TQ9300m1850:..... MM9300m1900:..... PS9300m1850:..... CP9300m1900:.....]
+  5 72700 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 37100-0 0.000 TQ9400m1950:..... MM9150m1800:..... PS9400m1950:..... CP9150m1800:.....] [0 35600-0 0.000 TQ8950m1750:..... MM8850m1750:..... PS8950m1750:..... CP8850m1750:.....]
+  3 73700 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 37500-0 0.000 TQ9200m1900:..... MM9550m1900:..... PS9200m1900:..... CP9550m1900:.....] [0 36200-0 0.000 TQ8900m1750:..... MM9200m1850:..... PS8900m1750:..... CP9200m1850:.....]
+  auswahl 3,5,2,1,4,7 |  00 6/6/6 
+== absolute-wertung 86
+3.0 ajs-3: 5 Starter, 8 Wertungsrichter, 2 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 2,1,3,0,4
+  hinweis: Wertungsrichter (ID 2) für diese Runde ausgefallen: Median und Mittel über die übrigen der Gruppe TQ+PS.
+  hinweis: Paar 3 disqualifiziert: letzter Platz der Runde.
+  hinweis: 16 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  1 70500 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 35416-0 0.000 TQ8583m1750:... MM9125m1825:.... PS8583m1750:... CP9125m1825:....] [0 35084-0 0.000 TQ8917m1800:... MM8625m1725:.... PS8917m1800:... CP8625m1725:....]
+  2 73002 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 35710-0 0.000 TQ8667m1700:... MM9188m1850:.... PS8667m1700:... CP9188m1850:....] [0 37292-0 0.000 TQ9083m1800:... MM9563m1950:.... PS9083m1800:... CP9563m1950:....]
+  4 73586 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 37126-0 0.000 TQ8750m1700:... MM9813m2000:.... PS8750m1700:... CP9813m2000:....] [0 36460-0 0.000 TQ9167m1800:... MM9063m1800:.... PS9167m1800:... CP9063m1800:....]
+  5 72292 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 35626-0 0.000 TQ8750m1750:... MM9063m1825:.... PS8750m1750:... CP9063m1825:....] [0 36666-0 0.000 TQ9083m1800:... MM9250m1875:.... PS9083m1800:... CP9250m1875:....]
+  3 0 5-5 k b0/0/0 bis0 110 sk0.000/9 [0 0-0 0.000] [0 0-0 0.000]
+  auswahl 4,2,5,1,3 |  00 5/5/5 
+== absolute-wertung 87
+24 ajs-skating@1: 1 Starter, 8 Wertungsrichter, 1 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: 1 Wertung(en) fehlen (zuerst Tanz 1, Paar 1). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 88
+24 ajs-skating@1: 2 Starter, 8 Wertungsrichter, 5 Tänze
+  art 20 vollständig 1 auswertbar 1 folge 1,0
+  hinweis: Paar 2: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 40 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  2 0 2-2 k b0/0/0 bis0 101 sk0.000/9 [0 0-0 0.000] [0 0-0 0.000] [0 0-0 0.000] [0 0-0 0.000] [0 0-0 0.000]
+  1 0 1-1 k b0/0/0 bis5 000 sk1.000/9 [0 0-0 1.000 TQ+PS9938m0:1,1,1,1,1,1,1,1........ MM+CP9938m0:1,1,1,1,1,1,1,1........] [0 0-0 1.000 TQ+PS9925m0:1,1,1,1,1,1,1,1........ MM+CP9925m0:1,1,1,1,1,1,1,1........] [0 0-0 1.000 TQ+PS9925m0:1,1,1,1,1,1,1,1........ MM+CP9925m0:1,1,1,1,1,1,1,1........] [0 0-0 1.000 TQ+PS9938m0:1,1,1,1,1,1,1,1........ MM+CP9938m0:1,1,1,1,1,1,1,1........] [0 0-0 1.000 TQ+PS9938m0:1,1,1,1,1,1,1,1........ MM+CP9938m0:1,1,1,1,1,1,1,1........]
+  auswahl 1,2 |  00 2/2/2 
+== absolute-wertung 89
+3.0 ajs-3: 6 Starter, 8 Wertungsrichter, 1 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 2,5,3,1,0,4
+  hinweis: Paar 1: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: Paar 2: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 16 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  1 0 5-6 k b0/0/0 bis0 101 sk0.000/9 [0 0-0 0.000]
+  5 36000 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 36000-0 0.000 TQ8875m1775:.... MM9125m1850:.... PS8875m1775:.... CP9125m1850:....]
+  3 36750 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 36750-0 0.000 TQ9250m1850:.... MM9125m1875:.... PS9250m1850:.... CP9125m1875:....]
+  4 36126 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 36126-0 0.000 TQ8938m1800:.... MM9125m1825:.... PS8938m1800:.... CP9125m1825:....]
+  2 0 5-6 k b0/0/0 bis0 100 sk0.000/9 [0 0-0 0.000]
+  6 36500 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 36500-0 0.000 TQ8875m1725:.... MM9375m1900:.... PS8875m1725:.... CP9375m1900:....]
+  auswahl 3,6,4 |  00 3/3/3 
+== absolute-wertung 90
+3.0 ajs-3: 1 Starter, 10 Wertungsrichter, 1 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0
+  hinweis: Paar 1 disqualifiziert: letzter Platz der Runde.
+  hinweis: 10 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  1 0 1-1 k b0/0/0 bis0 110 sk0.000/9 [1 0-0 0.000]
+  auswahl 1 |  00 1/1/1 
+== absolute-wertung 91
+3.0 ajs-3: 3 Starter, 8 Wertungsrichter, 2 Tänze
+  art 00 vollständig 1 auswertbar 0 folge 
+  fehler: Tanz 1, Paar 2: Wert 8,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 2: Wert 9,07 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 1: Wert 8,57 liegt nicht im Raster von 0,25.
+  hinweis: Paar 1 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz 2 nicht gezählt).
+  hinweis: Paar 3: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 24 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 92
+3.0 ajs-3: 7 Starter, 12 Wertungsrichter, 2 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 1,2,3,4,0,6,5
+  hinweis: Paar 5: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 24 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  4 72375 5-5 k b0/0/0 bis-1 000 sk0.000/9 [1 36667-0 0.000 TQ9167m1875:...... MM9333m1875:...... PS9000m1800:...... CP9167m1850:......] [1 35708-0 0.000 TQ8833m1750:...... MM8750m1700:...... PS9042m1800:...... CP9083m1800:......]
+  7 73792 1-1 k b0/0/0 bis-1 000 sk0.000/9 [1 37375-0 0.000 TQ9375m1850:...... MM9542m1950:...... PS9375m1950:...... CP9083m1800:......] [1 36417-0 0.000 TQ8792m1700:...... MM9000m1800:...... PS9250m1850:...... CP9375m1875:......]
+  1 73582 2-2 k b0/0/0 bis-1 000 sk0.000/9 [1 36416-0 0.000 TQ8708m1750:...... MM9333m1850:...... PS9292m1875:...... CP9083m1775:......] [1 37166-0 0.000 TQ9208m1875:...... MM9542m1950:...... PS9208m1850:...... CP9208m1825:......]
+  6 72749 3-3 k b0/0/0 bis-1 000 sk0.000/9 [1 36291-0 0.000 TQ9083m1825:...... MM9000m1775:...... PS9208m1850:...... CP9000m1825:......] [1 36458-0 0.000 TQ9000m1775:...... MM9458m1950:...... PS8958m1800:...... CP9042m1775:......]
+  2 72459 4-4 k b0/0/0 bis-1 000 sk0.000/9 [1 36667-0 0.000 TQ9208m1875:...... MM9292m1875:...... PS9000m1800:...... CP9167m1850:......] [1 35792-0 0.000 TQ8792m1750:...... MM9333m1900:...... PS8792m1750:...... CP8875m1725:......]
+  5 0 7-7 k b0/0/0 bis0 100 sk0.000/9 [1 0-0 0.000] [1 0-0 0.000]
+  3 72083 6-6 k b0/0/0 bis-1 000 sk0.000/9 [1 35500-0 0.000 TQ8583m1725:...... MM9250m1850:...... PS8750m1725:...... CP8917m1775:......] [1 36583-0 0.000 TQ9375m1900:...... MM9250m1875:...... PS8833m1725:...... CP9125m1825:......]
+  auswahl 7,1,6,2,4 |  00 5/5/5 
+== absolute-wertung 93
+3.0 ajs-3: 6 Starter, 8 Wertungsrichter, 4 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 4 Wertung(en) fehlen (zuerst Tanz 1, Paar 3). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Paar 6 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz 3 nicht gezählt).
+  hinweis: 16 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 94
+3.0 ajs-3: 7 Starter, 10 Wertungsrichter, 4 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 4,6,1,0,2,3,5
+  hinweis: Paar 1: Rückzug ab Tanz 4 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: Paar 6: Rückzug ab Tanz 3 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 30 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  2 143250 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 37100-0 0.000 TQ9350m1900:..... MM9200m1900:..... PS9350m1900:..... CP9200m1900:.....] [0 36100-0 0.000 TQ9000m1800:..... MM9050m1850:..... PS9000m1800:..... CP9050m1850:.....] [0 34550-0 0.000 TQ8900m1750:..... MM8375m1700:.x... PS8900m1750:..... CP8375m1700:.x...] [0 35500-0 0.000 TQ8950m1750:..... MM8800m1750:..... PS8950m1750:..... CP8800m1750:.....]
+  5 146300 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 36900-0 0.000 TQ9250m1850:..... MM9200m1850:..... PS9250m1850:..... CP9200m1850:.....] [0 36600-0 0.000 TQ9350m1900:..... MM8950m1750:..... PS9350m1900:..... CP8950m1750:.....] [0 35700-0 0.000 TQ8900m1750:..... MM8950m1800:..... PS8900m1750:..... CP8950m1800:.....] [0 37100-0 0.000 TQ9350m1900:..... MM9200m1850:..... PS9350m1900:..... CP9200m1850:.....]
+  3 142826 5-5 k b0/0/0 bis-1 000 sk0.000/9 [0 35700-0 0.000 TQ9200m1900:..... MM8650m1750:..... PS9200m1900:..... CP8650m1750:.....] [0 34826-0 0.000 TQ8563m1700:....x MM8850m1800:..... PS8563m1700:....x CP8850m1800:.....] [0 36500-0 0.000 TQ8950m1800:..... MM9300m1850:..... PS8950m1800:..... CP9300m1850:.....] [0 35800-0 0.000 TQ9000m1750:..... MM8900m1750:..... PS9000m1750:..... CP8900m1750:.....]
+  1 109150 6-6 k b0/0/0 bis3 000 sk0.000/9 [0 37000-0 0.000 TQ9150m1850:..... MM9350m1900:..... PS9150m1850:..... CP9350m1900:.....] [0 35750-0 0.000 TQ8625m1700:x.... MM9250m1900:..... PS8625m1700:x.... CP9250m1900:.....] [0 36400-0 0.000 TQ9300m1850:..... MM8900m1750:..... PS9300m1850:..... CP8900m1750:.....] [0 0-0 0.000]
+  4 146500 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 37000-0 0.000 TQ9400m1900:..... MM9100m1800:..... PS9400m1900:..... CP9100m1800:.....] [0 36200-0 0.000 TQ9150m1900:..... MM8950m1750:..... PS9150m1900:..... CP8950m1750:.....] [0 36100-0 0.000 TQ8750m1750:..... MM9300m1900:..... PS8750m1750:..... CP9300m1900:.....] [0 37200-0 0.000 TQ9500m1900:..... MM9100m1850:..... PS9500m1900:..... CP9100m1850:.....]
+  6 71900 7-7 k b0/0/0 bis2 000 sk0.000/9 [0 35900-0 0.000 TQ9150m1800:..... MM8800m1750:..... PS9150m1800:..... CP8800m1750:.....] [0 36000-0 0.000 TQ9100m1800:..... MM8900m1750:..... PS9100m1800:..... CP8900m1750:.....] [0 0-0 0.000] [0 0-0 0.000]
+  7 146426 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 37626-0 0.000 TQ9813m1950:....x MM9000m1800:..... PS9813m1950:....x CP9000m1800:.....] [0 35700-0 0.000 TQ8950m1800:..... MM8900m1750:..... PS8950m1800:..... CP8900m1750:.....] [0 37000-0 0.000 TQ9350m1900:..... MM9150m1900:..... PS9350m1900:..... CP9150m1900:.....] [0 36100-0 0.000 TQ8950m1750:..... MM9100m1750:..... PS8950m1750:..... CP9100m1750:.....]
+  auswahl 4,7 |  00 2/2/2 
+== absolute-wertung 95
+24 ajs-skating@1: 4 Starter, 9 Wertungsrichter, 2 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: Zahl der verlangten Kreuze fehlt.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 96
+3.0 ajs-3: 7 Starter, 8 Wertungsrichter, 3 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 1,2,4,5,0,3,6
+  hinweis: Gleichstand mit 110,128 Punkten: Platz 2.–3. geteilt.
+  3 108878 5-5 k b0/0/0 bis-1 000 sk0.000/9 [0 36876-0 0.000 TQ9438m1950:.... MM9000m1825:.... PS9438m1950:.... CP9000m1825:....] [0 35376-0 0.000 TQ9125m1850:.... MM8563m1675:.... PS9125m1850:.... CP8563m1675:....] [0 36626-0 0.000 TQ9250m1875:.... MM9063m1800:.... PS9250m1875:.... CP9063m1800:....]
+  1 110880 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 36502-0 0.000 TQ9188m1850:.... MM9063m1850:.... PS9188m1850:.... CP9063m1850:....] [0 38126-0 0.000 TQ9500m1900:.... MM9563m1925:.... PS9500m1900:.... CP9563m1925:....] [0 36252-0 0.000 TQ8688m1750:.... MM9438m1925:.... PS8688m1750:.... CP9438m1925:....]
+  4 110128 2-3 k b0/0/0 bis-1 000 sk0.000/9 [0 35126-0 0.000 TQ8875m1775:.... MM8688m1725:.... PS8875m1775:.... CP8688m1725:....] [0 37876-0 0.000 TQ9500m1875:.... MM9438m1900:.... PS9500m1875:.... CP9438m1900:....] [0 37126-0 0.000 TQ9125m1775:.... MM9438m1925:.... PS9125m1775:.... CP9438m1925:....]
+  2 107754 6-6 k b0/0/0 bis-1 000 sk0.000/9 [0 35752-0 0.000 TQ8938m1800:.... MM8938m1750:.... PS8938m1800:.... CP8938m1750:....] [0 36002-0 0.000 TQ9063m1825:.... MM8938m1750:.... PS9063m1825:.... CP8938m1750:....] [0 36000-0 0.000 TQ9250m1850:.... MM8750m1700:.... PS9250m1850:.... CP8750m1700:....]
+  5 110128 2-3 k b0/0/0 bis-1 000 sk0.000/9 [0 37376-0 0.000 TQ9313m1875:.... MM9375m1900:.... PS9313m1875:.... CP9375m1900:....] [0 37126-0 0.000 TQ9250m1875:.... MM9313m1875:.... PS9250m1875:.... CP9313m1875:....] [0 35626-0 0.000 TQ8625m1725:.... MM9188m1850:.... PS8625m1725:.... CP9188m1850:....]
+  6 110004 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 37126-0 0.000 TQ9438m1900:.... MM9125m1825:.... PS9438m1900:.... CP9125m1825:....] [0 36502-0 0.000 TQ9188m1825:.... MM9063m1800:.... PS9188m1825:.... CP9063m1800:....] [0 36376-0 0.000 TQ8938m1775:.... MM9250m1850:.... PS8938m1775:.... CP9250m1850:....]
+  7 107752 7-7 k b0/0/0 bis-1 000 sk0.000/9 [0 35376-0 0.000 TQ9000m1775:.... MM8688m1725:.... PS9000m1775:.... CP8688m1725:....] [0 35500-0 0.000 TQ9000m1825:.... MM8750m1750:.... PS9000m1825:.... CP8750m1750:....] [0 36876-0 0.000 TQ9188m1850:.... MM9250m1850:.... PS9188m1850:.... CP9250m1850:....]
+  auswahl 1 | 4,5 11 3/1/3 2 Paare stehen an der Grenze zum Finale mit 110,128 Punkten gleich: Vorgabe ist, dass alle weiterkommen (3 Paare); die Chairperson kann stattdessen keines nehmen (1 Paare).
+== absolute-wertung 97
+3.0 ajs-3: 5 Starter, 8 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 4,3,0,1,2
+  4 181086 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 35502-0 0.000 TQ8688m1750:.... MM9063m1825:.... PS8688m1750:.... CP9063m1825:....] [0 36542-0 0.000 TQ9833m1950:...x MM8438m1700:.... PS9833m1950:...x CP8438m1700:....] [0 36834-0 0.000 TQ8667m1750:..x. MM9750m1925:x... PS8667m1750:..x. CP9750m1925:x...] [0 36832-0 0.000 TQ9583m1900:...x MM8833m1775:.x.. PS9583m1900:...x CP8833m1775:.x..] [0 35376-0 0.000 TQ8500m1725:..x. MM9188m1850:.... PS8500m1725:..x. CP9188m1850:....]
+  3 179878 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 38834-0 0.000 TQ9667m1900:..x. MM9750m1950:.... PS9667m1900:..x. CP9750m1950:....] [0 34292-0 0.000 TQ8313m1650:.... MM8833m1800:...x PS8313m1650:.... CP8833m1800:...x] [0 35084-0 0.000 TQ8417m1700:.x.. MM9125m1850:.... PS8417m1700:.x.. CP9125m1850:....] [0 35916-0 0.000 TQ8875m1800:.... MM9083m1825:.x.. PS8875m1800:.... CP9083m1825:.x..] [0 35752-0 0.000 TQ8688m1725:.... MM9188m1850:.... PS8688m1725:.... CP9188m1850:....]
+  1 179710 5-5 k b0/0/0 bis-1 000 sk0.000/9 [0 37584-0 0.000 TQ9667m1900:...x MM9125m1800:.... PS9667m1900:...x CP9125m1800:....] [0 35000-0 0.000 TQ9000m1800:.... MM8500m1725:...x PS9000m1800:.... CP8500m1725:...x] [0 36500-0 0.000 TQ9250m1850:.... MM9000m1800:.... PS9250m1850:.... CP9000m1800:....] [0 34000-0 0.000 TQ8667m1775:x... MM8333m1675:..x. PS8667m1775:x... CP8333m1675:..x.] [0 36626-0 0.000 TQ9125m1825:xx.. MM9188m1825:.... PS9125m1825:xx.. CP9188m1825:....]
+  2 181504 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 35292-0 0.000 TQ9313m1875:.... MM8333m1675:x... PS9313m1875:.... CP8333m1675:x...] [0 37042-0 0.000 TQ8938m1800:.... MM9583m1875:x... PS8938m1800:.... CP9583m1875:x...] [0 36376-0 0.000 TQ8813m1775:.... MM9375m1900:.... PS8813m1775:.... CP9375m1900:....] [0 37042-0 0.000 TQ9188m1850:.... MM9333m1850:.x.. PS9188m1850:.... CP9333m1850:.x..] [0 35752-0 0.000 TQ9188m1800:.... MM8688m1725:.... PS9188m1800:.... CP8688m1725:....]
+  5 183712 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 37666-0 0.000 TQ9333m1850:..x. MM9500m1850:x... PS9333m1850:..x. CP9500m1850:x...] [0 36084-0 0.000 TQ9125m1825:x..x MM8917m1800:x... PS9125m1825:x..x CP8917m1800:x...] [0 37252-0 0.000 TQ9188m1850:.... MM9438m1900:.... PS9188m1850:.... CP9438m1900:....] [0 36626-0 0.000 TQ8688m1725:.... MM9625m1950:.... PS8688m1725:.... CP9625m1950:....] [0 36084-0 0.000 TQ9375m1875:.... MM8667m1775:x... PS9375m1875:.... CP8667m1775:x...]
+  auswahl 5,2 |  00 2/2/2 
+== absolute-wertung 98
+3.0 ajs-3: 9 Starter, 8 Wertungsrichter, 4 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 4,6,3,8,7,1,2,0,5
+  hinweis: Paar 3 disqualifiziert: letzter Platz der Runde.
+  5 141877 8-8 k b0/0/0 bis-1 000 sk0.000/9 [1 36251-0 0.000 TQ9125m1825:.... MM9063m1800:.... PS9000m1775:.... CP9063m1825:....] [0 35126-0 0.000 TQ8313m1650:.... MM9250m1850:.... PS8313m1650:.... CP9250m1850:....] [0 35500-0 0.000 TQ8500m1725:...x MM9250m1850:.... PS8500m1725:...x CP9250m1850:....] [0 35000-0 0.000 TQ9250m1875:.... MM8250m1650:x... PS9250m1875:.... CP8250m1650:x...]
+  6 145044 6-6 k b0/0/0 bis-1 000 sk0.000/9 [1 36002-0 0.000 TQ8938m1775:.... MM8688m1750:.... PS9563m1900:.... CP8813m1750:....] [0 36376-0 0.000 TQ9063m1825:.... MM9125m1800:.... PS9063m1825:.... CP9125m1800:....] [0 35000-0 0.000 TQ8500m1725:x... MM9000m1800:.... PS8500m1725:x... CP9000m1800:....] [0 37666-0 0.000 TQ9833m1950:.x.. MM9000m1800:.... PS9833m1950:.x.. CP9000m1800:....]
+  2 142232 7-7 k b0/0/0 bis-1 000 sk0.000/9 [1 35480-0 0.000 TQ9188m1800:.... MM9000m1800:.... PS8875m1775:.... CP8417m1700:...x] [0 34000-0 0.000 TQ8583m1750:x... MM8417m1700:..x. PS8583m1750:x... CP8417m1700:..x.] [0 35500-0 0.000 TQ9250m1875:.... MM8500m1700:.... PS9250m1875:.... CP8500m1700:....] [0 37252-0 0.000 TQ9313m1850:.... MM9313m1875:.... PS9313m1850:.... CP9313m1875:....]
+  7 146713 3-3 k b0/0/0 bis-1 000 sk0.000/9 [1 36251-0 0.000 TQ8938m1775:.... MM9313m1900:.... PS8750m1750:.... CP9250m1875:....] [0 38460-0 0.000 TQ9917m1975:.x.. MM9313m1900:.... PS9917m1975:.x.. CP9313m1900:....] [0 35626-0 0.000 TQ9000m1775:.... MM8813m1750:.... PS9000m1775:.... CP8813m1750:....] [0 36376-0 0.000 TQ8938m1825:.... MM9250m1850:.... PS8938m1825:.... CP9250m1850:....]
+  8 149376 1-1 k b0/0/0 bis-1 000 sk0.000/9 [1 36168-0 0.000 TQ9500m1925:.... MM9188m1875:.... PS9063m1775:.... CP8417m1700:x...] [0 37250-0 0.000 TQ8875m1750:.... MM9750m2000:.... PS8875m1750:.... CP9750m2000:....] [0 37292-0 0.000 TQ8813m1775:.... MM9833m1950:..x. PS8813m1775:.... CP9833m1950:..x.] [0 38666-0 0.000 TQ9750m1975:.... MM9583m1900:...x PS9750m1975:.... CP9583m1900:...x]
+  3 146858 9-9 k b0/0/0 bis4 110 sk0.000/9 [1 35606-0 0.000 TQ8938m1775:.... MM9563m1950:.... PS8417m1700:.x.. CP8688m1725:....] [0 38876-0 0.000 TQ9750m1950:...x MM9688m1950:.... PS9750m1950:...x CP9688m1950:....] [0 35500-0 0.000 TQ8500m1725:..x. MM9250m1850:.... PS8500m1725:..x. CP9250m1850:....] [0 36876-0 0.000 TQ9688m1950:.... MM8750m1750:.... PS9688m1950:.... CP8750m1750:....]
+  9 146920 2-2 k b0/0/0 bis-1 000 sk0.000/9 [1 36876-0 0.000 TQ8875m1775:.... MM9563m1925:.... PS9375m1900:.... CP9063m1800:....] [0 35666-0 0.000 TQ9500m1925:.... MM8333m1675:..x. PS9500m1925:.... CP8333m1675:..x.] [0 36752-0 0.000 TQ9063m1825:.... MM9313m1850:.... PS9063m1825:.... CP9313m1850:....] [0 37626-0 0.000 TQ9500m1925:.... MM9313m1875:.... PS9500m1925:.... CP9313m1875:....]
+  4 145544 5-5 k b0/0/0 bis-1 000 sk0.000/9 [1 36250-0 0.000 TQ8750m1725:.... MM9125m1850:.... PS8500m1725:...x CP9875m1975:....] [0 35292-0 0.000 TQ9313m1875:.... MM8333m1675:x... PS9313m1875:.... CP8333m1675:x...] [0 35750-0 0.000 TQ9125m1825:.... MM8750m1750:.... PS9125m1825:.... CP8750m1750:....] [0 38252-0 0.000 TQ9563m1925:.... MM9563m1925:.... PS9563m1925:.... CP9563m1925:....]
+  1 145879 4-4 k b0/0/0 bis-1 000 sk0.000/9 [1 36251-0 0.000 TQ9438m1900:.... MM9375m1875:.... PS8688m1725:.... CP8750m1725:....] [0 35876-0 0.000 TQ8813m1750:.... MM9125m1825:.... PS8813m1750:.... CP9125m1825:....] [0 36502-0 0.000 TQ9063m1825:.... MM9188m1825:.... PS9063m1825:.... CP9188m1825:....] [0 37250-0 0.000 TQ9000m1800:.... MM9625m1950:.... PS9000m1800:.... CP9625m1950:....]
+  auswahl 8,9,7 |  00 3/3/3 
+== absolute-wertung 99
+3.0 ajs-3: 9 Starter, 10 Wertungsrichter, 1 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 5,1,0,4,3,8,2,7,6
+  hinweis: Paar 4: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 10 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  hinweis: Gleichstand mit 36,750 Punkten: Platz 4.–5. geteilt.
+  6 36763 3-3 k b0/0/0 bis-1 000 sk0.000/9 [1 36763-0 0.000 TQ9563m1950:x.... MM9050m1850:..... PS8850m1750:..... CP9300m1900:.....]
+  8 36850 2-2 k b0/0/0 bis-1 000 sk0.000/9 [1 36850-0 0.000 TQ9500m1950:..... MM9200m1900:..... PS9100m1850:..... CP9050m1800:.....]
+  1 36600 7-7 k b0/0/0 bis-1 000 sk0.000/9 [1 36600-0 0.000 TQ9100m1800:..... MM9200m1850:..... PS8950m1800:..... CP9350m1850:.....]
+  9 36750 4-5 k b0/0/0 bis-1 000 sk0.000/9 [1 36750-0 0.000 TQ8800m1750:..... MM9500m1950:..... PS9150m1750:..... CP9300m1850:.....]
+  7 36750 4-5 k b0/0/0 bis-1 000 sk0.000/9 [1 36750-0 0.000 TQ9000m1850:..... MM9450m1850:..... PS9250m1850:..... CP9050m1750:.....]
+  2 36900 1-1 k b0/0/0 bis1 000 sk0.000/9 [1 36900-0 0.000 TQ9200m1850:..... MM9000m1800:..... PS9250m1900:..... CP9450m1850:.....]
+  4 0 9-9 k b0/0/0 bis0 100 sk0.000/9 [1 0-0 0.000]
+  5 35688 8-8 k b0/0/0 bis-1 000 sk0.000/9 [1 35688-0 0.000 TQ9150m1850:..... MM8900m1750:..... PS9200m1900:..... CP8438m1700:....x]
+  3 36688 6-6 k b0/0/0 bis-1 000 sk0.000/9 [1 36688-0 0.000 TQ8900m1800:..... MM9200m1800:..... PS9438m1950:.x... CP9150m1900:.....]
+  auswahl 2,8,6 | 7,9 11 5/3/5 2 Paare stehen an der Grenze zum Finale mit 36,750 Punkten gleich: Vorgabe ist, dass alle weiterkommen (5 Paare); die Chairperson kann stattdessen keines nehmen (3 Paare).
+== absolute-wertung 100
+3.0 ajs-3: 3 Starter, 10 Wertungsrichter, 2 Tänze
+  art 00 vollständig 1 auswertbar 0 folge 
+  fehler: Tanz 2, Paar 3: Wert 8,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 2, Paar 2: Wert 8,57 liegt nicht im Raster von 0,25.
+  hinweis: Paar 1 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz 2 nicht gezählt).
+  hinweis: 10 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 101
+3.0 ajs-3: 6 Starter, 12 Wertungsrichter, 1 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 1,4,2,0,3,5
+  hinweis: Wertungsrichter (ID 1) für diese Runde ausgefallen: Median und Mittel über die übrigen der Gruppe MM+CP.
+  hinweis: Paar 1: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: Paar 6: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 24 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  5 35700 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 35700-0 0.000 TQ9000m1825:...... MM8850m1750:..... PS9000m1825:...... CP8850m1750:.....]
+  2 37150 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 37150-0 0.000 TQ9375m1875:...... MM9200m1850:..... PS9375m1875:...... CP9200m1850:.....]
+  3 36550 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 36550-0 0.000 TQ9125m1875:...... MM9150m1850:..... PS9125m1875:...... CP9150m1850:.....]
+  1 0 5-6 k b0/0/0 bis0 101 sk0.000/9 [0 0-0 0.000]
+  4 36766 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 36766-0 0.000 TQ9083m1825:...... MM9300m1900:..... PS9083m1825:...... CP9300m1900:.....]
+  6 0 5-6 k b0/0/0 bis0 100 sk0.000/9 [0 0-0 0.000]
+  auswahl 2,4,3 |  00 3/3/3 
+== absolute-wertung 102
+3.0 ajs-9: 8 Starter, 12 Wertungsrichter, 4 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: AJS-Verfahren „ajs-9“ (Fassung 3.0) ist in diesem Programm nicht umgesetzt – es wird nicht gerechnet.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 103
+3.0 ajs-3: 2 Starter, 12 Wertungsrichter, 2 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 1,0
+  2 73976 2-2 k b0/0/0 bis-1 000 sk0.000/9 [1 37558-0 0.000 TQ9458m1900:...... MM8958m1775:...... PS9600m1925:x..... CP9542m1925:......] [0 36418-0 0.000 TQ9042m1825:...... MM9167m1800:...... PS9042m1825:...... CP9167m1800:......]
+  1 74415 1-1 k b0/0/0 bis-1 000 sk0.000/9 [1 36749-0 0.000 TQ9208m1850:...... MM9208m1850:...... PS9208m1850:...... CP9125m1775:......] [0 37666-0 0.000 TQ9125m1800:...... MM9708m1950:...... PS9125m1800:...... CP9708m1950:......]
+  auswahl 1,2 |  00 2/2/2 
+== absolute-wertung 104
+3.0 ajs-3: 9 Starter, 12 Wertungsrichter, 2 Tänze
+  art 00 vollständig 1 auswertbar 0 folge 
+  fehler: Tanz 1, Paar 2: Wert 8,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 3: Wert 10,07 liegt außerhalb von 1,00 bis 10,00.
+  fehler: Tanz 1, Paar 1: Wert 8,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 2, Paar 6: Wert 9,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 2, Paar 6: Wert 9,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 2, Paar 1: Wert 9,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 2, Paar 9: Wert 9,57 liegt nicht im Raster von 0,25.
+  hinweis: Paar 4: Rückzug ab Tanz 2 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: Paar 7: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 36 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 105
+3.0 ajs-3: 4 Starter, 10 Wertungsrichter, 2 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 1 Wertung(en) fehlen (zuerst Tanz 2, Paar 1). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Paar 4 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz 2 nicht gezählt).
+  hinweis: 10 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 106
+3.0 ajs-3: 3 Starter, 10 Wertungsrichter, 2 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 1,0,2
+  2 73300 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 36000-0 0.000 TQ9000m1800:..... MM9000m1800:..... PS9000m1800:..... CP9000m1800:.....] [0 37300-0 0.000 TQ9200m1900:..... MM9450m1950:..... PS9200m1900:..... CP9450m1950:.....]
+  3 73600 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 37300-0 0.000 TQ9400m1900:..... MM9250m1850:..... PS9400m1900:..... CP9250m1850:.....] [0 36300-0 0.000 TQ8850m1750:..... MM9300m1900:..... PS8850m1750:..... CP9300m1900:.....]
+  1 72800 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 35900-0 0.000 TQ8850m1700:..... MM9100m1850:..... PS8850m1700:..... CP9100m1850:.....] [0 36900-0 0.000 TQ9450m1900:..... MM9000m1850:..... PS9450m1900:..... CP9000m1850:.....]
+  auswahl 3,2,1 |  00 3/3/3 
+== absolute-wertung 107
+3.0 ajs-3: 3 Starter, 8 Wertungsrichter, 4 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 1,2,0
+  hinweis: Paar 2: Rückzug ab Tanz 3 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 16 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  2 73833 3-3 k b0/0/0 bis2 000 sk0.000/9 [0 37416-0 0.000 TQ9583m1875:.x.. MM9125m1825:.... PS9583m1875:.x.. CP9125m1825:....] [1 36417-0 0.000 TQ9833m1950:...x MM8917m1825:x... PS9000m1800:.... CP8667m1750:..x.] [1 0-0 0.000] [0 0-0 0.000]
+  3 148647 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 37000-0 0.000 TQ9833m1950:..x. MM8667m1750:x... PS9833m1950:..x. CP8667m1750:x...] [1 36605-0 0.000 TQ9250m1850:.... MM9667m1900:...x PS8500m1700:.... CP9188m1825:....] [1 38000-0 0.000 TQ9500m1925:.... MM9500m1875:.... PS9333m1825:x... CP9667m1900:...x] [0 37042-0 0.000 TQ9688m1950:.... MM8833m1775:..x. PS9688m1950:.... CP8833m1775:..x.]
+  1 145502 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 38416-0 0.000 TQ9583m1900:.x.. MM9625m1950:.... PS9583m1900:.x.. CP9625m1950:....] [1 35730-0 0.000 TQ9438m1875:.... MM8875m1775:.... PS8917m1825:..x. CP8500m1725:.x..] [1 34230-0 0.000 TQ8417m1700:x... MM8563m1700:.... PS8667m1775:..x. CP8583m1750:...x] [0 37126-0 0.000 TQ9750m1950:.... MM8813m1775:.... PS9750m1950:.... CP8813m1775:....]
+  auswahl 3,1,2 |  00 3/3/3 
+== absolute-wertung 108
+3.0 ajs-3: 2 Starter, 8 Wertungsrichter, 4 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 0,1
+  hinweis: Paar 1 disqualifiziert: letzter Platz der Runde.
+  hinweis: 32 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  2 145691 1-1 k b0/0/0 bis-1 000 sk0.000/9 [1 36188-0 0.000 TQ9250m1825:.... MM8813m1700:.... PS9375m1875:.... CP8750m1750:....] [0 36000-0 0.000 TQ9250m1850:.... MM8750m1725:.... PS9250m1850:.... CP8750m1725:....] [0 37252-0 0.000 TQ9063m1775:.... MM9563m1900:.... PS9063m1775:.... CP9563m1900:....] [1 36251-0 0.000 TQ8875m1725:.... MM9063m1825:.... PS9063m1775:.... CP9250m1850:....]
+  1 0 2-2 k b0/0/0 bis0 110 sk0.000/9 [1 0-0 0.000] [0 0-0 0.000] [0 0-0 0.000] [1 0-0 0.000]
+  auswahl 2,1 |  00 2/2/2 
+== absolute-wertung 109
+3.0 ajs-3: 5 Starter, 8 Wertungsrichter, 1 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 3,2,4,1,0
+  hinweis: Paar 5: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 8 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  5 0 5-5 k b0/0/0 bis0 100 sk0.000/9 [1 0-0 0.000]
+  1 35397 4-4 k b0/0/0 bis-1 000 sk0.000/9 [1 35397-0 0.000 TQ9667m1900:.x.. MM8813m1750:.... PS8417m1700:.x.. CP8500m1725:x...]
+  4 36626 2-2 k b0/0/0 bis-1 000 sk0.000/9 [1 36626-0 0.000 TQ8938m1775:.... MM9750m1925:x... PS9313m1850:.... CP8625m1725:....]
+  3 37959 1-1 k b0/0/0 bis1 000 sk0.000/9 [1 37959-0 0.000 TQ9500m1850:.x.. MM9063m1800:.... PS9563m1925:.... CP9833m1950:...x]
+  2 36460 3-3 k b0/0/0 bis-1 000 sk0.000/9 [1 36460-0 0.000 TQ9438m1875:.... MM9438m1900:.... PS8917m1800:.x.. CP8667m1775:x...]
+  auswahl 3,4 |  00 2/2/2 
+== absolute-wertung 110
+3.0 ajs-3: 2 Starter, 8 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 1,0
+  hinweis: Paar 1 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz 3 nicht gezählt).
+  hinweis: 24 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  1 71878 2-2 k b0/0/0 bis2 110 sk0.000/9 [0 36126-0 0.000 TQ9000m1825:.... MM9063m1825:.... PS9000m1825:.... CP9063m1825:....] [0 35752-0 0.000 TQ9063m1825:.... MM8813m1775:.... PS9063m1825:.... CP8813m1775:....] [0 0-0 0.000] [0 0-0 0.000] [0 0-0 0.000]
+  2 181548 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 36876-0 0.000 TQ9313m1850:.... MM9125m1825:.... PS9313m1850:.... CP9125m1825:....] [0 36002-0 0.000 TQ8813m1775:.... MM9188m1825:.... PS8813m1775:.... CP9188m1825:....] [0 36710-0 0.000 TQ9667m1900:..x. MM8688m1700:.... PS9667m1900:..x. CP8688m1700:....] [0 35710-0 0.000 TQ9188m1850:.... MM8667m1775:..x. PS9188m1850:.... CP8667m1775:..x.] [0 36250-0 0.000 TQ9250m1850:.... MM8875m1750:.... PS9250m1850:.... CP8875m1750:....]
+  auswahl 2,1 |  00 2/2/2 
+== absolute-wertung 111
+3.0 ajs-3: 8 Starter, 12 Wertungsrichter, 3 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 3,4,7,1,5,0,2,6
+  hinweis: Paar 1: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 36 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  3 108275 6-6 k b0/0/0 bis-1 000 sk0.000/9 [0 36500-0 0.000 TQ9208m1850:...... MM9042m1800:...... PS9208m1850:...... CP9042m1800:......] [1 35275-0 0.000 TQ9333m1850:...... MM8350m1675:.x.... PS8550m1700:.....x CP9042m1800:......] [1 36500-0 0.000 TQ9042m1775:...... MM8958m1775:...... PS9292m1850:...... CP9208m1825:......]
+  5 109582 4-4 k b0/0/0 bis-1 000 sk0.000/9 [0 37082-0 0.000 TQ9083m1825:...... MM9458m1875:...... PS9083m1825:...... CP9458m1875:......] [1 36208-0 0.000 TQ9208m1875:...... MM8667m1700:...... PS9333m1875:...... CP9000m1825:......] [1 36292-0 0.000 TQ9000m1800:...... MM9333m1900:...... PS9042m1800:...... CP8917m1775:......]
+  6 107807 7-7 k b0/0/0 bis-1 000 sk0.000/9 [0 35666-0 0.000 TQ8958m1775:...... MM8875m1800:...... PS8958m1775:...... CP8875m1800:......] [1 36991-0 0.000 TQ9208m1825:...... MM9250m1875:...... PS9450m1900:....x. CP9083m1825:......] [1 35150-0 0.000 TQ8958m1750:...... MM8400m1675:..x... PS8792m1750:...... CP9000m1775:......]
+  4 110406 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 37082-0 0.000 TQ9333m1925:...... MM9208m1875:...... PS9333m1925:...... CP9208m1875:......] [1 36791-0 0.000 TQ9250m1875:...... MM9250m1850:...... PS9458m1875:...... CP8833m1775:......] [1 36533-0 0.000 TQ8700m1725:.....x MM9500m1900:...... PS8958m1775:...... CP9375m1850:......]
+  7 110067 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 37000-0 0.000 TQ9125m1825:...... MM9375m1850:...... PS9125m1825:...... CP9375m1850:......] [1 36317-0 0.000 TQ9292m1875:...... MM9417m1875:...... PS9208m1850:...... CP8400m1700:.x....] [1 36750-0 0.000 TQ9125m1850:...... MM9167m1800:...... PS9333m1875:...... CP9125m1800:......]
+  8 108791 5-5 k b0/0/0 bis-1 000 sk0.000/9 [0 36916-0 0.000 TQ9458m1925:...... MM9000m1800:...... PS9458m1925:...... CP9000m1800:......] [1 35958-0 0.000 TQ9333m1850:...... MM9167m1825:...... PS8833m1750:...... CP8625m1700:......] [1 35917-0 0.000 TQ8500m1750:x....x MM9167m1825:...... PS9042m1800:...... CP9208m1850:......]
+  1 0 8-8 k b0/0/0 bis0 101 sk0.000/9 [0 0-0 0.000] [1 0-0 0.000] [1 0-0 0.000]
+  2 109700 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 35616-0 0.000 TQ8600m1725:....x. MM9208m1825:...... PS8600m1725:....x. CP9208m1825:......] [1 37083-0 0.000 TQ9125m1775:...... MM8958m1800:...... PS9542m1900:...... CP9458m1900:......] [1 37001-0 0.000 TQ9292m1850:...... MM9292m1850:...... PS9042m1825:...... CP9375m1875:......]
+  auswahl 4,7 |  00 2/2/2 
+== absolute-wertung 112
+3.0 ajs-3: 8 Starter, 12 Wertungsrichter, 4 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 13 Wertung(en) fehlen (zuerst Tanz 1, Paar 3). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Paar 8 disqualifiziert: letzter Platz der Runde.
+  hinweis: 48 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 113
+3.0 ajs-3: 7 Starter, 12 Wertungsrichter, 5 Tänze
+  art 00 vollständig 1 auswertbar 0 folge 
+  fehler: Tanz 1, Paar 3: Wert 8,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 1: Wert 9,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 4: Wert 8,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 2, Paar 3: Wert 9,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 2, Paar 2: Wert 9,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 1: Wert 9,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 6: Wert 9,07 liegt nicht im Raster von 0,25.
+  fehler: Tanz 4, Paar 4: Wert 8,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 4, Paar 6: Wert 9,07 liegt nicht im Raster von 0,25.
+  fehler: Tanz 5, Paar 7: Wert 9,07 liegt nicht im Raster von 0,25.
+  hinweis: Paar 1: Rückzug ab Tanz 4 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 24 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 114
+3.0 ajs-3: 4 Starter, 8 Wertungsrichter, 4 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 1,3,0,2
+  hinweis: Wertungsrichter (ID 2) für diese Runde ausgefallen: Median und Mittel über die übrigen der Gruppe TQ+PS.
+  hinweis: Paar 4 disqualifiziert: letzter Platz der Runde.
+  hinweis: 32 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  3 141792 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 36916-0 0.000 TQ8833m1800:... MM9625m1925:.... PS8833m1800:... CP9625m1925:....] [0 35250-0 0.000 TQ8625m1750:.x. MM9000m1800:.... PS8625m1750:.x. CP9000m1800:....] [0 34500-0 0.000 TQ8625m1750:..x MM8625m1725:.... PS8625m1750:..x CP8625m1725:....] [0 35126-0 0.000 TQ8750m1750:... MM8813m1750:.... PS8750m1750:... CP8813m1750:....]
+  2 149374 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 36042-0 0.000 TQ8833m1800:... MM9188m1825:.... PS8833m1800:... CP9188m1825:....] [0 37332-0 0.000 TQ9083m1800:... MM9583m1875:.x.. PS9083m1800:... CP9583m1875:.x..] [0 38084-0 0.000 TQ9625m1850:.x. MM9417m1850:..x. PS9625m1850:.x. CP9417m1850:..x.] [0 37916-0 0.000 TQ9583m1950:... MM9375m1875:.... PS9583m1950:... CP9375m1875:....]
+  4 0 4-4 k b0/0/0 bis0 110 sk0.000/9 [0 0-0 0.000] [0 0-0 0.000] [0 0-0 0.000] [0 0-0 0.000]
+  1 145962 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 37460-0 0.000 TQ9417m1850:... MM9313m1850:.... PS9417m1850:... CP9313m1850:....] [0 37376-0 0.000 TQ9875m1950:x.. MM8813m1750:.... PS9875m1950:x.. CP8813m1750:....] [0 36126-0 0.000 TQ9250m1850:... MM8813m1750:.... PS9250m1850:... CP8813m1750:....] [0 35000-0 0.000 TQ8750m1750:... MM8750m1725:.... PS8750m1750:... CP8750m1725:....]
+  auswahl 2,1,3,4 |  00 4/4/4 
+== absolute-wertung 115
+3.0 ajs-3: 9 Starter, 10 Wertungsrichter, 5 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 4 Wertung(en) fehlen (zuerst Tanz 1, Paar 8). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Paar 4: Rückzug ab Tanz 3 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: 28 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 116
+24 ajs-skating@1: 2 Starter, 3 Wertungsrichter, 1 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: Zahl der verlangten Kreuze fehlt.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 117
+24 ajs-skating@1: 7 Starter, 5 Wertungsrichter, 3 Tänze
+  art 10 vollständig 0 auswertbar 0 folge 
+  fehler: 3 Wertung(en) fehlen (zuerst Tanz 1, Paar 6). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  hinweis: Wertungsrichter (ID 3) für diese Runde ausgefallen: Gewertet wird mit den übrigen.
+  auswahl  |  00 0/0/0 
+== absolute-wertung 118
+3.0 ajs-3: 9 Starter, 10 Wertungsrichter, 4 Tänze
+  art 00 vollständig 0 auswertbar 0 folge 
+  fehler: 10 Wertung(en) fehlen (zuerst Tanz 1, Paar 3). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den Wertungsrichter für diese Runde als ausgefallen markieren.
+  fehler: Tanz 1, Paar 3: Wert 9,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 8: Wert 8,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 9: Wert 9,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 9: Wert 8,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 1, Paar 1: Wert 9,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 9: Wert 8,57 liegt nicht im Raster von 0,25.
+  fehler: Tanz 3, Paar 9: Wert 8,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 4, Paar 6: Wert 9,32 liegt nicht im Raster von 0,25.
+  fehler: Tanz 4, Paar 3: Wert 9,82 liegt nicht im Raster von 0,25.
+  fehler: Tanz 4, Paar 8: Wert 9,07 liegt nicht im Raster von 0,25.
+  hinweis: Paar 1: Rückzug ab Tanz 4 – die bis dahin erhaltenen Wertungen zählen, Platz danach (Chairperson's Handbook 1.22).
+  hinweis: Paar 7: Rückzug vor der Runde – letzter Platz der Runde, kein Paar rückt nach (Chairperson's Handbook 1.22).
+  hinweis: 50 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  auswahl  |  00 0/0/0 
+== absolute-wertung 119
+3.0 ajs-3: 4 Starter, 10 Wertungsrichter, 1 Tänze
+  art 00 vollständig 1 auswertbar 1 folge 3,0,2,1
+  hinweis: Paar 1 disqualifiziert: letzter Platz der Runde.
+  hinweis: 10 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).
+  4 35600 2-2 k b0/0/0 bis-1 000 sk0.000/9 [0 35600-0 0.000 TQ8600m1650:..... MM9200m1850:..... PS8600m1650:..... CP9200m1850:.....]
+  1 0 4-4 k b0/0/0 bis0 110 sk0.000/9 [0 0-0 0.000]
+  2 35400 3-3 k b0/0/0 bis-1 000 sk0.000/9 [0 35400-0 0.000 TQ8700m1750:..... MM9000m1800:..... PS8700m1750:..... CP9000m1800:.....]
+  3 36100 1-1 k b0/0/0 bis-1 000 sk0.000/9 [0 36100-0 0.000 TQ8700m1750:..... MM9350m1900:..... PS8700m1750:..... CP9350m1900:.....]
+  auswahl 3 |  00 1/1/1 

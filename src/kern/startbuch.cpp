@@ -107,6 +107,61 @@ bool hatStartbuchbezug(const Veranstaltung &v, const Turnier &t)
     return true;
 }
 
+namespace {
+
+Startbuchsektion neueSektion(const Starter &starter, const std::string &art)
+{
+    Startbuchsektion neu;
+    neu.turnierart = art;
+    const auto st = std::find_if(starter.startbuch.begin(), starter.startbuch.end(), [&](const Startbuchstand &x) {
+        return aufstiegsTurnierart(x.turnierart) == art && !x.startklasse.empty();
+    });
+    if (st != starter.startbuch.end()) {
+        neu.daten = true;
+        neu.stand = *st;
+    }
+    return neu;
+}
+
+bool ohneGrenze(const Startbuchsektion &s) { return s.grenzePunkte < 0 && s.grenzePlatzierungen < 0; }
+
+void nimmTurnier(Startbuchsektion &s, const Veranstaltung &v, int turnier, int starterId, const Aufstiegstabellenwahl &tabelle)
+{
+    const Turnier &t = v.turniere[static_cast<std::size_t>(turnier)];
+    s.turniere.push_back(turnier);
+    // Mittanzende Sieger und Aufsteiger tanzen regulär in einer anderen Klasse.
+    const Meldung *m = meldungVon(t, starterId);
+    const bool regulaer = !m || m->sonderstart == Sonderstart::Keine;
+    const std::string klasse = gross(t.startklasse);
+    if (regulaer && s.gemeldeteKlasse.find(klasse) == std::string::npos)
+        s.gemeldeteKlasse += (s.gemeldeteKlasse.empty() ? "" : "/") + klasse;
+    if (ohneGrenze(s) && regulaer)
+        grenzeAusTabelle(v, t, tabelle, s);
+    if (!s.daten)
+        s.hinweis = Startbuchhinweis::KeineDaten;
+    else if (regulaer && !klasseGehoertZum(v, t, s.stand.startklasse))
+        s.hinweis = std::max(s.hinweis, Startbuchhinweis::KlasseWeichtAb);
+}
+
+// Ohne Grenze aus der Tabelle gilt die laut Buchdaten; damit prüfen, ob der Aufstieg schon erfüllt ist.
+void pruefeGrenze(Startbuchsektion &s)
+{
+    if (!s.daten)
+        return;
+    if (ohneGrenze(s) && (s.stand.zielPunkte >= 0 || s.stand.zielPlatzierungen >= 0)) {
+        s.grenzePunkte = s.stand.zielPunkte;
+        s.grenzePlatzierungen = s.stand.zielPlatzierungen;
+        s.grenzeBisPlatz = s.stand.platzierungBis;
+        s.grenzeQuelle = s.stand.quelle.empty() ? satz("laut Buchdaten") : s.stand.quelle;
+    }
+    if (s.hinweis == Startbuchhinweis::Keiner
+        && aufstiegsgrenzeErreicht(s.stand.punkte, s.stand.platzierungen, s.grenzePunkte, s.grenzePlatzierungen)
+               == Dreiwert::Ja)
+        s.hinweis = Startbuchhinweis::AufstiegErfuellt;
+}
+
+} // namespace
+
 Startbuchpruefung pruefeStartbuch(const Veranstaltung &v, const Checkinbereich &b, int starterId,
                                   const Aufstiegstabellenwahl &tabelle)
 {
@@ -121,45 +176,12 @@ Startbuchpruefung pruefeStartbuch(const Veranstaltung &v, const Checkinbereich &
         const std::string art = aufstiegsTurnierart(t.turnierart);
         auto s = std::find_if(p.sektionen.begin(), p.sektionen.end(),
                               [&](const Startbuchsektion &x) { return x.turnierart == art; });
-        if (s == p.sektionen.end()) {
-            Startbuchsektion neu;
-            neu.turnierart = art;
-            for (const Startbuchstand &st : starter->startbuch)
-                if (aufstiegsTurnierart(st.turnierart) == art && !st.startklasse.empty()) {
-                    neu.daten = true;
-                    neu.stand = st;
-                    break;
-                }
-            p.sektionen.push_back(neu);
-            s = p.sektionen.end() - 1;
-        }
-        s->turniere.push_back(z.turnier);
-        // Mittanzende Sieger und Aufsteiger tanzen regulär in einer anderen Klasse.
-        const Meldung *m = meldungVon(t, starterId);
-        const bool regulaer = !m || m->sonderstart == Sonderstart::Keine;
-        const std::string klasse = gross(t.startklasse);
-        if (regulaer && s->gemeldeteKlasse.find(klasse) == std::string::npos)
-            s->gemeldeteKlasse += (s->gemeldeteKlasse.empty() ? "" : "/") + klasse;
-        if (s->grenzePunkte < 0 && s->grenzePlatzierungen < 0 && regulaer)
-            grenzeAusTabelle(v, t, tabelle, *s);
-        if (!s->daten) {
-            s->hinweis = Startbuchhinweis::KeineDaten;
-        } else if (regulaer && !klasseGehoertZum(v, t, s->stand.startklasse)) {
-            s->hinweis = std::max(s->hinweis, Startbuchhinweis::KlasseWeichtAb);
-        }
+        if (s == p.sektionen.end())
+            s = p.sektionen.insert(s, neueSektion(*starter, art));
+        nimmTurnier(*s, v, z.turnier, starterId, tabelle);
     }
     for (Startbuchsektion &s : p.sektionen) {
-        if (s.daten && s.grenzePunkte < 0 && s.grenzePlatzierungen < 0
-            && (s.stand.zielPunkte >= 0 || s.stand.zielPlatzierungen >= 0)) {
-            s.grenzePunkte = s.stand.zielPunkte;
-            s.grenzePlatzierungen = s.stand.zielPlatzierungen;
-            s.grenzeBisPlatz = s.stand.platzierungBis;
-            s.grenzeQuelle = s.stand.quelle.empty() ? satz("laut Buchdaten") : s.stand.quelle;
-        }
-        if (s.daten && s.hinweis == Startbuchhinweis::Keiner
-            && aufstiegsgrenzeErreicht(s.stand.punkte, s.stand.platzierungen, s.grenzePunkte, s.grenzePlatzierungen)
-                   == Dreiwert::Ja)
-            s.hinweis = Startbuchhinweis::AufstiegErfuellt;
+        pruefeGrenze(s);
         p.dringendster = std::max(p.dringendster, s.hinweis);
     }
     return p;

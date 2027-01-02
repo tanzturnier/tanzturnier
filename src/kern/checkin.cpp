@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdint>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <string_view>
@@ -287,85 +288,128 @@ void sortiereTreffer(const Veranstaltung &v, std::vector<Checkintreffer> &treffe
               [&](const Checkintreffer &a, const Checkintreffer &b) { return schluessel(a) < schluessel(b); });
 }
 
-std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checkinbereich &b, const std::string &eingabe)
+namespace {
+
+void ordneNummern(std::vector<int> &nummern)
 {
-    std::vector<Checkintreffer> treffer;
-    if (const Checkincode c = leseCheckincode(eingabe); c.art) {
-        if (pruefeCheckincode(v, c) == Codepruefung::Falsch)
-            return treffer;
-        // Gedruckter Code: genau dieser Treffer, unabhängig vom Bereich.
-        Checkintreffer tr;
-        tr.perCode = true;
-        if (c.art == 'W') {
-            const auto wr = std::find_if(v.wertungsrichter.begin(), v.wertungsrichter.end(),
-                                         [&](const Wertungsrichter &w) { return w.id == c.id; });
-            if (wr == v.wertungsrichter.end())
-                return treffer;
-            tr.wertungsrichterId = c.id;
-            const std::string tag = checkintag(v, b);
-            bool eingesetzt = false;
-            for (const WrCheckinzeile &z : wertungsrichterZumCheckin(v, tag))
-                eingesetzt = eingesetzt || z.wertungsrichterId == c.id;
-            if (tag.empty())
-                tr.hinweis = satz("Für den Check-in der Wertungsrichter bitte einen Tag oder ein Turnier wählen.");
-            else if (!eingesetzt)
-                tr.hinweis = satz("Der Wertungsrichter ist an diesem Tag nicht eingesetzt.");
-        } else {
-            if (!findeStarter(v, c.id))
-                return treffer;
-            tr.starterId = c.id;
-            for (const Checkinzeile &z : meldungenZumCheckin(v, b, c.id))
-                tr.startnummern.push_back(z.startnummer);
-            std::sort(tr.startnummern.begin(), tr.startnummern.end());
-            tr.startnummern.erase(std::unique(tr.startnummern.begin(), tr.startnummern.end()), tr.startnummern.end());
-            if (tr.startnummern.empty())
-                tr.hinweis = satz("Das Paar hat im gewählten Arbeitsbereich keine Meldung.");
-        }
-        treffer.push_back(tr);
+    std::sort(nummern.begin(), nummern.end());
+    nummern.erase(std::unique(nummern.begin(), nummern.end()), nummern.end());
+}
+
+Checkintreffer wertungsrichterZumCode(const Veranstaltung &v, const Checkinbereich &b, int id)
+{
+    Checkintreffer tr;
+    tr.perCode = true;
+    tr.wertungsrichterId = id;
+    const std::string tag = checkintag(v, b);
+    bool eingesetzt = false;
+    for (const WrCheckinzeile &z : wertungsrichterZumCheckin(v, tag))
+        eingesetzt = eingesetzt || z.wertungsrichterId == id;
+    if (tag.empty())
+        tr.hinweis = satz("Für den Check-in der Wertungsrichter bitte einen Tag oder ein Turnier wählen.");
+    else if (!eingesetzt)
+        tr.hinweis = satz("Der Wertungsrichter ist an diesem Tag nicht eingesetzt.");
+    return tr;
+}
+
+Checkintreffer starterZumCode(const Veranstaltung &v, const Checkinbereich &b, int id)
+{
+    Checkintreffer tr;
+    tr.perCode = true;
+    tr.starterId = id;
+    for (const Checkinzeile &z : meldungenZumCheckin(v, b, id))
+        tr.startnummern.push_back(z.startnummer);
+    ordneNummern(tr.startnummern);
+    if (tr.startnummern.empty())
+        tr.hinweis = satz("Das Paar hat im gewählten Arbeitsbereich keine Meldung.");
+    return tr;
+}
+
+// Gedruckter Code: genau dieser Treffer, unabhängig vom Bereich.
+std::vector<Checkintreffer> trefferZumCode(const Veranstaltung &v, const Checkinbereich &b, const Checkincode &c)
+{
+    if (pruefeCheckincode(v, c) == Codepruefung::Falsch)
+        return {};
+    if (c.art != 'W')
+        return findeStarter(v, c.id) ? std::vector<Checkintreffer>{starterZumCode(v, b, c.id)} : std::vector<Checkintreffer>{};
+    const bool bekannt = std::any_of(v.wertungsrichter.begin(), v.wertungsrichter.end(), [&](const Wertungsrichter &w) { return w.id == c.id; });
+    return bekannt ? std::vector<Checkintreffer>{wertungsrichterZumCode(v, b, c.id)} : std::vector<Checkintreffer>{};
+}
+
+// Suche nach Startnummer, Verbands-ID oder Namen
+class Startersuche
+{
+public:
+    Startersuche(const Veranstaltung &v, const Checkinbereich &b, const std::string &eingabe)
+        : m_v(v), m_e(ohneLeer(eingabe)), m_worte(suchwoerter(eingabe)), m_turniere(turniereImBereich(v, b))
+    {
+        // Nummern, Verbands-IDs und verstümmelte Codes nie ungefähr nehmen.
+        m_tolerant = !m_worte.empty() && std::none_of(m_e.begin(), m_e.end(), [](unsigned char c) { return std::isdigit(c); });
+    }
+
+    std::vector<Checkintreffer> suche()
+    {
+        for (const Starter &s : m_v.starter)
+            pruefe(s);
+        std::vector<Checkintreffer> treffer = std::move(m_treffer.empty() ? m_aehnliche : m_treffer);
+        sortiereTreffer(m_v, treffer);
+        // Die Eingabetaste öffnet den ersten Treffer: „Berg“ soll vor dem „TC Bergheim“ stehen.
+        std::stable_partition(treffer.begin(), treffer.end(), [&](const Checkintreffer &t) { return !m_nebenbei.count(t.starterId); });
         return treffer;
     }
-    const std::string e = ohneLeer(eingabe);
-    if (e.empty())
-        return treffer;
-    const auto worte = suchwoerter(eingabe);
-    std::set<int> nebenbei; // nur über Vorname oder Verein gefunden
-    // Nummern, Verbands-IDs und verstümmelte Codes nie ungefähr nehmen.
-    const bool tolerant = !worte.empty() && std::none_of(e.begin(), e.end(), [](unsigned char c) { return std::isdigit(c); });
-    std::vector<Checkintreffer> aehnliche;
-    const auto turniere = turniereImBereich(v, b);
-    for (const Starter &s : v.starter) {
+
+private:
+    void pruefe(const Starter &s)
+    {
         Checkintreffer tr;
         tr.starterId = s.id;
-        bool nummerPasst = false;
-        for (int i : turniere) {
-            const Meldung *m = meldungVon(v.turniere[static_cast<std::size_t>(i)], s.id);
-            if (!m || m->status == Meldestatus::Abgemeldet)
-                continue;
-            tr.startnummern.push_back(m->startnummer);
-            nummerPasst = nummerPasst || (nurZiffern(e) && std::to_string(m->startnummer) == e);
+        for (int i : m_turniere) {
+            const Meldung *m = meldungVon(m_v.turniere[static_cast<std::size_t>(i)], s.id);
+            if (m && m->status != Meldestatus::Abgemeldet)
+                tr.startnummern.push_back(m->startnummer);
         }
         if (tr.startnummern.empty())
-            continue;
-        bool passt = nummerPasst || idPasst(s, e);
-        if (!passt && !nurZiffern(e))
-            if (const int guete = namePasst(s, worte)) {
-                passt = true;
-                if (guete > 1)
-                    nebenbei.insert(s.id);
-            }
-        tr.aehnlich = !passt && tolerant && nameAehnlich(s, worte);
+            return;
+        const bool passt = trifft(s, tr.startnummern);
+        tr.aehnlich = !passt && m_tolerant && nameAehnlich(s, m_worte);
         if (!passt && !tr.aehnlich)
-            continue;
-        std::sort(tr.startnummern.begin(), tr.startnummern.end());
-        tr.startnummern.erase(std::unique(tr.startnummern.begin(), tr.startnummern.end()), tr.startnummern.end());
-        (passt ? treffer : aehnliche).push_back(tr);
+            return;
+        ordneNummern(tr.startnummern);
+        (passt ? m_treffer : m_aehnliche).push_back(tr);
     }
-    if (treffer.empty())
-        treffer = std::move(aehnliche);
-    sortiereTreffer(v, treffer);
-    // Die Eingabetaste öffnet den ersten Treffer: „Berg“ soll vor dem „TC Bergheim“ stehen.
-    std::stable_partition(treffer.begin(), treffer.end(), [&](const Checkintreffer &t) { return !nebenbei.count(t.starterId); });
-    return treffer;
+
+    bool trifft(const Starter &s, const std::vector<int> &nummern)
+    {
+        const bool ziffern = nurZiffern(m_e);
+        if (ziffern && std::any_of(nummern.begin(), nummern.end(), [&](int nr) { return std::to_string(nr) == m_e; }))
+            return true;
+        if (idPasst(s, m_e))
+            return true;
+        const int guete = ziffern ? 0 : namePasst(s, m_worte);
+        if (guete > 1)
+            m_nebenbei.insert(s.id);
+        return guete != 0;
+    }
+
+    const Veranstaltung &m_v;
+    std::string m_e;
+    std::vector<std::string> m_worte;
+    std::vector<int> m_turniere;
+    bool m_tolerant = false;
+    std::set<int> m_nebenbei; // nur über Vorname oder Verein gefunden
+    std::vector<Checkintreffer> m_treffer;
+    std::vector<Checkintreffer> m_aehnliche;
+};
+
+} // namespace
+
+std::vector<Checkintreffer> sucheZumCheckin(const Veranstaltung &v, const Checkinbereich &b, const std::string &eingabe)
+{
+    if (const Checkincode c = leseCheckincode(eingabe); c.art)
+        return trefferZumCode(v, b, c);
+    if (ohneLeer(eingabe).empty())
+        return {};
+    return Startersuche(v, b, eingabe).suche();
 }
 
 std::vector<Checkinzeile> meldungenZumCheckin(const Veranstaltung &v, const Checkinbereich &b, int starterId)
@@ -540,6 +584,55 @@ std::string nimmNachmeldungZurueck(Veranstaltung &v, int turnier, int starterId,
 
 // --- Buchung über das Netz ----------------------------------------------------
 
+namespace {
+
+using Buchungsende = std::optional<std::string>; // gesetzt: Die Buchung endet hier mit dieser Meldung.
+
+Buchungsende bucheNachmeldung(Veranstaltung &v, int turnier, const Meldung *m, const Checkinbuchung &b, const Checkinbuchung::Eintrag &e)
+{
+    if (m && m->status != Meldestatus::Abgemeldet)
+        return {}; // schon da: doppelt gesendet oder anderswo nachgemeldet
+    std::string fehler;
+    if (meldeNachImCheckin(v, turnier, b.starterId, &fehler, b.zeitpunkt, e.sonderstart) == 0)
+        return fehler;
+    return {};
+}
+
+Buchungsende bucheEintrag(Veranstaltung &v, const Checkinbuchung &b, const Checkinbuchung::Eintrag &e)
+{
+    const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) { return x.id == e.turnierId; });
+    if (t == v.turniere.end())
+        return satz("Turnier nicht gefunden.");
+    // Ein Rechner mit älterem Programmstand nennt auch für die Anwesenheit das Partnerturnier.
+    const int gemeldet = static_cast<int>(t - v.turniere.begin());
+    if (e.ruecknahme) {
+        if (!meldungZu(v, *t, b.starterId))
+            return {}; // schon zurückgenommen
+        std::string grund = nimmNachmeldungZurueck(v, gemeldet, b.starterId, b.zeitpunkt);
+        return grund.empty() ? Buchungsende{} : Buchungsende{std::move(grund)};
+    }
+    if (e.nachmeldung)
+        return bucheNachmeldung(v, gemeldet, meldungZu(v, *t, b.starterId), b, e);
+    const int i = meldungVon(*t, b.starterId) ? gemeldet : meldeortIndex(v, gemeldet);
+    const Meldung *m = meldungVon(v.turniere[static_cast<std::size_t>(i)], b.starterId);
+    if (m && m->anwesenheit != e.vorher && m->anwesenheit != e.neu)
+        return satz("Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.");
+    std::string fehler = checkeEin(v, i, b.starterId, e.neu, b.zeitpunkt);
+    return fehler.empty() ? Buchungsende{} : Buchungsende{std::move(fehler)};
+}
+
+Buchungsende bucheStartbuch(Starter &s, const Checkinbuchung &b)
+{
+    for (std::size_t i = 0; i < b.startbuch.size(); ++i) {
+        if (i < b.startbuchVorher.size() && !startbuchUnveraendert(s, b.startbuchVorher[i], b.startbuch[i]))
+            return satz("Der Stand des Startbuchs wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.");
+        trageStartbuchEin(s, b.startbuch[i]);
+    }
+    return {};
+}
+
+} // namespace
+
 std::string bucheCheckin(Veranstaltung &v, const Checkinbuchung &b)
 {
     if (b.wertungsrichterId > 0) {
@@ -551,40 +644,12 @@ std::string bucheCheckin(Veranstaltung &v, const Checkinbuchung &b)
     if (b.starterId <= 0 || b.eintraege.empty())
         return satz("Die Check-in-Buchung ist nicht lesbar.");
     Veranstaltung kandidat = v;
-    for (const Checkinbuchung::Eintrag &e : b.eintraege) {
-        const auto t = std::find_if(kandidat.turniere.begin(), kandidat.turniere.end(), [&](const Turnier &x) { return x.id == e.turnierId; });
-        if (t == kandidat.turniere.end())
-            return satz("Turnier nicht gefunden.");
-        // Ein Rechner mit älterem Programmstand nennt auch für die Anwesenheit das Partnerturnier.
-        const int gemeldet = static_cast<int>(t - kandidat.turniere.begin());
-        if (e.ruecknahme) {
-            if (!meldungZu(kandidat, *t, b.starterId))
-                continue; // schon zurückgenommen
-            if (std::string grund = nimmNachmeldungZurueck(kandidat, gemeldet, b.starterId, b.zeitpunkt); !grund.empty())
-                return grund;
-            continue;
-        }
-        const int i = e.nachmeldung || meldungVon(*t, b.starterId) ? gemeldet : meldeortIndex(kandidat, gemeldet);
-        const Meldung *m = e.nachmeldung ? meldungZu(kandidat, *t, b.starterId) : meldungVon(kandidat.turniere[static_cast<std::size_t>(i)], b.starterId);
-        std::string fehler;
-        if (e.nachmeldung) {
-            if (m && m->status != Meldestatus::Abgemeldet)
-                continue; // schon da: doppelt gesendet oder anderswo nachgemeldet
-            if (meldeNachImCheckin(kandidat, i, b.starterId, &fehler, b.zeitpunkt, e.sonderstart) == 0)
-                return fehler;
-            continue;
-        }
-        if (m && m->anwesenheit != e.vorher && m->anwesenheit != e.neu)
-            return satz("Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.");
-        if (fehler = checkeEin(kandidat, i, b.starterId, e.neu, b.zeitpunkt); !fehler.empty())
-            return fehler;
-    }
+    for (const Checkinbuchung::Eintrag &e : b.eintraege)
+        if (const Buchungsende ende = bucheEintrag(kandidat, b, e))
+            return *ende;
     if (Starter *s = findeStarter(kandidat, b.starterId))
-        for (std::size_t i = 0; i < b.startbuch.size(); ++i) {
-            if (i < b.startbuchVorher.size() && !startbuchUnveraendert(*s, b.startbuchVorher[i], b.startbuch[i]))
-                return satz("Der Stand des Startbuchs wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.");
-            trageStartbuchEin(*s, b.startbuch[i]);
-        }
+        if (const Buchungsende ende = bucheStartbuch(*s, b))
+            return *ende;
     v = std::move(kandidat);
     return {};
 }

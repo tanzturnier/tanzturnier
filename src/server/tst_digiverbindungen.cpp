@@ -177,7 +177,9 @@ Http https(Rechner &r, const QByteArray &methode, const QString &pfad, const QJs
         a.setRawHeader("Authorization", "Bearer " + sitzung.toLatin1());
     QNetworkReply *antwort = nam.sendCustomRequest(a, methode, QJsonDocument(o).toJson());
     QSignalSpy fertig(antwort, &QNetworkReply::finished);
-    fertig.wait(5000);
+    // Großzügig: Auf einem ausgelasteten Rechner dauert der TLS-Aufbau auch einmal länger als fünf Sekunden.
+    if (!fertig.wait(20000) || antwort->error() != QNetworkReply::NoError)
+        qInfo() << methode << pfad << (antwort->isFinished() ? antwort->errorString() : QStringLiteral("keine Antwort in 20 s"));
     Http h;
     h.status = antwort->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
     h.roh = antwort->readAll();

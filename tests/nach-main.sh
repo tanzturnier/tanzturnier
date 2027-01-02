@@ -53,10 +53,11 @@ aufbau() {
     git init -q --bare haupt.git
     git clone -q haupt.git andere 2>/dev/null
     cd andere
-    mkdir -p src/kern docs werkzeuge
+    DATEI=src/kern/ablauf.cpp
+    mkdir -p src/kern src/app docs werkzeuge
     printf '#!/bin/sh\necho "groesse $*" >>"$PROTOKOLL"\n[ ! -f "$HOME/zugross" ]\n' >werkzeuge/codegroesse.py
     chmod +x werkzeuge/codegroesse.py
-    seq 1 20 >src/kern/ablauf.cpp
+    seq 1 20 | tee src/kern/ablauf.cpp >src/app/netzteile.cpp
     echo a >docs/a.md
     echo build/ >.gitignore
     git add . && git commit -qm Anfang && git push -q origin main
@@ -68,8 +69,8 @@ aufbau() {
     # tst_netzbetrieb: zuletzt gescheitert, ctest kennt keine Dauer
     printf 'tst_netzbetrieb 0 0\ntst_schnell 3 0.2\ntst_vergleichslauf 3 48\ntst_tafarten 3 169\n---\ntst_alt\n' >build/Testing/Temporary/CTestCostData.txt
 }
-eigene() { sed -i.bak "$1" src/kern/ablauf.cpp && rm src/kern/ablauf.cpp.bak && git commit -qam eigene; }
-andere() { (cd "$T/andere" && sed -i.bak "$1" src/kern/ablauf.cpp && rm src/kern/ablauf.cpp.bak && git commit -qam andere && git push -q); }
+eigene() { sed -i.bak "$1" "$DATEI" && rm "$DATEI.bak" && git commit -qam eigene; }
+andere() { (cd "$T/andere" && sed -i.bak "$1" "$DATEI" && rm "$DATEI.bak" && git commit -qam andere && git push -q); }
 
 aufbau; eigene '1s/.*/eins/'
 pruefe "main unverändert: Ausgang 0" start 0
@@ -82,6 +83,10 @@ pruefe "dieselbe Datei ohne Konflikt: Ausgang 0" start 0
 pruefe "  gepusht" auf_main
 pruefe "  dazu die Tests zum Kern" lief '-R .*tst_vergleichslauf'
 pruefe "  nicht die ganze Testreihe" lief_nicht 'tst_tafarten.*-R|-R.*tst_tafarten'
+
+aufbau; DATEI=src/app/netzteile.cpp; eigene '1s/.*/eins/'; andere '20s/.*/zwanzig/'
+pruefe "gemeinsame Datei des Netzbetriebs: Ausgang 0" start 0
+pruefe "  auch der Test seiner Teile" lief '-R .*tst_netzbetrieb\|tst_netzteile'
 
 aufbau; eigene '1s/.*/eins/'; touch "$T/dazwischen"
 pruefe "main läuft während des Baus weiter: Ausgang 0" start 0

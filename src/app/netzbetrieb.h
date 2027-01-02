@@ -65,6 +65,13 @@
 // Hauptfenster) werden gezählt; frei wird erst, wenn keiner mehr hält.
 #pragma once
 
+#include "netzablage.h"
+#include "netzeinstellungen.h"
+#include "netzteile.h" // sperrbereichName, kopfteil, wendeKopfteilAn, kSperre…
+#include "netzhauptrechner.h"
+#include "netzkopfverlauf.h"
+#include "netzvergleich.h"
+
 #include "kern/aufstellung.h"
 #include "kern/checkin.h"
 #include "kern/modell.h"
@@ -90,69 +97,6 @@ class QWebSocket;
 
 namespace tz {
 
-// Sperrbereiche des Kopfs (2026-12-21). Turniere: netz::turnierSperrbereich(id).
-// Kein Sperrbereich, nur Bereich einer Datei der Prüfliste: Check-in-Buchungen (pruefliste.h).
-inline const QString kPruefCheckin = QStringLiteral("checkin");
-inline const QString kPruefStartgeld = QStringLiteral("startgeld"); // additiv 2026-12-31
-inline const QString kSperreVeranstaltung = QStringLiteral("veranstaltung");
-inline const QString kSperreFlaechen = QStringLiteral("flaechen");
-inline const QString kSperreTurniere = QStringLiteral("turniere");
-// Lesbarer Name eines Sperrbereichs („Stammdaten der Veranstaltung“, „Flächen“,
-// „Turnierliste“, „Turnier ‹Name›“).
-QString sperrbereichName(const Veranstaltung &v, const QString &bereich);
-// Ausschnitt des Kopfs für einen Sperrbereich (feste Feldliste, nie ganze
-// Listen wie Starter, Zahlungen oder Check-in). Für „turniere“: Reihenfolge der
-// Turnier-IDs und die Turniere, deren ID nicht in `bekannt` steht (neu angelegt).
-QJsonObject kopfteil(const Veranstaltung &v, const QString &bereich, const QSet<int> &bekannt = {});
-// Wendet einen Ausschnitt auf das Modell an (Hauptrechner). Ändert nur die
-// Felder des Bereichs. `gesperrt`: Turniere, die ein anderer Rechner hält –
-// sie werden nicht angefasst (Flächen: Zuordnung bleibt) und dürfen nicht
-// gelöscht werden. false mit Grund, dann bleibt das Modell unverändert.
-bool wendeKopfteilAn(Veranstaltung &v, const QString &bereich, const QJsonObject &teil,
-                     const QSet<int> &gesperrt = {}, QString *fehler = nullptr);
-
-// Dauerhafte Einstellungen dieses Rechners für den Netzbetrieb. Ablage:
-// `<datenOrdner>/netz.json` (Rechte 0600) neben der TLS-Identität
-// (`netz-schluessel.pem`, `netz-zertifikat.pem`). datenOrdner ist der
-// AppData-Ordner des Programms (QStandardPaths::AppDataLocation).
-struct Netzeinstellungen {
-    QString datenOrdner;
-    QString rechnerKennung;      // UUID je Installation
-    QString neueKennung;         // gezogen, weil ein zweiter Rechner dieselbe hat; gilt ab der nächsten Teilnahme
-    QString rechnerName;         // Vorgabe: Name des Rechners im Netz
-    quint16 ankuendigungsPort = netz::kAnkuendigungsPort;
-    quint16 dienstPort = netz::kDienstPort;
-    QHash<QString, QString> angeheftet;     // Hauptrechner-Kennung -> Fingerabdruck
-    QHash<QString, quint64> amtszeiten;     // Veranstaltungskennung -> höchste Amtszeit (Hauptrechner)
-    // Kopplungscode je Veranstaltung, nur am Hauptrechner (Klartext in der
-    // 0600-Datei, Schutzklasse wie der private Schlüssel; Risiko siehe arc42 R3).
-    QHash<QString, QString> kopplungscodes;
-    // Zuletzt genutzte Kopplung (Arbeitsplatz): zur Vorauswahl, ohne Code.
-    QString letzteVeranstaltung;
-    QString letzteVeranstaltungName;
-    QString letzteAdresse;
-    quint16 letzterPort = 0;
-    // Nutzervorgabe 2026-12-20: Eine gespeicherte, offene Veranstaltung wird
-    // von selbst im Netz bereitgestellt, ohne Kopplungscode. Beides abschaltbar.
-    bool vonSelbstBereitstellen = true;
-    bool kopplungscodeVerlangen = false;
-    // Hauptrechner: Rechner, die Turniere führen dürfen (Veranstaltung -> Rechnerkennungen), einmal
-    // gefragt. Die Kennung gibt der Rechner selbst an: Schutz vor Versehen, nicht vor Angreifern.
-    QHash<QString, QStringList> turnierRechner;
-    // Hauptrechner: Turniersperren anderer Rechner (Veranstaltung -> {zeit, liste}). Nach einem Absturz
-    // bleiben sie belegt; drüben wird vielleicht ohne Verbindung weitergewertet.
-    QHash<QString, QJsonObject> turniersperren;
-
-    static QString standardOrdner();
-    // Lädt oder legt an (Rechnerkennung, Rechnername = Hostname).
-    static Netzeinstellungen laden(const QString &ordner);
-    bool speichern(QString *fehler = nullptr) const;
-    // Programmschalter: --netz-datenordner PFAD, --netz-port-ankuendigung N,
-    // --netz-port-dienst N, --netz-rechnername NAME (für zwei Instanzen auf
-    // einem Rechner und Hallen mit belegten Ports).
-    static Netzeinstellungen ausArgumenten(const QStringList &argumente);
-};
-
 // Ziel einer Verbindung (aus der Liste, von Hand/Sondierung oder QR-Text).
 struct Netzziel {
     QString kennung;          // Veranstaltungskennung
@@ -171,6 +115,8 @@ struct Netzziel {
     // Unvereinbar, und welche Version hier fehlt, ist unbekannt: nur zeigen, nicht verbinden.
     bool nurAnzeige() const { return !vereinbar() && programm.isEmpty(); }
 };
+
+struct Netzlage; // netzstatus.h
 
 class Netzbetrieb final : public QObject {
     Q_OBJECT
@@ -567,34 +513,80 @@ signals:
 
 private:
     void protokolliere(const QString &text);
+    Netzlage lage() const; // Momentaufnahme für Ampel und Texte, ohne Sperren und Übertragungsstand
     static QString nichtsBereitgestellt(const QString &adresse, quint16 port, const QString &grund);
     void pruefen();
+    bool loeseKonflikt(); // true = neu bereitgestellt
+    void pruefeVerbindung();
+    void folgeAdresse(const Netzziel &z);
+    void meldeUebersicht();
     void anwenden();
+    struct Eingang { // was anwenden() aus dem Protokoll übernimmt
+        netz::Position pos;
+        bool voll = false, kopfNeu = false;
+        QJsonObject kopf;
+        QMap<int, QJsonObject> teile;
+        QList<int> neu;
+        QSet<int> echo; // im empfangenen Stand nachziehen, aber nicht anzeigen
+        QSet<int> checkinTurniere;
+    };
+    Eingang liesEingang(const netz::Aenderungsprotokoll &p);
+    void liesTurnieraenderung(const netz::Aenderung &a, int id, Eingang &e);
+    bool uebernimmEingang(Eingang &e);
+    bool setzeEmpfangenesZusammen(quint64 stand, QString &grund);
+    bool liesTurniere(const Eingang &e);
+    bool meldeZuAlt(const QString &grund);
+    void gleicheGehalteneAb(const netz::Aenderungsprotokoll &p, Eingang &e);
+    bool fuehreAnwesenheitZusammen(int id, Eingang &e);
     void sendeStand();
+    void oeffneKanal();
+    void verknuepfeKnoten();
+    void verknuepfeSperren();
+    void andererRechnerAntwortet(const QString &rechner, const QString &name);
+    void fingerabdruckAbgelehnt(const QString &hr, const QString &erwartet, const QString &gesehen);
     void verbindungVerknuepfen();
+    void angemeldetGeaendert(bool an);
+    void anmeldungAbgelehnt(const QString &grund);
     void einstellungenSichern();
     void melde(Fehlerart art, const QString &text);
     // Stufe 2b
     void verdichtenWennNoetig();
-    void verteileTeile(const QJsonObject &doc, bool erzwingen);
+    QString kopplungscodeFuer(const QString &kennung);
+    void uebernimmFruehereSperren(const QString &kennung);
+    void verknuepfeDienst(const netz::HauptrechnerDienst *dienst);
     void apSenden();
-    void fremdeAenderungAmHauptrechner(const netz::Aenderung &a);
+    void sendeKopfteile(const Veranstaltung &v, const QJsonObject &kopf);
+    void gebeWartendeFrei();
+    void sendeTurnier(int id, const QJsonObject &teil, const QJsonArray &starter, const QElapsedTimer &uhr);
     void apErledigt(quint64 auftragNr, quint64 nummer, const QString &ungesichert);
+    void zahlungErledigt(quint64 auftragNr, const Zahlung &zahlung, const QString &ungesichert);
+    void checkinErledigt(quint64 auftragNr, const Checkinbuchung &b, const QString &ungesichert);
+    void kopfteilErledigt(quint64 auftragNr, const QString &b);
+    void turnierErledigt(quint64 auftragNr, int id, quint64 nummer);
+    void merkeGrundlage(int id, quint64 nummer);
     bool fremdGeaendert(int turnierId) const;
     void apAbgelehnt(const netz::Auftrag &a, const QString &grund);
     void sperrenPruefen();
+    void pruefeEigeneSperren();
     void sperreAntwort(const QString &bereich, bool erteilt, const QString &name);
+    void kopfsperreAntwort(const QString &bereich, bool erteilt, const QString &name);
+    bool turniersperreErteilt(int t, const QString &name);
+    struct Sperrinhaber {
+        bool meins = false;
+        QString name;
+    };
+    Sperrinhaber inhaberVon(const QString &bereich, const QList<netz::Sperre> &liste) const;
+    QSet<int> empfangeneTurniere() const;
     void verliereTurnier(int turnierId, const QString &grund, const QString &sicherungsgrund);
     netz::HauptrechnerDienst::Freigabe pruefeFreigabe(const QString &rechner, const QString &name);
     void merkeTurniersperren();
     QJsonArray neueStarter(int turnierId, const QJsonObject &kopf, const QJsonObject &teil) const;
     QJsonArray starterImAuftrag(int turnierId, const QJsonObject &kopf, const QJsonObject &teil) const; // dazu geänderte Teams
     // Stand eines gehaltenen Turniers, solange er nicht bestätigt ist (`<datenOrdner>/laufend/`).
-    QString laufendPfad(int turnierId) const;
+    Netzablage ablage() const;
     bool nurTeamGeaendert(int turnierId, const QJsonObject &teil, const QJsonArray &starter) const;
     bool schreibeLaufend(int turnierId, const QJsonObject &teil, const QJsonArray &starter, bool bestaetigt = false);
     // Dasselbe für die Kopf-Ausschnitte. Sie werden nie von selbst eingetragen, nur in die Prüfliste gelegt.
-    QString kopfLaufendPfad(const QString &bereich) const;
     void schreibeKopfLaufend(const QString &bereich, const QByteArray &teil);
     void loescheKopfLaufend(const QString &bereich);
     void pruefeKopfLaufende();
@@ -605,55 +597,44 @@ private:
     void nenneBasis(QJsonObject &o, int turnierId) const;
     bool schreibeStand(const QString &pfad, int turnierId, const QJsonObject &teil, const QJsonArray &starter, const QString &bestaetigtBei, quint64 auftrag = 0);
     // Letzter bestätigter Stand eines hier bearbeiteten, inzwischen geschlossenen Turniers (`<datenOrdner>/bestaetigt/`).
-    QString bestaetigtPfad(int turnierId) const;
     void hebeBestaetigtAuf(int turnierId);
     void pruefeBestaetigte();
     void pruefeBestaetigtes(const QString &jetzt);
-    // Empfangene Stände vormerken. Liefert nach einem Wechsel der Bereitstellung die Turniere, deren neuer Stand älter ist als
-    // der zuletzt empfangene.
-    struct Aelter {
-        int turnier = 0;
-        QJsonObject teil; // zuletzt empfangen
-        QJsonArray starter;
-        QStringList frueher; // Prüfsummen, die letzte ist die von `teil`
-    };
-    QList<Aelter> vergleicheVerlauf();
-    void vergissVerlauf();
+    bool fuehrt(int turnierId) const; // Sperre gehalten oder Stand wartet auf seine Sperre
     void pruefeEigenenStand();
-    QList<Aelter> merkeEmpfangene(const netz::Position &pos, const QList<int> &geaendert, bool voll);
-    void sichereAeltere(const QList<Aelter> &l);
+    void sichereAeltere(const QList<Empfangsverlauf::Aelter> &l);
     // Ebenso für Stammdaten und Flächen, auf der Platte unter `<datenOrdner>/bestaetigt/…-kopf.json`.
-    QString kopfverlaufPfad() const;
-    void ladeKopfverlauf();
     void schreibeKopfverlauf();
-    void merkeKopfteil(const QString &bereich, const QJsonObject &teil);
     void pruefeKopfverlauf(const QString &jetzt);
     void pruefeBestaetigteCheckins();
     void pruefeBestaetigteZahlungen();
     void pruefeBestaetigteTeams();
     void pruefeBestaetigteTurnierliste();
-    QString merklistePfad(const QString &art) const;
-    bool hierBestaetigt(const QJsonObject &gemerkt) const;
-    bool schonEnthalten(const QJsonObject &gemerkt, const char *liste) const;
+    Vergleichsstand vergleichsstand() const; // nur mit m_empfangen
     void merke(const QString &art, const QJsonObject &eintrag);
-    QList<QJsonObject> gemerkte(const QString &art) const;
-    bool schreibeMerkliste(const QString &art, const QList<QJsonObject> &eintraege);
+    void schreibeMerkliste(const QString &art, const QList<QJsonObject> &eintraege);
     QJsonArray starterFuerMerkliste(int starterId) const;
-    QString checkinPfad() const;
     void merkeCheckin(const Checkinbuchung &b, quint64 auftragNr);
     bool zahlungBeantwortet(const QString &kennung, bool gebucht, const QString &grund); // true = gehörte zur Prüfliste
     void checkinBeantwortet(const QString &kennung, bool gebucht, const QString &grund);
     // Hatte der Hauptrechner diesen bestätigten Stand schon, als er bereitgestellt hat?
     bool hauptrechnerHatte(int turnierId, const QJsonObject &teil, quint64 auftrag) const; // auftrag 0: nicht bekannt
-    void merkeNetzstand(int turnierId, const QString &rechner, const QString &summe);
     void vorErteilung(const QString &bereich, const QString &rechner);
     void merkeAmtszeiten();
     void fordereLaufende();
     void nimmLaufendAuf(int turnierId, bool erteilt);
+    void hebeUnlesbarenAuf(int turnierId);
+    void nimmWiederAuf(int turnierId, const Turnier &t, const QString &heute, const QJsonArray &starter);
+    bool passtZumHeutigen(int turnierId, Turnier &t, const QJsonObject &o, bool eintragen) const;
     static QString bereitstellung(quint64 amtszeit, const QString &rechner);
     QString bereitstellungJetzt() const; // mit der verbunden ist
     quint64 amtszeitJetzt() const;       // des Hauptrechners, auch wenn dieser Rechner es selbst ist; 0 = keiner
     void beendeTeilnahme(const QString &grund, bool wechsel);
+    void schreibeBestaetigteLaufend();
+    QList<QPair<int, QString>> sichereOffeneTurniere();
+    void meldeUnbestaetigteBuchungen();
+    void gebeAllesFrei();
+    void vergissTeilnahme();
     QString sichereEingabe(int turnierId, const QByteArray &teilJson, const QString &grund, const QJsonArray &starterImAuftrag = {}, bool nurTeam = false);
     // 2026-12-21
     void turnierAnfordern(int turnierId);
@@ -671,10 +652,12 @@ private:
     QByteArray arbeitsstandVon(const QString &bereich) const;
     void pruefeintragFrei(const QString &bereich);
     QStringList gehalteneKopfbereiche() const;
-    QString pruefeAuftrag(netz::Auftrag &a);
     void checkinsEintragen(int turnierId); // AP: noch nicht eingetragene Buchungen des gehaltenen Turniers
     // HR: Turniere der Nachmeldungen, die ein anderer Rechner gerade hält, als Sätze.
     std::optional<Veranstaltung> zusammenbauen(QString *fehler = nullptr) const;
+
+    friend class Hauptrechnerseite;
+    Hauptrechnerseite m_hr{*this};
 
     Netzeinstellungen m_e;
     netz::Systemuhr m_uhr;               // vor dem Knoten: er hält eine Referenz
@@ -733,23 +716,10 @@ private:
     std::function<const Veranstaltung *()> m_arbeit;
     int m_verdichtenAb = 64;
     qint64 m_letzteNutzlastBytes = 0;
-    QHash<QString, QByteArray> m_verteilt;   // HR: Teil -> zuletzt verteilter Inhalt (kompaktes JSON)
-    QSet<int> m_hinweisGegeben;              // HR: fremd gesperrt, schon gemeldet
     QJsonObject m_kopf;                      // AP: empfangener Kopf
     QMap<int, QJsonObject> m_teile;          // AP: empfangene Turniere
-    // AP: je Turnier der zuletzt empfangene Stand und die Prüfsummen der früheren. Bleibt beim Trennen im Speicher: Zu einem
-    // Ersatzrechner verbindet man sich von Hand neu.
-    struct Empfangen {
-        QJsonObject teil;
-        QStringList verlauf; // ohne `teil`
-    };
-    QHash<int, Empfangen> m_verlauf;
-    QJsonArray m_verlaufStarter, m_verlaufZahlungen;
-    QList<QJsonObject> m_zahlungenVermisst; // nach einem Wechsel nicht mehr dabei, noch nicht in der Prüfliste
-    QString m_verlaufVeranstaltung;
-    QString m_verlaufBereitstellung;
-    QMap<QString, Empfangen> m_kopfverlauf; // je Kopf-Ausschnitt
-    QString m_kopfverlaufVeranstaltung, m_kopfverlaufBei;
+    Empfangsverlauf m_verlauf;               // AP
+    Kopfverlauf m_kopfverlauf;               // AP
     bool m_letzteKopf = false;
     QList<int> m_letzteTurniere;
     QJsonObject m_kopfBasis;                 // AP: Kopf des Arbeitsstands nach der Übernahme
@@ -783,8 +753,11 @@ private:
     };
     // Bestätigte Änderungen, deren Kopf da ist: Was der Hauptrechner davon nicht eingetragen hat, kommt in die Prüfliste.
     bool schliesseTeamsAb(bool voll); // true = etwas davon fehlt dort
+    void merkeTeam(int id, const Teamstand &x);
+    void meldeOffeneTeams(int id, const QMap<int, Teamstand> &offen, const QStringList &namen, bool ausstehend);
+    QString sichereOffeneTeams(int id, const QMap<int, Teamstand> &offen);
+    QString sichereFehlendeTeams(int id, const QMap<int, Teamstand> &teams, const QJsonObject &dort);
     QHash<int, QMap<int, Teamstand>> m_teams;
-    bool m_kopfErneut = false; // Hauptrechner: den Kopf beim nächsten Verteilen auch unverändert senden
     QHash<QString, QByteArray> m_kopfLaufendStand; // AP: ebenso je Kopf-Ausschnitt, nur in dieser Teilnahme geschrieben
     QHash<int, QStringList> m_gestellt;      // AP: Prüfsummen der letzten Aufträge
     struct Bestaetigt {
@@ -796,8 +769,6 @@ private:
     QHash<int, QJsonObject> m_unterwegsTeil; // AP: Inhalt des Auftrags in m_unterwegs
     QString m_bestaetigtGeprueft;            // AP: Bereitstellung, gegen die `bestaetigt/` schon verglichen ist
     quint64 m_beginnNummer = 0;              // HR: Stand gleich nach dem Bereitstellen
-    QJsonObject m_netzHuelle;                // HR: Netzstand bei der Bereitstellung, geht mit jedem Kopf hinaus
-    QSet<int> m_doppelteNummer;              // HR: Turnierauftrag mit anderweitig vergebener Nummer angenommen
     bool m_wechselt = false;
     std::function<bool()> m_aufschub;
     QElapsedTimer m_sperrenMerkUhr;
@@ -817,7 +788,6 @@ private:
     QSet<QString> m_kopfNeuAngefragt;        // AP: nach Wiederverbinden erneut angefragt
     QSet<QString> m_kopfFreigebenNach;       // AP: freigeben, sobald bestätigt
     QHash<QString, quint64> m_kopfUnterwegs; // AP: Bereich -> Auftragsnummer
-    QHash<QString, QByteArray> m_kopfVonAuftrag; // HR: zuletzt aus einem kopf:-Auftrag angewendeter Ausschnitt
     QHash<QString, QByteArray> m_kopfGesendet; // AP: zuletzt gestellter Ausschnitt
     QSet<QString> m_kopfSchmutzig;           // AP: bearbeitet, noch nicht gestellt
     QHash<QString, QString> m_pruefOffen;    // AP: Sperrbereich -> Datei der Prüfliste in Übernahme

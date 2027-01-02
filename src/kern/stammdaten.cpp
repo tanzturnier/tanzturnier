@@ -354,65 +354,78 @@ const char *zustandText(Turnierzustand z)
     return "noch nicht begonnen";
 }
 
+namespace {
+
+struct Meldestand {
+    int gemeldet = 0;
+    int anwesend = 0;
+};
+
+Meldestand meldestand(const Turnier &t)
+{
+    Meldestand x;
+    for (const Meldung &m : t.meldungen) {
+        if (m.status == Meldestatus::Abgemeldet)
+            continue;
+        ++x.gemeldet;
+        x.anwesend += m.anwesenheit == Anwesenheit::Anwesend ? 1 : 0;
+    }
+    return x;
+}
+
+// Platzierungsrunde, in der keine Wertung mehr fehlt
+bool endrundeVollstaendig(const Runde &r)
+{
+    if (!istPlatzierungsrunde(r) || r.startnummern.empty() || r.wertungen.empty())
+        return false;
+    for (const auto &tanz : r.wertungen)
+        for (const auto &zeile : tanz)
+            if (zeile.empty() || std::find(zeile.begin(), zeile.end(), 0) != zeile.end())
+                return false;
+    return true;
+}
+
+// Kurzform von rundenName: „VR“, „HR“ (Hoffnungsrunde), „2. ZwR“, „VF“, „HF“, „ER“.
+std::string kurzerRundenname(std::string name)
+{
+    for (const auto &[lang, kurz] : {std::pair{"Vorrunde", "VR"}, {"Hoffnungsrunde", "HR"}, {"Zwischenrunde", "ZwR"},
+                                     {"Viertelfinale", "VF"}, {"Halbfinale", "HF"}, {"Endrunde", "ER"}})
+        if (const auto i = name.find(lang); i != std::string::npos)
+            name.replace(i, std::string(lang).size(), kurz);
+    return name;
+}
+
+} // namespace
+
 Turnierstand turnierstand(const Turnier &t)
 {
     Turnierstand st;
     // Gesetzter Zustand des geführten Ablaufs geht vor; „läuft“ wird mit dem
     // Kurzstand der Runden beschrieben.
-    switch (t.ablauf.zustand) {
-    case Ablaufzustand::Ausgefallen: st.zustand = Turnierzustand::Ausgefallen; return st;
-    case Ablaufzustand::Abgeschlossen: st.zustand = Turnierzustand::Abgeschlossen; return st;
-    case Ablaufzustand::Laeuft:
-        if (t.runden.empty()) {
-            st.zustand = Turnierzustand::Laeuft;
-            int gemeldet = 0, anwesend = 0;
-            for (const Meldung &m : t.meldungen) {
-                if (m.status == Meldestatus::Abgemeldet)
-                    continue;
-                ++gemeldet;
-                anwesend += m.anwesenheit == Anwesenheit::Anwesend ? 1 : 0;
-            }
-            st.kurz = satz("%1 von %2 anw.", anwesend, gemeldet);
-            return st;
-        }
-        break;
-    case Ablaufzustand::NichtBegonnen:
-    case Ablaufzustand::Unbestimmt: break;
+    if (t.ablauf.zustand == Ablaufzustand::Ausgefallen) {
+        st.zustand = Turnierzustand::Ausgefallen;
+        return st;
     }
+    if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen) {
+        st.zustand = Turnierzustand::Abgeschlossen;
+        return st;
+    }
+    const bool laeuft = t.ablauf.zustand == Ablaufzustand::Laeuft;
     if (t.runden.empty()) {
-        int gemeldet = 0, anwesend = 0;
-        for (const Meldung &m : t.meldungen) {
-            if (m.status == Meldestatus::Abgemeldet)
-                continue;
-            ++gemeldet;
-            anwesend += m.anwesenheit == Anwesenheit::Anwesend ? 1 : 0;
-        }
-        if (anwesend > 0)
-            st.kurz = satz("%1 von %2 anw.", anwesend, gemeldet);
+        if (laeuft)
+            st.zustand = Turnierzustand::Laeuft;
+        const Meldestand m = meldestand(t);
+        if (laeuft || m.anwesend > 0)
+            st.kurz = satz("%1 von %2 anw.", m.anwesend, m.gemeldet);
         return st;
     }
     const Runde &r = t.runden.back();
-    if (istPlatzierungsrunde(r) && !r.startnummern.empty() && !r.wertungen.empty()) {
-        bool vollstaendig = true;
-        for (const auto &tanz : r.wertungen)
-            for (const auto &zeile : tanz) {
-                vollstaendig = vollstaendig && !zeile.empty();
-                for (int w : zeile)
-                    vollstaendig = vollstaendig && w != 0;
-            }
-        if (vollstaendig && t.ablauf.zustand != Ablaufzustand::Laeuft) {
-            st.zustand = Turnierzustand::Abgeschlossen;
-            return st;
-        }
+    if (!laeuft && endrundeVollstaendig(r)) {
+        st.zustand = Turnierzustand::Abgeschlossen;
+        return st;
     }
     st.zustand = Turnierzustand::Laeuft;
-    // Kurzform von rundenName: „VR“, „HR“ (Hoffnungsrunde), „2. ZwR“, „VF“, „HF“, „ER“.
-    std::string name = rundenName(t, static_cast<int>(t.runden.size()) - 1);
-    for (const auto &[lang, kurz] : {std::pair{"Vorrunde", "VR"}, {"Hoffnungsrunde", "HR"}, {"Zwischenrunde", "ZwR"},
-                                     {"Viertelfinale", "VF"}, {"Halbfinale", "HF"}, {"Endrunde", "ER"}})
-        if (const auto i = name.find(lang); i != std::string::npos)
-            name.replace(i, std::string(lang).size(), kurz);
-    st.kurz = name + ": " + std::to_string(r.startnummern.size());
+    st.kurz = kurzerRundenname(rundenName(t, static_cast<int>(t.runden.size()) - 1)) + ": " + std::to_string(r.startnummern.size());
     return st;
 }
 
@@ -481,31 +494,34 @@ bool endergebnisFuerUnterlagen(const Turnier &t)
            || (t.ablauf.zustand == Ablaufzustand::Laeuft && t.ablauf.schritt == Ablaufschritt::Turnierende && endergebnisSteht(t));
 }
 
+// Datum des Turniers, notfalls aus dem Titel („3.10. …“) und dem Jahr der Veranstaltung
+static std::string turnierDatum(const Veranstaltung &v, const Turnier &t)
+{
+    if (!t.datum.empty())
+        return t.datum;
+    const std::string titel = t.titel;
+    const size_t p1 = titel.find('.');
+    const size_t p2 = p1 == std::string::npos ? std::string::npos : titel.find('.', p1 + 1);
+    if (p1 == std::string::npos || p2 == std::string::npos || v.datumVon.size() < 4)
+        return std::string();
+    const std::string tag = titel.substr(0, p1);
+    const std::string monat = titel.substr(p1 + 1, p2 - p1 - 1);
+    if (tag.empty() || monat.empty())
+        return std::string();
+    return v.datumVon.substr(0, 4) + '-' + (monat.size() == 1 ? "0" + monat : monat) + '-'
+           + (tag.size() == 1 ? "0" + tag : tag);
+}
+
 std::vector<std::pair<std::string, std::vector<int>>> turniereNachTagen(const Veranstaltung &v)
 {
-    auto turnierDatum = [&v](const Turnier &t) {
-        if (!t.datum.empty())
-            return t.datum;
-        const std::string titel = t.titel;
-        const size_t p1 = titel.find('.');
-        const size_t p2 = p1 == std::string::npos ? std::string::npos : titel.find('.', p1 + 1);
-        if (p1 == std::string::npos || p2 == std::string::npos || v.datumVon.size() < 4)
-            return std::string();
-        const std::string tag = titel.substr(0, p1);
-        const std::string monat = titel.substr(p1 + 1, p2 - p1 - 1);
-        if (tag.empty() || monat.empty())
-            return std::string();
-        return v.datumVon.substr(0, 4) + '-' + (monat.size() == 1 ? "0" + monat : monat) + '-'
-               + (tag.size() == 1 ? "0" + tag : tag);
-    };
     std::vector<int> folge(v.turniere.size());
     for (size_t i = 0; i < folge.size(); ++i)
         folge[i] = static_cast<int>(i);
     std::stable_sort(folge.begin(), folge.end(), [&](int a, int b) {
         const Turnier &x = v.turniere[static_cast<size_t>(a)];
         const Turnier &y = v.turniere[static_cast<size_t>(b)];
-        const std::string datumX = turnierDatum(x);
-        const std::string datumY = turnierDatum(y);
+        const std::string datumX = turnierDatum(v, x);
+        const std::string datumY = turnierDatum(v, y);
         if (datumX.empty() != datumY.empty())
             return datumY.empty();
         if (datumX != datumY)
@@ -516,7 +532,7 @@ std::vector<std::pair<std::string, std::vector<int>>> turniereNachTagen(const Ve
     });
     std::vector<std::pair<std::string, std::vector<int>>> tage;
     for (int i : folge) {
-        const std::string d = turnierDatum(v.turniere[static_cast<size_t>(i)]);
+        const std::string d = turnierDatum(v, v.turniere[static_cast<size_t>(i)]);
         if (tage.empty() || tage.back().first != d)
             tage.push_back({d, {}});
         tage.back().second.push_back(i);
@@ -1094,36 +1110,68 @@ bool wertungsrichterHatGewertet(const Veranstaltung &v, int id)
     return false;
 }
 
+namespace {
+
+std::string vereinOderOhne(const Wertungsrichter &w)
+{
+    std::string s = w.verein.name;
+    for (const std::string &x : {w.verein.ltv, w.verein.nation})
+        if (!x.empty())
+            s += (s.empty() ? "" : ", ") + x;
+    return s.empty() ? satz("ohne Angabe") : s;
+}
+
+std::vector<std::string> geaenderteAngaben(const Wertungsrichter &alt, const Wertungsrichter &neu)
+{
+    const auto oderOhne = [](const std::string &x) { return x.empty() ? satz("ohne Angabe") : x; };
+    const std::string &name = alt.name.empty() ? neu.name : alt.name;
+    std::vector<std::string> texte;
+    if (alt.kennung != neu.kennung)
+        texte.push_back(satz("Kennung des Wertungsrichters %1 geändert: %2 → %3", name.empty() ? satz("ohne Namen") : name,
+                             oderOhne(alt.kennung), oderOhne(neu.kennung)));
+    if (alt.name != neu.name)
+        texte.push_back(satz("Name des Wertungsrichters %1 geändert: %2 → %3", neu.kennung, oderOhne(alt.name), oderOhne(neu.name)));
+    if (const std::string a = vereinOderOhne(alt), n = vereinOderOhne(neu); a != n)
+        texte.push_back(satz("Verein des Wertungsrichters %1 geändert: %2 → %3", neu.kennung + " " + name, a, n));
+    return texte;
+}
+
+bool wertetOderWertete(const Turnier &t, int id)
+{
+    const auto drin = [id](const std::vector<int> &ids) { return std::find(ids.begin(), ids.end(), id) != ids.end(); };
+    return drin(t.wertungsrichterIds) || drin(ehemaligeWertungsrichter(t));
+}
+
+std::string turniertitel(const Turnier &t)
+{
+    std::string titel = t.titel;
+    if (titel.empty())
+        for (const std::string &x : {artzusatz(t), t.startgruppe, t.startklasse, artImNamen(t)})
+            if (!x.empty())
+                titel += (titel.empty() ? "" : " ") + x;
+    return titel.empty() ? satz("Turnier %1", t.id) : titel;
+}
+
+// Gehört der Wertungsrichter zu einem Wechsel, der sich noch zurücknehmen lässt?
+bool imGemerktenWechsel(const Turnier &t, int id, bool imGericht)
+{
+    if (!letzterGerichtswechsel(t))
+        return false;
+    const auto drin = [id](const std::vector<int> &ids) { return std::find(ids.begin(), ids.end(), id) != ids.end(); };
+    return std::any_of(t.ablauf.gerichtswechsel.begin(), t.ablauf.gerichtswechsel.end(), [&](const Gerichtswechsel &x) {
+        return x.altId == id || x.neuId == id || (!imGericht && (drin(x.vorher) || drin(x.nachher)));
+    });
+}
+
+} // namespace
+
 void vermerkeWertungsrichterangaben(Veranstaltung &v, const Wertungsrichter &alt, const Wertungsrichter &neu, const std::string &jetzt)
 {
-    auto verein = [](const Wertungsrichter &w) {
-        std::string s = w.verein.name;
-        for (const std::string &x : {w.verein.ltv, w.verein.nation})
-            if (!x.empty())
-                s += (s.empty() ? "" : ", ") + x;
-        return s.empty() ? satz("ohne Angabe") : s;
-    };
-    const std::string wer = neu.kennung + " " + (alt.name.empty() ? neu.name : alt.name);
-    std::vector<std::string> texte;
-    if (alt.kennung != neu.kennung) {
-        const std::string &name = alt.name.empty() ? neu.name : alt.name;
-        texte.push_back(satz("Kennung des Wertungsrichters %1 geändert: %2 → %3", name.empty() ? satz("ohne Namen") : name,
-                             alt.kennung.empty() ? satz("ohne Angabe") : alt.kennung, neu.kennung.empty() ? satz("ohne Angabe") : neu.kennung));
-    }
-    if (alt.name != neu.name)
-        texte.push_back(satz("Name des Wertungsrichters %1 geändert: %2 → %3", neu.kennung,
-                             alt.name.empty() ? satz("ohne Angabe") : alt.name, neu.name.empty() ? satz("ohne Angabe") : neu.name));
-    if (verein(alt) != verein(neu))
-        texte.push_back(satz("Verein des Wertungsrichters %1 geändert: %2 → %3", wer, verein(alt), verein(neu)));
-    for (Turnier &t : v.turniere) {
-        const std::vector<int> frueher = ehemaligeWertungsrichter(t);
-        if (!turnierHatBegonnen(t)
-            || (std::find(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), neu.id) == t.wertungsrichterIds.end()
-                && std::find(frueher.begin(), frueher.end(), neu.id) == frueher.end()))
-            continue;
-        for (const std::string &x : texte)
-            t.ablauf.vermerke.push_back({jetzt, "Wertungsgericht", x});
-    }
+    const std::vector<std::string> texte = geaenderteAngaben(alt, neu);
+    for (Turnier &t : v.turniere)
+        if (turnierHatBegonnen(t) && wertetOderWertete(t, neu.id))
+            for (const std::string &x : texte)
+                t.ablauf.vermerke.push_back({jetzt, "Wertungsgericht", x});
 }
 
 std::string wertungsrichterEntfernenGesperrt(const Veranstaltung &v, int id)
@@ -1132,33 +1180,19 @@ std::string wertungsrichterEntfernenGesperrt(const Veranstaltung &v, int id)
     const std::string name = w ? (w->name.empty() ? w->kennung : w->name) : std::to_string(id);
     if (wertungsrichterHatGewertet(v, id))
         return satz("„%1“ gehört zum Wertungsgericht einer Runde, in der schon Wertungen erfasst sind, und bleibt deshalb in der Liste.", name);
-    const auto drin = [id](const std::vector<int> &ids) { return std::find(ids.begin(), ids.end(), id) != ids.end(); };
     for (const Turnier &t : v.turniere) {
         if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen || t.ablauf.zustand == Ablaufzustand::Ausgefallen)
             continue;
-        std::string titel = t.titel;
-        if (titel.empty())
-            for (const std::string &x : {artzusatz(t), t.startgruppe, t.startklasse, artImNamen(t)})
-                if (!x.empty())
-                    titel += (titel.empty() ? "" : " ") + x;
-        if (titel.empty())
-            titel = satz("Turnier %1", t.id);
         // Der Wechsel zuerst: Wer als Ersatz eingesetzt ist, geht über die Rücknahme wieder heraus.
-        bool getauscht = false, betroffen = false;
-        if (letzterGerichtswechsel(t))
-            for (const Gerichtswechsel &x : t.ablauf.gerichtswechsel) {
-                getauscht |= x.altId == id || x.neuId == id;
-                betroffen |= drin(x.vorher) || drin(x.nachher);
-            }
-        const bool imGericht = turnierHatBegonnen(t) && (drin(t.wertungsrichterIds) || drin(ehemaligeWertungsrichter(t)));
-        if (getauscht || (betroffen && !imGericht))
+        const bool imGericht = turnierHatBegonnen(t) && wertetOderWertete(t, id);
+        if (imGemerktenWechsel(t, id, imGericht))
             return satz("„%1“ ist im Turnier „%2“ Teil eines gemerkten Wechsels im Wertungsgericht und bleibt deshalb in der Liste. "
                         "Zum Entfernen zuerst im Ablauf unter „Wertungsrichter: Ausfall / Tausch …“ den Wechsel zurücknehmen.",
-                        name, titel);
+                        name, turniertitel(t));
         if (imGericht)
             return satz("„%1“ gehört zum Wertungsgericht des laufenden Turniers „%2“ und bleibt deshalb in der Liste. Einen Ausfall oder Tausch im "
                         "Ablauf unter „Wertungsrichter: Ausfall / Tausch …“ eintragen.",
-                        name, titel);
+                        name, turniertitel(t));
     }
     return {};
 }

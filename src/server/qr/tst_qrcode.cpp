@@ -147,6 +147,16 @@ private slots:
         QCOMPARE(pruefsumme(erzeuge(QByteArray(120, 'z'))), QByteArray("4d18df75c33b2121"));
     }
 
+    // Die Maske mit der geringsten Strafpunktzahl, für Texte verschiedener Länge. Die Regeln 1 bis 3 ändern die Folge; der Anteil
+    // dunkler Module (Regel 4) gibt hier nie den Ausschlag.
+    void gewaehlteMasken()
+    {
+        QString masken;
+        for (int i = 1; i <= 60; ++i)
+            masken += QString::number(erzeuge(QByteArray("http://192.168.178.23:8080/digi#t=").left(i) + QByteArray::number(i * 7919)).maske);
+        QCOMPARE(masken, QStringLiteral("426272262666342222662223532452244222222242622222222226042222"));
+    }
+
     void ausgaben()
     {
         const QrCode c = erzeuge("TZ");

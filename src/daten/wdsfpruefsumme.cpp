@@ -98,41 +98,48 @@ std::string wdsfRundenkuerzel(const Turnier &t, int ri)
     return std::to_string(n);
 }
 
-int wdsfPruefsummeDerRunde(const Turnier &t, int ri, int wrId)
+namespace {
+
+using Tanztexte = std::vector<std::pair<std::string, std::string>>;
+
+// Absolute Wertung: je Tanz die Werte des Wertungsrichters; leer, solange einer fehlt.
+Tanztexte ajsTexte(const Turnier &t, const Runde &r, int wrId)
 {
-    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
-        return -1;
-    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     const auto &taenze = effektiveTaenze(t, r);
-    std::vector<std::pair<std::string, std::string>> texte;
-    if (istAjsRunde(r)) {
-        for (std::size_t d = 0; d < taenze.size(); ++d) {
-            std::vector<std::vector<int>> werte(kAjsWerteHoechstens, std::vector<int>(r.startnummern.size(), -1));
-            bool eine = false;
-            for (std::size_t s = 0; s < r.startnummern.size(); ++s) {
-                const int nr = r.startnummern[s];
-                if (std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(),
-                                [&](const Rundenausfall &a) { return a.startnummer == nr && a.abTanz <= static_cast<int>(d); }))
-                    continue; // zählt im Ergebnis nicht
-                const AjsEintrag *e = ajsWertung(r.ajs, static_cast<int>(d), nr, wrId);
-                if (!e || e->wert1 < 0)
-                    return -1;
-                eine = true;
-                for (int k = 0; k < kAjsWerteHoechstens; ++k)
-                    werte[static_cast<std::size_t>(k)][s] = ajsWert(e, k);
-            }
-            if (!eine)
-                return -1;
-            texte.emplace_back(tanzEnglisch(taenze[d]), wdsfTextAjs(r.startnummern, werte));
+    Tanztexte texte;
+    for (std::size_t d = 0; d < taenze.size(); ++d) {
+        std::vector<std::vector<int>> werte(kAjsWerteHoechstens, std::vector<int>(r.startnummern.size(), -1));
+        bool eine = false;
+        for (std::size_t s = 0; s < r.startnummern.size(); ++s) {
+            const int nr = r.startnummern[s];
+            if (std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(),
+                            [&](const Rundenausfall &a) { return a.startnummer == nr && a.abTanz <= static_cast<int>(d); }))
+                continue; // zählt im Ergebnis nicht
+            const AjsEintrag *e = ajsWertung(r.ajs, static_cast<int>(d), nr, wrId);
+            if (!e || e->wert1 < 0)
+                return {};
+            eine = true;
+            for (int k = 0; k < kAjsWerteHoechstens; ++k)
+                werte[static_cast<std::size_t>(k)][s] = ajsWert(e, k);
         }
-        return texte.empty() ? -1 : wdsfPruefsumme(std::move(texte));
+        if (!eine)
+            return {};
+        texte.emplace_back(tanzEnglisch(taenze[d]), wdsfTextAjs(r.startnummern, werte));
     }
+    return texte;
+}
+
+// Kreuze oder Plätze; leer ohne eine einzige Wertung.
+Tanztexte kreuzeOderPlaetze(const Turnier &t, const Runde &r, int wrId)
+{
+    const auto &taenze = effektiveTaenze(t, r);
     const auto &wr = effektiveWertungsrichter(t, r);
     const auto w = static_cast<std::size_t>(std::find(wr.begin(), wr.end(), wrId) - wr.begin());
     if (w >= wr.size() || r.wertungen.size() != taenze.size() || r.eingabeart != Eingabeart::Einzelkreuze)
-        return -1;
+        return {};
     const bool plaetze = istPlatzierungsrunde(r);
     bool etwas = false;
+    Tanztexte texte;
     for (std::size_t d = 0; d < taenze.size(); ++d) {
         std::vector<int> werte;
         for (const auto &zeile : r.wertungen[d])
@@ -140,7 +147,18 @@ int wdsfPruefsummeDerRunde(const Turnier &t, int ri, int wrId)
         etwas = etwas || std::any_of(werte.begin(), werte.end(), [](int x) { return x > 0; });
         texte.emplace_back(tanzEnglisch(taenze[d]), plaetze ? wdsfTextPlaetze(r.startnummern, werte) : wdsfTextKreuze(r.startnummern, werte));
     }
-    return etwas ? wdsfPruefsumme(std::move(texte)) : -1;
+    return etwas ? texte : Tanztexte{};
+}
+
+} // namespace
+
+int wdsfPruefsummeDerRunde(const Turnier &t, int ri, int wrId)
+{
+    if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
+        return -1;
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    Tanztexte texte = istAjsRunde(r) ? ajsTexte(t, r, wrId) : kreuzeOderPlaetze(t, r, wrId);
+    return texte.empty() ? -1 : wdsfPruefsumme(std::move(texte));
 }
 
 } // namespace tz

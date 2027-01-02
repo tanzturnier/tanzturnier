@@ -607,6 +607,28 @@ private slots:
         QVERIFY(entferneWertungsrichter(v, 2));
     }
 
+    // Wechsel vor Turnierbeginn: Alle, die in ihm stehen, bleiben bis zur Rücknahme in der Liste.
+    void gemerkterWechselVorBeginnSperrt()
+    {
+        Veranstaltung v = veranstaltung(8);
+        Turnier &t = v.turniere[0];
+        setzeWertungsrichter(t, {1, 2, 3});
+        QVERIFY(setzeErsatzwertungsrichter(t, 3, 4));
+        QVERIFY(letzterGerichtswechsel(t) && !turnierHatBegonnen(t));
+        for (int id : {1, 2, 3, 4})
+            QVERIFY2(wertungsrichterEntfernenGesperrt(v, id).find("den Wechsel zurücknehmen") != std::string::npos, std::to_string(id).c_str());
+        QVERIFY(wertungsrichterEntfernenGesperrt(v, 5).empty());
+        // Läuft das Turnier, gilt das nur für die beiden Getauschten; die übrigen gehören zum Gericht.
+        QVERIFY(legeErsteRundeAn(t, false));
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        QVERIFY(letzterGerichtswechsel(t) && turnierHatBegonnen(t));
+        for (int id : {1, 2})
+            QVERIFY(wertungsrichterEntfernenGesperrt(v, id).find("des laufenden Turniers") != std::string::npos);
+        for (int id : {3, 4})
+            QVERIFY(wertungsrichterEntfernenGesperrt(v, id).find("den Wechsel zurücknehmen") != std::string::npos);
+    }
+
     // Turnier nach mitgelieferter Fassung mit `n` Wertungsrichtern, sonst vollständig.
     static Veranstaltung mitGericht(const std::string &fassung, const std::string &art, const std::string &form, int n)
     {
