@@ -880,6 +880,13 @@ void TstFeed::xmlNachrichten()
     QCOMPARE(saal.xml("t7.ranking").count("<Result "), 4); // wer noch tanzt, fehlt
     QVERIFY(kopf(saal.xml("t7.r2.round")).startsWith(u"STDOT7----------------FNL-000200--"));
 
+    // Auch zwei Paare auf demselben Platz sind „gleich“: 7 bekommt ein Kreuz, 6 und 8 teilen sich Platz 7.
+    Veranstaltung zwei = v;
+    zwei.turniere[0].runden[0].wertungen[1][6][0] = 1;
+    Empfaenger y(FeedZugang::Oeffentlich);
+    y.hole(zwei);
+    QCOMPARE(y.xml("t7.r1.round").count("Rank=\"7\" RankEqual=\"Y\""), 2);
+
     // Ohne Auslosung ist die Startfolge die der Startnummern, nicht die der Plätze.
     Veranstaltung ohne = v;
     ohne.turniere[0].runden[0].auslosung = {};

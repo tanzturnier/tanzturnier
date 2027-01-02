@@ -166,8 +166,11 @@ void TstSicherung::aufraeumen()
     for (int m = 0; m <= 30; m += 10)
         QVERIFY(legeSicherungAn(v, pfad, Sicherungsanlass::Zeit, e, zeit(12, m)).ok);
 
+    const auto vorher = sicherungen(pfad).size();
     const QStringList weg = raeumeAuf(sicherungsordner(pfad), 0, zeit(12, 35));
     const auto liste = sicherungen(pfad);
+    QCOMPARE(weg.size(), vorher - liste.size()); // gemeldet wird genau, was weg ist
+    QVERIFY(!weg.isEmpty());
     // behalten: 11:40..12:30 (6, letzte Stunde; 11:40/11:50 vertreten Stunde 11) + 10:50 (je Stunde)
     // + gestern 9:40 (je Tag) + Rundenende
     QStringList zeiten;

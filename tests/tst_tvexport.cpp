@@ -180,6 +180,12 @@ void TstTvExport::maskierungUndLand()
     QVERIFY(starter.contains(QStringLiteral("John Doe / Jane Doe")));
     QVERIFY(starter.contains(QStringLiteral(",USA")));
 
+    // Abgemeldete fehlen in der Starterdatei.
+    Veranstaltung ab = v;
+    ab.turniere[0].meldungen[1].status = Meldestatus::Abgemeldet;
+    const QString rest = QString::fromUtf8(planeTvExport(ab, QStringLiteral("/ziel")).dateien.at(QStringLiteral("turnier-1/starters.csv")));
+    QVERIFY(rest.contains(QStringLiteral("Erika Musterfrau")) && !rest.contains(QStringLiteral("Jane Doe")));
+
     // R2-DTV-1: Rangliste vor dem Start: Nummernfeld leer, in CSV und XML.
     Veranstaltung w = v;
     w.turniere[0].turnierform = "RLT";
