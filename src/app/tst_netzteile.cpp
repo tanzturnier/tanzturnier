@@ -1,6 +1,7 @@
 // Die Teile des Netzbetriebs ohne Netz und ohne Signale: Zerlegen und Ausschnitte (netzteile), Anzeige (netzstatus), Dateien
 // (netzablage) und der Vergleich nach einem Wechsel des Hauptrechners (netzvergleich). Das Zusammenspiel prüft tst_netzbetrieb.
 #include "netzablage.h"
+#include "netzauftrag.h"
 #include "netzkopfverlauf.h"
 #include "netzstatus.h"
 #include "netzteile.h"
@@ -154,6 +155,10 @@ private slots:
     void turnierlisteGesperrt();
     void unbekannterAusschnitt();
     void anwesenheitZusammenfuehren();
+    void checkinauftrag();
+    void turnierauftragNachNeustart();
+    void turnierauftragNummern();
+    void kopfauftragLoeschen();
     void ampelUndStatusHauptrechner();
     void statusArbeitsplatz();
     void konflikttext();
@@ -294,6 +299,117 @@ void TestNetzteile::anwesenheitZusammenfuehren()
     const QJsonObject eingecheckt = anwesenheiten(turnierTeil(dort));
     QVERIFY(anwesenheitNachtragen(grundlage, dort, eingecheckt, false));
     QVERIFY(!anwesenheitNachtragen(grundlage, dort, eingecheckt, true));
+}
+
+namespace {
+netz::Auftrag auftrag(const QString &bereich, const QJsonObject &o)
+{
+    netz::Auftrag a;
+    a.urheber = QStringLiteral("ap");
+    a.bereich = bereich;
+    a.erwarteterBereichsstand = 7;
+    a.nutzlast = qCompress(kompakt(o), 6);
+    return a;
+}
+Auftragsumfeld umfeld(const Veranstaltung &v, const QList<netz::Sperre> &sperren = {}) { return {v, sperren, QStringLiteral("hr"), 5, false}; }
+} // namespace
+
+void TestNetzteile::checkinauftrag()
+{
+    const Veranstaltung v = probe();
+    Checkinbuchung b;
+    b.kennung = "b1";
+    b.zeitpunkt = "2027-03-14T09:00:00";
+    b.starterId = 1;
+    b.eintraege.push_back({1, Anwesenheit::Offen, Anwesenheit::Anwesend, false, Sonderstart::Keine});
+    const auto pruefe = [&](const QList<netz::Sperre> &l) { return pruefeCheckinauftrag(umfeld(v, l), auftrag(checkinBereich(b), checkinbuchungNachJson(b))); };
+    QCOMPARE(pruefe({sperre(1, QStringLiteral("x"))}), QString()); // bloßes Einchecken stört die Sperre nicht
+    b.eintraege[0].nachmeldung = true;
+    QVERIFY(pruefe({sperre(1, QStringLiteral("x"))}).contains(QStringLiteral("Platz x")));
+    QVERIFY(!pruefe({sperre(1, QStringLiteral("hr")), sperre(2, QStringLiteral("x"))}).contains(QStringLiteral("Platz"))); // hier oder ein anderes Turnier
+    QVERIFY(pruefeCheckinauftrag(umfeld(v), auftrag(QStringLiteral("checkin:s1"), {})).contains(QStringLiteral("nicht lesbar")));
+    QCOMPARE(v.turniere[0].meldungen[0].anwesenheit, Anwesenheit::Offen); // nur geprüft, nicht gebucht
+}
+
+void TestNetzteile::turnierauftragNachNeustart()
+{
+    Veranstaltung v = probe();
+    const Turnier grundlage = v.turniere[0];
+    Turnier neu = grundlage;
+    neu.titel = "Erstes, geändert";
+    QJsonObject huelle{{QStringLiteral("t"), turnierTeil(neu)},
+                       {QStringLiteral("amtszeit"), QStringLiteral("5")},
+                       {QStringLiteral("basis"), pruefsumme(turnierTeil(grundlage))}};
+    QSet<int> doppelt;
+    const auto pruefe = [&](Turnierpruefung &erg, netz::Auftrag &a) {
+        a = auftrag(turnierBereich(1), huelle);
+        return pruefeTurnierauftrag(umfeld(v), 1, a, erg);
+    };
+    netz::Auftrag a;
+    Turnierpruefung erg{doppelt, {}};
+    QCOMPARE(pruefe(erg, a), QString());
+    QCOMPARE(a.erwarteterBereichsstand, 7); // dasselbe Protokoll
+    huelle.insert(QStringLiteral("amtszeit"), QStringLiteral("4"));
+    QCOMPARE(pruefe(erg, a), QString());
+    QCOMPARE(a.erwarteterBereichsstand, -1);
+    // Inzwischen am Hauptrechner eingecheckt: nachzutragen. Sonst geändert: veraltet.
+    v.turniere[0].meldungen[0].anwesenheit = Anwesenheit::Anwesend;
+    QVERIFY(!pruefe(erg, a).isEmpty());
+    huelle.insert(QStringLiteral("basisAnwesenheit"), anwesenheiten(turnierTeil(grundlage)));
+    huelle.insert(QStringLiteral("basisOhneAnwesenheit"), pruefsumme(ohneAnwesenheit(turnierTeil(grundlage))));
+    QCOMPARE(pruefe(erg, a), QString());
+    QCOMPARE(erg.nachtragen.size(), 1);
+    QCOMPARE(erg.nachtragen[0].eintraege[0].neu, Anwesenheit::Anwesend);
+    v.turniere[0].titel = "Dort geändert";
+    QVERIFY(!pruefe(erg, a).isEmpty());
+    QCOMPARE(a.erwarteterBereichsstand, 7);
+    v.turniere.erase(v.turniere.begin());
+    QVERIFY(pruefe(erg, a).contains(QStringLiteral("nicht (mehr)")));
+}
+
+void TestNetzteile::turnierauftragNummern()
+{
+    Veranstaltung v = probe();
+    v.startnummernModus = StartnummernModus::Einheitlich;
+    v.starter.push_back(v.starter[0]);
+    v.starter.back().id = 2;
+    v.turniere[1].meldungen[0].startnummer = 11;
+    Turnier neu = v.turniere[0];
+    Meldung m;
+    m.starterId = 2;
+    m.startnummer = 11; // hat im zweiten Turnier schon Starter 1
+    neu.meldungen.push_back(m);
+    QSet<int> doppelt;
+    Turnierpruefung erg{doppelt, {}};
+    const auto pruefe = [&] {
+        netz::Auftrag a = auftrag(turnierBereich(1), {{QStringLiteral("t"), turnierTeil(neu)}});
+        return pruefeTurnierauftrag(umfeld(v), 1, a, erg);
+    };
+    QCOMPARE(pruefe(), QString()); // angenommen und vermerkt
+    QCOMPARE(doppelt, QSet<int>{1});
+    neu.meldungen.back().startnummer = 12;
+    QCOMPARE(pruefe(), QString());
+    QCOMPARE(doppelt, QSet<int>());
+    neu.meldungen.front().startnummer = 12; // im selben Turnier bleibt sie eindeutig
+    QVERIFY(pruefe().contains(QStringLiteral("12")));
+}
+
+void TestNetzteile::kopfauftragLoeschen()
+{
+    Veranstaltung v = probe();
+    v.turniere.push_back(turnier(3, "Drittes"));
+    // Der Absender kennt 1 und 2 und löscht 2; 3 ist ihm unbekannt und bleibt.
+    const QJsonObject teil{{QStringLiteral("turnierIds"), QJsonArray{1}}, {QStringLiteral("bekannt"), QJsonArray{1, 2}}};
+    const netz::Auftrag a = auftrag(QStringLiteral("kopf:turniere"), teil);
+    QCOMPARE(pruefeKopfauftrag(umfeld(v), a), QString());
+    QCOMPARE(pruefeKopfauftrag(umfeld(v, {sperre(2, QStringLiteral("ap")), sperre(3, QStringLiteral("x"))}), a), QString());
+    QVERIFY(pruefeKopfauftrag(umfeld(v, {sperre(2, QStringLiteral("x"))}), a).contains(QStringLiteral("Platz x")));
+    v.turniere[1].runden.emplace_back();
+    QVERIFY(pruefeKopfauftrag(umfeld(v), a).contains(QStringLiteral("hat schon Runden")));
+    Auftragsumfeld darf = umfeld(v);
+    darf.darfFuehren = true;
+    QCOMPARE(pruefeKopfauftrag(darf, a), QString());
+    QCOMPARE(v.turniere.size(), size_t{3}); // nur geprüft
 }
 
 void TestNetzteile::ampelUndStatusHauptrechner()

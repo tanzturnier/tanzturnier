@@ -115,6 +115,7 @@ struct Netzziel {
     bool nurAnzeige() const { return !vereinbar() && programm.isEmpty(); }
 };
 
+struct Auftragsumfeld; // netzauftrag.h
 struct Netzlage; // netzstatus.h
 
 class Netzbetrieb final : public QObject {
@@ -665,11 +666,7 @@ private:
     void pruefeintragFrei(const QString &bereich);
     QStringList gehalteneKopfbereiche() const;
     QString pruefeAuftrag(netz::Auftrag &a);
-    QString pruefeCheckinauftrag(const Veranstaltung &v, const netz::Auftrag &a) const;
-    QString pruefeTurnierauftrag(const Veranstaltung &v, int id, netz::Auftrag &a);
-    QString pruefeNachgemeldeteNummern(const Veranstaltung &v, const Turnier &dort, const Turnier &neu);
-    QString pruefeGeloeschte(const Veranstaltung &v, const netz::Auftrag &a, const QJsonObject &teil) const;
-    QString pruefeKopfauftrag(const Veranstaltung &v, const netz::Auftrag &a) const;
+    Auftragsumfeld auftragsumfeld(const Veranstaltung &v, const QString &absender) const;
     void checkinsEintragen(int turnierId); // AP: noch nicht eingetragene Buchungen des gehaltenen Turniers
     // HR: Turniere der Nachmeldungen, die ein anderer Rechner gerade hält, als Sätze.
     std::optional<Veranstaltung> zusammenbauen(QString *fehler = nullptr) const;

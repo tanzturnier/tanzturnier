@@ -2,6 +2,7 @@
 
 #include "diagnose/flugschreiber.h"
 
+#include "netzauftrag.h"
 #include "netzstatus.h"
 #include "netzteile.h"
 #include "pruefliste.h"
@@ -2980,132 +2981,16 @@ void Netzbetrieb::pruefeintragFrei(const QString &bereich)
                                  : tr("Vom Hauptrechner übernommen, die Datei konnte aber nicht abgelegt werden: %1").arg(fehler));
 }
 
-QString Netzbetrieb::pruefeCheckinauftrag(const Veranstaltung &v, const netz::Auftrag &a) const
+Auftragsumfeld Netzbetrieb::auftragsumfeld(const Veranstaltung &v, const QString &absender) const
 {
-    Checkinbuchung b;
-    if (!checkinbuchungAusJson(objektAus(a.nutzlast), b))
-        return tr("Die Check-in-Buchung ist nicht lesbar.");
-    if (const QStringList bei = nachmeldungGesperrtBei(b); !bei.isEmpty())
-        return tr("Nachmelden geht gerade nicht: %1. Bitte dort die Turnierseite verlassen, dann hier noch einmal speichern.")
-            .arg(bei.join(QStringLiteral(", ")));
-    Veranstaltung probe = v;
-    return QString::fromStdString(bucheCheckin(probe, b));
+    return {v, m_knoten->sperren(), m_e.rechnerKennung, m_knoten->protokoll() ? m_knoten->protokoll()->position().amtszeit : 0,
+            darfTurniereFuehren(absender)};
 }
 
-// Wovon ging ein Auftrag aus, der vor einem Neustart des Hauptrechners begonnen wurde? Das Protokoll zählt wieder ab 0, der
-// erwartete Stand sagt dann nichts. Es zählt, ob der Absender vom heutigen Stand ausging (oder sein Auftrag schon angewendet
-// ist, nur die Bestätigung fehlte).
-enum class Ausgangsstand { Heutiger, NurEingecheckt, Veraltet };
-static Ausgangsstand ausgangsstand(const Turnier &dort, const QJsonObject &huelle, const QJsonObject &teil)
+QStringList Netzbetrieb::nachmeldungGesperrtBei(const Checkinbuchung &b) const
 {
-    const QString heute = pruefsumme(turnierTeil(dort));
-    if (heute == huelle.value(QStringLiteral("basis")).toString() || heute == pruefsumme(teil)
-        || huelle.value(QStringLiteral("gestellt")).toArray().contains(heute))
-        return Ausgangsstand::Heutiger;
-    if (!huelle.contains(QStringLiteral("basisAnwesenheit")))
-        return Ausgangsstand::Veraltet;
-    // inzwischen nur eingecheckt: lässt sich zusammenführen wie ohne den Neustart
-    const QString ohne = pruefsumme(ohneAnwesenheit(turnierTeil(dort)));
-    return ohne == huelle.value(QStringLiteral("basisOhneAnwesenheit")).toString() || ohne == pruefsumme(ohneAnwesenheit(teil))
-               ? Ausgangsstand::NurEingecheckt
-               : Ausgangsstand::Veraltet;
-}
-
-// Am Arbeitsplatz nachgemeldet: Bei gemeinsamen Nummern kann sie ein anderer Rechner gleichzeitig vergeben haben, auch
-// länger unbemerkt, wenn die Verbindung weg war. Dann hängt schon die Arbeit eines ganzen Turniers daran: übernehmen und
-// die Turnierleitung eine der beiden Nummern ändern lassen. Im selben Turnier bleibt jede Nummer eindeutig.
-QString Netzbetrieb::pruefeNachgemeldeteNummern(const Veranstaltung &v, const Turnier &dort, const Turnier &neu)
-{
-    m_doppelteNummer.remove(neu.id);
-    if (v.startnummernModus == StartnummernModus::JeTurnier)
-        return {};
-    for (const Meldung &m : neu.meldungen) {
-        if (m.startnummer <= 0
-            || std::any_of(dort.meldungen.begin(), dort.meldungen.end(), [&](const Meldung &y) { return y.starterId == m.starterId; }))
-            continue;
-        Veranstaltung probe = v;
-        Turnier &y = probe.turniere[static_cast<size_t>(&dort - v.turniere.data())];
-        y = neu;
-        if (startnummerFrei(probe, y, m.startnummer, m.starterId))
-            continue;
-        if (std::any_of(neu.meldungen.begin(), neu.meldungen.end(), [&](const Meldung &o) { return o.startnummer == m.startnummer && o.starterId != m.starterId; }))
-            return tr("Die Startnummer %1 ist inzwischen anderweitig vergeben.").arg(m.startnummer);
-        m_doppelteNummer.insert(neu.id);
-    }
-    return {};
-}
-
-QString Netzbetrieb::pruefeTurnierauftrag(const Veranstaltung &v, int id, netz::Auftrag &a)
-{
-    const auto dort = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) { return t.id == id; });
-    if (dort == v.turniere.end())
-        return tr("Das Turnier gibt es am Hauptrechner nicht (mehr).");
-    const QJsonObject huelle = objektAus(a.nutzlast);
-    const QJsonObject teil = huelle.value(QStringLiteral("t")).toObject();
-    const auto t = turnierAus(teil);
-    if (!t || t->id != id)
-        return tr("Die Turnier-Änderung ist nicht lesbar.");
-    auto ausgang = Ausgangsstand::Heutiger;
-    if (huelle.contains(QStringLiteral("amtszeit"))
-        && huelle.value(QStringLiteral("amtszeit")).toString().toULongLong() != m_knoten->protokoll()->position().amtszeit) {
-        ausgang = ausgangsstand(*dort, huelle, teil);
-        if (ausgang == Ausgangsstand::Veraltet)
-            return netz::anordnungText(netz::Anordnung::VersionVeraltet);
-        a.erwarteterBereichsstand = -1; // gezählt im alten Protokoll
-    }
-    if (const QString grund = pruefeNachgemeldeteNummern(v, *dort, *t); !grund.isEmpty())
-        return grund;
-    if (ausgang == Ausgangsstand::NurEingecheckt) { // Der Hauptrechner und der Absender tragen es in den neuen Stand ein.
-        const auto nach = anwesenheitNachtragen(*dort, *t, huelle.value(QStringLiteral("basisAnwesenheit")).toObject(), true);
-        if (!nach)
-            return netz::anordnungText(netz::Anordnung::VersionVeraltet);
-        for (const Checkinbuchung &b : *nach)
-            checkinEinordnen(b);
-    }
-    return {};
-}
-
-QString Netzbetrieb::pruefeGeloeschte(const Veranstaltung &v, const netz::Auftrag &a, const QJsonObject &teil) const
-{
-    QSet<int> bleibt;
-    for (const QJsonValue &w : teil.value(QStringLiteral("turnierIds")).toArray())
-        bleibt.insert(w.toInt());
-    if (teil.contains(QStringLiteral("bekannt"))) { // dem Absender unbekannte Turniere bleiben
-        QSet<int> bekannt;
-        for (const QJsonValue &w : teil.value(QStringLiteral("bekannt")).toArray())
-            bekannt.insert(w.toInt());
-        for (const Turnier &t : v.turniere)
-            if (!bekannt.contains(t.id))
-                bleibt.insert(t.id);
-    }
-    for (const Turnier &t : v.turniere) {
-        if (bleibt.contains(t.id))
-            continue;
-        if (!t.runden.empty() && !darfTurniereFuehren(a.urheber))
-            return tr("„%1“ hat schon Runden. Löschen darf es nur ein Rechner, der Turniere führen darf.").arg(QString::fromStdString(t.titel));
-        for (const netz::Sperre &s : m_knoten->sperren())
-            if (s.turnier == t.id && s.inhaber != a.urheber)
-                return tr("„%1“ wird gerade an Rechner „%2“ bearbeitet und kann nicht gelöscht werden.")
-                    .arg(QString::fromStdString(t.titel), s.inhaberName);
-    }
-    return {};
-}
-
-QString Netzbetrieb::pruefeKopfauftrag(const Veranstaltung &v, const netz::Auftrag &a) const
-{
-    const QString b = a.bereich.mid(5);
-    const QJsonObject teil = objektAus(a.nutzlast);
-    QSet<int> gesperrt;
-    for (const netz::Sperre &s : m_knoten->sperren())
-        if (s.turnier > 0 && s.inhaber != a.urheber)
-            gesperrt.insert(s.turnier);
-    Veranstaltung probe = v;
-    QString fehler;
-    const bool anwendbar = wendeKopfteilAn(probe, b, teil, gesperrt, &fehler);
-    if (b == kSperreTurniere)
-        if (const QString grund = pruefeGeloeschte(v, a, teil); !grund.isEmpty())
-            return grund;
-    return anwendbar ? QString() : fehler;
+    const Veranstaltung *v = m_quelle ? m_quelle() : nullptr;
+    return v && m_knoten ? tz::nachmeldungGesperrtBei(auftragsumfeld(*v, {}), b) : QStringList();
 }
 
 // Hauptrechner: fachliche Prüfung vor dem Einordnen. Löschen eines Turniers,
@@ -3128,13 +3013,17 @@ QString Netzbetrieb::pruefeAuftrag(netz::Auftrag &a)
     const Veranstaltung *v = m_quelle ? m_quelle() : nullptr;
     if (!v)
         return tr("Die Veranstaltung ist am Hauptrechner nicht geöffnet.");
-    if (checkin) {
-        return pruefeCheckinauftrag(*v, a);
-    }
-    if (id) {
-        return pruefeTurnierauftrag(*v, *id, a);
-    }
-    return pruefeKopfauftrag(*v, a);
+    const Auftragsumfeld umfeld = auftragsumfeld(*v, a.urheber);
+    if (checkin)
+        return pruefeCheckinauftrag(umfeld, a);
+    if (!id)
+        return pruefeKopfauftrag(umfeld, a);
+    Turnierpruefung erg{m_doppelteNummer, {}};
+    if (const QString grund = pruefeTurnierauftrag(umfeld, *id, a, erg); !grund.isEmpty())
+        return grund;
+    for (const Checkinbuchung &b : std::as_const(erg.nachtragen))
+        checkinEinordnen(b);
+    return {};
 }
 
 void Netzbetrieb::turnierBearbeitet(int turnierId)
@@ -3794,29 +3683,6 @@ bool Netzbetrieb::zahlungBeantwortet(const QString &kennung, bool gebucht, const
     m_pruefOffen.insert(kPruefStartgeld, p.pfad);
     pruefeintragFrei(kPruefStartgeld);
     return true;
-}
-
-QStringList Netzbetrieb::nachmeldungGesperrtBei(const Checkinbuchung &b) const
-{
-    QStringList l;
-    const Veranstaltung *v = m_quelle ? m_quelle() : nullptr;
-    if (!v || !m_knoten)
-        return l;
-    // Kombiniert: Eine Nachmeldung zum Partner steht im führenden Turnier.
-    const auto ort = [v](int id) {
-        const auto t = std::find_if(v->turniere.begin(), v->turniere.end(), [id](const Turnier &x) { return x.id == id; });
-        const Turnier *f = t == v->turniere.end() ? nullptr : fuehrendesTurnier(*v, *t);
-        return f ? f->id : id;
-    };
-    // Abgemeldet noch im Partner (ältere Datei): Die Meldung zieht mit um.
-    const auto liegt = [&](int id) {
-        return std::any_of(v->turniere.begin(), v->turniere.end(), [&](const Turnier &x) { return x.id == id && meldungVon(x, b.starterId); });
-    };
-    for (const netz::Sperre &s : m_knoten->sperren())
-        for (const Checkinbuchung::Eintrag &e : b.eintraege)
-            if ((s.turnier == ort(e.turnierId) || (s.turnier == e.turnierId && liegt(e.turnierId))) && s.inhaber != m_e.rechnerKennung && (e.nachmeldung || e.ruecknahme))
-                l << tr("%1 wird an Rechner „%2“ bearbeitet").arg(sperrbereichName(*v, s.bereich), s.inhaberName);
-    return l;
 }
 
 void Netzbetrieb::zahlungVermerken(const Zahlung &z, const QString &ergebnis)
