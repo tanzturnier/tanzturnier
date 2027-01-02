@@ -2436,24 +2436,169 @@ static bool pruefeAufbau(const QJsonObject &o, QString *fehler)
     return true;
 }
 
-static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *fehler)
+static EsvLizenzstand esvLizenzstand(const QJsonValue &w)
 {
-    if (!pruefeAufbau(o, fehler))
-        return false;
-    const int format = o["format"].toInt();
-    v = {};
-    v.kennung = s(o["kennung"]); // fehlt in alten Dateien: leer
-    v.titel = s(o["titel"]);
-    v.datumVon = s(o["datumVon"]);
-    v.datumBis = s(o["datumBis"]);
-    const auto ts = o["turnierstaette"].toObject();
-    v.turnierstaette = {s(ts["name"]), s(ts["anschrift"]), s(ts["plz"]), s(ts["ort"])};
-    v.veranstalter = verein(o["veranstalter"]);
-    v.ausrichter = verein(o["ausrichter"]);
-    if (format == 1) {
-        migriereV1(o, v);
-        return true;
+    EsvLizenzstand l;
+    const QJsonObject o = w.toObject();
+    l.abgerufen = s(o["abgerufen"]);
+    if (l.abgerufen.empty())
+        return l; // nie abgefragt
+    for (const auto &x : o["lizenzen"].toArray())
+        l.lizenzen.push_back(jmcStattJmd(s(x)));
+    l.jahr = o["jahr"].toInt();
+    l.unbekannt = o["unbekannt"].toBool();
+    l.quelle = s(o["quelle"]);
+    return l;
+}
+
+static WdsfLizenzstand wdsfLizenzstand(const QJsonValue &w)
+{
+    WdsfLizenzstand l;
+    const QJsonObject o = w.toObject();
+    l.abgerufen = s(o["abgerufen"]);
+    if (l.abgerufen.empty())
+        return l; // nie abgefragt
+    l.min = o["min"].toInt();
+    for (const auto &e : o["lizenzen"].toArray()) {
+        const QJsonObject x = e.toObject();
+        l.lizenzen.push_back({s(x["art"]), s(x["status"]), s(x["division"]), s(x["gueltigBis"]), s(x["ranglisteGesperrtBis"]),
+                              s(x["meisterschaftGesperrtBis"])});
     }
+    l.unbekannt = o["unbekannt"].toBool();
+    return l;
+}
+
+static std::vector<Verfuegbarkeit> verfuegbarkeiten(const QJsonValue &w)
+{
+    std::vector<Verfuegbarkeit> l;
+    for (const auto &e : w.toArray()) {
+        const QJsonObject x = e.toObject();
+        if (Verfuegbarkeit a{s(x["tag"]), x["abwesend"].toBool(), s(x["von"]), s(x["bis"])}; !a.tag.empty())
+            l.push_back(std::move(a));
+    }
+    return l;
+}
+
+static Starter starter(const QJsonObject &j)
+{
+    Starter st;
+    st.id = j["id"].toInt();
+    st.art = static_cast<StarterArt>(index(kStarterArt, j["art"].toString(), 0));
+    st.partner = person(j["partner"]);
+    st.partnerin = person(j["partnerin"]);
+    st.teamname = s(j["teamname"]);
+    st.kurzname = s(j["kurzname"]);
+    st.gesperrt = j["gesperrt"].toBool();
+    st.trainer = s(j["trainer"]);
+    st.musikthema = s(j["musikthema"]);
+    st.verein = verein(j["club"]);
+    st.globaleNummer = j["globaleNummer"].toInt();
+    st.paarId = s(j["paarId"]);
+    st.wdsfKennung = s(j["wdsfKennung"]);
+    // Dateien vor dem 2026-12-28 führen die Paarkennung der WDSF als Paar-ID.
+    if (st.wdsfKennung.empty() && (st.paarId.starts_with("rls-") || st.paarId.starts_with("wdsf-")))
+        st.wdsfKennung = std::exchange(st.paarId, {});
+    if (j["zulassung"].toString() == QLatin1String("dvet-equality"))
+        st.zulassung = Startzulassung::DvetEquality;
+    for (const auto &b : j["startbuch"].toArray())
+        st.startbuch.push_back(startbuchAusJson(b.toObject()));
+    st.ausEsv = j["ausEsv"].toBool();
+    if (const auto a = j["aufstellung"].toObject(); !a.isEmpty()) { // fehlt: keine Aufstellung
+        for (const auto &x : a["aktive"].toArray()) {
+            const auto p = x.toObject();
+            st.aufstellung.push_back({person(p["person"]), s(p["geschlecht"]), s(p["nationalitaet"]), p["startet"].toBool(), p["vonHand"].toBool()});
+        }
+        st.aufstellungMin = a["min"].toInt(-1);
+        st.aufstellungMax = a["max"].toInt(-1);
+        st.aufstellungAusland = a["ausland"].toInt(-1);
+    }
+    st.startkarte = j["startkarte"].toInt(-1);
+    st.startkarteEsv = j["startkarteEsv"].toInt(-1);
+    return st;
+}
+
+// Was Wertungsrichter und Funktionäre gemeinsam haben.
+template <typename Person>
+static void offiziellenangabenAusJson(const QJsonObject &j, Person &p)
+{
+    p.id = j["id"].toInt();
+    p.name = s(j["name"]);
+    p.verein = verein(j["club"]);
+    p.verbandsId = s(j["verbandsId"]);
+    p.wdsfId = s(j["wdsfId"]);
+    p.esvLizenzen = esvLizenzstand(j["esvLizenzen"]);
+    p.wdsfLizenzen = wdsfLizenzstand(j["wdsfLizenzen"]);
+    p.ausEsv = j["ausEsv"].toBool();
+    p.verfuegbar = verfuegbarkeiten(j["verfuegbar"]);
+}
+
+static Wertungsrichter wertungsrichter(const QJsonObject &j)
+{
+    Wertungsrichter w;
+    offiziellenangabenAusJson(j, w);
+    w.kennung = s(j["kennung"]);
+    if (const std::string sprache = s(j["sprache"]); sprache == "de" || sprache == "en")
+        w.sprache = sprache; // fehlt oder unbekannt: nach der Nation
+    return w;
+}
+
+static Funktionaer funktionaer(const QJsonObject &j)
+{
+    Funktionaer f;
+    offiziellenangabenAusJson(j, f);
+    f.funktion = s(j["funktion"]);
+    return f;
+}
+
+static Flaeche flaeche(const QJsonObject &j)
+{
+    Flaeche f;
+    f.id = j["id"].toInt();
+    f.kuerzel = s(j["kuerzel"]);
+    f.belag = s(j["belag"]);
+    f.laenge = j["laenge"].toDouble();
+    f.breite = j["breite"].toDouble();
+    f.halle = s(j["halle"]);
+    f.maxPaare = std::max(0, j["maxPaare"].toInt()); // fehlt in alten Dateien: nicht festgelegt
+    return f;
+}
+
+static Netzstand netzstand(const QJsonObject &n)
+{
+    Netzstand x;
+    x.amtszeit = n["amtszeit"].toString().toULongLong();
+    const auto staende = n["staende"].toObject();
+    for (auto t = staende.begin(); t != staende.end(); ++t) {
+        const auto rechner = t.value().toObject();
+        for (auto r = rechner.begin(); r != rechner.end(); ++r)
+            x.staende[t.key().toInt()][r.key().toStdString()] = s(r.value());
+    }
+    for (const auto &[feld, liste] : {std::pair{"checkins", &x.checkins}, std::pair{"teams", &x.teams}}) {
+        const auto l = n[QLatin1String(feld)].toObject(); // fehlt: keine, oder älterer Programmstand
+        for (auto c = l.begin(); c != l.end(); ++c)
+            (*liste)[c.key().toStdString()] = s(c.value());
+    }
+    return x;
+}
+
+static void checkinAusJson(const QJsonObject &c, Veranstaltung &v)
+{
+    v.checkin.nachmeldung = static_cast<Nachmeldemodus>(std::clamp(c["nachmeldung"].toInt(1), 0, 2));
+    v.checkin.entschuldigteEinchecken = c["entschuldigteEinchecken"].toBool();
+    v.checkin.codeSchluessel = s(c["codeSchluessel"]); // fehlt in alten Dateien
+    for (const auto &e : c["wertungsrichter"].toArray()) { // fehlt in alten Dateien
+        const auto j = e.toObject();
+        WrCheckin w;
+        w.wertungsrichterId = j["wertungsrichter"].toInt();
+        w.tag = s(j["tag"]);
+        w.zustand = static_cast<WrAnwesenheit>(index(kWrAnwesenheit, j["zustand"].toString(), 0));
+        w.seit = s(j["seit"]);
+        v.wrCheckin.push_back(std::move(w));
+    }
+}
+
+static void einstellungenAusJson(const QJsonObject &o, Veranstaltung &v)
+{
     v.startnummernModus = static_cast<StartnummernModus>(index(kModus, o["startnummernModus"].toString(), 0));
     v.startnummernWdsfZuerst = o["startnummernWdsfZuerst"].toBool(false);
     v.startnummernUebrigeAb = std::clamp(o["startnummernUebrigeAb"].toInt(1000), 1, kStartnummerMax);
@@ -2463,35 +2608,10 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         v.chairKennwort = {s(k["salz"]), s(k["wert"]), k["durchlaeufe"].toInt()};
     if (const auto e = o["esv"].toObject(); !e.isEmpty()) // fehlt: nicht aus der ESV
         v.esv = {e["veranstaltung"].toInt(), e["status"].toInt(-1), s(e["geladen"])};
-    if (const auto n = o["netz"].toObject(); !n.isEmpty()) { // fehlt: nie bereitgestellt oder älterer Programmstand
-        v.netz.amtszeit = n["amtszeit"].toString().toULongLong();
-        const auto staende = n["staende"].toObject();
-        for (auto t = staende.begin(); t != staende.end(); ++t) {
-            const auto rechner = t.value().toObject();
-            for (auto r = rechner.begin(); r != rechner.end(); ++r)
-                v.netz.staende[t.key().toInt()][r.key().toStdString()] = s(r.value());
-        }
-        for (const auto &[feld, liste] : {std::pair{"checkins", &v.netz.checkins}, std::pair{"teams", &v.netz.teams}}) {
-            const auto l = n[QLatin1String(feld)].toObject(); // fehlt: keine, oder älterer Programmstand
-            for (auto c = l.begin(); c != l.end(); ++c)
-                (*liste)[c.key().toStdString()] = s(c.value());
-        }
-    }
-    if (o.contains("checkin")) {
-        const auto c = o["checkin"].toObject();
-        v.checkin.nachmeldung = static_cast<Nachmeldemodus>(std::clamp(c["nachmeldung"].toInt(1), 0, 2));
-        v.checkin.entschuldigteEinchecken = c["entschuldigteEinchecken"].toBool();
-        v.checkin.codeSchluessel = s(c["codeSchluessel"]); // fehlt in alten Dateien
-        for (const auto &e : c["wertungsrichter"].toArray()) { // fehlt in alten Dateien
-            const auto j = e.toObject();
-            WrCheckin w;
-            w.wertungsrichterId = j["wertungsrichter"].toInt();
-            w.tag = s(j["tag"]);
-            w.zustand = static_cast<WrAnwesenheit>(index(kWrAnwesenheit, j["zustand"].toString(), 0));
-            w.seit = s(j["seit"]);
-            v.wrCheckin.push_back(std::move(w));
-        }
-    }
+    if (const auto n = o["netz"].toObject(); !n.isEmpty()) // fehlt: nie bereitgestellt oder älterer Programmstand
+        v.netz = netzstand(n);
+    if (o.contains("checkin"))
+        checkinAusJson(o["checkin"].toObject(), v);
     if (o.contains("urkunden")) {
         const auto u = o["urkunden"].toObject();
         v.urkunden.aufVordruck = u["aufVordruck"].toBool();
@@ -2500,125 +2620,18 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
         v.urkunden.rechtsMm = u["rechtsMm"].toDouble(v.urkunden.rechtsMm);
         v.urkunden.bildPfad = s(u["bild"]);
     }
-    for (const auto &e : o["starter"].toArray()) {
-        const auto j = e.toObject();
-        Starter st;
-        st.id = j["id"].toInt();
-        st.art = static_cast<StarterArt>(index(kStarterArt, j["art"].toString(), 0));
-        st.partner = person(j["partner"]);
-        st.partnerin = person(j["partnerin"]);
-        st.teamname = s(j["teamname"]);
-        st.kurzname = s(j["kurzname"]);
-        st.gesperrt = j["gesperrt"].toBool();
-        st.trainer = s(j["trainer"]);
-        st.musikthema = s(j["musikthema"]);
-        st.verein = verein(j["club"]);
-        st.globaleNummer = j["globaleNummer"].toInt();
-        st.paarId = s(j["paarId"]);
-        st.wdsfKennung = s(j["wdsfKennung"]);
-        // Dateien vor dem 2026-12-28 führen die Paarkennung der WDSF als Paar-ID.
-        if (st.wdsfKennung.empty() && (st.paarId.starts_with("rls-") || st.paarId.starts_with("wdsf-")))
-            st.wdsfKennung = std::exchange(st.paarId, {});
-        if (j["zulassung"].toString() == QLatin1String("dvet-equality"))
-            st.zulassung = Startzulassung::DvetEquality;
-        for (const auto &b : j["startbuch"].toArray()) {
-            st.startbuch.push_back(startbuchAusJson(b.toObject()));
-        }
-        st.ausEsv = j["ausEsv"].toBool();
-        if (const auto a = j["aufstellung"].toObject(); !a.isEmpty()) { // fehlt: keine Aufstellung
-            for (const auto &x : a["aktive"].toArray()) {
-                const auto p = x.toObject();
-                st.aufstellung.push_back({person(p["person"]), s(p["geschlecht"]), s(p["nationalitaet"]), p["startet"].toBool(), p["vonHand"].toBool()});
-            }
-            st.aufstellungMin = a["min"].toInt(-1);
-            st.aufstellungMax = a["max"].toInt(-1);
-            st.aufstellungAusland = a["ausland"].toInt(-1);
-        }
-        st.startkarte = j["startkarte"].toInt(-1);
-        st.startkarteEsv = j["startkarteEsv"].toInt(-1);
-        v.starter.push_back(std::move(st));
-    }
-    const auto lizenzstand = [](const QJsonValue &w) {
-        EsvLizenzstand l;
-        const QJsonObject o = w.toObject();
-        l.abgerufen = s(o["abgerufen"]);
-        if (l.abgerufen.empty())
-            return l; // nie abgefragt
-        for (const auto &x : o["lizenzen"].toArray())
-            l.lizenzen.push_back(jmcStattJmd(s(x)));
-        l.jahr = o["jahr"].toInt();
-        l.unbekannt = o["unbekannt"].toBool();
-        l.quelle = s(o["quelle"]);
-        return l;
-    };
-    const auto wdsfstand = [](const QJsonValue &w) {
-        WdsfLizenzstand l;
-        const QJsonObject o = w.toObject();
-        l.abgerufen = s(o["abgerufen"]);
-        if (l.abgerufen.empty())
-            return l; // nie abgefragt
-        l.min = o["min"].toInt();
-        for (const auto &e : o["lizenzen"].toArray()) {
-            const QJsonObject x = e.toObject();
-            l.lizenzen.push_back({s(x["art"]), s(x["status"]), s(x["division"]), s(x["gueltigBis"]), s(x["ranglisteGesperrtBis"]),
-                                  s(x["meisterschaftGesperrtBis"])});
-        }
-        l.unbekannt = o["unbekannt"].toBool();
-        return l;
-    };
-    const auto verfuegbar = [](const QJsonValue &w) {
-        std::vector<Verfuegbarkeit> l;
-        for (const auto &e : w.toArray()) {
-            const QJsonObject x = e.toObject();
-            if (Verfuegbarkeit a{s(x["tag"]), x["abwesend"].toBool(), s(x["von"]), s(x["bis"])}; !a.tag.empty())
-                l.push_back(std::move(a));
-        }
-        return l;
-    };
-    for (const auto &e : o["wertungsrichter"].toArray()) {
-        const auto j = e.toObject();
-        Wertungsrichter w;
-        w.id = j["id"].toInt();
-        w.kennung = s(j["kennung"]);
-        w.name = s(j["name"]);
-        w.verein = verein(j["club"]);
-        w.verbandsId = s(j["verbandsId"]);
-        w.wdsfId = s(j["wdsfId"]);
-        w.esvLizenzen = lizenzstand(j["esvLizenzen"]);
-        w.wdsfLizenzen = wdsfstand(j["wdsfLizenzen"]);
-        w.ausEsv = j["ausEsv"].toBool();
-        w.verfuegbar = verfuegbar(j["verfuegbar"]);
-        if (const std::string sprache = s(j["sprache"]); sprache == "de" || sprache == "en")
-            w.sprache = sprache; // fehlt oder unbekannt: nach der Nation
-        v.wertungsrichter.push_back(std::move(w));
-    }
-    for (const auto &e : o["funktionaere"].toArray()) {
-        const auto j = e.toObject();
-        Funktionaer f;
-        f.id = j["id"].toInt();
-        f.funktion = s(j["funktion"]);
-        f.name = s(j["name"]);
-        f.verein = verein(j["club"]);
-        f.verbandsId = s(j["verbandsId"]);
-        f.wdsfId = s(j["wdsfId"]);
-        f.esvLizenzen = lizenzstand(j["esvLizenzen"]);
-        f.wdsfLizenzen = wdsfstand(j["wdsfLizenzen"]);
-        f.ausEsv = j["ausEsv"].toBool();
-        f.verfuegbar = verfuegbar(j["verfuegbar"]);
-        v.funktionaere.push_back(std::move(f));
-    }
-    for (const auto &e : o["flaechen"].toArray()) {
-        const auto j = e.toObject();
-        Flaeche f;
-        f.id = j["id"].toInt();
-        f.kuerzel = s(j["kuerzel"]);
-        f.belag = s(j["belag"]);
-        f.laenge = j["laenge"].toDouble();
-        f.breite = j["breite"].toDouble();
-        f.halle = s(j["halle"]);
-        f.maxPaare = std::max(0, j["maxPaare"].toInt()); // fehlt in alten Dateien: nicht festgelegt
-        v.flaechen.push_back(std::move(f));
-    }
+}
+
+static void listenAusJson(const QJsonObject &o, Veranstaltung &v)
+{
+    for (const auto &e : o["starter"].toArray())
+        v.starter.push_back(starter(e.toObject()));
+    for (const auto &e : o["wertungsrichter"].toArray())
+        v.wertungsrichter.push_back(wertungsrichter(e.toObject()));
+    for (const auto &e : o["funktionaere"].toArray())
+        v.funktionaere.push_back(funktionaer(e.toObject()));
+    for (const auto &e : o["flaechen"].toArray())
+        v.flaechen.push_back(flaeche(e.toObject()));
     for (const auto &e : o["panels"].toArray()) {
         const auto j = e.toObject();
         v.panels.push_back({j["id"].toInt(), s(j["name"]), zahlen(j["wertungsrichter"])});
@@ -2626,30 +2639,50 @@ static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *
     for (const auto &e : o["turniere"].toArray())
         v.turniere.push_back(turnier(e));
     v.alteZaehlung = !o.contains("zaehlung") && mitNichtAngetretenen(v);
-    v.errechneteKombinationen.clear();
     for (const auto &e : o["errechneteKombinationen"].toArray()) { // fehlt in alten Dateien: keine
         const auto j = e.toObject();
         v.errechneteKombinationen.push_back({j["id"].toInt(), s(j["titel"]), j["standard"].toInt(), j["latein"].toInt()});
     }
-    for (const auto &e : o["zahlungen"].toArray()) { // fehlt in alten Dateien: nichts bezahlt
-        Zahlung z;
-        if (zahlungAusJson(e.toObject(), z))
+    for (const auto &e : o["zahlungen"].toArray()) // fehlt in alten Dateien: nichts bezahlt
+        if (Zahlung z; zahlungAusJson(e.toObject(), z))
             v.zahlungen.push_back(std::move(z));
-    }
-    v.zeitplan = zeitplan(o["zeitplan"].toObject()); // fehlt in alten Dateien: leerer Entwurf
-    layoutsAusJson(o, v); // fehlt in alten Dateien: keine Layouts, feste Ausgabe
-    v.videovorlagen.clear(); // fehlt in alten Dateien: Auslieferungszustand
-    for (const auto &e : o["videovorlagen"].toArray()) {
+}
+
+static void videovorlagenAusJson(const QJsonObject &o, Veranstaltung &v)
+{
+    for (const auto &e : o["videovorlagen"].toArray()) { // fehlt in alten Dateien: Auslieferungszustand
         const QJsonObject x = e.toObject();
-        v.videovorlagen.push_back({x["kennung"].toString().toStdString(), x["name"].toString().toStdString(),
-                                   QJsonDocument(x["inhalt"].toObject()).toJson(QJsonDocument::Compact).toStdString()});
+        v.videovorlagen.push_back({s(x["kennung"]), s(x["name"]), QJsonDocument(x["inhalt"].toObject()).toJson(QJsonDocument::Compact).toStdString()});
     }
-    v.videovorlage = o["videovorlage"].toString().toStdString();
+    v.videovorlage = s(o["videovorlage"]);
     if (!istVideosatz(v.videovorlage) // mitgeliefert: steht nicht in der Datei
         && std::none_of(v.videovorlagen.begin(), v.videovorlagen.end(),
-                     [&v](const Videovorlagedaten &x) { return x.kennung == v.videovorlage; }))
+                        [&v](const Videovorlagedaten &x) { return x.kennung == v.videovorlage; }))
         v.videovorlage.clear(); // Verweis auf eine fehlende Vorlage: Auslieferungszustand
-    v.assistentProtokoll.clear();
+}
+
+static bool ausJsonOhneFassung(const QJsonObject &o, Veranstaltung &v, QString *fehler)
+{
+    if (!pruefeAufbau(o, fehler))
+        return false;
+    v = {};
+    v.kennung = s(o["kennung"]); // fehlt in alten Dateien: leer
+    v.titel = s(o["titel"]);
+    v.datumVon = s(o["datumVon"]);
+    v.datumBis = s(o["datumBis"]);
+    const auto ts = o["turnierstaette"].toObject();
+    v.turnierstaette = {s(ts["name"]), s(ts["anschrift"]), s(ts["plz"]), s(ts["ort"])};
+    v.veranstalter = verein(o["veranstalter"]);
+    v.ausrichter = verein(o["ausrichter"]);
+    if (o["format"].toInt() == 1) {
+        migriereV1(o, v);
+        return true;
+    }
+    einstellungenAusJson(o, v);
+    listenAusJson(o, v);
+    v.zeitplan = zeitplan(o["zeitplan"].toObject()); // fehlt in alten Dateien: leerer Entwurf
+    layoutsAusJson(o, v);                            // fehlt in alten Dateien: keine Layouts, feste Ausgabe
+    videovorlagenAusJson(o, v);
     for (const auto &e : o["assistentProtokoll"].toArray()) {
         const QJsonObject x = e.toObject();
         v.assistentProtokoll.push_back({s(x["zeitpunkt"]), s(x["bereich"]), s(x["aktion"]), s(x["text"])});
