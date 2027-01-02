@@ -22,9 +22,12 @@ class QCheckBox;
 class QComboBox;
 class QDoubleSpinBox;
 class QFontComboBox;
+class QFormLayout;
 class QLabel;
+class QLayout;
 class QLineEdit;
 class QListWidget;
+class QMenu;
 class QPushButton;
 class QSlider;
 class QSpinBox;
@@ -33,6 +36,7 @@ class QTableWidget;
 class QTimer;
 class QToolButton;
 class QUndoStack;
+class QVBoxLayout;
 
 namespace tz {
 
@@ -160,6 +164,10 @@ private:
         Videobild bild{}; // gezeigte Einblendung: Rückgängig springt dorthin, wo geändert wurde
         bool operator==(const Zustand &) const = default;
     };
+    struct Anleitung { // der nächste Schritt über dem Bild
+        QString text, knopf;
+        std::function<void()> tut;
+    };
     class Befehl;
     friend class Befehl;
 
@@ -174,7 +182,54 @@ private:
     void ladeEigenschaften();
     void ladeAnleitung();
     void legeVorlageAn(); // fragt nach dem Namen
-    static void rahmeUm(Zustand &z, Vorlagenlayout &l, const QList<int> &welche, const QRectF &von, const QRectF &nach);
+    QWidget *baueMitte();
+    QLayout *baueAnleitung();
+    void baueWiedergabe();
+    void baueAnsichtswahl();
+    QLayout *baueAnsichtszeile();
+    int baueReiter();
+    QLayout *baueUnten();
+    void spieleWeiter();
+    QLayout *baueVorlagenknoepfe();
+    void frageNamen();
+    void frageDatei();
+    void frageSpeicherort();
+    void frageBild();
+    void baueBilderliste(QVBoxLayout *l);
+    void baueElementliste(QVBoxLayout *l);
+    QLayout *baueElementknoepfe();
+    QMenu *baueEinfuegemenue(QToolButton *plus);
+    void baueLagefelder(QFormLayout *f);
+    void baueFlaechenfelder(QFormLayout *f);
+    void baueTextfelder(QFormLayout *f);
+    void baueSchriftfelder(QFormLayout *f);
+    void baueTextanordnung(QFormLayout *f);
+    void baueBildfelder(QFormLayout *f);
+    void baueWeitereFelder(QFormLayout *f);
+    void baueBedingungsfelder(QFormLayout *f);
+    void baueZeilenfelder(QFormLayout *f);
+    void frageAnderesBild();
+    void setzePlatzhalterEin(int i);
+    void baueStuetzpunkte(QVBoxLayout *aussen);
+    QList<Vorlagenkeyframe> gezeigteStuetzpunkte() const;
+    void baueLayoutquelle(QVBoxLayout *aussen);
+    void baueZeilenkasten(QVBoxLayout *aussen);
+    void baueStilfarbe(QFormLayout *f, const QString &text, QColor Vorlagenstil::*feld);
+    void baueStilschrift(QFormLayout *f);
+    void baueStillogo(QFormLayout *f);
+    void ladeBedienbarkeit(const Vorlagenlayout *l, const Vorlagenelement *e);
+    void ladeLayoutquellen();
+    void ladeErklaerungen(const Vorlagenlayout *l, const Vorlagenelement *e);
+    void ladePlatzhalter(const Videoszene &bsp, bool mitZeilen, const Vorlagenelement *e);
+    void ladeElement(const Vorlagenelement &e, bool mitZeilen);
+    void ladeTextfelder(const Vorlagenelement &e);
+    void zeigeElementfelder(const Vorlagenelement &e, const Videoszene &bsp, bool mitZeilen);
+    void ladeBewegung(const Vorlagenelement &e, bool mehrere);
+    void ladeStuetzpunkte(const Vorlagenelement &e);
+    void ladeZeilenabstand(const Vorlagenlayout &l);
+    void ladeStil();
+    Anleitung anleitungZurVorlage();
+    Anleitung anleitungZumElement(const Vorlagenelement &e);
     void baueLinks(QWidget *w);
     QWidget *baueElementseite();
     QWidget *baueBewegungsseite();

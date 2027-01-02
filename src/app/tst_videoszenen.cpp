@@ -22,6 +22,7 @@
 #include "kern/testmodus.h"
 #include "kern/verfahren.h"
 #include "kern/zeitplan.h"
+#include "tst_szenenabzug.h"
 #include "videoszene.h"
 
 #include <QCryptographicHash>
@@ -44,72 +45,7 @@ const std::vector<std::string> kFuenf{"Langsamer Walzer", "Tango", "Wiener Walze
 const std::vector<std::string> kZehn{"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep", "Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"};
 constexpr int kAlle = 999;
 
-// --- Abzug --------------------------------------------------------------------------------------
-
-QString text(const QString &s) { return s; }
-QString text(const QStringList &l) { return l.join(u'¦'); }
-QString text(bool b) { return b ? QStringLiteral("ja") : QString(); }
-QString text(int i) { return i ? QString::number(i) : QString(); }
-QString text(const QMap<QString, QString> &m)
-{
-    QStringList l;
-    for (auto it = m.begin(); it != m.end(); ++it)
-        l << it.key() + u'=' + it.value();
-    // Steht in fast jeder Szene: kurz.
-    return l.join(u'¦').replace(QStringLiteral("ort=Musterstadt¦ortNation=GER"), QStringLiteral("ORT"))
-        .replace(QStringLiteral("veranstaltung=Erfundener Abend"), QStringLiteral("VERANSTALTUNG"));
-}
-
-// Nur was nicht leer ist, mit dem Namen des Felds davor.
-struct Abzug {
-    QStringList teile;
-    template <typename T>
-    Abzug &feld(const char *name, const T &wert)
-    {
-        if (const QString s = text(wert); !s.isEmpty())
-            teile << QLatin1String(name) + u':' + s;
-        return *this;
-    }
-};
-
-QString abzug(const Videozeile &z)
-{
-    // Ein neues Feld bricht hier den Bau: Es gehört in den Abzug.
-    const auto &[links, mitte, rechts, rechtsUnten, rang, flagge, kuerzel, hervor, mitteKurz, nummer, nation, werte] = z;
-    Abzug a;
-    a.feld("links", links).feld("mitte", mitte).feld("rechts", rechts).feld("rechtsUnten", rechtsUnten).feld("rang", rang);
-    a.feld("flagge", flagge).feld("kuerzel", kuerzel).feld("hervor", hervor).feld("mitteKurz", mitteKurz).feld("nummer", nummer);
-    a.feld("nation", nation).feld("werte", werte);
-    return a.teile.join(QStringLiteral(" | "));
-}
-
-QStringList abzug(const Videoszene &s)
-{
-    const auto &[form, kennung, titel, titelKurz, oberzeile, untertitel, untertitelKurz, untertitelOhneLogo, hervorgehoben, flagge, zeilen,
-                 ecke1, ecke2, zusatzuhr, spalten, legende, summenspalte, rang, sieger, herkunftHinweis, nummern, danachTitel, danach,
-                 kopfImLayout, seiten, hinweis, bild, felder, randfelder, vorlage] = s;
-    Abzug a;
-    a.feld("form", static_cast<int>(form)).feld("bild", static_cast<int>(bild)).feld("kennung", kennung).feld("titel", titel);
-    a.feld("titelKurz", titelKurz).feld("oberzeile", oberzeile).feld("untertitel", untertitel).feld("untertitelKurz", untertitelKurz);
-    a.feld("untertitelOhneLogo", untertitelOhneLogo).feld("hervorgehoben", hervorgehoben).feld("flagge", flagge);
-    a.feld("ecke1", ecke1).feld("ecke2", ecke2).feld("zusatzuhr", zusatzuhr).feld("spalten", spalten).feld("legende", legende);
-    a.feld("summenspalte", summenspalte).feld("rang", rang).feld("sieger", sieger).feld("herkunftHinweis", herkunftHinweis);
-    a.feld("nummern", nummern).feld("danachTitel", danachTitel).feld("danach", danach).feld("kopfImLayout", kopfImLayout);
-    a.feld("seiten", seiten).feld("hinweis", hinweis).feld("felder", felder).feld("randfelder", randfelder).feld("vorlage", vorlage.p != nullptr);
-    for (const Videozeile &z : zeilen)
-        a.teile << QStringLiteral("- ") + abzug(z);
-    return a.teile;
-}
-
 // --- Auswahl ------------------------------------------------------------------------------------
-
-const std::vector<std::pair<Videobild, const char *>> kBilder{
-    {Videobild::Nichts, "Nichts"}, {Videobild::Tanz, "Tanz"}, {Videobild::Paar, "Paar"}, {Videobild::Offizieller, "Offizieller"},
-    {Videobild::Einteilung, "Einteilung"}, {Videobild::Qualifizierte, "Qualifizierte"}, {Videobild::Ausgeschiedene, "Ausgeschiedene"},
-    {Videobild::Ergebnis, "Ergebnis"}, {Videobild::Wertung, "Wertung"}, {Videobild::Siegerehrung, "Siegerehrung"}, {Videobild::Pause, "Pause"},
-    {Videobild::Infotext, "Infotext"}, {Videobild::Uhr, "Uhr"}, {Videobild::Eroeffnung, "Eroeffnung"}, {Videobild::Wertungsgericht, "Wertungsgericht"},
-    {Videobild::Zwischenstand, "Zwischenstand"}, {Videobild::Podest, "Podest"}, {Videobild::Zeitplan, "Zeitplan"},
-    {Videobild::AlsNaechstes, "AlsNaechstes"}, {Videobild::KissAndCry, "KissAndCry"}, {Videobild::Tanzpunkte, "Tanzpunkte"}};
 
 Videowahl grundwahl()
 {
@@ -711,7 +647,7 @@ Turnier &ersteRunde(Turnier &t, const Regelwerk &g)
     return t;
 }
 
-// WDSF mit absoluter Wertung: acht Paare, Halbfinale und Finale mit Solotänzen.
+// WDSF mit absoluter Wertung: sechs Paare im Finale, auf Wunsch mit Solotänzen.
 Veranstaltung wdsf(const std::string &fassung, int taenze, bool solo = true)
 {
     Veranstaltung v = veranstaltung(fassung == "24" ? 9 : 10);
@@ -785,7 +721,7 @@ Veranstaltung jackUndJill(int leader, int follower)
     return v;
 }
 
-Veranstaltung zeitplan(bool veroeffentlicht)
+Veranstaltung zeitplan(bool veroeffentlicht, const std::string &tag = kTag)
 {
     Veranstaltung v = dtv();
     Art art = kDtv;
@@ -796,13 +732,14 @@ Veranstaltung zeitplan(bool veroeffentlicht)
     show.art = Positionsart::FreierBlock;
     show.titel = "Show";
     show.dauer = 900;
-    fuegePositionEin(v, show, kTag, 1, 0);
+    fuegePositionEin(v, show, tag, 1, 0);
     for (int id : {1, 2})
-        planeTurnierEin(v, id, kTag, 1);
-    zeitplantag(v.zeitplan, kTag, 1).beginn = "11:50";
+        planeTurnierEin(v, id, tag, 1);
+    zeitplantag(v.zeitplan, tag, 1).beginn = "11:50";
     if (veroeffentlicht) {
         veroeffentlicheZeitplan(v, "2027-03-12T12:00:00");
-        startePosition(v, zeitplantag(v.zeitplan, kTag, 1).positionen.at(0).id, "2027-03-13T11:55:00");
+        if (tag == kTag)
+            startePosition(v, zeitplantag(v.zeitplan, tag, 1).positionen.at(0).id, "2027-03-13T11:55:00");
     }
     return v;
 }
@@ -1068,7 +1005,7 @@ const std::vector<Lage> &lagen()
         {"TAF, Battle, Turnierbaum gelost", [] { return taf("House Battle Solo", 20, 1); }},
         {"TAF, Battle, Finale angelegt", [] { return taf("House Battle Solo", 10, 3); }},
         {"TAF, Battle, alles gewertet", [] { return taf("House Battle Solo", 10, 4); }},
-        {"TAF, Discofox, Finale mit zwei Disqualifizierten, einer nach vier Tänzen", [] {
+        {"TAF, HipHop Solo, Finale mit einer Disqualifikation und einem nicht Angetretenen", [] {
              Veranstaltung v = taf("HipHop Solo Girl", 6, 1);
              Runde &r = v.turniere[0].runden[0];
              r.ausfaelle = {ausfall(2, Ausfallart::Disqualifikation), ausfall(4, Ausfallart::NichtAngetreten)};
@@ -1108,6 +1045,7 @@ const std::vector<Lage> &lagen()
              return v;
          }},
         {"Zeitplan veröffentlicht", [] { return zeitplan(true); }},
+        {"Zeitplan veröffentlicht, erst morgen", [] { return zeitplan(true, "2027-03-14"); }},
     };
     return l;
 }

@@ -274,6 +274,8 @@ if(LINUX AND TARGET tanzturnier)
                 SKIP_REGULAR_EXPRESSION "\n0 scenarios passed, 0 failed" # nur am Gerät: übersprungen, nicht bestanden
                 ENVIRONMENT "TZ_OHNE_VIDEO=$<NOT:$<TARGET_EXISTS:Qt6::Multimedia>>;QT_QPA_PLATFORM=offscreen;PYTHONDONTWRITEBYTECODE=1;TANZTURNIER=$<TARGET_FILE:tanzturnier>;TZ_ATTRAPPEN=${CMAKE_CURRENT_BINARY_DIR}/attrappen")
         endforeach()
+        # Misst ausgefallene Bilder in Echtzeit: Neben anderen Tests fehlen sonst Bilder, ohne dass etwas kaputt ist.
+        set_tests_properties(behave_video_08-signalweg PROPERTIES RUN_SERIAL TRUE)
 
         # Zertifizierung DTV und WDSF gegen die nachgebauten Schnittstellen; die digitale Wertung im echten Browser.
         execute_process(COMMAND "${behave_python}" -W ignore -c "import playwright"
