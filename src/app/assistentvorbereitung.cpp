@@ -209,503 +209,693 @@ QJsonObject vorbereitungsfelder()
     return o;
 }
 
-Vorbereitungsprobe pruefeVorbereitung(const Veranstaltung &v, const QJsonObject &inhalt, const std::string &jetzt)
+namespace {
+
+using Befundart = Vorbereitungsbefund::Art;
+
+struct Sammlung {
+    QStringList wo, wer;
+    void operator<<(const QPair<QString, QString> &x) { wo << x.first, wer << x.second; }
+};
+
+// Zwischenstand, während der Vorschlag auf der Kopie entsteht. Die Schritte sind freie Funktionen:
+// In Methoden ordnete lupdate ihre Texte der Klasse zu statt dem Kontext `tz`.
+struct Vorschlagsbau {
+    const Veranstaltung &v; // wie sie ist
+    Vorbereitungsprobe &p;
+    Veranstaltung &n; // p.danach, die Kopie
+    Fehlerliste f;
+    QMap<QString, int> flaeche; // Bezug → Kennung
+    QMap<QString, int> turnier; // Schlüssel → Kennung
+    QDate von, bis;
+    bool dtv = false;
+    Sammlung ohneBeginn, ohnePaare, ohneFlaeche; // gesammelt: je Turnier ein Satz wäre bei zwanzig Turnieren unlesbar
+    QSet<int> geplant;
+    void sage(Befundart art, const QString &wo, const QString &wer, const QString &text, const QString &fundstelle = {}) { p.befunde << Vorbereitungsbefund{art, wo, wer, text, {}, fundstelle, false}; }
+};
+
+// Ein neues Turnier auf dem Weg in die Kopie.
+struct Turnierangaben {
+    QString schluessel, ort; // „t1“ und „turniere[0] (t1)“
+    QJsonObject o;
+    Verband verband;
+    const Regelwerk &regeln;
+    const Wettbewerbsart &wa;
+    std::string gruppe, klasse, art;
+    std::vector<std::string> soll; // Tänze nach dem Regelwerk
+};
+
+// Aufbau der Eingabe, bevor die Kopie entsteht.
+bool formStimmt(Vorbereitungsprobe &p, const QJsonObject &inhalt)
 {
-    using Art = Vorbereitungsbefund::Art;
-    Vorbereitungsprobe p;
     Fehlerliste f{p};
     // Auch beim Übernehmen: Die Vorschlagsdatei kann verändert sein.
     if (const QString x = assistent::schemafehler(objekt(vorbereitungsfelder(), {}), inhalt); !x.isEmpty()) {
         p.formfehler = true;
         p.fehler << x;
         p.fehlerAssistent << x;
-        return p;
+        return false;
     }
-    const QJsonArray flaechen = inhalt["flaechen"].toArray(), turniere = inhalt["turniere"].toArray(), plan = inhalt["zeitplan"].toArray();
+    const QJsonArray plan = inhalt["zeitplan"].toArray();
     // Gerechnet wird im Oberflächen-Faden: begrenzen, was ein Aufruf kosten kann.
     if (qsizetype alle = 0; std::for_each(plan.begin(), plan.end(), [&alle](const QJsonValue &x) { alle += x["eintraege"].toArray().size(); }), alle > kEintraegeHoechstens) {
         f.form(QStringLiteral("zeitplan"), QStringLiteral("höchstens %1 eintraege insgesamt.").arg(kEintraegeHoechstens));
-        return p;
+        return false;
     }
-    if (flaechen.isEmpty() && turniere.isEmpty() && plan.isEmpty()) {
+    if (inhalt["flaechen"].toArray().isEmpty() && inhalt["turniere"].toArray().isEmpty() && plan.isEmpty()) {
         f.form(QStringLiteral("Eingabe"), QStringLiteral("Der Vorschlag ist leer. Er braucht turniere, flaechen oder zeitplan."));
-        return p;
+        return false;
     }
-    Veranstaltung &n = p.danach = v;
+    return true;
+}
 
-    // --- Flächen ---
-    QMap<QString, int> flaeche; // Bezug → Kennung
-    for (const Flaeche &x : v.flaechen)
-        flaeche[bezug(x.id)] = x.id;
-    const auto flaechenbezug = [&](int id) {
-        const auto it = std::find(flaeche.cbegin(), flaeche.cend(), id);
-        return it == flaeche.cend() ? QString() : it.key();
+// --- Flächen ---
+void legeFlaecheAn(Vorschlagsbau &b, const QJsonObject &o, const QString &wo)
+{
+    const QString k = saubererText(o["kuerzel"].toString(), 20);
+    if (k.isEmpty() || k.startsWith(kVorhanden) || b.flaeche.contains(k)) {
+        b.f.form(wo, QStringLiteral("kuerzel ist leer, doppelt oder beginnt mit „vorhanden-“."));
+        return;
+    }
+    if (o.contains(QLatin1String("laenge")) != o.contains(QLatin1String("breite")))
+        b.f.form(wo, QStringLiteral("laenge und breite nur zusammen."));
+    Flaeche x;
+    x.id = naechsteId(b.n.flaechen);
+    x.kuerzel = k.toStdString();
+    x.belag = saubererText(o["belag"].toString(), 40).toStdString();
+    x.laenge = o["laenge"].toDouble();
+    x.breite = o["breite"].toDouble();
+    x.maxPaare = o["max_paare"].toInt();
+    if (std::any_of(b.v.flaechen.begin(), b.v.flaechen.end(), [&](const Flaeche &y) { return y.kuerzel == x.kuerzel; }))
+        b.p.befunde << Vorbereitungsbefund{Befundart::Unklar, k, k, tr("Eine Fläche mit diesem Kürzel gibt es schon. Der Vorschlag legt eine zweite an."), {}, {}, true}; // dem Assistenten nicht: freier Text
+    b.flaeche[k] = x.id;
+    b.p.neueFlaechen << x.id;
+    b.n.flaechen.push_back(x);
+}
+
+// Kennung zu einem Bezug aus dem Vorschlag; 0 heißt: unbekannt und vermerkt.
+int flaecheZu(Vorschlagsbau &b, const QString &bezeichnung, const QString &ort)
+{
+    if (const auto it = b.flaeche.constFind(bezeichnung); it != b.flaeche.constEnd())
+        return *it;
+    if (vorhanden(bezeichnung))
+        b.f.stand(tr("Eine Fläche, auf die sich der Vorschlag bezieht, gibt es nicht mehr."));
+    else
+        b.f.form(ort, QStringLiteral("flaeche ist weder unter flaechen angelegt noch in vorbereitung_stand genannt."));
+    return 0;
+}
+
+// --- Turniere ---
+void pruefeBegriffe(Vorschlagsbau &b, const Turnierangaben &a)
+{
+    QStringList formen, arten;
+    for (const Turnierform &x : a.wa.turnierformen)
+        formen << q(x.kuerzel);
+    for (const Turnierart &x : a.wa.turnierarten)
+        arten << q(x.name);
+    if (!formen.contains(a.o["turnierform"].toString()))
+        unbekannt(b.f, a.ort, "turnierform", formen);
+    if (!namen(a.wa.startgruppen).contains(q(a.gruppe)))
+        unbekannt(b.f, a.ort, "startgruppe", namen(a.wa.startgruppen));
+    if (!a.klasse.empty() && !namen(a.wa.startklassen).contains(q(a.klasse)))
+        unbekannt(b.f, a.ort, "startklasse", namen(a.wa.startklassen));
+    if (!arten.contains(q(a.art)))
+        unbekannt(b.f, a.ort, "turnierart", arten);
+}
+
+void setzeTaenze(Vorschlagsbau &b, const Turnierangaben &a, Turnier &t)
+{
+    if (!a.o.contains(QLatin1String("taenze"))) {
+        t.taenze = a.soll;
+        return;
+    }
+    const Turnierart *ta = a.wa.turnierart(a.art);
+    for (const QJsonValue &x : a.o["taenze"].toArray()) {
+        const std::string tanz = x.toString().toStdString();
+        if (ta && std::find(ta->taenze.begin(), ta->taenze.end(), tanz) == ta->taenze.end())
+            b.f.form(a.ort, QStringLiteral("taenze: Einen der Tänze kennt das Regelwerk in dieser Turnierart nicht. Erlaubt: %1.").arg(hinaus(namen(ta->taenze)).join(QStringLiteral(", "))));
+        if (std::find(t.taenze.begin(), t.taenze.end(), tanz) != t.taenze.end())
+            b.f.form(a.ort, QStringLiteral("taenze: Ein Tanz steht doppelt."));
+        t.taenze.push_back(tanz);
+    }
+    if (t.taenze.empty())
+        b.f.form(a.ort, QStringLiteral("taenze ist leer; weglassen heißt: nach dem Regelwerk."));
+}
+
+// Begriffe, Termin, Fläche und Tänze; false heißt: mindestens ein Fehler kam dazu.
+bool pruefeAngaben(Vorschlagsbau &b, const Turnierangaben &a, Turnier &t)
+{
+    const qsizetype bisher = b.p.fehler.size();
+    pruefeBegriffe(b, a);
+    if (!istTag(a.o["datum"].toString()))
+        b.f.form(a.ort, QStringLiteral("datum ist kein Tag in der Form JJJJ-MM-TT."));
+    if (a.o.contains(QLatin1String("beginn")) && !istUhrzeit(a.o["beginn"].toString()))
+        b.f.form(a.ort, QStringLiteral("beginn ist keine Uhrzeit in der Form HH:MM."));
+    if (a.o.contains(QLatin1String("flaeche")))
+        t.flaecheId = flaecheZu(b, a.o["flaeche"].toString(), a.ort);
+    else if (b.n.flaechen.size() == 1)
+        t.flaecheId = b.n.flaechen.front().id; // die einzige, wie bei „Neues Turnier“
+    setzeTaenze(b, a, t);
+    return b.p.fehler.size() == bisher;
+}
+
+void uebernimmAngaben(const Turnierangaben &a, Turnier &t)
+{
+    t.titel = saubererText(a.o["titel"].toString(), 100).toStdString();
+    t.wettbewerbsart = a.wa.name;
+    t.turnierform = a.o["turnierform"].toString().toStdString();
+    t.startgruppe = a.gruppe;
+    t.startklasse = a.klasse;
+    t.turnierart = a.art;
+    t.datum = a.o["datum"].toString().toStdString();
+    t.uhrzeit = a.o["beginn"].toString().toStdString();
+    t.zulassung = saubererText(a.o["zulassung"].toString(), 60).toStdString();
+    t.erwartetePaare = a.o["erwartete_paare"].toInt();
+}
+
+// Liefert, ob in dieser Klasse ein einzelner Tanz ausgetragen wird.
+bool pruefeKlasseUndTaenze(Vorschlagsbau &b, const Turnierangaben &a, const Turnier &t, const QString &wer)
+{
+    const QString &k = a.schluessel;
+    const QString tso = a.verband == Verband::DTV && a.wa.name == "Einzel" && !a.regeln.eigen() ? QStringLiteral("TSO ") : QString(); // Teil F I gilt nur dafür
+    if (!a.klasse.empty() && !a.wa.klasseZulaessig(a.gruppe, a.klasse))
+        b.sage(Befundart::Verstoss, k, wer, tr("Die Klasse %1 gibt es in der Startgruppe %2 nach dem Regelwerk nicht.").arg(q(a.klasse), q(a.gruppe)), tso.isEmpty() ? tso : tso + QStringLiteral("F I 2.1"));
+    if (a.klasse.empty() && !a.wa.startklassen.empty())
+        b.sage(Befundart::Unklar, k, wer, tr("Die Startklasse fehlt."));
+    // Veranstaltungen von vor Revision 2 (TSO 2026) und 6 (TSO 2027) tragen Regeldaten ohne `anzahl`: Dort gälten für E alle Tänze.
+    const int anzahl = a.wa.tanzanzahl(a.art, a.klasse, a.gruppe);
+    const bool einTanz = anzahl == 1 || (anzahl == 0 && !tso.isEmpty() && a.klasse == "E");
+    const bool regelgerecht = einTanz ? t.taenze.size() == 1 && std::find(a.soll.begin(), a.soll.end(), t.taenze.front()) != a.soll.end() : a.wa.taenzeRegelgerecht(t.taenze, a.art, a.klasse, a.gruppe);
+    if (einTanz && t.taenze.size() != 1)
+        b.sage(Befundart::Unklar, k, wer, tr("In der Klasse E wird ein einzelner Tanz ausgetragen. Welcher, geht aus dem Vorschlag nicht hervor."), tso + QStringLiteral("F I 3.2"));
+    else if (!a.soll.empty() && !regelgerecht)
+        b.p.befunde << Vorbereitungsbefund{Befundart::Verstoss, k, wer, tr("Die Tänze weichen vom Regelwerk ab. Vorgesehen: %1.").arg(namen(a.soll).join(QStringLiteral(", "))),
+                                           tr("Die Tänze weichen vom Regelwerk ab. Vorgesehen: %1.").arg(hinaus(namen(a.soll)).join(QStringLiteral(", "))), tso.isEmpty() ? tso : tso + QStringLiteral("F I 3.2"), false};
+    return einTanz;
+}
+
+// Angezeigt wird überall der Titel; nennt er eine andere Gruppe oder Klasse, führt er in die Irre.
+bool titelWiderspricht(const QString &titel, const Turnierangaben &a)
+{
+    if (titel.isEmpty())
+        return false;
+    QString gefunden;
+    for (const std::string &g : a.wa.startgruppen)
+        if (q(g).size() > gefunden.size() && QRegularExpression(QStringLiteral("\\b%1\\b(?! ?(I|V)+\\b)").arg(QRegularExpression::escape(q(g)))).match(titel).hasMatch())
+            gefunden = q(g);
+    if (gefunden.isEmpty())
+        return false;
+    QString andere;
+    if (const auto m = QRegularExpression(QRegularExpression::escape(gefunden) + QStringLiteral(" ([A-Z])\\b")).match(titel); m.hasMatch())
+        andere = m.captured(1);
+    return gefunden != q(a.gruppe) || (!andere.isEmpty() && andere != q(a.klasse));
+}
+
+void pruefeDoppelt(Vorschlagsbau &b, const QString &k, const Turnier &t, const QString &wer, bool einTanz)
+{
+    const auto gleich = [&](const Turnier &x) {
+        return x.id != t.id && x.ablauf.zustand != Ablaufzustand::Ausgefallen && x.wettbewerbsart == t.wettbewerbsart && x.startgruppe == t.startgruppe && x.startklasse == t.startklasse && x.turnierart == t.turnierart
+               && x.datum == t.datum && (!einTanz || x.taenze == t.taenze);
     };
-    for (qsizetype i = 0; i < flaechen.size(); ++i) {
-        const QJsonObject o = flaechen.at(i).toObject();
-        const QString wo = QStringLiteral("flaechen[%1]").arg(i), k = saubererText(o["kuerzel"].toString(), 20);
-        if (k.isEmpty() || k.startsWith(kVorhanden) || flaeche.contains(k)) {
-            f.form(wo, QStringLiteral("kuerzel ist leer, doppelt oder beginnt mit „vorhanden-“."));
-            continue;
-        }
-        if (o.contains(QLatin1String("laenge")) != o.contains(QLatin1String("breite")))
-            f.form(wo, QStringLiteral("laenge und breite nur zusammen."));
-        Flaeche x;
-        x.id = naechsteId(n.flaechen);
-        x.kuerzel = k.toStdString();
-        x.belag = saubererText(o["belag"].toString(), 40).toStdString();
-        x.laenge = o["laenge"].toDouble();
-        x.breite = o["breite"].toDouble();
-        x.maxPaare = o["max_paare"].toInt();
-        if (std::any_of(v.flaechen.begin(), v.flaechen.end(), [&](const Flaeche &y) { return y.kuerzel == x.kuerzel; }))
-            p.befunde << Vorbereitungsbefund{Art::Unklar, k, k, tr("Eine Fläche mit diesem Kürzel gibt es schon. Der Vorschlag legt eine zweite an."), {}, {}, true}; // dem Assistenten nicht: freier Text
-        flaeche[k] = x.id;
-        p.neueFlaechen << x.id;
-        n.flaechen.push_back(x);
+    const auto x = std::find_if(b.n.turniere.begin(), b.n.turniere.end(), gleich);
+    if (x == b.n.turniere.end())
+        return;
+    const bool alt = std::any_of(b.v.turniere.begin(), b.v.turniere.end(), [&](const Turnier &y) { return y.id == x->id; });
+    if (alt)
+        b.p.rueckfragen << tr("Ein Turnier „%1“ gibt es an diesem Tag schon. Danach stünde es zweimal da.").arg(wer);
+    b.sage(Befundart::Unklar, k, wer, alt ? tr("Ein Turnier mit derselben Startgruppe, Klasse und Turnierart gibt es an diesem Tag schon.") : tr("Dieses Turnier steht zweimal im Vorschlag."));
+}
+
+void beurteileTurnier(Vorschlagsbau &b, const Turnierangaben &a, const Turnier &t)
+{
+    const QString &k = a.schluessel;
+    const QString wer = turnierwer(b.n, t.id);
+    const bool einTanz = pruefeKlasseUndTaenze(b, a, t, wer);
+    if (titelWiderspricht(q(t.titel), a))
+        b.sage(Befundart::Unklar, k, wer, tr("Der eigene Titel nennt eine andere Startgruppe oder Klasse als das Turnier."));
+    const QDate d = QDate::fromString(q(t.datum), Qt::ISODate);
+    if (b.von.isValid() && (d < b.von || (b.bis.isValid() && d > b.bis)))
+        b.sage(Befundart::Unklar, k, wer, tr("Der %1 liegt außerhalb der Veranstaltung.").arg(tagtext(q(t.datum))));
+    pruefeDoppelt(b, k, t, wer, einTanz);
+    if (t.uhrzeit.empty())
+        b.ohneBeginn << qMakePair(k, wer);
+    if (!t.erwartetePaare)
+        b.ohnePaare << qMakePair(k, wer);
+    if (!t.flaecheId && b.n.flaechen.size() > 1)
+        b.ohneFlaeche << qMakePair(k, wer);
+}
+
+void legeTurnierAn(Vorschlagsbau &b, const QJsonObject &o, const QString &wo, const std::string &jetzt)
+{
+    static const QRegularExpression form(QStringLiteral("^[A-Za-z0-9_-]+$"));
+    const QString k = o["kennung"].toString();
+    if (!form.match(k).hasMatch() || k.startsWith(kVorhanden) || b.turnier.contains(k)) {
+        b.f.form(wo, QStringLiteral("kennung braucht Buchstaben, Ziffern, - oder _, eindeutig und nicht „vorhanden-“ am Anfang."));
+        return;
     }
-
-    // --- Turniere ---
-    QMap<QString, int> turnier; // Schlüssel → Kennung
-    const QDate von = QDate::fromString(q(v.datumVon), Qt::ISODate), bis = QDate::fromString(q(v.datumBis.empty() ? v.datumVon : v.datumBis), Qt::ISODate);
-    if (!turniere.isEmpty() && !von.isValid())
-        p.befunde << Vorbereitungsbefund{Art::Unklar, {}, {}, tr("Die Veranstaltung hat noch kein Datum. Tragen Sie es unter „Veranstaltung“ ein."), {}, {}, false};
-    bool dtv = false;
-    struct Sammlung {
-        QStringList wo, wer;
-        void operator<<(const QPair<QString, QString> &x) { wo << x.first, wer << x.second; }
-    };
-    Sammlung ohneBeginn, ohnePaare, ohneFlaeche; // gesammelt: je Turnier ein Satz wäre bei zwanzig Turnieren unlesbar
-    for (qsizetype i = 0; i < turniere.size(); ++i) {
-        const QJsonObject o = turniere.at(i).toObject();
-        const QString k = o["kennung"].toString();
-        static const QRegularExpression form(QStringLiteral("^[A-Za-z0-9_-]+$"));
-        const QString wo = QStringLiteral("turniere[%1]").arg(i);
-        if (!form.match(k).hasMatch() || k.startsWith(kVorhanden) || turnier.contains(k)) {
-            f.form(wo, QStringLiteral("kennung braucht Buchstaben, Ziffern, - oder _, eindeutig und nicht „vorhanden-“ am Anfang."));
-            continue;
-        }
-        Turnier t;
-        t.id = naechsteId(n.turniere);
-        turnier[k] = t.id; // auch mit Fehlern, sonst käme jeder im Zeitplan noch einmal
-        const QString ort = QStringLiteral("%1 (%2)").arg(wo, k);
-        const Verband verband = verbandDerForm(o["turnierform"].toString());
-        const Regelwerk &regeln = regelnDerVeranstaltung(v, verband);
-        const std::string gruppe = o["startgruppe"].toString().toStdString(), klasse = o["startklasse"].toString().toStdString(), art = o["turnierart"].toString().toStdString();
-        const Wettbewerbsart *wa = regeln.wettbewerbsart(o["wettbewerbsart"].toString().toStdString());
-        if (!wa) {
-            QStringList l;
-            for (const Wettbewerbsart &x : regeln.wettbewerbsarten)
-                l << q(x.name);
-            unbekannt(f, ort, "wettbewerbsart", l);
-            continue;
-        }
-        const qsizetype bisher = p.fehler.size();
-        QStringList formen, arten;
-        for (const Turnierform &x : wa->turnierformen)
-            formen << q(x.kuerzel);
-        for (const Turnierart &x : wa->turnierarten)
-            arten << q(x.name);
-        if (!formen.contains(o["turnierform"].toString()))
-            unbekannt(f, ort, "turnierform", formen);
-        if (!namen(wa->startgruppen).contains(q(gruppe)))
-            unbekannt(f, ort, "startgruppe", namen(wa->startgruppen));
-        if (!klasse.empty() && !namen(wa->startklassen).contains(q(klasse)))
-            unbekannt(f, ort, "startklasse", namen(wa->startklassen));
-        if (!arten.contains(q(art)))
-            unbekannt(f, ort, "turnierart", arten);
-        if (!istTag(o["datum"].toString()))
-            f.form(ort, QStringLiteral("datum ist kein Tag in der Form JJJJ-MM-TT."));
-        if (o.contains(QLatin1String("beginn")) && !istUhrzeit(o["beginn"].toString()))
-            f.form(ort, QStringLiteral("beginn ist keine Uhrzeit in der Form HH:MM."));
-        if (o.contains(QLatin1String("flaeche"))) {
-            if (const auto it = flaeche.constFind(o["flaeche"].toString()); it != flaeche.constEnd())
-                t.flaecheId = *it;
-            else if (vorhanden(o["flaeche"].toString()))
-                f.stand(tr("Eine Fläche, auf die sich der Vorschlag bezieht, gibt es nicht mehr."));
-            else
-                f.form(ort, QStringLiteral("flaeche ist weder unter flaechen angelegt noch in vorbereitung_stand genannt."));
-        }
-        if (!o.contains(QLatin1String("flaeche")) && n.flaechen.size() == 1)
-            t.flaecheId = n.flaechen.front().id; // die einzige, wie bei „Neues Turnier“
-        const std::vector<std::string> soll = wa->taenzeFuer(art, klasse, gruppe);
-        if (o.contains(QLatin1String("taenze"))) {
-            const Turnierart *ta = wa->turnierart(art);
-            for (const QJsonValue &x : o["taenze"].toArray()) {
-                const std::string tanz = x.toString().toStdString();
-                if (ta && std::find(ta->taenze.begin(), ta->taenze.end(), tanz) == ta->taenze.end())
-                    f.form(ort, QStringLiteral("taenze: Einen der Tänze kennt das Regelwerk in dieser Turnierart nicht. Erlaubt: %1.").arg(hinaus(namen(ta->taenze)).join(QStringLiteral(", "))));
-                if (std::find(t.taenze.begin(), t.taenze.end(), tanz) != t.taenze.end())
-                    f.form(ort, QStringLiteral("taenze: Ein Tanz steht doppelt."));
-                t.taenze.push_back(tanz);
-            }
-            if (t.taenze.empty())
-                f.form(ort, QStringLiteral("taenze ist leer; weglassen heißt: nach dem Regelwerk."));
-        } else {
-            t.taenze = soll;
-        }
-        if (p.fehler.size() > bisher)
-            continue;
-
-        t.titel = saubererText(o["titel"].toString(), 100).toStdString();
-        t.wettbewerbsart = wa->name;
-        t.turnierform = o["turnierform"].toString().toStdString();
-        t.startgruppe = gruppe;
-        t.startklasse = klasse;
-        t.turnierart = art;
-        t.datum = o["datum"].toString().toStdString();
-        t.uhrzeit = o["beginn"].toString().toStdString();
-        t.zulassung = saubererText(o["zulassung"].toString(), 60).toStdString();
-        t.erwartetePaare = o["erwartete_paare"].toInt();
-        if (verbandDesTurniers(t) != verband) { // „WDSF …“ in der Zulassung stellte das Turnier auf ein anderes Regelwerk
-            f.form(ort, QStringLiteral("zulassung darf nicht mit „WDSF“ beginnen; dafür gibt es die Turnierformen der WDSF."));
-            continue;
-        }
-        vermerkeAssistent(t, jetzt);
-        dtv |= verband == Verband::DTV;
-        n.turniere.push_back(t);
-        p.neueTurniere << t.id;
-
-        const QString wer = turnierwer(n, t.id);
-        const auto sage = [&](Art a, const QString &s, const QString &fundstelle = {}) { p.befunde << Vorbereitungsbefund{a, k, wer, s, {}, fundstelle, false}; };
-        const QString tso = verband == Verband::DTV && wa->name == "Einzel" && !regeln.eigen() ? QStringLiteral("TSO ") : QString(); // Teil F I gilt nur dafür
-        if (!klasse.empty() && !wa->klasseZulaessig(gruppe, klasse))
-            sage(Art::Verstoss, tr("Die Klasse %1 gibt es in der Startgruppe %2 nach dem Regelwerk nicht.").arg(q(klasse), q(gruppe)), tso.isEmpty() ? tso : tso + QStringLiteral("F I 2.1"));
-        if (klasse.empty() && !wa->startklassen.empty())
-            sage(Art::Unklar, tr("Die Startklasse fehlt."));
-        // Veranstaltungen von vor Revision 2 (TSO 2026) und 6 (TSO 2027) tragen Regeldaten ohne `anzahl`: Dort gälten für E alle Tänze.
-        const int anzahl = wa->tanzanzahl(art, klasse, gruppe);
-        const bool einTanz = anzahl == 1 || (anzahl == 0 && !tso.isEmpty() && klasse == "E");
-        const bool regelgerecht = einTanz ? t.taenze.size() == 1 && std::find(soll.begin(), soll.end(), t.taenze.front()) != soll.end() : wa->taenzeRegelgerecht(t.taenze, art, klasse, gruppe);
-        if (einTanz && t.taenze.size() != 1)
-            sage(Art::Unklar, tr("In der Klasse E wird ein einzelner Tanz ausgetragen. Welcher, geht aus dem Vorschlag nicht hervor."), tso + QStringLiteral("F I 3.2"));
-        else if (!soll.empty() && !regelgerecht)
-            p.befunde << Vorbereitungsbefund{Art::Verstoss, k, wer, tr("Die Tänze weichen vom Regelwerk ab. Vorgesehen: %1.").arg(namen(soll).join(QStringLiteral(", "))),
-                                             tr("Die Tänze weichen vom Regelwerk ab. Vorgesehen: %1.").arg(hinaus(namen(soll)).join(QStringLiteral(", "))), tso.isEmpty() ? tso : tso + QStringLiteral("F I 3.2"), false};
-        // Angezeigt wird überall der Titel; nennt er eine andere Gruppe oder Klasse, führt er in die Irre.
-        if (const QString titel = q(t.titel); !titel.isEmpty()) {
-            QString gefunden;
-            for (const std::string &g : wa->startgruppen)
-                if (q(g).size() > gefunden.size() && QRegularExpression(QStringLiteral("\\b%1\\b(?! ?(I|V)+\\b)").arg(QRegularExpression::escape(q(g)))).match(titel).hasMatch())
-                    gefunden = q(g);
-            QString andere;
-            if (!gefunden.isEmpty())
-                if (const auto m = QRegularExpression(QRegularExpression::escape(gefunden) + QStringLiteral(" ([A-Z])\\b")).match(titel); m.hasMatch())
-                    andere = m.captured(1);
-            if ((!gefunden.isEmpty() && gefunden != q(gruppe)) || (!andere.isEmpty() && andere != q(klasse)))
-                sage(Art::Unklar, tr("Der eigene Titel nennt eine andere Startgruppe oder Klasse als das Turnier."));
-        }
-        const QDate d = QDate::fromString(q(t.datum), Qt::ISODate);
-        if (von.isValid() && (d < von || (bis.isValid() && d > bis)))
-            sage(Art::Unklar, tr("Der %1 liegt außerhalb der Veranstaltung.").arg(tagtext(q(t.datum))));
-        for (const Turnier &x : n.turniere)
-            if (x.id != t.id && x.ablauf.zustand != Ablaufzustand::Ausgefallen && x.wettbewerbsart == t.wettbewerbsart && x.startgruppe == t.startgruppe && x.startklasse == t.startklasse && x.turnierart == t.turnierart
-                && x.datum == t.datum && (!einTanz || x.taenze == t.taenze)) {
-                const bool alt = std::any_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &y) { return y.id == x.id; });
-                if (alt)
-                    p.rueckfragen << tr("Ein Turnier „%1“ gibt es an diesem Tag schon. Danach stünde es zweimal da.").arg(wer);
-                sage(Art::Unklar, alt ? tr("Ein Turnier mit derselben Startgruppe, Klasse und Turnierart gibt es an diesem Tag schon.") : tr("Dieses Turnier steht zweimal im Vorschlag."));
-                break;
-            }
-        if (t.uhrzeit.empty())
-            ohneBeginn << qMakePair(k, wer);
-        if (!t.erwartetePaare)
-            ohnePaare << qMakePair(k, wer);
-        if (!t.flaecheId && n.flaechen.size() > 1)
-            ohneFlaeche << qMakePair(k, wer);
+    Turnier t;
+    t.id = naechsteId(b.n.turniere);
+    b.turnier[k] = t.id; // auch mit Fehlern, sonst käme jeder im Zeitplan noch einmal
+    const QString ort = QStringLiteral("%1 (%2)").arg(wo, k);
+    const Verband verband = verbandDerForm(o["turnierform"].toString());
+    const Regelwerk &regeln = regelnDerVeranstaltung(b.v, verband);
+    const Wettbewerbsart *wa = regeln.wettbewerbsart(o["wettbewerbsart"].toString().toStdString());
+    if (!wa) {
+        QStringList l;
+        for (const Wettbewerbsart &x : regeln.wettbewerbsarten)
+            l << q(x.name);
+        unbekannt(b.f, ort, "wettbewerbsart", l);
+        return;
     }
-    if (!p.fehler.isEmpty())
-        return p;
-
-    // --- Zeitplan: nur anhängen ---
-    const Zeitplan vorher = n.zeitplan;
-    const int abPosition = naechstePositionId(n.zeitplan);
-    QSet<QString> benutzt;
-    QSet<int> geplant;
-    for (qsizetype i = 0; i < plan.size(); ++i) {
-        const QJsonObject o = plan.at(i).toObject();
-        const QString wo = QStringLiteral("zeitplan[%1]").arg(i), tag = o["tag"].toString(), fl = o["flaeche"].toString();
-        int fid = 0;
-        if (!istTag(tag))
-            f.form(wo, QStringLiteral("tag ist kein Tag in der Form JJJJ-MM-TT."));
-        if (o.contains(QLatin1String("beginn")) && !istUhrzeit(o["beginn"].toString()))
-            f.form(wo, QStringLiteral("beginn ist keine Uhrzeit in der Form HH:MM."));
-        if (!fl.isEmpty()) {
-            if (const auto it = flaeche.constFind(fl); it != flaeche.constEnd())
-                fid = *it;
-            else if (vorhanden(fl))
-                f.stand(tr("Eine Fläche, auf die sich der Vorschlag bezieht, gibt es nicht mehr."));
-            else
-                f.form(wo, QStringLiteral("flaeche ist weder unter flaechen angelegt noch in vorbereitung_stand genannt."));
-        }
-        if (fl.isEmpty() && n.flaechen.size() == 1)
-            fid = n.flaechen.front().id;
-        const QString stelle = tag + QLatin1Char(' ') + QString::number(fid);
-        if (p.fehler.isEmpty() && benutzt.contains(stelle))
-            f.form(wo, QStringLiteral("Tag und Fläche stehen schon in einem früheren Eintrag; dort zusammenfassen."));
-        benutzt << stelle;
-        const QJsonArray eintraege = o["eintraege"].toArray();
-        if (eintraege.isEmpty())
-            f.form(wo, QStringLiteral("eintraege ist leer."));
-        if (!p.fehler.isEmpty())
-            continue;
-
-        Zeitplantag &z = zeitplantag(n.zeitplan, tag.toStdString(), fid);
-        const std::string beginn = o["beginn"].toString().toStdString();
-        const QString wer = tr("%1, Fläche %2").arg(tagtext(tag), flaechenwer(n, fid));
-        if (const auto da = std::find_if(vorher.tage.begin(), vorher.tage.end(), [&](const Zeitplantag &y) { return y.tag == z.tag && y.flaecheId == fid; }); z.positionen.empty() && da != vorher.tage.end())
-            p.leereTage.append(QJsonObject{{"tag", tag}, {"flaeche", fid}, {"beginn", q(da->beginn)}});
-        if (z.positionen.empty() && z.beginn.empty() && !beginn.empty())
-            z.beginn = beginn;
-        else if (z.positionen.empty() && !beginn.empty() && beginn != z.beginn)
-            p.befunde << Vorbereitungsbefund{Art::Hinweis, tag, wer, tr("Für diesen Tag ist schon ein Beginn eingetragen: %1 Uhr. Er bleibt.").arg(q(z.beginn)), {}, {}, false};
-        else if (!beginn.empty() && beginn != z.beginn)
-            p.befunde << Vorbereitungsbefund{Art::Hinweis, tag, wer, tr("Dort steht schon ein Plan. Der Vorschlag wird hinten angehängt, der Beginn des Tages bleibt."), {}, {}, false};
-        for (qsizetype j = 0; j < eintraege.size(); ++j) {
-            const QJsonObject e = eintraege.at(j).toObject();
-            const QString hier = QStringLiteral("%1.eintraege[%2]").arg(wo).arg(j);
-            const bool istTurnier = e.contains(QLatin1String("turnier"));
-            if (istTurnier == e.contains(QLatin1String("block"))) {
-                f.form(hier, QStringLiteral("genau eines von turnier und block."));
-                continue;
-            }
-            if (!istTurnier) {
-                Zeitplanposition b;
-                b.art = Positionsart::FreierBlock;
-                b.titel = saubererText(e["block"].toString(), 60).toStdString();
-                b.dauer = e["minuten"].toInt() * 60;
-                b.nichtVor = e["nicht_vor"].toString().toStdString();
-                b.startetVonSelbst = b.endetVonSelbst = true;
-                if (b.titel.empty() || b.dauer <= 0 || (!b.nichtVor.empty() && !istUhrzeit(q(b.nichtVor)))) {
-                    f.form(hier, QStringLiteral("block braucht einen Namen und minuten; nicht_vor in der Form HH:MM."));
-                    continue;
-                }
-                if (!fuegePositionEin(n, b, tag.toStdString(), fid, 0))
-                    f.stand(tr("Der Zeitplan lässt sich an dieser Stelle nicht ergänzen."));
-                continue;
-            }
-            if (e.contains(QLatin1String("minuten")) || e.contains(QLatin1String("nicht_vor"))) {
-                f.form(hier, QStringLiteral("minuten und nicht_vor gehören zu block; die Dauer eines Turniers rechnet Tanzturnier."));
-                continue;
-            }
-            const QString k = e["turnier"].toString();
-            const int alt = vorhanden(k), id = alt ? alt : turnier.value(k);
-            const auto t = std::find_if(n.turniere.begin(), n.turniere.end(), [id](const Turnier &x) { return x.id == id; });
-            if (!alt && !id) {
-                f.form(hier, QStringLiteral("turnier ist keine kennung aus turniere und keine Kennung aus vorbereitung_stand."));
-                continue;
-            }
-            if (t == n.turniere.end()) {
-                f.stand(tr("Ein Turnier, das der Vorschlag einplant, gibt es nicht mehr."));
-                continue;
-            }
-            const QString titel = turnierwer(n, id);
-            const QString kurz = titel.isEmpty() ? k : titel;
-            if (geplant.contains(id)) {
-                f.form(hier, QStringLiteral("Das Turnier steht zweimal im Zeitplan."));
-                continue;
-            }
-            geplant << id;
-            if (alt && unberuehrbar(*t)) {
-                {
-                    const QString s = tr("%1: Das Turnier ist ausgelost, läuft oder ist beendet. Seinen Zeitplan ändert ein Vorschlag nicht.");
-                    f.stand(s.arg(kurz), s.arg(k));
-                }
-                continue;
-            }
-            if (alt && eingeplant(vorher, id)) {
-                {
-                    const QString s = tr("%1: Das Turnier steht schon im Zeitplan. Ein Vorschlag stellt einen vorhandenen Plan nicht um.");
-                    f.stand(s.arg(kurz), s.arg(k));
-                }
-                continue;
-            }
-            if (!t->datum.empty() && t->datum != tag.toStdString()) {
-                f.form(hier, QStringLiteral("Das Turnier hat ein anderes Datum als dieser Tag."));
-                continue;
-            }
-            if (t->flaecheId != fid) {
-                if (!alt && t->flaecheId == 0)
-                    t->flaecheId = fid;
-                else if (!alt) {
-                    f.form(hier, QStringLiteral("Beim Turnier steht eine andere flaeche als hier."));
-                    continue;
-                } else
-                    p.befunde << Vorbereitungsbefund{Art::Hinweis, k, titel, tr("Beim Turnier ist eine andere oder keine Fläche eingetragen."), {}, {}, false};
-            }
-            if (!planeTurnierEin(n, id, tag.toStdString(), fid))
-                p.befunde << Vorbereitungsbefund{Art::Unklar, k, titel,
-                                                 fuehrendesTurnier(n, *t)                    ? tr("Das Turnier wird in einem anderen mitgetanzt und hat keinen eigenen Platz im Zeitplan.")
-                                                                                             : tr("Nicht eingeplant: Für diese Zahl der Paare kennt das Regelwerk keine Rundenfolge."),
-                                                 {}, {}, false};
-        }
+    const std::string gruppe = o["startgruppe"].toString().toStdString(), klasse = o["startklasse"].toString().toStdString(), art = o["turnierart"].toString().toStdString();
+    const Turnierangaben a{k, ort, o, verband, regeln, *wa, gruppe, klasse, art, wa->taenzeFuer(art, klasse, gruppe)};
+    if (!pruefeAngaben(b, a, t))
+        return;
+    uebernimmAngaben(a, t);
+    if (verbandDesTurniers(t) != verband) { // „WDSF …“ in der Zulassung stellte das Turnier auf ein anderes Regelwerk
+        b.f.form(ort, QStringLiteral("zulassung darf nicht mit „WDSF“ beginnen; dafür gibt es die Turnierformen der WDSF."));
+        return;
     }
-    if (!p.fehler.isEmpty())
-        return p;
-    // Ein Tag, in dem doch nichts steht, bleibt nicht leer zurück.
-    std::erase_if(n.zeitplan.tage, [&](const Zeitplantag &t) {
-        return t.positionen.empty() && std::none_of(vorher.tage.begin(), vorher.tage.end(), [&](const Zeitplantag &x) { return x.tag == t.tag && x.flaecheId == t.flaecheId; });
-    });
-    for (Zeitplantag &t : n.zeitplan.tage)
-        if (const auto x = std::find_if(vorher.tage.begin(), vorher.tage.end(), [&](const Zeitplantag &y) { return y.tag == t.tag && y.flaecheId == t.flaecheId; }); t.positionen.empty() && x != vorher.tage.end())
+    vermerkeAssistent(t, jetzt);
+    b.dtv |= verband == Verband::DTV;
+    b.n.turniere.push_back(t);
+    b.p.neueTurniere << t.id;
+    beurteileTurnier(b, a, t);
+}
+
+// --- Zeitplan: nur anhängen ---
+const Zeitplantag *findeTag(const Zeitplan &z, const std::string &tag, int flaecheId)
+{
+    const auto t = std::find_if(z.tage.begin(), z.tage.end(), [&](const Zeitplantag &y) { return y.tag == tag && y.flaecheId == flaecheId; });
+    return t == z.tage.end() ? nullptr : &*t;
+}
+
+// Legt den Plantag an, falls er fehlt. Ein vorhandener behält seinen Beginn.
+void beginneTag(Vorschlagsbau &b, const QString &tag, int flaecheId, const std::string &beginn)
+{
+    Zeitplantag &z = zeitplantag(b.n.zeitplan, tag.toStdString(), flaecheId);
+    const QString wer = tr("%1, Fläche %2").arg(tagtext(tag), flaechenwer(b.n, flaecheId));
+    const bool leer = z.positionen.empty();
+    if (const Zeitplantag *da = findeTag(b.v.zeitplan, z.tag, flaecheId); leer && da)
+        b.p.leereTage.append(QJsonObject{{"tag", tag}, {"flaeche", flaecheId}, {"beginn", q(da->beginn)}});
+    if (beginn.empty() || beginn == z.beginn)
+        return;
+    if (leer && z.beginn.empty())
+        z.beginn = beginn;
+    else if (leer)
+        b.sage(Befundart::Hinweis, tag, wer, tr("Für diesen Tag ist schon ein Beginn eingetragen: %1 Uhr. Er bleibt.").arg(q(z.beginn)));
+    else
+        b.sage(Befundart::Hinweis, tag, wer, tr("Dort steht schon ein Plan. Der Vorschlag wird hinten angehängt, der Beginn des Tages bleibt."));
+}
+
+void planeBlock(Vorschlagsbau &b, const QJsonObject &e, const QString &hier, const std::string &tag, int flaecheId)
+{
+    Zeitplanposition x;
+    x.art = Positionsart::FreierBlock;
+    x.titel = saubererText(e["block"].toString(), 60).toStdString();
+    x.dauer = e["minuten"].toInt() * 60;
+    x.nichtVor = e["nicht_vor"].toString().toStdString();
+    x.startetVonSelbst = x.endetVonSelbst = true;
+    if (x.titel.empty() || x.dauer <= 0 || (!x.nichtVor.empty() && !istUhrzeit(q(x.nichtVor)))) {
+        b.f.form(hier, QStringLiteral("block braucht einen Namen und minuten; nicht_vor in der Form HH:MM."));
+        return;
+    }
+    if (!fuegePositionEin(b.n, x, tag, flaecheId, 0))
+        b.f.stand(tr("Der Zeitplan lässt sich an dieser Stelle nicht ergänzen."));
+}
+
+// Vorhandene Turniere, die ein Vorschlag nicht anfasst; false mit vermerktem Fehler.
+bool darfEinplanen(Vorschlagsbau &b, const Turnier &t, const QString &k, const QString &titel)
+{
+    const QString kurz = titel.isEmpty() ? k : titel;
+    if (unberuehrbar(t)) {
+        const QString s = tr("%1: Das Turnier ist ausgelost, läuft oder ist beendet. Seinen Zeitplan ändert ein Vorschlag nicht.");
+        b.f.stand(s.arg(kurz), s.arg(k));
+        return false;
+    }
+    if (eingeplant(b.v.zeitplan, t.id)) {
+        const QString s = tr("%1: Das Turnier steht schon im Zeitplan. Ein Vorschlag stellt einen vorhandenen Plan nicht um.");
+        b.f.stand(s.arg(kurz), s.arg(k));
+        return false;
+    }
+    return true;
+}
+
+// Fläche des Turniers gegen die des Plans. Ein neues ohne Fläche bekommt die des Plans.
+bool gleicheFlaecheAb(Vorschlagsbau &b, Turnier &t, bool alt, int flaecheId, const QString &k, const QString &titel, const QString &hier)
+{
+    if (t.flaecheId == flaecheId)
+        return true;
+    if (alt) {
+        b.sage(Befundart::Hinweis, k, titel, tr("Beim Turnier ist eine andere oder keine Fläche eingetragen."));
+        return true;
+    }
+    if (t.flaecheId == 0) {
+        t.flaecheId = flaecheId;
+        return true;
+    }
+    b.f.form(hier, QStringLiteral("Beim Turnier steht eine andere flaeche als hier."));
+    return false;
+}
+
+void planeTurnier(Vorschlagsbau &b, const QJsonObject &e, const QString &hier, const std::string &tag, int flaecheId)
+{
+    if (e.contains(QLatin1String("minuten")) || e.contains(QLatin1String("nicht_vor"))) {
+        b.f.form(hier, QStringLiteral("minuten und nicht_vor gehören zu block; die Dauer eines Turniers rechnet Tanzturnier."));
+        return;
+    }
+    const QString k = e["turnier"].toString();
+    const int alt = vorhanden(k), id = alt ? alt : b.turnier.value(k);
+    if (!id) {
+        b.f.form(hier, QStringLiteral("turnier ist keine kennung aus turniere und keine Kennung aus vorbereitung_stand."));
+        return;
+    }
+    const auto t = std::find_if(b.n.turniere.begin(), b.n.turniere.end(), [id](const Turnier &x) { return x.id == id; });
+    if (t == b.n.turniere.end()) {
+        b.f.stand(tr("Ein Turnier, das der Vorschlag einplant, gibt es nicht mehr."));
+        return;
+    }
+    const QString titel = turnierwer(b.n, id);
+    if (b.geplant.contains(id)) {
+        b.f.form(hier, QStringLiteral("Das Turnier steht zweimal im Zeitplan."));
+        return;
+    }
+    b.geplant << id;
+    if (alt && !darfEinplanen(b, *t, k, titel))
+        return;
+    if (!t->datum.empty() && t->datum != tag) {
+        b.f.form(hier, QStringLiteral("Das Turnier hat ein anderes Datum als dieser Tag."));
+        return;
+    }
+    if (!gleicheFlaecheAb(b, *t, alt != 0, flaecheId, k, titel, hier))
+        return;
+    if (!planeTurnierEin(b.n, id, tag, flaecheId))
+        b.sage(Befundart::Unklar, k, titel,
+               fuehrendesTurnier(b.n, *t) ? tr("Das Turnier wird in einem anderen mitgetanzt und hat keinen eigenen Platz im Zeitplan.")
+                                          : tr("Nicht eingeplant: Für diese Zahl der Paare kennt das Regelwerk keine Rundenfolge."));
+}
+
+// Ein Eintrag aus `zeitplan`. Nach dem ersten Fehler wird nur noch geprüft, nichts mehr eingeplant.
+void planeTag(Vorschlagsbau &b, const QJsonObject &o, const QString &wo, QSet<QString> &benutzt)
+{
+    const QString tag = o["tag"].toString(), fl = o["flaeche"].toString();
+    if (!istTag(tag))
+        b.f.form(wo, QStringLiteral("tag ist kein Tag in der Form JJJJ-MM-TT."));
+    if (o.contains(QLatin1String("beginn")) && !istUhrzeit(o["beginn"].toString()))
+        b.f.form(wo, QStringLiteral("beginn ist keine Uhrzeit in der Form HH:MM."));
+    const int fid = !fl.isEmpty() ? flaecheZu(b, fl, wo) : b.n.flaechen.size() == 1 ? b.n.flaechen.front().id : 0;
+    const QString stelle = tag + QLatin1Char(' ') + QString::number(fid);
+    if (b.p.fehler.isEmpty() && benutzt.contains(stelle))
+        b.f.form(wo, QStringLiteral("Tag und Fläche stehen schon in einem früheren Eintrag; dort zusammenfassen."));
+    benutzt << stelle;
+    const QJsonArray eintraege = o["eintraege"].toArray();
+    if (eintraege.isEmpty())
+        b.f.form(wo, QStringLiteral("eintraege ist leer."));
+    if (!b.p.fehler.isEmpty())
+        return;
+
+    beginneTag(b, tag, fid, o["beginn"].toString().toStdString());
+    for (qsizetype j = 0; j < eintraege.size(); ++j) {
+        const QJsonObject e = eintraege.at(j).toObject();
+        const QString hier = QStringLiteral("%1.eintraege[%2]").arg(wo).arg(j);
+        const bool istTurnier = e.contains(QLatin1String("turnier"));
+        if (istTurnier == e.contains(QLatin1String("block")))
+            b.f.form(hier, QStringLiteral("genau eines von turnier und block."));
+        else if (istTurnier)
+            planeTurnier(b, e, hier, tag.toStdString(), fid);
+        else
+            planeBlock(b, e, hier, tag.toStdString(), fid);
+    }
+}
+
+// Ein Tag, in dem doch nichts steht, bleibt nicht leer zurück; ein schon vorher leerer bleibt, wie er war.
+void raeumeLeereTage(Vorschlagsbau &b)
+{
+    std::erase_if(b.n.zeitplan.tage, [&](const Zeitplantag &t) { return t.positionen.empty() && !findeTag(b.v.zeitplan, t.tag, t.flaecheId); });
+    for (Zeitplantag &t : b.n.zeitplan.tage)
+        if (const Zeitplantag *x = findeTag(b.v.zeitplan, t.tag, t.flaecheId); t.positionen.empty() && x)
             t.beginn = x->beginn;
-    for (const Zeitplantag &t : n.zeitplan.tage)
+}
+
+// --- Gesammelte Lücken ---
+void nenneLuecken(Vorschlagsbau &b, bool mitPlan, const std::string &heute)
+{
+    const auto gesammelt = [&b](const Sammlung &l, const QString &t) {
+        if (!l.wo.isEmpty())
+            b.sage(Befundart::Unklar, l.wo.join(QStringLiteral(", ")), l.wer.join(QStringLiteral(", ")), t);
+    };
+    gesammelt(b.ohneBeginn, tr("Der Beginn fehlt."));
+    gesammelt(b.ohnePaare, tr("Die erwartete Zahl der Paare fehlt. Bis Meldungen da sind, rechnet der Zeitplan mit der kürzesten Rundenfolge."));
+    gesammelt(b.ohneFlaeche, tr("Die Fläche fehlt."));
+    Sammlung ungeplant;
+    if (mitPlan)
+        for (const int id : std::as_const(b.p.neueTurniere))
+            if (!b.geplant.contains(id))
+                ungeplant << qMakePair(b.turnier.key(id), turnierwer(b.n, id));
+    gesammelt(ungeplant, tr("Steht nicht im Zeitplan."));
+    if (std::any_of(b.n.turniere.begin(), b.n.turniere.end(), [&](const Turnier &t) { return b.p.neueTurniere.contains(t.id) && t.datum < heute; }))
+        b.sage(Befundart::Hinweis, {}, {}, tr("Mindestens ein Turniertag liegt in der Vergangenheit."));
+}
+
+// Turniere kommen nur beim Anlegen einer Veranstaltung aus der ESV, nie nachträglich.
+void nenneEsv(Vorschlagsbau &b)
+{
+    const QString s = b.v.esv.veranstaltung
+                          ? tr("Diese Veranstaltung stammt aus der ESV, die neuen Turniere nicht. Für sie gibt es dort keine Startliste, und ihre Ergebnisse lassen sich nicht an die ESV senden. Steht ein Turnier in der ESV und fehlt hier, "
+                               "legen Sie die Veranstaltung noch einmal aus der ESV an.")
+                          : tr("Stehen diese Turniere in der ESV des DTV oder kommen sie noch dorthin, legen Sie stattdessen die ganze Veranstaltung mit „Aus der ESV …“ an. Nachträglich geht das nicht: Zu hier angelegten Turnieren gibt es keine "
+                               "Startliste aus der ESV, und ihre Ergebnisse lassen sich nicht dorthin senden.");
+    b.sage(Befundart::Hinweis, {}, {}, s);
+    b.p.rueckfragen << s;
+}
+
+// --- Zeiten und Regeln ---
+// Kennung für den Assistenten: die aus dem Vorschlag, sonst „vorhanden-3“.
+QString schluesselZu(const Vorschlagsbau &b, int turnierId)
+{
+    const QString k = b.turnier.key(turnierId);
+    return k.isEmpty() ? bezug(turnierId) : k;
+}
+
+// Vorhandene Turniere, die noch nicht im Zeitplan stehen, kennt die Planrechnung nicht.
+void nenneUeberschneidungen(Vorschlagsbau &b, const Zeitplantag &t, const Vorbereitungstag &x)
+{
+    const auto betroffen = [&](const Turnier &y) {
+        return t.flaecheId && y.flaecheId == t.flaecheId && y.datum == t.tag && istUhrzeit(q(y.uhrzeit)) && !eingeplant(b.n.zeitplan, y.id) && !fuehrendesTurnier(b.v, y) && y.ablauf.zustand != Ablaufzustand::Ausgefallen;
+    };
+    for (const Turnier &y : b.v.turniere) {
+        if (!betroffen(y))
+            continue;
+        const std::string start = y.datum + "T" + y.uhrzeit;
+        if (std::any_of(x.zeilen.cbegin(), x.zeilen.cend(), [&](const Vorbereitungszeile &z) { return !z.beginn.empty() && z.beginn.substr(0, 16) <= start && start < z.ende.substr(0, 16); }))
+            b.sage(Befundart::Unklar, bezug(y.id), turnierwer(b.n, y.id), tr("Dieses vorhandene Turnier beginnt um %1 Uhr auf derselben Fläche. Der Vorschlag belegt sie dann schon.").arg(q(y.uhrzeit)));
+    }
+}
+
+void zeigeTag(Vorschlagsbau &b, const Zeitplantag &t, const Zeitplanrechnung &r, const QSet<int> &neu)
+{
+    Vorbereitungstag x;
+    x.zeilen = zeilen(b.n, t, r, [&](int id) { return neu.contains(id); });
+    if (x.zeilen.isEmpty())
+        return;
+    for (Vorbereitungszeile &y : x.zeilen)
+        if (!y.wo.isEmpty())
+            y.wo = schluesselZu(b, vorhanden(y.wo));
+    x.tag = q(t.tag);
+    x.flaeche = flaechenwer(b.n, t.flaecheId);
+    x.flaechenbezug = b.flaeche.key(t.flaecheId);
+    x.ergaenzt = !neu.contains(t.positionen.front().id);
+    x.beginn = x.zeilen.front().beginn;
+    x.ende = endeDes(t, r);
+    const QString wer = tr("%1, Fläche %2").arg(tagtext(x.tag), x.flaeche);
+    if (x.ende.empty())
+        b.sage(Befundart::Unklar, x.tag, wer, tr("Der Beginn des Tages fehlt, deshalb gibt es keine Uhrzeiten."));
+    else if (x.ende.substr(0, 10) > t.tag)
+        b.sage(Befundart::Unklar, x.tag, wer, tr("Der Plan reicht über Mitternacht, bis %1 Uhr.").arg(uhr(x.ende)));
+    nenneUeberschneidungen(b, t, x);
+    b.p.tage << x;
+}
+
+void nennePlanbefund(Vorschlagsbau &b, const Planbefund &x, const QString &fundstelle)
+{
+    const auto pos = findePosition(b.n.zeitplan, x.positionId);
+    QString runde;
+    if (pos && pos->art != Positionsart::FreierBlock)
+        runde = pos->art == Positionsart::Siegerehrung ? tr("Siegerehrung") : anzeigePlanrunde(b.n, x.turnierId, pos->runde);
+    QString wer;
+    if (x.turnierId)
+        wer = turnierwer(b.n, x.turnierId) + (runde.isEmpty() ? QString() : QStringLiteral(", ") + runde);
+    else if (pos)
+        wer = q(pos->titel);
+    const QString satz1 = kernmeldungOhnePersonen(q(x.text));
+    b.p.befunde << Vorbereitungsbefund{x.verstoss ? Befundart::Verstoss : Befundart::Hinweis, x.turnierId ? schluesselZu(b, x.turnierId) : QString(), wer, kernText(x.text),
+                                       runde.isEmpty() ? satz1 : runde + QStringLiteral(": ") + satz1, fundstelle, satz1.startsWith(QStringLiteral("[Meldung ausgeblendet"))};
+}
+
+void rechneZeitplan(Vorschlagsbau &b)
+{
+    const QSet<int> neu(b.p.neuePositionen.cbegin(), b.p.neuePositionen.cend());
+    const Zeitplanrechnung r = berechneZeitplan(b.n);
+    for (const Zeitplantag &t : b.n.zeitplan.tage)
+        zeigeTag(b, t, r, neu);
+    // Reicht der Anhang in ein Turnier, dessen Verstoß schon vorher bestand, gehört er nicht zum Vorschlag.
+    // „Nicht vor“ steht nur drin, weil das Turnier einen Beginn hat: beide Sätze sagen dasselbe.
+    for (const Regelergebnis &e : pruefePlanregeln(b.n))
+        for (const Planbefund &x : e.befunde)
+            if (neu.contains(x.positionId))
+                nennePlanbefund(b, x, kernText(e.fundstelle));
+}
+
+} // namespace
+
+Vorbereitungsprobe pruefeVorbereitung(const Veranstaltung &v, const QJsonObject &inhalt, const std::string &jetzt)
+{
+    Vorbereitungsprobe p;
+    if (!formStimmt(p, inhalt))
+        return p;
+    p.danach = v;
+    Vorschlagsbau b{.v = v, .p = p, .n = p.danach, .f = {p}};
+    for (const Flaeche &x : v.flaechen)
+        b.flaeche[bezug(x.id)] = x.id;
+    const QJsonArray flaechen = inhalt["flaechen"].toArray(), turniere = inhalt["turniere"].toArray(), plan = inhalt["zeitplan"].toArray();
+    for (qsizetype i = 0; i < flaechen.size(); ++i)
+        legeFlaecheAn(b, flaechen.at(i).toObject(), QStringLiteral("flaechen[%1]").arg(i));
+
+    b.von = QDate::fromString(q(v.datumVon), Qt::ISODate);
+    b.bis = QDate::fromString(q(v.datumBis.empty() ? v.datumVon : v.datumBis), Qt::ISODate);
+    if (!turniere.isEmpty() && !b.von.isValid())
+        b.sage(Befundart::Unklar, {}, {}, tr("Die Veranstaltung hat noch kein Datum. Tragen Sie es unter „Veranstaltung“ ein."));
+    for (qsizetype i = 0; i < turniere.size(); ++i)
+        legeTurnierAn(b, turniere.at(i).toObject(), QStringLiteral("turniere[%1]").arg(i), jetzt);
+    if (!p.fehler.isEmpty())
+        return p;
+
+    const int abPosition = naechstePositionId(b.n.zeitplan);
+    QSet<QString> benutzt;
+    for (qsizetype i = 0; i < plan.size(); ++i)
+        planeTag(b, plan.at(i).toObject(), QStringLiteral("zeitplan[%1]").arg(i), benutzt);
+    if (!p.fehler.isEmpty())
+        return p;
+    raeumeLeereTage(b);
+    for (const Zeitplantag &t : b.n.zeitplan.tage)
         for (const Zeitplanposition &x : t.positionen)
             if (x.id >= abPosition)
                 p.neuePositionen << x.id;
 
-    // --- Gesammelte Lücken ---
-    const auto gesammelt = [&](const Sammlung &l, const QString &t) {
-        if (!l.wo.isEmpty())
-            p.befunde << Vorbereitungsbefund{Art::Unklar, l.wo.join(QStringLiteral(", ")), l.wer.join(QStringLiteral(", ")), t, {}, {}, false};
-    };
-    gesammelt(ohneBeginn, tr("Der Beginn fehlt."));
-    gesammelt(ohnePaare, tr("Die erwartete Zahl der Paare fehlt. Bis Meldungen da sind, rechnet der Zeitplan mit der kürzesten Rundenfolge."));
-    gesammelt(ohneFlaeche, tr("Die Fläche fehlt."));
-    if (!plan.isEmpty()) {
-        Sammlung l;
-        for (const int id : std::as_const(p.neueTurniere))
-            if (!geplant.contains(id))
-                l << qMakePair(turnier.key(id), turnierwer(n, id));
-        gesammelt(l, tr("Steht nicht im Zeitplan."));
-    }
-    if (std::any_of(p.neueTurniere.cbegin(), p.neueTurniere.cend(), [&](int id) { const auto it = std::find_if(n.turniere.begin(), n.turniere.end(), [id](const Turnier &t) { return t.id == id; }); return it != n.turniere.end() && it->datum < jetzt.substr(0, 10); }))
-        p.befunde << Vorbereitungsbefund{Art::Hinweis, {}, {}, tr("Mindestens ein Turniertag liegt in der Vergangenheit."), {}, {}, false};
-    if (dtv) {
-        // Turniere kommen nur beim Anlegen einer Veranstaltung aus der ESV, nie nachträglich.
-        const QString s = v.esv.veranstaltung
-                              ? tr("Diese Veranstaltung stammt aus der ESV, die neuen Turniere nicht. Für sie gibt es dort keine Startliste, und ihre Ergebnisse lassen sich nicht an die ESV senden. Steht ein Turnier in der ESV und fehlt hier, "
-                                   "legen Sie die Veranstaltung noch einmal aus der ESV an.")
-                              : tr("Stehen diese Turniere in der ESV des DTV oder kommen sie noch dorthin, legen Sie stattdessen die ganze Veranstaltung mit „Aus der ESV …“ an. Nachträglich geht das nicht: Zu hier angelegten Turnieren gibt es keine "
-                                   "Startliste aus der ESV, und ihre Ergebnisse lassen sich nicht dorthin senden.");
-        p.befunde << Vorbereitungsbefund{Art::Hinweis, {}, {}, s, {}, {}, false};
-        p.rueckfragen << s;
-    }
-
-    // --- Zeiten und Regeln ---
+    nenneLuecken(b, !plan.isEmpty(), jetzt.substr(0, 10));
+    if (b.dtv)
+        nenneEsv(b);
     if (p.neuePositionen.isEmpty())
         return p;
-    const QSet<int> neu(p.neuePositionen.cbegin(), p.neuePositionen.cend());
-    const Zeitplanrechnung r = berechneZeitplan(n);
-    const auto schluessel = [&](int id) { const QString k = turnier.key(id); return k.isEmpty() ? bezug(id) : k; };
-    for (const Zeitplantag &t : n.zeitplan.tage) {
-        Vorbereitungstag x;
-        x.zeilen = zeilen(n, t, r, [&](int id) { return neu.contains(id); });
-        if (x.zeilen.isEmpty())
-            continue;
-        for (Vorbereitungszeile &y : x.zeilen)
-            if (!y.wo.isEmpty())
-                y.wo = schluessel(vorhanden(y.wo));
-        x.tag = q(t.tag);
-        x.flaeche = flaechenwer(n, t.flaecheId);
-        x.flaechenbezug = flaechenbezug(t.flaecheId);
-        x.ergaenzt = !neu.contains(t.positionen.front().id);
-        x.beginn = x.zeilen.front().beginn;
-        x.ende = endeDes(t, r);
-        const QString wer = tr("%1, Fläche %2").arg(tagtext(x.tag), x.flaeche);
-        if (x.ende.empty())
-            p.befunde << Vorbereitungsbefund{Art::Unklar, x.tag, wer, tr("Der Beginn des Tages fehlt, deshalb gibt es keine Uhrzeiten."), {}, {}, false};
-        else if (x.ende.substr(0, 10) > t.tag)
-            p.befunde << Vorbereitungsbefund{Art::Unklar, x.tag, wer, tr("Der Plan reicht über Mitternacht, bis %1 Uhr.").arg(uhr(x.ende)), {}, {}, false};
-        // Vorhandene Turniere, die noch nicht im Zeitplan stehen, kennt die Planrechnung nicht.
-        for (const Turnier &y : v.turniere) {
-            if (!t.flaecheId || y.flaecheId != t.flaecheId || y.datum != t.tag || !istUhrzeit(q(y.uhrzeit)) || eingeplant(n.zeitplan, y.id) || fuehrendesTurnier(v, y) || y.ablauf.zustand == Ablaufzustand::Ausgefallen)
-                continue;
-            const std::string start = y.datum + "T" + y.uhrzeit;
-            if (std::any_of(x.zeilen.cbegin(), x.zeilen.cend(), [&](const Vorbereitungszeile &z) { return !z.beginn.empty() && z.beginn.substr(0, 16) <= start && start < z.ende.substr(0, 16); }))
-                p.befunde << Vorbereitungsbefund{Art::Unklar, bezug(y.id), turnierwer(n, y.id), tr("Dieses vorhandene Turnier beginnt um %1 Uhr auf derselben Fläche. Der Vorschlag belegt sie dann schon.").arg(q(y.uhrzeit)), {}, {}, false};
-        }
-        p.tage << x;
-    }
-    // Reicht der Anhang in ein Turnier, dessen Verstoß schon vorher bestand, gehört er nicht zum Vorschlag.
-    for (const Regelergebnis &e : pruefePlanregeln(n)) {
-        // „Nicht vor“ steht nur drin, weil das Turnier einen Beginn hat: beide Sätze sagen dasselbe.
-        for (const Planbefund &b : e.befunde) {
-            if (!neu.contains(b.positionId))
-                continue;
-            const auto pos = findePosition(n.zeitplan, b.positionId);
-            const QString runde = !pos || pos->art == Positionsart::FreierBlock ? QString() : pos->art == Positionsart::Siegerehrung ? tr("Siegerehrung") : anzeigePlanrunde(n, b.turnierId, pos->runde);
-            const QString wer = b.turnierId ? turnierwer(n, b.turnierId) + (runde.isEmpty() ? QString() : QStringLiteral(", ") + runde) : pos ? q(pos->titel) : QString();
-            const QString satz1 = kernmeldungOhnePersonen(q(b.text));
-            p.befunde << Vorbereitungsbefund{b.verstoss ? Art::Verstoss : Art::Hinweis, b.turnierId ? schluessel(b.turnierId) : QString(), wer, kernText(b.text),
-                                             runde.isEmpty() ? satz1 : runde + QStringLiteral(": ") + satz1, kernText(e.fundstelle), satz1.startsWith(QStringLiteral("[Meldung ausgeblendet"))};
-        }
-    }
-    std::stable_sort(p.befunde.begin(), p.befunde.end(), [](const Vorbereitungsbefund &a, const Vorbereitungsbefund &b) { return a.art < b.art; });
+    rechneZeitplan(b);
+    std::stable_sort(p.befunde.begin(), p.befunde.end(), [](const Vorbereitungsbefund &x, const Vorbereitungsbefund &y) { return x.art < y.art; });
     return p;
 }
 
 // --- Antworten an den Assistenten ----------------------------------------------------
 
+namespace {
+
+QJsonArray felder(const QStringList &l) { return QJsonArray::fromStringList(hinaus(l)); }
+// Aus einer eigenen Regeldatei gehen nur bekannte Begriffe hinaus, aus einer mitgelieferten alle.
+QJsonArray tanzliste(const std::vector<std::string> &l, bool eigen) { return eigen ? felder(namen(l)) : QJsonArray::fromStringList(namen(l)); }
+
+QJsonArray turnierformen(const Wettbewerbsart &w, bool eigen)
+{
+    QJsonArray formen;
+    for (const Turnierform &f : w.turnierformen)
+        if (bekannterBegriff(q(f.kuerzel)))
+            formen.append(eigen ? QJsonObject{{"kuerzel", q(f.kuerzel)}} : QJsonObject{{"kuerzel", q(f.kuerzel)}, {"name", q(f.name)}});
+    return formen;
+}
+
+QJsonArray turnierarten(const Wettbewerbsart &w, bool eigen)
+{
+    QJsonArray arten;
+    for (const Turnierart &a : w.turnierarten)
+        if (bekannterBegriff(q(a.name)))
+            arten.append(QJsonObject{{"name", q(a.name)}, {"taenze", tanzliste(a.taenze, eigen)}});
+    return arten;
+}
+
+// Mehrere Einträge je Turnierart: alle Klassen der Gruppe.
+QJsonObject klassenJeGruppe(const Wettbewerbsart &w)
+{
+    QJsonObject klassen;
+    for (const Gruppenklassen &g : w.startklassenJeGruppe) {
+        if (!bekannterBegriff(q(g.startgruppe)))
+            continue;
+        QJsonArray l = klassen[q(g.startgruppe)].toArray();
+        for (const QJsonValue &k : felder(namen(g.klassen)))
+            if (!l.contains(k))
+                l.append(k);
+        klassen[q(g.startgruppe)] = l;
+    }
+    return klassen;
+}
+
+QJsonArray wenigerTaenze(const Wettbewerbsart &w, bool eigen)
+{
+    QJsonArray ohne;
+    for (const Klassentaenze &k : w.taenzeJeKlasse) {
+        if (!bekannterBegriff(q(k.turnierart)))
+            continue;
+        QJsonObject y{{"turnierart", q(k.turnierart)}, {"taenze_entfallen", tanzliste(k.ohne, eigen)}};
+        if (k.anzahl > 0)
+            y["anzahl_taenze"] = k.anzahl; // so viele der übrigen Tänze
+        if (!k.klasse.empty() && bekannterBegriff(q(k.klasse)))
+            y["startklasse"] = q(k.klasse);
+        if (!k.startgruppe.empty() && bekannterBegriff(q(k.startgruppe)))
+            y["startgruppe"] = q(k.startgruppe);
+        ohne.append(y);
+    }
+    return ohne;
+}
+
+// Regeln eines Verbands; leer, wenn er die Wettbewerbsart nicht kennt.
+QJsonObject verbandsregeln(const Regelwerk &r, Verband verband, const QString &art)
+{
+    if (r.fehlt)
+        return {{"fehlt", "Das Regelwerk dieser Veranstaltung ist nicht geladen. Turniere dieses Verbands lassen sich nicht vorschlagen."}};
+    const bool eigen = r.eigen();
+    QJsonObject x{{"regelwerk", eigen ? QStringLiteral("eigene Regeldatei; Bezeichnungen, die nur dort stehen, fehlen hier") : q(r.anzeigename)}};
+    if (art.isEmpty()) {
+        QStringList alle;
+        for (const Wettbewerbsart &w : r.wettbewerbsarten)
+            alle << q(w.name);
+        x["wettbewerbsarten"] = felder(alle);
+        return x;
+    }
+    const Wettbewerbsart *w = r.wettbewerbsart(art.toStdString());
+    if (!w || !bekannterBegriff(art))
+        return {};
+    x["wettbewerbsart"] = art;
+    x["turnierformen"] = turnierformen(*w, eigen);
+    x["startgruppen"] = felder(namen(w->startgruppen));
+    x["startklassen"] = felder(namen(w->startklassen));
+    if (const QJsonObject klassen = klassenJeGruppe(*w); !klassen.isEmpty())
+        x["startklassen_je_gruppe"] = klassen;
+    x["turnierarten"] = turnierarten(*w, eigen);
+    if (const QJsonArray ohne = wenigerTaenze(*w, eigen); !ohne.isEmpty())
+        x["weniger_taenze"] = ohne;
+    if (verband == Verband::DTV && art == QLatin1String("Einzel") && !eigen) {
+        x["fundstellen"] = QJsonObject{{"startklassen_je_gruppe", "TSO F I 2.1"}, {"weniger_taenze", "TSO F I 3.2"}};
+        x["klasse_e"] = "Je Turnier ein einzelner Tanz (TSO F I 3.2): unter taenze genau diesen nennen. Fehlt er in der Ausschreibung, unter offene_fragen fragen.";
+    }
+    return x;
+}
+
+} // namespace
+
 QJsonObject vorbereitungRegeln(const Veranstaltung &v, const QString &verband, const QString &art)
 {
-    const auto felder = [](const QStringList &l) { return QJsonArray::fromStringList(hinaus(l)); };
     QJsonObject o;
     for (const Verband b : {Verband::DTV, Verband::WDSF}) {
         const QString kennung = QString::fromLatin1(verbandKennung(b));
         if (!verband.isEmpty() && verband != kennung)
             continue;
-        const Regelwerk &r = regelnDerVeranstaltung(v, b);
-        QJsonObject x;
-        if (r.fehlt) {
-            x["fehlt"] = "Das Regelwerk dieser Veranstaltung ist nicht geladen. Turniere dieses Verbands lassen sich nicht vorschlagen.";
+        if (const QJsonObject x = verbandsregeln(regelnDerVeranstaltung(v, b), b, art); !x.isEmpty())
             o[kennung] = x;
-            continue;
-        }
-        const bool eigen = r.eigen();
-        x["regelwerk"] = eigen ? QStringLiteral("eigene Regeldatei; Bezeichnungen, die nur dort stehen, fehlen hier") : q(r.anzeigename);
-        QStringList alle;
-        for (const Wettbewerbsart &w : r.wettbewerbsarten)
-            alle << q(w.name);
-        if (art.isEmpty()) {
-            x["wettbewerbsarten"] = felder(alle);
-            o[kennung] = x;
-            continue;
-        }
-        const Wettbewerbsart *w = r.wettbewerbsart(art.toStdString());
-        if (!w || !bekannterBegriff(art))
-            continue;
-        QJsonArray formen, arten, ohne;
-        QJsonObject klassen;
-        for (const Turnierform &f : w->turnierformen)
-            if (bekannterBegriff(q(f.kuerzel)))
-                formen.append(eigen ? QJsonObject{{"kuerzel", q(f.kuerzel)}} : QJsonObject{{"kuerzel", q(f.kuerzel)}, {"name", q(f.name)}});
-        for (const Turnierart &a : w->turnierarten)
-            if (bekannterBegriff(q(a.name)))
-                arten.append(QJsonObject{{"name", q(a.name)}, {"taenze", eigen ? felder(namen(a.taenze)) : QJsonArray::fromStringList(namen(a.taenze))}});
-        for (const Gruppenklassen &g : w->startklassenJeGruppe)
-            if (bekannterBegriff(q(g.startgruppe)))
-            { // mehrere Einträge je Turnierart: alle Klassen der Gruppe
-                QJsonArray l = klassen[q(g.startgruppe)].toArray();
-                for (const QJsonValue &k : felder(namen(g.klassen)))
-                    if (!l.contains(k))
-                        l.append(k);
-                klassen[q(g.startgruppe)] = l;
-            }
-        for (const Klassentaenze &k : w->taenzeJeKlasse) {
-            QJsonObject y{{"turnierart", q(k.turnierart)}, {"taenze_entfallen", eigen ? felder(namen(k.ohne)) : QJsonArray::fromStringList(namen(k.ohne))}};
-            if (k.anzahl > 0)
-                y["anzahl_taenze"] = k.anzahl; // so viele der übrigen Tänze
-            if (!k.klasse.empty() && bekannterBegriff(q(k.klasse)))
-                y["startklasse"] = q(k.klasse);
-            if (!k.startgruppe.empty() && bekannterBegriff(q(k.startgruppe)))
-                y["startgruppe"] = q(k.startgruppe);
-            if (bekannterBegriff(q(k.turnierart)))
-                ohne.append(y);
-        }
-        x["wettbewerbsart"] = art;
-        x["turnierformen"] = formen;
-        x["startgruppen"] = felder(namen(w->startgruppen));
-        x["startklassen"] = felder(namen(w->startklassen));
-        if (!klassen.isEmpty())
-            x["startklassen_je_gruppe"] = klassen;
-        x["turnierarten"] = arten;
-        if (!ohne.isEmpty())
-            x["weniger_taenze"] = ohne;
-        if (b == Verband::DTV && art == QLatin1String("Einzel") && !eigen) {
-            x["fundstellen"] = QJsonObject{{"startklassen_je_gruppe", "TSO F I 2.1"}, {"weniger_taenze", "TSO F I 3.2"}};
-            x["klasse_e"] = "Je Turnier ein einzelner Tanz (TSO F I 3.2): unter taenze genau diesen nennen. Fehlt er in der Ausschreibung, unter offene_fragen fragen.";
-        }
-        o[kennung] = x;
     }
     if (o.isEmpty())
         o["hinweis"] = "Diese Wettbewerbsart kennt das geltende Regelwerk nicht. Ohne wettbewerbsart kommt die Liste.";
@@ -758,9 +948,11 @@ Veranstaltung ohnePersonen(const Veranstaltung &v)
     return o;
 }
 
-QJsonObject vorbereitungStand(const Veranstaltung &v)
+namespace {
+
+QJsonArray flaechenstand(const Veranstaltung &v)
 {
-    QJsonArray flaechen, turniere, plan;
+    QJsonArray flaechen;
     for (const Flaeche &f : v.flaechen) {
         QJsonObject x{{"kennung", bezug(f.id)}, {"platz_in_der_liste", flaechen.size() + 1}};
         if (f.laenge > 0) {
@@ -771,17 +963,31 @@ QJsonObject vorbereitungStand(const Veranstaltung &v)
             x["max_paare"] = f.maxPaare;
         flaechen.append(x);
     }
+    return flaechen;
+}
+
+const char *planstand(const Veranstaltung &v, const Turnier &t)
+{
+    if (eingeplant(v.zeitplan, t.id))
+        return "steht schon im Zeitplan";
+    if (unberuehrbar(t))
+        return "nicht möglich: ausgelost, läuft oder beendet";
+    if (fuehrendesTurnier(v, t))
+        return "nicht möglich: wird in einem anderen mitgetanzt";
+    if (t.meldungen.size() < 2 && t.erwartetePaare < 2)
+        return "lässt sich einplanen, ohne Meldungen vorläufig mit der kürzesten Rundenfolge; genauer wird es, wenn der Anwender beim Turnier „Erwartete Paare“ einträgt";
+    return "lässt sich einplanen";
+}
+
+QJsonArray turnierliste(const Veranstaltung &v)
+{
+    QJsonArray turniere;
     for (const Turnier &t : v.turniere) {
-        const bool drin = eingeplant(v.zeitplan, t.id), fest = unberuehrbar(t), mit = fuehrendesTurnier(v, t);
         QJsonObject x{{"kennung", bezug(t.id)},
                       {"nummer", turniere.size() + 1},
                       {"turnier", turnierOhneTitel(t)},
                       {"meldungen", gemeldet(t)},
-                      {"zeitplan", drin                                        ? "steht schon im Zeitplan"
-                                   : fest                                      ? "nicht möglich: ausgelost, läuft oder beendet"
-                                   : mit                                       ? "nicht möglich: wird in einem anderen mitgetanzt"
-                                   : t.meldungen.size() < 2 && t.erwartetePaare < 2 ? "lässt sich einplanen, ohne Meldungen vorläufig mit der kürzesten Rundenfolge; genauer wird es, wenn der Anwender beim Turnier „Erwartete Paare“ einträgt"
-                                                                               : "lässt sich einplanen"}};
+                      {"zeitplan", planstand(v, t)}};
         if (istTag(q(t.datum)))
             x["datum"] = q(t.datum);
         if (istUhrzeit(q(t.uhrzeit)))
@@ -792,6 +998,20 @@ QJsonObject vorbereitungStand(const Veranstaltung &v)
             x["erwartete_paare"] = t.erwartetePaare;
         turniere.append(x);
     }
+    return turniere;
+}
+
+void setzeZeiten(QJsonObject &x, const Vorbereitungszeile &z)
+{
+    if (z.beginn.empty())
+        return;
+    x["von"] = uhr(z.beginn);
+    x["bis"] = uhr(z.ende);
+}
+
+QJsonArray planliste(const Veranstaltung &v)
+{
+    QJsonArray plan;
     const Zeitplanrechnung r = berechneZeitplan(ohnePersonen(v));
     for (const Zeitplantag &t : v.zeitplan.tage) {
         if (t.positionen.empty() || !istTag(q(t.tag)))
@@ -799,10 +1019,7 @@ QJsonObject vorbereitungStand(const Veranstaltung &v)
         QJsonArray l;
         for (const Vorbereitungszeile &z : zeilen(v, t, r, [](int) { return true; })) {
             QJsonObject x = z.wo.isEmpty() ? QJsonObject{{"block", blockOhneFreitext(z.titel)}} : QJsonObject{{"turnier", z.wo}};
-            if (!z.beginn.empty()) {
-                x["von"] = uhr(z.beginn);
-                x["bis"] = uhr(z.ende);
-            }
+            setzeZeiten(x, z);
             l.append(x);
         }
         QJsonObject x{{"tag", q(t.tag)}, {"eintraege", l}};
@@ -812,7 +1029,14 @@ QJsonObject vorbereitungStand(const Veranstaltung &v)
             x["ende"] = e;
         plan.append(x);
     }
-    QJsonObject o{{"flaechen", flaechen}, {"turniere", turniere}, {"zeitplan", plan}, {"aus_der_esv", v.esv.veranstaltung != 0}};
+    return plan;
+}
+
+} // namespace
+
+QJsonObject vorbereitungStand(const Veranstaltung &v)
+{
+    QJsonObject o{{"flaechen", flaechenstand(v)}, {"turniere", turnierliste(v)}, {"zeitplan", planliste(v)}, {"aus_der_esv", v.esv.veranstaltung != 0}};
     if (istTag(q(v.datumVon)))
         o["von"] = q(v.datumVon);
     else
@@ -824,48 +1048,56 @@ QJsonObject vorbereitungStand(const Veranstaltung &v)
     return o;
 }
 
-QJsonObject vorbereitungErgebnis(const Vorbereitungsprobe &p)
+namespace {
+
+QJsonObject ergebnistag(const Vorbereitungstag &t)
 {
-    using Art = Vorbereitungsbefund::Art;
-    QJsonArray listen[3], tage;
+    QJsonArray l;
+    for (const Vorbereitungszeile &z : t.zeilen) {
+        QJsonObject x = z.wo.isEmpty() ? QJsonObject{{"block", z.titel}} : QJsonObject{{"turnier", z.wo}, {"runden", z.runden}};
+        if (z.erwartet) // sonst ist es bei wenigen Meldungen die Zahl aus ohnePersonen; Meldungen nennt vorbereitung_stand
+            x["paare"] = z.paare;
+        setzeZeiten(x, z);
+        l.append(x);
+    }
+    QJsonObject x{{"tag", t.tag}, {"eintraege", l}};
+    if (!t.flaechenbezug.isEmpty())
+        x["flaeche"] = t.flaechenbezug;
+    if (!t.ende.empty())
+        x["ende"] = uhr(t.ende);
+    if (t.ergaenzt)
+        x["angehaengt"] = true;
+    return x;
+}
+
+QJsonArray befundliste(const Vorbereitungsprobe &p, Vorbereitungsbefund::Art art)
+{
+    QJsonArray l;
     for (const Vorbereitungsbefund &b : p.befunde) {
-        if (b.nurMensch)
+        if (b.nurMensch || b.art != art)
             continue;
         QJsonObject x{{"text", b.assistent.isEmpty() ? b.text : b.assistent}};
         if (!b.wo.isEmpty())
             x["wo"] = b.wo;
         if (!b.fundstelle.isEmpty())
             x["fundstelle"] = b.fundstelle;
-        listen[static_cast<int>(b.art)].append(x);
+        l.append(x);
     }
-    for (const Vorbereitungstag &t : p.tage) {
-        QJsonArray l;
-        for (const Vorbereitungszeile &z : t.zeilen) {
-            QJsonObject x = z.wo.isEmpty() ? QJsonObject{{"block", z.titel}} : QJsonObject{{"turnier", z.wo}, {"runden", z.runden}};
-            if (z.erwartet) // sonst ist es bei wenigen Meldungen die Zahl aus ohnePersonen; Meldungen nennt vorbereitung_stand
-                x["paare"] = z.paare;
-            if (!z.beginn.empty()) {
-                x["von"] = uhr(z.beginn);
-                x["bis"] = uhr(z.ende);
-            }
-            l.append(x);
-        }
-        QJsonObject x{{"tag", t.tag}, {"eintraege", l}};
-        if (!t.flaechenbezug.isEmpty())
-            x["flaeche"] = t.flaechenbezug;
-        if (!t.ende.empty())
-            x["ende"] = uhr(t.ende);
-        if (t.ergaenzt)
-            x["angehaengt"] = true;
-        tage.append(x);
-    }
+    return l;
+}
+
+} // namespace
+
+QJsonObject vorbereitungErgebnis(const Vorbereitungsprobe &p)
+{
+    using Art = Vorbereitungsbefund::Art;
+    QJsonArray tage;
+    for (const Vorbereitungstag &t : p.tage)
+        tage.append(ergebnistag(t));
     QJsonObject o{{"neue_turniere", p.neueTurniere.size()}, {"neue_flaechen", p.neueFlaechen.size()}, {"zeitplan", tage}};
-    if (!listen[static_cast<int>(Art::Verstoss)].isEmpty())
-        o["verstoesse"] = listen[static_cast<int>(Art::Verstoss)];
-    if (!listen[static_cast<int>(Art::Unklar)].isEmpty())
-        o["unklar"] = listen[static_cast<int>(Art::Unklar)];
-    if (!listen[static_cast<int>(Art::Hinweis)].isEmpty())
-        o["hinweise"] = listen[static_cast<int>(Art::Hinweis)];
+    for (const auto &[art, feld] : {std::pair{Art::Verstoss, QLatin1String("verstoesse")}, {Art::Unklar, QLatin1String("unklar")}, {Art::Hinweis, QLatin1String("hinweise")}})
+        if (const QJsonArray l = befundliste(p, art); !l.isEmpty())
+            o[feld] = l;
     return o;
 }
 
@@ -915,6 +1147,65 @@ void nimmTeile(Veranstaltung &v, Veranstaltung &&kopie)
     v.assistentProtokoll = std::move(kopie.assistentProtokoll);
 }
 
+// Warum sich das Übernommene nicht mehr zurücknehmen lässt: Es ist nicht mehr, wie es dazukam. Leer = alles wie damals.
+QString zugangGeaendert(const Veranstaltung &v, const Vorbereitungszugang &z, const QJsonObject &zugang)
+{
+    const QJsonObject jetzt = nachJson(v);
+    if (const QJsonArray da = mitKennung(jetzt["turniere"].toArray(), z.turniere); da != zugang["turniere"].toArray()) {
+        for (const QJsonValue &t : zugang["turniere"].toArray())
+            if (!da.contains(t)) {
+                const QString wer = turnierwer(v, t["id"].toInt());
+                return wer.isEmpty() ? tr("Ein übernommenes Turnier wurde seither gelöscht.") : tr("„%1“ wurde seit dem Übernehmen bearbeitet.").arg(wer);
+            }
+        return tr("Die Turnierliste wurde seit dem Übernehmen umgestellt.");
+    }
+    // Die Reihenfolge im Plan darf sich geändert haben, der Inhalt der Blöcke nicht.
+    const QJsonArray plan = mitKennung(positionen(jetzt), z.positionen);
+    for (const QJsonValue &a : zugang["positionen"].toArray())
+        if (!plan.contains(a))
+            return tr("Der Zeitplan wurde seit dem Übernehmen bearbeitet.");
+    if (mitKennung(jetzt["flaechen"].toArray(), z.flaechen) != zugang["flaechen"].toArray())
+        return tr("Eine übernommene Fläche wurde seither bearbeitet.");
+    return {};
+}
+
+// Anderes, das inzwischen an den übernommenen Turnieren und Flächen hängt. Leer = nichts.
+QString zugangGebraucht(const Veranstaltung &v, const Vorbereitungszugang &z)
+{
+    for (const Turnier &t : v.turniere) {
+        if (z.turniere.contains(t.id))
+            continue;
+        if (z.flaechen.contains(t.flaecheId))
+            return tr("„%1“ findet auf einer der übernommenen Flächen statt.").arg(turnierwer(v, t.id));
+        for (const int id : t.kombination.mitTurnierIds)
+            if (z.turniere.contains(id))
+                return tr("„%1“ ist mit einem der übernommenen Turniere kombiniert.").arg(turnierwer(v, t.id));
+    }
+    for (const Zeitplantag &t : v.zeitplan.tage)
+        for (const Zeitplanposition &y : t.positionen)
+            if (!z.positionen.contains(y.id) && (z.turniere.contains(y.turnierId) || z.flaechen.contains(t.flaecheId)))
+                return tr("Der Zeitplan wurde seit dem Übernehmen bearbeitet.");
+    return {};
+}
+
+// Nimmt die Positionen heraus. Ein Tag, der erst durch den Vorschlag entstand, geht mit; ein leerer von vorher bleibt mit seinem Beginn.
+void raeumePlan(std::vector<Zeitplantag> &tage, const QList<int> &positionen, const QJsonArray &leer)
+{
+    for (Zeitplantag &t : tage) {
+        if (std::none_of(t.positionen.begin(), t.positionen.end(), [&](const Zeitplanposition &y) { return positionen.contains(y.id); }))
+            continue;
+        std::erase_if(t.positionen, [&](const Zeitplanposition &y) { return positionen.contains(y.id); });
+        if (!t.positionen.empty())
+            continue;
+        const auto da = std::find_if(leer.begin(), leer.end(), [&](const QJsonValue &y) { return y["tag"].toString() == q(t.tag) && y["flaeche"].toInt() == t.flaecheId; });
+        if (da == leer.end())
+            t.tag.clear(); // gleich weg
+        else
+            t.beginn = da->toObject()["beginn"].toString().toStdString();
+    }
+    std::erase_if(tage, [](const Zeitplantag &t) { return t.tag.empty() && t.positionen.empty(); });
+}
+
 } // namespace
 
 QJsonObject zugangAus(const Vorbereitungsprobe &p)
@@ -960,56 +1251,17 @@ bool uebernimmVorbereitung(Veranstaltung &v, Vorbereitungsvorschlag &x, QString 
 
 bool nimmVorbereitungZurueck(Veranstaltung &v, const Vorbereitungsvorschlag &x, QString *fehler)
 {
-    const QJsonObject jetzt = nachJson(v);
-    Vorbereitungszugang z{kennungen(x.zugang["flaechen"].toArray()), kennungen(x.zugang["turniere"].toArray()), kennungen(x.zugang["positionen"].toArray())};
+    const Vorbereitungszugang z{kennungen(x.zugang["flaechen"].toArray()), kennungen(x.zugang["turniere"].toArray()), kennungen(x.zugang["positionen"].toArray())};
     if (z.flaechen.isEmpty() && z.turniere.isEmpty() && z.positionen.isEmpty())
         return nein(fehler, tr("Hier ist nichts rückgängig zu machen."));
-    const QString selbst = QLatin1Char(' ') + tr("Damit diese Arbeit nicht verloren geht, löschen Sie bei Bedarf selbst, was Sie nicht brauchen.");
-    if (const QJsonArray da = mitKennung(jetzt["turniere"].toArray(), z.turniere); da != x.zugang["turniere"].toArray()) {
-        for (const QJsonValue &t : x.zugang["turniere"].toArray())
-            if (!da.contains(t)) {
-                const QString wer = turnierwer(v, t["id"].toInt());
-                return nein(fehler, (wer.isEmpty() ? tr("Ein übernommenes Turnier wurde seither gelöscht.") : tr("„%1“ wurde seit dem Übernehmen bearbeitet.").arg(wer)) + selbst);
-            }
-        return nein(fehler, tr("Die Turnierliste wurde seit dem Übernehmen umgestellt.") + selbst);
-    }
-    // Die Reihenfolge im Plan darf sich geändert haben, der Inhalt der Blöcke nicht.
-    const QJsonArray plan = mitKennung(positionen(jetzt), z.positionen);
-    for (const QJsonValue &a : x.zugang["positionen"].toArray())
-        if (!plan.contains(a))
-            return nein(fehler, tr("Der Zeitplan wurde seit dem Übernehmen bearbeitet.") + selbst);
-    if (mitKennung(jetzt["flaechen"].toArray(), z.flaechen) != x.zugang["flaechen"].toArray())
-        return nein(fehler, tr("Eine übernommene Fläche wurde seither bearbeitet.") + selbst);
-    // Anderes, das inzwischen daran hängt.
-    for (const Turnier &t : v.turniere) {
-        if (z.turniere.contains(t.id))
-            continue;
-        if (z.flaechen.contains(t.flaecheId))
-            return nein(fehler, tr("„%1“ findet auf einer der übernommenen Flächen statt.").arg(turnierwer(v, t.id)) + selbst);
-        for (const int id : t.kombination.mitTurnierIds)
-            if (z.turniere.contains(id))
-                return nein(fehler, tr("„%1“ ist mit einem der übernommenen Turniere kombiniert.").arg(turnierwer(v, t.id)) + selbst);
-    }
-    for (const Zeitplantag &t : v.zeitplan.tage)
-        for (const Zeitplanposition &y : t.positionen)
-            if (!z.positionen.contains(y.id) && (z.turniere.contains(y.turnierId) || z.flaechen.contains(t.flaecheId)))
-                return nein(fehler, tr("Der Zeitplan wurde seit dem Übernehmen bearbeitet.") + selbst);
+    QString grund = zugangGeaendert(v, z, x.zugang);
+    if (grund.isEmpty())
+        grund = zugangGebraucht(v, z);
+    if (!grund.isEmpty())
+        return nein(fehler, grund + QLatin1Char(' ') + tr("Damit diese Arbeit nicht verloren geht, löschen Sie bei Bedarf selbst, was Sie nicht brauchen."));
 
     Veranstaltung kopie = v;
-    for (Zeitplantag &t : kopie.zeitplan.tage) {
-        if (std::none_of(t.positionen.begin(), t.positionen.end(), [&](const Zeitplanposition &y) { return z.positionen.contains(y.id); }))
-            continue;
-        std::erase_if(t.positionen, [&](const Zeitplanposition &y) { return z.positionen.contains(y.id); });
-        if (!t.positionen.empty())
-            continue;
-        const QJsonArray leer = x.zugang["leere_tage"].toArray();
-        const auto da = std::find_if(leer.begin(), leer.end(), [&](const QJsonValue &y) { return y["tag"].toString() == q(t.tag) && y["flaeche"].toInt() == t.flaecheId; });
-        if (da == leer.end())
-            t.tag.clear(); // gleich weg
-        else
-            t.beginn = da->toObject()["beginn"].toString().toStdString();
-    }
-    std::erase_if(kopie.zeitplan.tage, [](const Zeitplantag &t) { return t.tag.empty() && t.positionen.empty(); });
+    raeumePlan(kopie.zeitplan.tage, z.positionen, x.zugang["leere_tage"].toArray());
     std::erase_if(kopie.turniere, [&](const Turnier &t) { return z.turniere.contains(t.id); });
     std::erase_if(kopie.flaechen, [&](const Flaeche &t) { return z.flaechen.contains(t.id); });
     kopie.assistentProtokoll.push_back({jetztText(), "Vorbereitung", "zurückgenommen", QStringLiteral("Turniere: %1, Flächen: %2").arg(z.turniere.size()).arg(z.flaechen.size()).toStdString()});
