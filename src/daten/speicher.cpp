@@ -616,40 +616,44 @@ QJsonObject json(const Runde &r)
     return o;
 }
 
-Runde runde(const QJsonValue &v, int format)
+// Je Tanz und Starter (oder Gruppe) eine Zahlenliste; Gegenstück zu json3.
+std::vector<std::vector<std::vector<int>>> zahlen3(const QJsonValue &v)
 {
-    const auto o = v.toObject();
-    Runde r;
-    r.art = static_cast<Rundenart>(index(kRundenart, o["art"].toString(), 2));
-    r.startnummern = zahlen(o["startnummern"]);
-    for (const auto &tanz : o["wertungen"].toArray()) {
-        std::vector<std::vector<int>> starter;
+    std::vector<std::vector<std::vector<int>>> w;
+    for (const auto &tanz : v.toArray()) {
+        std::vector<std::vector<int>> zeilen;
         for (const auto &zeile : tanz.toArray())
-            starter.push_back(zahlen(zeile));
-        r.wertungen.push_back(std::move(starter));
+            zeilen.push_back(zahlen(zeile));
+        w.push_back(std::move(zeilen));
     }
-    r.zuQualifizieren = o["zuQualifizieren"].toInt();
-    if (format >= 2) {
-        r.taenze = texte(o["taenze"]);
-        r.tanzwahlVon = o["tanzwahlVon"].toString().toStdString();
-        r.wertungsrichterIds = zahlen(o["wertungsrichter"]);
-        r.eingabe = static_cast<Eingabeweg>(index(kEingabe, o["eingabe"].toString(), 0));
+    return w;
+}
+
+std::vector<Wrgruppe> wrGruppen(const QJsonValue &v)
+{
+    std::vector<Wrgruppe> l;
+    for (const auto &e : v.toArray()) {
+        const auto j = e.toObject();
+        l.push_back({s(j["name"]), texte(j["gebiete"]), zahlen(j["wertungsrichter"])});
     }
-    if (o.contains("auslosung")) {
-        const auto a = o["auslosung"].toObject();
-        r.auslosung.herkunft = static_cast<Losherkunft>(index(kLosherkunft, a["herkunft"].toString(), 0));
-        for (const auto &tanz : a["gruppen"].toArray()) {
-            std::vector<std::vector<int>> g;
-            for (const auto &gruppe : tanz.toArray())
-                g.push_back(zahlen(gruppe));
-            r.auslosung.gruppen.push_back(std::move(g));
-        }
-        r.auslosung.jeTanz = a["jeTanz"].toBool(true);
-        r.auslosung.startwert = a["startwert"].toInt();
-        r.auslosung.zeitpunkt = a["zeitpunkt"].toString().toStdString();
-        if (r.auslosung.gruppen.empty())
-            r.auslosung.herkunft = Losherkunft::Keine;
-    }
+    return l;
+}
+
+Rundenauslosung auslosung(const QJsonObject &a)
+{
+    Rundenauslosung x;
+    x.herkunft = static_cast<Losherkunft>(index(kLosherkunft, a["herkunft"].toString(), 0));
+    x.gruppen = zahlen3(a["gruppen"]);
+    x.jeTanz = a["jeTanz"].toBool(true);
+    x.startwert = a["startwert"].toInt();
+    x.zeitpunkt = s(a["zeitpunkt"]);
+    if (x.gruppen.empty())
+        x.herkunft = Losherkunft::Keine;
+    return x;
+}
+
+void erfassungAusJson(const QJsonObject &o, Runde &r)
+{
     r.eingabeart = static_cast<Eingabeart>(index(kEingabeart, o["eingabeart"].toString(), 0));
     r.kreuzsummen = zahlen(o["kreuzsummen"]);
     r.maske = static_cast<Eingabemaske>(index(kEingabemaske, o["eingabemaske"].toString(), 0));
@@ -660,63 +664,64 @@ Runde runde(const QJsonValue &v, int format)
     r.erfassteZettel = zahlen(o["erfassteZettel"]);
     r.digitalAbgegeben = zahlen(o["digitalAbgegeben"]);
     r.zettelstandBekannt = o["zettelstandBekannt"].toBool();
+}
+
+void startervermerkeAusJson(const QJsonObject &o, Runde &r)
+{
     r.ausfaelle = ausfaelleAus(o["ausfaelle"]);
     for (const auto &e : o["nachgerueckt"].toArray())
         r.nachgerueckt.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["fuer"].toInt()});
-    r.zielzahl = o["zielzahl"].toInt();
-    r.kreuzeAusRunden = zahlen(o["kreuzeAusRunden"]);
-    r.feldBehalten = zahlen(o["feldBehalten"]);
     for (const auto &e : o["lifts"].toArray()) {
         const auto j = e.toObject();
         r.lifts.push_back({j["startnummer"].toInt(), s(j["tanz"]), j["wertungsrichter"].toInt()});
     }
-    for (const auto &e : o["schrittvermerke"].toArray()) {
-        const auto j = e.toObject();
-        r.schrittvermerke.push_back({j["startnummer"].toInt(), j["art"].toString() == "Disqualifikation"});
-    }
+    for (const auto &e : o["schrittvermerke"].toArray())
+        r.schrittvermerke.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["art"].toString() == "Disqualifikation"});
     for (const auto &e : o["verwarnungen"].toArray())
-        r.verwarnungen.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["grund"].toString().toStdString()});
+        r.verwarnungen.push_back({e.toObject()["startnummer"].toInt(), s(e.toObject()["grund"])});
     for (const auto &e : o["trickvermerke"].toArray())
         r.trickvermerke.push_back({e.toObject()["startnummer"].toInt(), e.toObject()["art"].toString() == "Disqualifikation"});
     for (const auto &e : o["aufstellungen"].toArray())
         r.aufstellungen.push_back({e.toObject()["starter"].toInt(), texte(e.toObject()["aktive"])});
     r.digitaleAufstellungen = digitaleAufstellungen(o["digitaleAufstellungen"]);
-    r.schnitt = o["schnitt"].toInt();
-    r.schnittBegruendung = s(o["schnittBegruendung"]);
-    r.schnittVorschlag = o["schnittVorschlag"].toInt();
-    r.beendet = s(o["beendet"]);
-    if (o["verfahren"].toString() == QLatin1String("ajs")) {
-        r.verfahren = Wertungsverfahren::Ajs;
-        const auto a = o["ajs"].toObject();
-        QStringList f;
-        if (!leseAjsRegeln(a["regeln"].toObject(), r.ajs.regeln, &f, QStringLiteral("runde.ajs.regeln")))
-        {
-            // werteAjs meldet „nicht umgesetzt“ bzw. „keine AJS-Regeldaten“, statt anders zu rechnen;
-            // der Block bleibt unverändert erhalten und wird so wieder geschrieben.
-            r.ajs.regeln.vorhanden = false;
-            r.ajs.regeln.fassung = s(a["regeln"].toObject()["fassung"]);
-            r.ajs.regeln.verfahren = s(a["regeln"].toObject()["verfahren"]);
-            r.ajs.regelnUnlesbar = QJsonDocument(a["regeln"].toObject()).toJson(QJsonDocument::Compact).toStdString();
-        }
-        r.ajs.regelwerk = s(a["regelwerk"]);
-        r.ajs.toleranz = a["toleranz"].toInt();
-        r.ajs.kriterien = a["kriterien"].toInt();
-        for (const auto &g : a["gruppen"].toArray())
-            r.ajs.gruppen.push_back(zahlen(g));
-        for (const auto &x : a["tanzarten"].toArray())
-            r.ajs.tanzarten.push_back(x.toString() == QLatin1String("solo") ? AjsTanzart::Solo : AjsTanzart::Gruppe);
-        r.ajs.ausgefallen = zahlen(a["ausgefallen"]);
-        for (const auto &x : a["wertungen"].toArray()) {
-            const auto e = x.toArray();
-            r.ajs.wertungen.push_back({e.at(0).toInt(), e.at(1).toInt(), e.at(2).toInt(), e.at(3).toInt(-1),
-                                       e.at(4).toInt(-1), e.at(5).toInt(-1), e.at(6).toInt(-1), e.at(7).toInt(-1)});
-        }
-        for (const auto &x : a["abzuege"].toArray()) {
-            const auto j = x.toObject();
-            r.ajs.abzuege.push_back({j["tanz"].toInt(), j["startnummer"].toInt(), j["tausendstel"].toInt(), s(j["grund"])});
-        }
+}
+
+AjsRunde ajsRunde(const QJsonObject &a)
+{
+    AjsRunde x;
+    const QJsonObject regeln = a["regeln"].toObject();
+    QStringList f;
+    if (!leseAjsRegeln(regeln, x.regeln, &f, QStringLiteral("runde.ajs.regeln"))) {
+        // werteAjs meldet „nicht umgesetzt“ bzw. „keine AJS-Regeldaten“, statt anders zu rechnen;
+        // der Block bleibt unverändert erhalten und wird so wieder geschrieben.
+        x.regeln.vorhanden = false;
+        x.regeln.fassung = s(regeln["fassung"]);
+        x.regeln.verfahren = s(regeln["verfahren"]);
+        x.regelnUnlesbar = QJsonDocument(regeln).toJson(QJsonDocument::Compact).toStdString();
     }
-    // Format 3 (geprüft in pruefeRundenfelder, bevor gelesen wird).
+    x.regelwerk = s(a["regelwerk"]);
+    x.toleranz = a["toleranz"].toInt();
+    x.kriterien = a["kriterien"].toInt();
+    for (const auto &g : a["gruppen"].toArray())
+        x.gruppen.push_back(zahlen(g));
+    for (const auto &t : a["tanzarten"].toArray())
+        x.tanzarten.push_back(t.toString() == QLatin1String("solo") ? AjsTanzart::Solo : AjsTanzart::Gruppe);
+    x.ausgefallen = zahlen(a["ausgefallen"]);
+    for (const auto &w : a["wertungen"].toArray()) {
+        const auto e = w.toArray();
+        x.wertungen.push_back({e.at(0).toInt(), e.at(1).toInt(), e.at(2).toInt(), e.at(3).toInt(-1),
+                               e.at(4).toInt(-1), e.at(5).toInt(-1), e.at(6).toInt(-1), e.at(7).toInt(-1)});
+    }
+    for (const auto &w : a["abzuege"].toArray()) {
+        const auto j = w.toObject();
+        x.abzuege.push_back({j["tanz"].toInt(), j["startnummer"].toInt(), j["tausendstel"].toInt(), s(j["grund"])});
+    }
+    return x;
+}
+
+// Format 3 (geprüft in pruefeRundenfelder, bevor gelesen wird).
+void phaseAusJson(const QJsonObject &o, Runde &r)
+{
     r.phase = s(o["phase"]);
     if (o.contains("phasentyp"))
         r.phasentyp = static_cast<Phasentyp>(index(kPhasentyp, o["phasentyp"].toString(), 1));
@@ -734,6 +739,10 @@ Runde runde(const QJsonValue &v, int format)
     r.siegerWeiter = o["siegerWeiter"].toBool();
     if (o.contains("schnappschuss"))
         r.schnappschuss = schnappschuss(o["schnappschuss"].toObject());
+}
+
+void vortragAusJson(const QJsonObject &o, Runde &r)
+{
     r.bezeichnung = s(o["bezeichnung"]);
     r.auswertung = s(o["auswertung"]);
     r.einzelvortrag = o["einzelvortrag"].toBool();
@@ -750,11 +759,41 @@ Runde runde(const QJsonValue &v, int format)
     r.gebiete = texte(o["gebiete"]);
     r.solotaenze = texte(o["solotaenze"]);
     r.duell = o["duell"].toBool();
-    for (const auto &e : o["wrGruppen"].toArray()) {
-        const auto j = e.toObject();
-        r.wrGruppen.push_back({s(j["name"]), texte(j["gebiete"]), zahlen(j["wertungsrichter"])});
-    }
+    r.wrGruppen = wrGruppen(o["wrGruppen"]);
     r.gleichstandGruppe = s(o["gleichstandGruppe"]);
+}
+
+Runde runde(const QJsonValue &v, int format)
+{
+    const auto o = v.toObject();
+    Runde r;
+    r.art = static_cast<Rundenart>(index(kRundenart, o["art"].toString(), 2));
+    r.startnummern = zahlen(o["startnummern"]);
+    r.wertungen = zahlen3(o["wertungen"]);
+    r.zuQualifizieren = o["zuQualifizieren"].toInt();
+    if (format >= 2) {
+        r.taenze = texte(o["taenze"]);
+        r.tanzwahlVon = s(o["tanzwahlVon"]);
+        r.wertungsrichterIds = zahlen(o["wertungsrichter"]);
+        r.eingabe = static_cast<Eingabeweg>(index(kEingabe, o["eingabe"].toString(), 0));
+    }
+    if (o.contains("auslosung"))
+        r.auslosung = auslosung(o["auslosung"].toObject());
+    erfassungAusJson(o, r);
+    startervermerkeAusJson(o, r);
+    r.zielzahl = o["zielzahl"].toInt();
+    r.kreuzeAusRunden = zahlen(o["kreuzeAusRunden"]);
+    r.feldBehalten = zahlen(o["feldBehalten"]);
+    r.schnitt = o["schnitt"].toInt();
+    r.schnittBegruendung = s(o["schnittBegruendung"]);
+    r.schnittVorschlag = o["schnittVorschlag"].toInt();
+    r.beendet = s(o["beendet"]);
+    if (o["verfahren"].toString() == QLatin1String("ajs")) {
+        r.verfahren = Wertungsverfahren::Ajs;
+        r.ajs = ajsRunde(o["ajs"].toObject());
+    }
+    phaseAusJson(o, r);
+    vortragAusJson(o, r);
     for (const auto &e : o["istzeiten"].toArray()) // fehlt in alten Dateien: keine
         r.istzeiten.push_back(istzeit(e));
     return r;
