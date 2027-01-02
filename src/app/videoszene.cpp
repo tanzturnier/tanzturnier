@@ -1514,6 +1514,152 @@ Videoszene wertungsgerichtsszene(const Veranstaltung &v, const Turnier &t, const
     return s;
 }
 
+// Die eingestuften Paare einer Sichtung mit ihrer Klasse, nach Startnummern.
+Videoszene sichtungsliste(const Veranstaltung &v, const Turnier &t, const Videowahl &w)
+{
+    const AjsAuswertung e = werteAjsRunde(t, t.runden.back());
+    if (!videoErgebnisSteht(v, t) || !e.auswertbar)
+        return leereSzene(tr("Das Ergebnis steht erst nach der vollständigen und fehlerfreien Auswertung "
+                             "der Endrunde."));
+    Videoszene s;
+    QList<Videozeile> alle;
+    for (const AjsPaarergebnis &p : e.paare) {
+        if (p.letzter || p.klasse.empty())
+            continue;
+        Videozeile z = zeileFuer(v, t, p.startnummer, s);
+        if (z.mitte.isEmpty())
+            z.mitte = tr("Startnummer %1").arg(p.startnummer);
+        z.links = z.nummer;
+        z.rechtsUnten = z.rechts;
+        z.rechts = anzeigeBezeichnung(q(p.klasse));
+        alle.append(z);
+    }
+    std::stable_sort(alle.begin(), alle.end(), [](const Videozeile &x, const Videozeile &y) { return x.nummer.toInt() < y.nummer.toInt(); });
+    s.form = Videoform::Liste;
+    if (alle.isEmpty() || !setzeSeite(s, alle, w.seite))
+        return leereSzene(tr("Diese Seite gibt es nicht."));
+    s.titel = tr("Ergebnis der Sichtung");
+    s.untertitel = verbinde(videoTurnierName(t), seitenText(s, w.seite));
+    return s;
+}
+
+// Sichtung (TAF): Das Ergebnis ist die Klasse, es gibt weder Plätze noch Sieger. Die Stufenwerte sind intern.
+// Ohne Wert: Das Bild sieht aus wie bei jedem anderen Turnier.
+std::optional<Videoszene> sichtungsszene(const Veranstaltung &v, const Turnier &t, const Videowahl &w)
+{
+    if (w.bild == Videobild::Ergebnis)
+        return sichtungsliste(v, t, w);
+    for (Videobild b : {Videobild::Podest, Videobild::Siegerehrung, Videobild::Wertung, Videobild::Zwischenstand, Videobild::Tanzpunkte, Videobild::KissAndCry})
+        if (w.bild == b)
+            return leereSzene(tr("Eine Sichtung vergibt keine Plätze; dafür „Ergebnis“ wählen."));
+    return std::nullopt;
+}
+
+// Was gegen Ergebnis, Podest und Siegerehrung spricht; leer = nichts.
+QString ergebnissperre(const Veranstaltung &v, const Turnier &t, const Turnier &getanzt, Videobild bild)
+{
+    // Die Liste nennt auch die Ausgeschiedenen; ihr Platz kommt aus den Kreuzen, ihr Fehlen aus dem alten Feld.
+    if (bild == Videobild::Ergebnis)
+        for (int ri = 0; ri + 1 < static_cast<int>(getanzt.runden.size()); ++ri)
+            if (const std::string warnung = folgefeldWarnung(getanzt, ri, regelnDesTurniers(v, getanzt)); !warnung.empty())
+                return tr("Ergebnis wird geprüft. %1").arg(q(warnung));
+    if (videoStichrundeOffen(v, t))
+        return tr("Eine Stichrunde ist noch nicht ausgewertet.");
+    if (!videoErgebnisSteht(v, t))
+        return tr("Das Ergebnis steht erst nach der vollständigen und fehlerfreien Auswertung "
+                  "der Endrunde.");
+    return QString();
+}
+
+Videoszene siegerehrungsszene(const Veranstaltung &v, const Turnier &t, const Turnierendstand &stand, const Videowahl &w)
+{
+    const Gesamtergebnis &g = stand.ergebnis;
+    if (!gueltig(g.zeilen, w.platz))
+        return leereSzene(tr("Kein Platz gewählt."));
+    const Ergebniszeile &z = g.zeilen[static_cast<std::size_t>(w.platz)];
+    const bool abweichend = starterAbweichend(v, t);
+    if (z.status == Ergebnisstatus::Disqualifiziert && !z.platz.ohnePlatz())
+        return leereSzene(abweichend ? tr("Diese Startnummer gehört nicht zur Siegerehrung.") : tr("Dieses Paar gehört nicht zur Siegerehrung."));
+    if (z.status == Ergebnisstatus::Disqualifiziert || z.platz.ohnePlatz())
+        return leereSzene(abweichend ? tr("Diese Startnummer hat keinen Platz.") : tr("Dieses Paar hat keinen Platz."));
+    const Starter *st = starterMitNummer(v, *stand.getanzt, z.startnummer);
+    Videoszene s;
+    s.form = Videoform::Bauchbinde;
+    s.kennung = q(platzText(z.platz));
+    s.rang = z.platz.von;
+    s.sieger = z.platz.von == 1; // auch bei geteiltem ersten Platz
+    s.titel = st ? q(anzeigename(*st)) : tr("Startnummer %1").arg(z.startnummer);
+    s.titelKurz = st ? kurzfassungen(*st) : QStringList();
+    if (st)
+        setzeHerkunft(s, st->verein, t);
+    // Wofür, steht über dem Balken; darunter, woher das Paar kommt.
+    s.oberzeile = verbinde(s.sieger ? tr("Sieger") : QString(), videoTurnierName(t));
+    if (st)
+        setzeUntertitel(s, QString(), vereinVon(*st));
+    return s;
+}
+
+Videoszene podestszene(const Veranstaltung &v, const Turnier &t, const Turnierendstand &stand)
+{
+    const Turnier &getanzt = *stand.getanzt;
+    Videoszene s;
+    for (const Ergebniszeile &z : stand.ergebnis.zeilen) {
+        if (z.status == Ergebnisstatus::Disqualifiziert || z.platz.ohnePlatz() || z.platz.von > 3)
+            continue;
+        const Starter *st = starterMitNummer(v, getanzt, z.startnummer);
+        Videozeile zeile = zeileFuer(v, getanzt, z.startnummer, s);
+        setzePlatz(zeile, z);
+        if (!st)
+            zeile.mitte = tr("Startnummer %1").arg(z.startnummer);
+        s.zeilen.append(zeile);
+    }
+    if (s.zeilen.size() > 4)
+        return leereSzene(tr("Mehr als vier auf den ersten drei Plätzen; dafür „Ergebnis“ wählen."));
+    s.form = Videoform::Podest;
+    s.titel = tr("Siegerehrung");
+    s.untertitel = videoTurnierName(t);
+    return s;
+}
+
+Videoszene ergebnisliste(const Veranstaltung &v, const Turnier &t, const Turnierendstand &stand, const Videowahl &w)
+{
+    const Turnier &getanzt = *stand.getanzt;
+    Videoszene s;
+    QList<Videozeile> alle;
+    int endrunde = 0;
+    for (const Ergebniszeile &z : stand.ergebnis.zeilen) {
+        const Starter *st = starterMitNummer(v, getanzt, z.startnummer);
+        Videozeile zeile = zeileFuer(v, getanzt, z.startnummer, s);
+        setzePlatz(zeile, z);
+        if (!st)
+            zeile.mitte = tr("Startnummer %1").arg(z.startnummer);
+        alle.append(zeile);
+        if (gehoertZurSiegerehrung(stand, z) && zeile.rang != kOhnePlatz) // auch Platz 3 aus der Battle davor
+            ++endrunde;
+    }
+    ohnePlatzNachUnten(alle);
+    s.form = Videoform::Liste;
+    if (!setzeSeite(s, alle, w.seite, endrunde))
+        return leereSzene(tr("Diese Seite gibt es nicht."));
+    s.titel = tr("Ergebnis");
+    s.untertitel = verbinde(videoTurnierName(t), seitenText(s, w.seite));
+    return s;
+}
+
+// Ergebnis, Podest und Siegerehrung.
+Videoszene ergebnisszene(const Veranstaltung &v, const Turnier &t, const Videowahl &w)
+{
+    // Gemeinsam getanzte Turniere: jedes mit seinen Paaren und Plätzen (TSO F I 7.1.10).
+    const Turnierendstand stand = endstandDesTurniers(v, t);
+    if (const QString sperre = ergebnissperre(v, t, *stand.getanzt, w.bild); !sperre.isEmpty())
+        return leereSzene(sperre);
+    if (stand.ergebnis.zeilen.empty())
+        return leereSzene(tr("Das Gesamtergebnis ist leer."));
+    if (w.bild == Videobild::Siegerehrung)
+        return siegerehrungsszene(v, t, stand, w);
+    return w.bild == Videobild::Podest ? podestszene(v, t, stand) : ergebnisliste(v, t, stand, w);
+}
+
 Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
 {
     if (videoIstEndstand(v, w)) { // nach dem letzten Auftritt steht dort die Wertung
@@ -1527,41 +1673,9 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
     if (!gueltig(v.turniere, w.turnier))
         return leereSzene(tr("Kein Turnier gewählt."));
     const Turnier &t = v.turniere[static_cast<std::size_t>(w.turnier)];
-    // Starterbezeichnung der Wettbewerbsart (Schritt 8); Sätze mit Genus
-    // abweichend über die Startnummer, Einzel unverändert.
-    const bool abweichend = starterAbweichend(v, t);
-
-    // Sichtung (TAF): Das Ergebnis ist die Klasse, es gibt weder Plätze noch Sieger. Die Stufenwerte sind intern.
-    if (istSichtung(t)) {
-        if (w.bild == Videobild::Ergebnis) {
-            const AjsAuswertung e = werteAjsRunde(t, t.runden.back());
-            if (!videoErgebnisSteht(v, t) || !e.auswertbar)
-                return leereSzene(tr("Das Ergebnis steht erst nach der vollständigen und fehlerfreien Auswertung "
-                                     "der Endrunde."));
-            QList<Videozeile> alle;
-            for (const AjsPaarergebnis &p : e.paare) {
-                if (p.letzter || p.klasse.empty())
-                    continue;
-                Videozeile z = zeileFuer(v, t, p.startnummer, s);
-                if (z.mitte.isEmpty())
-                    z.mitte = tr("Startnummer %1").arg(p.startnummer);
-                z.links = z.nummer;
-                z.rechtsUnten = z.rechts;
-                z.rechts = anzeigeBezeichnung(q(p.klasse));
-                alle.append(z);
-            }
-            std::stable_sort(alle.begin(), alle.end(), [](const Videozeile &x, const Videozeile &y) { return x.nummer.toInt() < y.nummer.toInt(); });
-            s.form = Videoform::Liste;
-            if (alle.isEmpty() || !setzeSeite(s, alle, w.seite))
-                return leereSzene(tr("Diese Seite gibt es nicht."));
-            s.titel = tr("Ergebnis der Sichtung");
-            s.untertitel = verbinde(videoTurnierName(t), seitenText(s, w.seite));
-            return s;
-        }
-        for (Videobild b : {Videobild::Podest, Videobild::Siegerehrung, Videobild::Wertung, Videobild::Zwischenstand, Videobild::Tanzpunkte, Videobild::KissAndCry})
-            if (w.bild == b)
-                return leereSzene(tr("Eine Sichtung vergibt keine Plätze; dafür „Ergebnis“ wählen."));
-    }
+    if (istSichtung(t))
+        if (const std::optional<Videoszene> sichtung = sichtungsszene(v, t, w))
+            return *sichtung;
 
     switch (w.bild) {
     case Videobild::Paar:
@@ -1572,84 +1686,8 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         return wertungsgerichtsszene(v, t, w);
     case Videobild::Ergebnis:
     case Videobild::Podest:
-    case Videobild::Siegerehrung: {
-        // Gemeinsam getanzte Turniere: jedes mit seinen Paaren und Plätzen (TSO F I 7.1.10).
-        const Turnierendstand stand = endstandDesTurniers(v, t);
-        const Turnier &getanzt = *stand.getanzt;
-        // Die Liste nennt auch die Ausgeschiedenen; ihr Platz kommt aus den Kreuzen, ihr Fehlen aus dem alten Feld.
-        if (w.bild == Videobild::Ergebnis)
-            for (int ri = 0; ri + 1 < static_cast<int>(getanzt.runden.size()); ++ri)
-                if (const std::string warnung = folgefeldWarnung(getanzt, ri, regelnDesTurniers(v, getanzt)); !warnung.empty())
-                    return leereSzene(tr("Ergebnis wird geprüft. %1").arg(q(warnung)));
-        if (videoStichrundeOffen(v, t))
-            return leereSzene(tr("Eine Stichrunde ist noch nicht ausgewertet."));
-        if (!videoErgebnisSteht(v, t))
-            return leereSzene(tr("Das Ergebnis steht erst nach der vollständigen und fehlerfreien Auswertung "
-                                 "der Endrunde."));
-        const Gesamtergebnis &g = stand.ergebnis;
-        if (g.zeilen.empty())
-            return leereSzene(tr("Das Gesamtergebnis ist leer."));
-        if (w.bild == Videobild::Siegerehrung) {
-            if (!gueltig(g.zeilen, w.platz))
-                return leereSzene(tr("Kein Platz gewählt."));
-            const Ergebniszeile &z = g.zeilen[static_cast<std::size_t>(w.platz)];
-            if (z.status == Ergebnisstatus::Disqualifiziert && !z.platz.ohnePlatz())
-                return leereSzene(abweichend ? tr("Diese Startnummer gehört nicht zur Siegerehrung.") : tr("Dieses Paar gehört nicht zur Siegerehrung."));
-            if (z.status == Ergebnisstatus::Disqualifiziert || z.platz.ohnePlatz())
-                return leereSzene(abweichend ? tr("Diese Startnummer hat keinen Platz.") : tr("Dieses Paar hat keinen Platz."));
-            const Starter *st = starterMitNummer(v, getanzt, z.startnummer);
-            s.form = Videoform::Bauchbinde;
-            s.kennung = q(platzText(z.platz));
-            s.rang = z.platz.von;
-            s.sieger = z.platz.von == 1; // auch bei geteiltem ersten Platz
-            s.titel = st ? q(anzeigename(*st)) : tr("Startnummer %1").arg(z.startnummer);
-            s.titelKurz = st ? kurzfassungen(*st) : QStringList();
-            if (st)
-                setzeHerkunft(s, st->verein, t);
-            // Wofür, steht über dem Balken; darunter, woher das Paar kommt.
-            s.oberzeile = verbinde(s.sieger ? tr("Sieger") : QString(), videoTurnierName(t));
-            if (st)
-                setzeUntertitel(s, QString(), vereinVon(*st));
-            return s;
-        }
-        if (w.bild == Videobild::Podest) {
-            for (const Ergebniszeile &z : g.zeilen) {
-                if (z.status == Ergebnisstatus::Disqualifiziert || z.platz.ohnePlatz() || z.platz.von > 3)
-                    continue;
-                const Starter *st = starterMitNummer(v, getanzt, z.startnummer);
-                Videozeile zeile = zeileFuer(v, getanzt, z.startnummer, s);
-                setzePlatz(zeile, z);
-                if (!st)
-                    zeile.mitte = tr("Startnummer %1").arg(z.startnummer);
-                s.zeilen.append(zeile);
-            }
-            if (s.zeilen.size() > 4)
-                return leereSzene(tr("Mehr als vier auf den ersten drei Plätzen; dafür „Ergebnis“ wählen."));
-            s.form = Videoform::Podest;
-            s.titel = tr("Siegerehrung");
-            s.untertitel = videoTurnierName(t);
-            return s;
-        }
-        QList<Videozeile> alle;
-        int endrunde = 0;
-        for (const Ergebniszeile &z : g.zeilen) {
-            const Starter *st = starterMitNummer(v, getanzt, z.startnummer);
-            Videozeile zeile = zeileFuer(v, getanzt, z.startnummer, s);
-            setzePlatz(zeile, z);
-            if (!st)
-                zeile.mitte = tr("Startnummer %1").arg(z.startnummer);
-            alle.append(zeile);
-            if (gehoertZurSiegerehrung(stand, z) && zeile.rang != kOhnePlatz) // auch Platz 3 aus der Battle davor
-                ++endrunde;
-        }
-        ohnePlatzNachUnten(alle);
-        s.form = Videoform::Liste;
-        if (!setzeSeite(s, alle, w.seite, endrunde))
-            return leereSzene(tr("Diese Seite gibt es nicht."));
-        s.titel = tr("Ergebnis");
-        s.untertitel = verbinde(videoTurnierName(t), seitenText(s, w.seite));
-        return s;
-    }
+    case Videobild::Siegerehrung:
+        return ergebnisszene(v, t, w);
     case Videobild::Wertung: {
         // Gemeinsam getanzt: die Paare dieses Turniers mit ihren Plätzen; die Zahlen je Tanz sind die der gemeinsamen Endrunde.
         const Turnierendstand stand = endstandDesTurniers(v, t);
