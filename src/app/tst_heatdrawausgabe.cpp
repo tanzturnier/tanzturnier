@@ -221,6 +221,15 @@ private slots:
         x = b.v;
         x.heatdraw.fuer = "andere"; // Kopie, beim Original abgewählt
         QVERIFY(still(x, true, false));
+        // Testturnier und Abwahl überstehen Speichern und Laden.
+        const QString datei = b.ordner.filePath("gespeichert.json");
+        x = b.v;
+        x.heatdraw.fuer = x.kennung;
+        QVERIFY(speichere(x, datei));
+        Veranstaltung geladen;
+        QVERIFY(lade(datei, geladen));
+        QCOMPARE(geladen.heatdraw, x.heatdraw);
+        QVERIFY(still(geladen, true, false));
         x = b.v;
         x.turniere.clear();
         QVERIFY(still(x, true, false));

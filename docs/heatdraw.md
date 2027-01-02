@@ -1,6 +1,6 @@
 # HeatDraw: Live-Daten für Tänzer
 
-Stand: 2027-01-02. Tanzturnier sendet eine Veranstaltung von sich aus an den Live-Dienst HeatDraw (`https://heatdraw.app`). Tänzer sehen dort auf dem Telefon, wann und in welcher Gruppe sie tanzen und wie es ausging. Gebaut nach der Schnittstellenbeschreibung 0.3.0. Gegen den echten Dienst geprüft (2027-01-02): Verbindung, Veranstaltung mit Testkennzeichen, Turnier mit Startern, Zeitplan, Runde, Endergebnis und Offizielle. Nur gegen den Nachbau geprüft sind Störungen wie Netzausfall, 429 und 5xx.
+Stand: 2027-01-02. Tanzturnier sendet eine Veranstaltung von sich aus an den Live-Dienst HeatDraw (`https://heatdraw.app`). Tänzer sehen dort auf dem Telefon, wann und in welcher Gruppe sie tanzen und wie es ausging. Gebaut nach der Schnittstellenbeschreibung 0.3.0. Gegen den echten Dienst geprüft (2027-01-02): Verbindung, Veranstaltung mit Testkennzeichen, Turnier mit Startern, Zeitplan, Runde, Endergebnis und Offizielle. Nur gegen den Nachbau geprüft: Netzausfall, 429 und 5xx, das Zurückziehen nach einem Wechsel des Testkennzeichens, das erneute Senden nach einem unbekannten Verweis, das Entfernen noch genannter Offizieller und das Senden als Vorgabe.
 
 ## Bedienung
 
