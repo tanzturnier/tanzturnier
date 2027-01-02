@@ -2235,150 +2235,204 @@ static bool starterlisteFehlt(const QJsonObject &o, QString *fehler)
     return meldungen > 0;
 }
 
+namespace {
+
+using Felder = std::initializer_list<const char *>;
+
+// Prüft die Form der Datei Feld für Feld. Jede Prüfung gibt true zurück, wenn
+// etwas nicht stimmt, und hat dann die Meldung gesetzt.
+class Aufbaupruefung
+{
+public:
+    Aufbaupruefung(int format, QString *fehler) : format_(format), fehler_(fehler) {}
+
+    bool formatUnlesbar() const;
+    bool listenFalsch(const QJsonObject &o) const;
+    bool turnierFalsch(const QJsonValue &turnier, qsizetype i) const;
+    bool verbandUnbekannt(const QJsonObject &t, qsizetype i) const;
+    bool inhaltUnlesbar(const QJsonObject &t, qsizetype i) const;
+
+private:
+    bool keineListe(const QJsonObject &x, const QString &pfad, Felder felder) const;
+    bool keineEintraege(const QJsonObject &x, const QString &pfad, Felder felder) const;
+    bool keineZahl(const QJsonValue &w, const QString &pfad) const;
+    bool keineZahlen(const QJsonObject &x, const QString &pfad, Felder felder) const;
+    bool keineZahlenliste(const QJsonObject &x, const QString &pfad, const char *feld, int tiefe = 1) const;
+    bool meldungenFalsch(const QJsonArray &meldungen, const QString &pfad) const;
+    bool rundeFalsch(const QJsonObject &r, const QString &pfad) const;
+    bool melde(const QString &text) const
+    {
+        setzeFehler(fehler_, text);
+        return true;
+    }
+
+    int format_;
+    QString *fehler_;
+};
+
+bool Aufbaupruefung::formatUnlesbar() const
+{
+    // Kein Versuch, Teile zu lesen: ein neueres Format kann Runden enthalten,
+    // die dieser Stand falsch rechnen würde (Regel-Engine-Entwurf 4.4, R7).
+    if (format_ > kFormatHoechstens)
+        return melde(QSATZ("Formatversion %1: Die Datei stammt aus einem neueren Programmstand (dieser liest "
+                           "bis Format %2). Bitte mit dem neueren Programm öffnen.")
+                         .arg(format_)
+                         .arg(kFormatHoechstens));
+    return format_ < 1 && melde(QSATZ("Unbekannte Formatversion %1").arg(format_));
+}
+
+// Beschädigt: Eine Liste, die keine ist, läse sich als leer, und das nächste Speichern schriebe das fest.
+bool Aufbaupruefung::keineListe(const QJsonObject &x, const QString &pfad, Felder felder) const
+{
+    for (const char *feld : felder)
+        if (const QJsonValue w = x[QLatin1String(feld)]; !w.isUndefined() && !w.isNull() && !w.isArray())
+            return melde(QSATZ("Feld %1 ist keine Liste. Die Datei ist beschädigt.").arg(pfad + QLatin1String(feld)));
+    return false;
+}
+
+// Ebenso ein Eintrag, der kein Objekt ist, und eine Zahl, die keine ist: Sie läsen sich als leer und 0. Fehlt ein
+// Feld oder ist es null, gilt es wie bisher als 0. Format 1 kennt andere Felder und bleibt, wie es ist.
+bool Aufbaupruefung::keineEintraege(const QJsonObject &x, const QString &pfad, Felder felder) const
+{
+    for (const char *feld : felder) {
+        const QJsonArray l = x[QLatin1String(feld)].toArray();
+        for (qsizetype i = 0; i < l.size(); ++i)
+            if (!l[i].isObject())
+                return melde(QSATZ("Feld %1 ist kein Eintrag, sondern „%2“. Die Datei ist beschädigt.")
+                                 .arg(QStringLiteral("%1%2[%3]").arg(pfad, QLatin1String(feld)).arg(i), alsText(l[i])));
+    }
+    return false;
+}
+
+bool Aufbaupruefung::keineZahl(const QJsonValue &w, const QString &pfad) const
+{
+    return !zahlOderLeer(w) && melde(QSATZ("Feld %1 ist keine ganze Zahl, sondern „%2“. Die Datei ist beschädigt.").arg(pfad, alsText(w)));
+}
+
+bool Aufbaupruefung::keineZahlen(const QJsonObject &x, const QString &pfad, Felder felder) const
+{
+    return std::any_of(felder.begin(), felder.end(), [&](const char *feld) { return keineZahl(x[QLatin1String(feld)], pfad + QLatin1String(feld)); });
+}
+
+bool Aufbaupruefung::keineZahlenliste(const QJsonObject &x, const QString &pfad, const char *feld, int tiefe) const
+{
+    const auto f = falscheZahl(x[QLatin1String(feld)], tiefe);
+    return f && keineZahl(f->first, pfad + QLatin1String(feld) + f->second);
+}
+
+bool Aufbaupruefung::listenFalsch(const QJsonObject &o) const
+{
+    if (keineListe(o, {}, {"turniere", "starter", "wertungsrichter", "funktionaere", "flaechen", "panels", "errechneteKombinationen", "zahlungen", "videovorlagen", "assistentProtokoll"}))
+        return true;
+    if (format_ < 2)
+        return false;
+    const Felder mitKennung = {"starter", "wertungsrichter", "funktionaere", "flaechen", "panels", "zahlungen"};
+    if (keineEintraege(o, {}, mitKennung))
+        return true;
+    for (const char *feld : mitKennung) {
+        const QJsonArray l = o[QLatin1String(feld)].toArray();
+        for (qsizetype i = 0; i < l.size(); ++i)
+            if (keineZahlen(l[i].toObject(), QStringLiteral("%1[%2].").arg(QLatin1String(feld)).arg(i), {"id", "globaleNummer", "starter", "betrag"}))
+                return true;
+    }
+    return false;
+}
+
+bool Aufbaupruefung::meldungenFalsch(const QJsonArray &meldungen, const QString &pfad) const
+{
+    for (qsizetype j = 0; j < meldungen.size(); ++j)
+        if (keineZahlen(meldungen[j].toObject(), pfad + QStringLiteral("meldungen[%1].").arg(j), {"starter", "startnummer", "gesetztFuerRunde"}))
+            return true;
+    return false;
+}
+
+bool Aufbaupruefung::rundeFalsch(const QJsonObject &r, const QString &pfad) const
+{
+    if (keineListe(r, pfad, {"startnummern", "wertungen", "ausfaelle", "kreuzsummen", "wertungsrichter", "taenze"}))
+        return true;
+    return format_ >= 2
+           && (keineZahlen(r, pfad, {"zuQualifizieren"}) || keineZahlenliste(r, pfad, "startnummern")
+               || keineZahlenliste(r, pfad, "wertungsrichter") || keineZahlenliste(r, pfad, "wertungen", 3));
+}
+
+bool Aufbaupruefung::turnierFalsch(const QJsonValue &turnier, qsizetype i) const
+{
+    const QString pfad = QStringLiteral("turniere[%1].").arg(i);
+    if (!turnier.isObject())
+        return melde(QSATZ("Feld %1 ist kein Turnier. Die Datei ist beschädigt.").arg(pfad.chopped(1)));
+    const QJsonObject t = turnier.toObject();
+    if (keineListe(t, pfad, {"taenze", "wertungsrichter", "meldungen", "runden"}))
+        return true;
+    if (format_ >= 2
+        && (keineEintraege(t, pfad, {"meldungen", "runden"}) || keineZahlen(t, pfad, {"id", "flaeche"})
+            || keineZahlenliste(t, pfad, "wertungsrichter") || meldungenFalsch(t["meldungen"].toArray(), pfad)))
+        return true;
+    const QJsonArray runden = t["runden"].toArray();
+    for (qsizetype j = 0; j < runden.size(); ++j)
+        if (rundeFalsch(runden[j].toObject(), pfad + QStringLiteral("runden[%1].").arg(j)))
+            return true;
+    return false;
+}
+
+// Ein unbekannter Verband liefe sonst als DTV-Turnier und ginge an die ESV.
+bool Aufbaupruefung::verbandUnbekannt(const QJsonObject &t, qsizetype i) const
+{
+    const QString verband = t["verband"].toString();
+    return !verband.isEmpty() && verband != QLatin1String("TAF")
+           && melde(QSATZ("Feld turniere[%1].verband: unbekannter Verband „%2“").arg(i).arg(verband));
+}
+
+// Unbekanntes Wertungsverfahren einer Runde: ablehnen statt still als
+// Kreuze/Skating lesen (Regel-Engine-Entwurf 5.2 Schritt 0). Bekannt:
+// fehlt = Kreuze/Skating, "ajs" = absolute Wertung (ADR-18).
+bool Aufbaupruefung::inhaltUnlesbar(const QJsonObject &t, qsizetype i) const
+{
+    if (const QString f = pruefeKombinationsfelder(t); !f.isEmpty())
+        return melde(QSATZ("Feld turniere[%1]%2. Die Datei ist beschädigt oder stammt aus einem neueren "
+                           "Programmstand.")
+                         .arg(i)
+                         .arg(f));
+    const QJsonArray runden = t["runden"].toArray();
+    for (int j = 0; j < runden.size(); ++j) {
+        const QJsonObject ro = runden[j].toObject();
+        if (const QString f = pruefeRundenfelder(ro, j, format_); !f.isEmpty())
+            return melde(QSATZ("Feld turniere[%1].runden[%2]%3. Die Datei stammt vermutlich aus einem "
+                               "neueren Programmstand; dieser kann die Runde nicht richtig rechnen. "
+                               "Bitte mit dem neueren Programm öffnen.")
+                             .arg(i)
+                             .arg(j)
+                             .arg(f));
+        if (ro.contains(QLatin1String("verfahren")) && ro["verfahren"].toString() != QLatin1String("ajs"))
+            return melde(QSATZ("Feld turniere[%1].runden[%2].verfahren: unbekanntes Wertungsverfahren „%3“. "
+                               "Die Datei stammt vermutlich aus einem neueren Programmstand; dieser kann die "
+                               "Runde nicht richtig rechnen. Bitte mit dem neueren Programm öffnen.")
+                             .arg(i)
+                             .arg(j)
+                             .arg(wertText(ro["verfahren"])));
+    }
+    return false;
+}
+
+} // namespace
+
 // Alles, woran ausJson eine Datei ablehnt.
 static bool pruefeAufbau(const QJsonObject &o, QString *fehler)
 {
-    const int format = o["format"].toInt();
-    if (format > kFormatHoechstens) {
-        // Kein Versuch, Teile zu lesen: ein neueres Format kann Runden enthalten,
-        // die dieser Stand falsch rechnen würde (Regel-Engine-Entwurf 4.4, R7).
-        setzeFehler(fehler, QSATZ("Formatversion %1: Die Datei stammt aus einem neueren Programmstand (dieser liest "
-                                           "bis Format %2). Bitte mit dem neueren Programm öffnen.")
-                                .arg(format)
-                                .arg(kFormatHoechstens));
+    const Aufbaupruefung p(o["format"].toInt(), fehler);
+    if (p.formatUnlesbar() || p.listenFalsch(o))
         return false;
-    }
-    if (format < 1) {
-        setzeFehler(fehler, QSATZ("Unbekannte Formatversion %1").arg(format));
-        return false;
-    }
-    // Beschädigt: Eine Liste, die keine ist, läse sich als leer, und das nächste Speichern schriebe das fest.
-    const auto keineListe = [fehler](const QJsonObject &x, const QString &pfad, std::initializer_list<const char *> felder) {
-        for (const char *feld : felder)
-            if (const QJsonValue w = x[QLatin1String(feld)]; !w.isUndefined() && !w.isNull() && !w.isArray()) {
-                setzeFehler(fehler, QSATZ("Feld %1 ist keine Liste. Die Datei ist beschädigt.").arg(pfad + QLatin1String(feld)));
-                return true;
-            }
-        return false;
-    };
-    // Ebenso ein Eintrag, der kein Objekt ist, und eine Zahl, die keine ist: Sie läsen sich als leer und 0. Fehlt ein
-    // Feld oder ist es null, gilt es wie bisher als 0. Format 1 kennt andere Felder und bleibt, wie es ist.
-    const auto keineEintraege = [fehler](const QJsonObject &x, const QString &pfad, std::initializer_list<const char *> felder) {
-        for (const char *feld : felder) {
-            const QJsonArray l = x[QLatin1String(feld)].toArray();
-            for (qsizetype i = 0; i < l.size(); ++i)
-                if (!l[i].isObject()) {
-                    setzeFehler(fehler, QSATZ("Feld %1 ist kein Eintrag, sondern „%2“. Die Datei ist beschädigt.")
-                                            .arg(QStringLiteral("%1%2[%3]").arg(pfad, QLatin1String(feld)).arg(i), alsText(l[i])));
-                    return true;
-                }
-        }
-        return false;
-    };
-    const auto keineZahl = [fehler](const QJsonValue &w, const QString &pfad) {
-        if (zahlOderLeer(w))
-            return false;
-        setzeFehler(fehler, QSATZ("Feld %1 ist keine ganze Zahl, sondern „%2“. Die Datei ist beschädigt.").arg(pfad, alsText(w)));
-        return true;
-    };
-    const auto keineZahlen = [&keineZahl](const QJsonObject &x, const QString &pfad, std::initializer_list<const char *> felder) {
-        return std::any_of(felder.begin(), felder.end(), [&](const char *feld) { return keineZahl(x[QLatin1String(feld)], pfad + QLatin1String(feld)); });
-    };
-    const auto keineZahlenliste = [&keineZahl](const QJsonObject &x, const QString &pfad, const char *feld, int tiefe = 1) {
-        const auto f = falscheZahl(x[QLatin1String(feld)], tiefe);
-        return f && keineZahl(f->first, pfad + QLatin1String(feld) + f->second);
-    };
-    if (keineListe(o, {}, {"turniere", "starter", "wertungsrichter", "funktionaere", "flaechen", "panels", "errechneteKombinationen", "zahlungen", "videovorlagen", "assistentProtokoll"}))
-        return false;
-    if (format >= 2) {
-        if (keineEintraege(o, {}, {"starter", "wertungsrichter", "funktionaere", "flaechen", "panels", "zahlungen"}))
-            return false;
-        for (const char *feld : {"starter", "wertungsrichter", "funktionaere", "flaechen", "panels", "zahlungen"}) {
-            const QJsonArray l = o[QLatin1String(feld)].toArray();
-            for (qsizetype i = 0; i < l.size(); ++i)
-                if (keineZahlen(l[i].toObject(), QStringLiteral("%1[%2].").arg(QLatin1String(feld)).arg(i), {"id", "globaleNummer", "starter", "betrag"}))
-                    return false;
-        }
-    }
-    {
-        const QJsonArray l = o["turniere"].toArray();
-        for (qsizetype i = 0; i < l.size(); ++i) {
-            const QString pfad = QStringLiteral("turniere[%1].").arg(i);
-            if (!l[i].isObject()) {
-                setzeFehler(fehler, QSATZ("Feld %1 ist kein Turnier. Die Datei ist beschädigt.").arg(pfad.chopped(1)));
-                return false;
-            }
-            const QJsonObject t = l[i].toObject();
-            if (keineListe(t, pfad, {"taenze", "wertungsrichter", "meldungen", "runden"}))
-                return false;
-            if (format >= 2) {
-                if (keineEintraege(t, pfad, {"meldungen", "runden"}) || keineZahlen(t, pfad, {"id", "flaeche"})
-                    || keineZahlenliste(t, pfad, "wertungsrichter"))
-                    return false;
-                const QJsonArray meldungen = t["meldungen"].toArray();
-                for (qsizetype j = 0; j < meldungen.size(); ++j)
-                    if (keineZahlen(meldungen[j].toObject(), pfad + QStringLiteral("meldungen[%1].").arg(j), {"starter", "startnummer", "gesetztFuerRunde"}))
-                        return false;
-            }
-            const QJsonArray runden = t["runden"].toArray();
-            for (qsizetype j = 0; j < runden.size(); ++j) {
-                const QJsonObject r = runden[j].toObject();
-                const QString rundenpfad = pfad + QStringLiteral("runden[%1].").arg(j);
-                if (keineListe(r, rundenpfad, {"startnummern", "wertungen", "ausfaelle", "kreuzsummen", "wertungsrichter", "taenze"}))
-                    return false;
-                if (format >= 2 && (keineZahlen(r, rundenpfad, {"zuQualifizieren"})
-                                    || keineZahlenliste(r, rundenpfad, "startnummern")
-                                    || keineZahlenliste(r, rundenpfad, "wertungsrichter")
-                                    || keineZahlenliste(r, rundenpfad, "wertungen", 3)))
-                    return false;
-            }
-        }
-    }
-    // Ein unbekannter Verband liefe sonst als DTV-Turnier und ginge an die ESV.
-    {
-        const QJsonArray l = o["turniere"].toArray();
-        for (qsizetype i = 0; i < l.size(); ++i)
-            if (const QString verband = l[i].toObject()["verband"].toString(); !verband.isEmpty() && verband != QLatin1String("TAF")) {
-                setzeFehler(fehler, QSATZ("Feld turniere[%1].verband: unbekannter Verband „%2“").arg(i).arg(verband));
-                return false;
-            }
-    }
-    // Unbekanntes Wertungsverfahren einer Runde: ablehnen statt still als
-    // Kreuze/Skating lesen (Regel-Engine-Entwurf 5.2 Schritt 0). Bekannt:
-    // fehlt = Kreuze/Skating, "ajs" = absolute Wertung (ADR-18).
+    // Erst die Form aller Turniere, dann ihr Inhalt: So meldet eine beschädigte Datei den Schaden.
     const QJsonArray turniere = o["turniere"].toArray();
-    for (int i = 0; i < turniere.size(); ++i) {
-        if (const QString f = pruefeKombinationsfelder(turniere[i].toObject()); !f.isEmpty()) {
-            setzeFehler(fehler, QSATZ("Feld turniere[%1]%2. Die Datei ist beschädigt oder stammt aus einem neueren "
-                                               "Programmstand.")
-                                    .arg(i)
-                                    .arg(f));
+    for (qsizetype i = 0; i < turniere.size(); ++i)
+        if (p.turnierFalsch(turniere[i], i))
             return false;
-        }
-        const QJsonArray runden = turniere[i].toObject()["runden"].toArray();
-        for (int j = 0; j < runden.size(); ++j) {
-            const QJsonObject ro = runden[j].toObject();
-            if (const QString f = pruefeRundenfelder(ro, j, format); !f.isEmpty()) {
-                setzeFehler(fehler, QSATZ("Feld turniere[%1].runden[%2]%3. Die Datei stammt vermutlich aus einem "
-                                                   "neueren Programmstand; dieser kann die Runde nicht richtig rechnen. "
-                                                   "Bitte mit dem neueren Programm öffnen.")
-                                        .arg(i)
-                                        .arg(j)
-                                        .arg(f));
-                return false;
-            }
-            if (!ro.contains(QLatin1String("verfahren")) || ro["verfahren"].toString() == QLatin1String("ajs"))
-                continue;
-            const QJsonValue w = ro["verfahren"];
-            setzeFehler(fehler, QSATZ("Feld turniere[%1].runden[%2].verfahren: unbekanntes Wertungsverfahren „%3“. "
-                                               "Die Datei stammt vermutlich aus einem neueren Programmstand; dieser kann die "
-                                               "Runde nicht richtig rechnen. Bitte mit dem neueren Programm öffnen.")
-                                    .arg(i)
-                                    .arg(j)
-                                    .arg(w.isString() ? w.toString() : QString::fromUtf8(QJsonDocument(QJsonArray{w}).toJson(QJsonDocument::Compact))));
+    for (qsizetype i = 0; i < turniere.size(); ++i)
+        if (p.verbandUnbekannt(turniere[i].toObject(), i))
             return false;
-        }
-    }
+    for (qsizetype i = 0; i < turniere.size(); ++i)
+        if (p.inhaltUnlesbar(turniere[i].toObject(), i))
+            return false;
     return true;
 }
 
