@@ -14,6 +14,19 @@ namespace tz {
 
 namespace {
 QString tr(const char *text) { return QCoreApplication::translate("tz", text); }
+
+// In allen Turnieren des Starters; liefert, was danach zu sagen ist.
+QStringList trageSperreEin(const Kontext &k, int starterId, bool sperren)
+{
+    const std::string zeit = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+    QStringList hinweise;
+    for (int i = 0; i < static_cast<int>(k.v->turniere.size()); ++i) {
+        const Turnier &t = k.v->turniere[static_cast<std::size_t>(i)];
+        if (meldungVon(t, starterId))
+            hinweise << sperreImTurnier(*k.v, i, starterId, sperren, zeit, k.turnierBearbeitetVon ? k.turnierBearbeitetVon(t.id) : QString());
+    }
+    return hinweise;
+}
 } // namespace
 
 bool stehtInRunde(const Turnier &t, int starterId)
@@ -71,13 +84,7 @@ bool schalteSperre(QWidget *eltern, Kontext &k, int starterId, const Sperrfragen
         return false;
     jetzt->gesperrt = sperren;
 
-    const std::string zeit = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
-    QStringList hinweise;
-    for (int i = 0; i < static_cast<int>(k.v->turniere.size()); ++i) {
-        const Turnier &t = k.v->turniere[static_cast<std::size_t>(i)];
-        if (meldungVon(t, starterId))
-            hinweise << sperreImTurnier(*k.v, i, starterId, sperren, zeit, k.turnierBearbeitetVon ? k.turnierBearbeitetVon(t.id) : QString());
-    }
+    QStringList hinweise = trageSperreEin(k, starterId, sperren);
     if (k.geaendert)
         k.geaendert();
     if (k.verteile)
