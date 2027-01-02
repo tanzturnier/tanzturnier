@@ -12,6 +12,7 @@
 #include "flaggen.h"
 #include "sprache.h"
 #include "starterbezeichnung.h"
+#include "videovorlage.h"
 
 #include "kern/ajs.h"
 #include "kern/begriffe.h"
@@ -307,6 +308,11 @@ int videoGruppen(const Turnier &t, const Runde &r)
             n = std::max(n, static_cast<int>(g.size()));
     }
     return n;
+}
+
+bool Vorlagenzeiger::operator==(const Vorlagenzeiger &o) const
+{
+    return p == o.p || (p && o.p && *p == *o.p);
 }
 
 bool videoNachrangig(const Turnier &t, int runde)
