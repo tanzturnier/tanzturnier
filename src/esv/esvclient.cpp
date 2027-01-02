@@ -294,6 +294,42 @@ void EsvClient::verdecke(EsvAntwort &a) const
     a.detail = ohneZugangsdaten(a.detail);
 }
 
+// Warum gar keine Antwort der ESV kam.
+EsvFehler EsvClient::ohneAntwort(QNetworkReply::NetworkError grund, bool schreiben)
+{
+    if (grund == QNetworkReply::SslHandshakeFailedError)
+        return {EsvFehler::Art::Zertifikat, 0, tr("Das Zertifikat der ESV ist nicht gültig. Es wurde nichts übertragen."), {}};
+    const bool stumm = grund == QNetworkReply::OperationCanceledError || grund == QNetworkReply::TimeoutError;
+    // Abgerissen nach dem Senden (auch: Qt durfte nicht noch einmal senden) ist so offen wie keine Antwort.
+    const bool abgerissen = grund == QNetworkReply::RemoteHostClosedError || grund == QNetworkReply::ContentReSendError;
+    if ((stumm || abgerissen) && schreiben)
+        return {EsvFehler::Art::Netz, 0,
+                tr("Die ESV hat nicht geantwortet. Ob die Daten angekommen sind, ist offen; bitte im Vereinsportal nachsehen "
+                   "oder noch einmal senden."),
+                {}};
+    return {EsvFehler::Art::Netz, 0,
+            stumm ? tr("Die ESV antwortet nicht.") : tr("Die ESV ist nicht erreichbar. Besteht eine Verbindung zum Internet?"), {}};
+}
+
+// Die ESV hält die Daten für ungültig. Ihr Wortlaut sagt als Einziges, was ihr nicht passt. Beim Senden zeigt der Dialog `detail` selbst an.
+QString EsvClient::textUngueltig(const EsvAntwort &antwort, const QByteArray &inhalt, bool schreiben) const
+{
+    QStringList wortlaut{antwort.fehler};
+    if (!schreiben && antwort.detail != antwort.fehler)
+        wortlaut << antwort.detail;
+    wortlaut.removeAll(QString());
+    if (wortlaut.isEmpty() && !schreiben && !inhalt.trimmed().startsWith('<')) // kein Antwortobjekt der Doku: was sonst kam, außer HTML
+        wortlaut << QString::fromUtf8(inhalt.left(1000));
+    const QString w = ohneZugangsdaten(wortlaut.join(QStringLiteral("; "))).simplified().left(300);
+    return w.isEmpty() ? tr("Die ESV hält die Daten für ungültig (400).") : tr("Die ESV hält die Daten für ungültig (400): %1").arg(w);
+}
+
+QString EsvClient::textAnmeldung(const QString &wortlaut)
+{
+    return wortlaut.isEmpty() ? tr("Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht.")
+                              : tr("Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht (%1).").arg(wortlaut.left(200));
+}
+
 EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool schreiben) const
 {
     using Art = EsvFehler::Art;
@@ -303,20 +339,8 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
     verdecke(antwort); // gilt für jeden Text unten
     if (a->property(kZuGross).toBool() && !schreiben)
         return {Art::Antwort, s, tr("Die Antwort der ESV ist zu groß."), {}};
-    if (s == 0) {
-        if (a->error() == QNetworkReply::SslHandshakeFailedError)
-            return {Art::Zertifikat, 0, tr("Das Zertifikat der ESV ist nicht gültig. Es wurde nichts übertragen."), {}};
-        const bool stumm = a->error() == QNetworkReply::OperationCanceledError || a->error() == QNetworkReply::TimeoutError;
-        // Abgerissen nach dem Senden (auch: Qt durfte nicht noch einmal senden) ist so offen wie keine Antwort.
-        const bool abgerissen = a->error() == QNetworkReply::RemoteHostClosedError || a->error() == QNetworkReply::ContentReSendError;
-        if ((stumm || abgerissen) && schreiben)
-            return {Art::Netz, 0,
-                    tr("Die ESV hat nicht geantwortet. Ob die Daten angekommen sind, ist offen; bitte im Vereinsportal nachsehen "
-                       "oder noch einmal senden."),
-                    {}};
-        return {Art::Netz, 0,
-                stumm ? tr("Die ESV antwortet nicht.") : tr("Die ESV ist nicht erreichbar. Besteht eine Verbindung zum Internet?"), {}};
-    }
+    if (s == 0)
+        return ohneAntwort(a->error(), schreiben);
     // Maßgeblich ist der HTTP-Code. Meldet die ESV bei 2xx im Rumpf einen Fehlercode, gilt der.
     int code = s;
     if (s >= 200 && s < 300) {
@@ -338,29 +362,15 @@ EsvFehler EsvClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool 
         return f(art, grund.isEmpty() ? text : text + QLatin1Char(' ') + tr("Grund laut ESV: %1").arg(grund));
     };
     switch (code) {
-    case 400: {
-        // Der Wortlaut sagt als Einziges, was der ESV nicht passt. Beim Senden zeigt der Dialog `detail` selbst an.
-        QStringList wortlaut{antwort.fehler};
-        if (!schreiben && antwort.detail != antwort.fehler)
-            wortlaut << antwort.detail;
-        wortlaut.removeAll(QString());
-        if (wortlaut.isEmpty() && !schreiben && !inhalt.trimmed().startsWith('<')) // kein Antwortobjekt der Doku: was sonst kam, außer HTML
-            wortlaut << QString::fromUtf8(inhalt.left(1000));
-        const QString w = ohneZugangsdaten(wortlaut.join(QStringLiteral("; "))).simplified().left(300);
-        const EsvFehler e = f(Art::Ungueltig, w.isEmpty() ? tr("Die ESV hält die Daten für ungültig (400).")
-                                                    : tr("Die ESV hält die Daten für ungültig (400): %1").arg(w));
-        return e;
-    }
+    case 400:
+        return f(Art::Ungueltig, textUngueltig(antwort, inhalt, schreiben));
     case 401:
     case 403:
         // Die ESV antwortet auch bei fehlendem oder falschem Kennschlüssel mit 403 („Kein gültiges API-Token“,
         // beobachtet 2026-12-24 ohne Anmeldung); ihr Wortlaut sagt, woran es liegt.
         if (nenntToken)
             return f(Art::Token, tr("Die ESV lehnt den Kennschlüssel des Programms ab (403: %1).").arg(antwort.fehler.left(200)));
-        return f(Art::Anmeldung, antwort.fehler.isEmpty()
-                                     ? tr("Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht.")
-                                     : tr("Die ESV lehnt die Anmeldung ab: Benutzername, Kennwort oder Kennschlüssel stimmen nicht (%1).")
-                                           .arg(antwort.fehler.left(200)));
+        return f(Art::Anmeldung, textAnmeldung(antwort.fehler));
     case 404:
         return f(Art::NichtGefunden, tr("Die ESV kennt diesen Eintrag nicht."));
     case 405:

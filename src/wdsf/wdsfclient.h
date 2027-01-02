@@ -36,6 +36,7 @@
 #include <functional>
 #include <memory>
 #include <optional>
+#include <utility>
 
 namespace tz {
 
@@ -227,6 +228,7 @@ private:
     void weiter();
     void beantworte(QNetworkReply *a, Auftrag auftrag);
     void zeichneAuf(QNetworkReply *a, const Auftrag &auftrag, QByteArray inhalt) const;
+    static std::pair<WdsfFehler::Art, QString> ohneAntwort(QNetworkReply::NetworkError grund, bool schreibend);
     WdsfFehler fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool schreibend) const;
     // Eine Antwort lesen; `lies(inhalt, medientyp, &ok)` liefert den Wert.
     template <typename T, typename L>
@@ -248,6 +250,8 @@ private:
     void seiten(const QString &pfad, const Parameter &parameter, bool grossgeschrieben, WdsfRueckruf<QList<T>> antwort, L lies);
     template <typename T>
     void holeSeite(std::shared_ptr<Seitenlauf<T>> lauf, int seite);
+    template <typename T>
+    void nimmSeite(std::shared_ptr<Seitenlauf<T>> lauf, int seite, const Roh &r);
     void gemerkt(const QString &pfad, Fertig fertig);
 
     QNetworkAccessManager m_netz;

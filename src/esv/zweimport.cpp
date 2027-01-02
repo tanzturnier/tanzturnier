@@ -34,6 +34,63 @@ bool gleicherName(const Wertungsrichter &w, const EsvLizenztraeger &l)
 
 bool gleicheId(const std::string &hier, const QString &dort) { return qs(hier).trimmed().compare(dort, Qt::CaseInsensitive) == 0; }
 
+struct Fund {
+    std::vector<Wertungsrichter>::iterator ziel; // end() = niemand
+    bool namensgleich = false;                   // jemand heißt so, ist aber nicht sicher dieselbe Person
+};
+
+Fund finde(std::vector<Wertungsrichter> &pool, const EsvLizenztraeger &l)
+{
+    if (!l.id.isEmpty())
+        if (const auto w = std::find_if(pool.begin(), pool.end(), [&](const Wertungsrichter &x) { return gleicheId(x.verbandsId, l.id); }); w != pool.end())
+            return {w};
+    Fund f{pool.end()};
+    int treffer = 0;
+    for (auto w = pool.begin(); w != pool.end(); ++w) {
+        if (!gleicherName(*w, l))
+            continue;
+        const bool andereId = !l.id.isEmpty() && !w->verbandsId.empty();
+        const bool andereNation = !w->verein.nation.empty() && !l.staat.isEmpty() && qs(w->verein.nation).compare(l.staat, Qt::CaseInsensitive) != 0;
+        if (andereId || andereNation) {
+            f.namensgleich = true;
+            continue;
+        }
+        f.ziel = w;
+        ++treffer;
+    }
+    return treffer > 1 ? Fund{pool.end(), true} : f;
+}
+
+void uebernimmAngaben(Wertungsrichter &w, const EsvLizenztraeger &l, int lizenzjahr, const QDateTime &jetzt)
+{
+    if (w.verbandsId.empty() && !l.id.isEmpty()) {
+        w.verbandsId = l.id.toStdString();
+        w.esvLizenzen = {};
+    }
+    // Der Export ist nicht die ESV: Er überschreibt ihre Angaben nicht und sperrt die Felder nicht.
+    if (!w.ausEsv) {
+        uebernimmEsvStammdaten(w, l);
+        w.ausEsv = false;
+    }
+    const EsvLizenzstand &alt = w.esvLizenzen;
+    const bool esvGehtVor = !alt.abgerufen.empty() && alt.quelle.empty() && alt.jahr >= lizenzjahr;
+    if (!l.lizenzen.isEmpty() && !esvGehtVor) {
+        EsvLizenzstand s;
+        for (const QString &x : l.lizenzen)
+            s.lizenzen.push_back(x.toStdString());
+        s.abgerufen = jetzt.date().toString(Qt::ISODate).toStdString();
+        s.jahr = lizenzjahr;
+        s.quelle = kLizenzquelleZwe;
+        w.esvLizenzen = std::move(s);
+    }
+}
+
+bool gleicheAngaben(const Wertungsrichter &a, const Wertungsrichter &b)
+{
+    return a.name == b.name && a.verein.name == b.verein.name && a.verein.ltv == b.verein.ltv && a.verein.nation == b.verein.nation && a.verbandsId == b.verbandsId
+           && a.wdsfId == b.wdsfId && a.esvLizenzen == b.esvLizenzen;
+}
+
 } // namespace
 
 int zweLizenzjahr(const QString &dateiname, int ersatz)
@@ -70,57 +127,14 @@ ZweImportbericht uebernimmZwe(Veranstaltung &v, const QByteArray &datei, int liz
             l.club.name.clear();
 
         auto &pool = v.wertungsrichter;
-        auto ziel = pool.end();
-        if (!l.id.isEmpty())
-            ziel = std::find_if(pool.begin(), pool.end(), [&](const Wertungsrichter &w) { return gleicheId(w.verbandsId, l.id); });
-        bool namensgleich = false; // jemand heißt so, ist aber nicht sicher dieselbe Person
-        if (ziel == pool.end()) {
-            int treffer = 0;
-            for (auto w = pool.begin(); w != pool.end(); ++w) {
-                if (!gleicherName(*w, l))
-                    continue;
-                const bool andereId = !l.id.isEmpty() && !w->verbandsId.empty();
-                const bool andereNation = !w->verein.nation.empty() && !l.staat.isEmpty()
-                                          && qs(w->verein.nation).compare(l.staat, Qt::CaseInsensitive) != 0;
-                if (andereId || andereNation) {
-                    namensgleich = true;
-                    continue;
-                }
-                ziel = w;
-                ++treffer;
-            }
-            if (treffer > 1) {
-                ziel = pool.end();
-                namensgleich = true;
-            }
-        }
-
+        const auto [ziel, namensgleich] = finde(pool, l);
         const bool neu = ziel == pool.end();
         Wertungsrichter w = neu ? neuerWertungsrichter(v) : *ziel;
         const Wertungsrichter vorher = w;
         if (!erledigt.insert(w.id).second)
             continue;
         b.personen.push_back(w.id);
-        if (w.verbandsId.empty() && !l.id.isEmpty()) {
-            w.verbandsId = l.id.toStdString();
-            w.esvLizenzen = {};
-        }
-        // Der Export ist nicht die ESV: Er überschreibt ihre Angaben nicht und sperrt die Felder nicht.
-        if (!w.ausEsv) {
-            uebernimmEsvStammdaten(w, l);
-            w.ausEsv = false;
-        }
-        const EsvLizenzstand &alt = w.esvLizenzen;
-        const bool esvGehtVor = !alt.abgerufen.empty() && alt.quelle.empty() && alt.jahr >= lizenzjahr;
-        if (!l.lizenzen.isEmpty() && !esvGehtVor) {
-            EsvLizenzstand s;
-            for (const QString &x : l.lizenzen)
-                s.lizenzen.push_back(x.toStdString());
-            s.abgerufen = jetzt.date().toString(Qt::ISODate).toStdString();
-            s.jahr = lizenzjahr;
-            s.quelle = kLizenzquelleZwe;
-            w.esvLizenzen = std::move(s);
-        }
+        uebernimmAngaben(w, l, lizenzjahr, jetzt);
 
         if (neu) {
             pool.push_back(w);
@@ -129,9 +143,7 @@ ZweImportbericht uebernimmZwe(Veranstaltung &v, const QByteArray &datei, int liz
                 b.hinweise << Zwe::tr("%1 steht jetzt mehrmals in der Liste. Bitte prüfen, ob es dieselbe Person ist.").arg(qs(w.name));
             continue;
         }
-        const bool anders = w.name != vorher.name || w.verein.name != vorher.verein.name || w.verein.ltv != vorher.verein.ltv
-                            || w.verein.nation != vorher.verein.nation || w.verbandsId != vorher.verbandsId || w.wdsfId != vorher.wdsfId
-                            || !(w.esvLizenzen == vorher.esvLizenzen);
+        const bool anders = !gleicheAngaben(w, vorher);
         *ziel = w;
         vermerkeWertungsrichterangaben(v, vorher, w, jetzt.toString(Qt::ISODate).toStdString());
         ++(anders ? b.aktualisiert : b.unveraendert);
