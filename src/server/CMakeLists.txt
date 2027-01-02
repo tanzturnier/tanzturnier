@@ -1,5 +1,6 @@
 include(${PROJECT_SOURCE_DIR}/cmake/OpenSSL.cmake) # summenschutz.cpp, digifilm.cpp (AES-256-GCM)
 add_library(server STATIC summenschutz.h summenschutz.cpp digifilm.h digifilm.cpp webserver.h webserver.cpp monitorfolge.h monitorfolge.cpp
+    oeffentlichesergebnis.h oeffentlichesergebnis.cpp
     checkinterminal.h checkinterminal.cpp leitungszugang.h leitungszugang.cpp leitungsdaten.h leitungsdaten.cpp
     zeitplananzeige.h zeitplananzeige.cpp antwortsprache.h antwortsprache.cpp
     digidienst.h digidienst.cpp digidaten.h digihilfen.h digiregeln.h digiregeln.cpp digitexte.h digitexte.cpp

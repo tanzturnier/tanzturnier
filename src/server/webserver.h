@@ -9,6 +9,7 @@
 #include "server/digidienst.h"
 #include "server/digiverbindungen.h"
 #include "server/leitungszugang.h"
+#include "server/oeffentlichesergebnis.h"
 
 #include <QByteArray>
 #include <QDateTime>
@@ -27,12 +28,6 @@
 class QWebSocket;
 
 namespace tz {
-
-// Öffentliches Ergebnis eines Turniers für /api/turnier/<id>/ergebnis: leer
-// (vollstaendig = false), bis das Turnier abgeschlossen und die Endrunde
-// vollständig gewertet ist.
-// `englisch`: nur die Kurzzeichen der Tänze, den Rest übersetzt antwortsprache.h.
-QJsonObject oeffentlichesErgebnis(const Veranstaltung &v, const Turnier &gefragt, bool englisch = false);
 
 class Webserver : public QObject {
     Q_OBJECT
@@ -118,12 +113,32 @@ public:
 
 private:
     QString jetzt() const; // ISO 8601, Ortszeit
+    std::string heute() const; // ISO 8601; am Terminal nur heute, nicht wie am Tablet der nächste Turniertag: Dort wird gebucht
     void routenZeitplan();
     void neueVerbindung();
+    void routenAnzeige();
     void routenDigi();
+    void routenDigiGeraet();
+    void routenDigiApp();
+    void routenDigiVerwaltung();
     void routenLeitung();
     void routenTerminal();
     void routenKopplung(const QString &pfad, Leitungszugang &zugang);
+    // Ohne Browserweg nur verschlüsselt: PINs, Sitzungen und Wertungen sollen
+    // dann nicht mehr offen durchs WLAN gehen.
+    bool nurApp(const HttpAnfrage &a) const;
+    HttpAntwort monitorantwort(const HttpAnfrage &a) const;
+    HttpAntwort digiAuftrag(const HttpAnfrage &a);
+    HttpAntwort nimmGeraeteprotokoll(const HttpAnfrage &a);
+    HttpAntwort digiStatus(const HttpAnfrage &a) const;
+    HttpAntwort digiPins(const HttpAnfrage &a);
+    HttpAntwort digiFreigabe(const HttpAnfrage &a);
+    HttpAntwort digiEntsperren(const HttpAnfrage &a);
+    HttpAntwort bucheAnwesenheit(const HttpAnfrage &a);
+    HttpAntwort terminalSuchen(const HttpAnfrage &a);
+    HttpAntwort terminalEinchecken(const HttpAnfrage &a);
+    HttpAntwort digiAppAngaben() const;
+    HttpAntwort digiAppStueck(const QString &version, int stueck) const;
     void sendeAnAlle(const QString &nachricht);
 
     Veranstaltung m_veranstaltung;

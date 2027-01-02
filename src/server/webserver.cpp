@@ -1,17 +1,11 @@
 #include "webserver.h"
 
 #include "diagnose/flugschreiber.h"
-#include "kern/paarsperre.h"
 #include "kern/qsatz.h"
+#include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 
 #include "daten/speicher.h"
-#include "kern/ajs.h"
-#include "kern/auswertung.h"
-#include "kern/begriffe.h"
-#include "kern/regelfassung.h"
-#include "kern/skating.h"
-#include "kern/verfahren.h"
 #include "netz/identitaet.h"
 #include "server/antwortsprache.h"
 #include "server/leitungsdaten.h"
@@ -69,6 +63,30 @@ Webserver::Webserver(QObject *eltern)
     m_ws.setMaxPendingConnections(64);
     m_ws.setHandshakeTimeout(3000);
 
+    routenAnzeige();
+    connect(&m_ws, &QWebSocketServer::newConnection, this, &Webserver::neueVerbindung);
+    connect(&m_puls, &QTimer::timeout, this, [this] { sendeAnAlle(QStringLiteral("{\"ereignis\":\"puls\"}")); });
+    m_puls.start(5000);
+
+    routenDigi();
+    routenDigiGeraet();
+    routenDigiApp();
+    routenDigiVerwaltung();
+    routenLeitung();
+    routenTerminal();
+    routenZeitplan();
+    m_leitung.setParent(this);
+    m_terminals.setParent(this);
+    m_terminals.setzeBisVeranstaltungsende(true);
+    // Widerruf in der App: Tablets laden neu und fallen ohne Sitzung zur Code-Eingabe zurück.
+    connect(&m_leitung, &Leitungszugang::geaendert, this,
+            [this] { sendeAnAlle(QStringLiteral("{\"ereignis\":\"leitung\"}")); });
+    m_digi.setParent(this); // sein Status geht nie über diesen WebSocket: Er steht jedem im Netz offen
+}
+
+// Saalmonitor und öffentliche Daten.
+void Webserver::routenAnzeige()
+{
     // Die Rückrufe halten nur `this`; die Veranstaltung wird bei jeder
     // Anfrage aus dem Mitglied gelesen, nicht als Zeiger gemerkt.
     // Feste Routen, nur GET; Dateien kommen ausschließlich aus der Ressource.
@@ -102,50 +120,37 @@ Webserver::Webserver(QObject *eltern)
                      return HttpAntwort(HttpStatus::NotFound);
                  });
     // Saalmonitor (Rotation): nur die angezeigten Bildschirme, siehe monitorfolge.h.
-    m_http.route(QStringLiteral("/api/monitor"), HttpMethode::Get, [this](const HttpAnfrage &a) {
-        Monitorauswahl wahl = monitorauswahlAus(a.query());
-        wahl.englisch = aufEnglisch(a);
-        const Monitorfolge f = monitorfolge(m_veranstaltung, wahl, jetzt().toStdString());
-        QJsonObject o = monitorJson(f);
-        o["version"] = monitorVersion(f);
-        // R2-MOD-3: Ohne gewählte Sprache sind die Bildschirme der WDSF-Turniere englisch.
-        if (!a.query().hasQueryItem(QStringLiteral("sprache"))
-            && std::any_of(f.bildschirme.begin(), f.bildschirme.end(), [](const Bildschirm &b) { return b.englisch; })) {
-            wahl.englisch = true;
-            const QJsonArray en = englischeAntwort(monitorJson(monitorfolge(m_veranstaltung, wahl, jetzt().toStdString())))["bildschirme"].toArray();
-            QJsonArray liste = o["bildschirme"].toArray();
-            for (int i = 0; i < liste.size() && i < en.size(); ++i)
-                if (f.bildschirme[static_cast<std::size_t>(i)].englisch) {
-                    QJsonObject b = en[i].toObject();
-                    b["sprache"] = QStringLiteral("en");
-                    liste[i] = b;
-                }
-            o["bildschirme"] = liste;
-        }
-        return antwortFuer(a, o);
-    });
+    m_http.route(QStringLiteral("/api/monitor"), HttpMethode::Get, [this](const HttpAnfrage &a) { return monitorantwort(a); });
     m_http.setzeStandardkopf("X-Content-Type-Options", "nosniff");
     m_http.setzeStandardkopf("Cache-Control", "no-store");
     m_http.route(QStringLiteral("/api/veranstaltung"), HttpMethode::Get, [this](const HttpAnfrage &a) {
         // Nur Öffentliches (leitungsdaten.h); Wertungen und Weiteres über /api/leitung/….
         return antwortFuer(a, oeffentlicheVeranstaltung(m_veranstaltung));
     });
+}
 
-    connect(&m_ws, &QWebSocketServer::newConnection, this, &Webserver::neueVerbindung);
-    connect(&m_puls, &QTimer::timeout, this, [this] { sendeAnAlle(QStringLiteral("{\"ereignis\":\"puls\"}")); });
-    m_puls.start(5000);
-
-    routenDigi();
-    routenLeitung();
-    routenTerminal();
-    routenZeitplan();
-    m_leitung.setParent(this);
-    m_terminals.setParent(this);
-    m_terminals.setzeBisVeranstaltungsende(true);
-    // Widerruf in der App: Tablets laden neu und fallen ohne Sitzung zur Code-Eingabe zurück.
-    connect(&m_leitung, &Leitungszugang::geaendert, this,
-            [this] { sendeAnAlle(QStringLiteral("{\"ereignis\":\"leitung\"}")); });
-    m_digi.setParent(this); // sein Status geht nie über diesen WebSocket: Er steht jedem im Netz offen
+HttpAntwort Webserver::monitorantwort(const HttpAnfrage &a) const
+{
+    Monitorauswahl wahl = monitorauswahlAus(a.query());
+    wahl.englisch = aufEnglisch(a);
+    const Monitorfolge f = monitorfolge(m_veranstaltung, wahl, jetzt().toStdString());
+    QJsonObject o = monitorJson(f);
+    o["version"] = monitorVersion(f);
+    // R2-MOD-3: Ohne gewählte Sprache sind die Bildschirme der WDSF-Turniere englisch.
+    if (!a.query().hasQueryItem(QStringLiteral("sprache"))
+        && std::any_of(f.bildschirme.begin(), f.bildschirme.end(), [](const Bildschirm &b) { return b.englisch; })) {
+        wahl.englisch = true;
+        const QJsonArray en = englischeAntwort(monitorJson(monitorfolge(m_veranstaltung, wahl, jetzt().toStdString())))["bildschirme"].toArray();
+        QJsonArray liste = o["bildschirme"].toArray();
+        for (int i = 0; i < liste.size() && i < en.size(); ++i)
+            if (f.bildschirme[static_cast<std::size_t>(i)].englisch) {
+                QJsonObject b = en[i].toObject();
+                b["sprache"] = QStringLiteral("en");
+                liste[i] = b;
+            }
+        o["bildschirme"] = liste;
+    }
+    return antwortFuer(a, o);
 }
 
 Webserver::~Webserver()
@@ -245,130 +250,6 @@ void Webserver::neueVerbindung()
             c->deleteLater();
         });
     }
-}
-
-QJsonObject oeffentlichesErgebnis(const Veranstaltung &alle, const Turnier &dieses, bool englisch)
-{
-    const OeffentlicheFassung fassung(alle);
-    const Veranstaltung &v = fassung.v();
-    const Turnier &gefragt = fassung.turnier(dieses);
-    // Kombiniertes Turnier: getanzt und gewertet wird im führenden, gezeigt
-    // werden nur die Starter und Plätze des gefragten Turniers (F I 7.1.10).
-    const Turnier *fuehrend = fuehrendesTurnier(v, gefragt);
-    const Turnier &t = fuehrend ? *fuehrend : gefragt;
-    QJsonObject o{{"turnier", gefragt.id}, {"titel", QString::fromStdString(gefragt.titel)}, {"vollstaendig", false},
-                  {"taenze", QJsonArray()}, {"starter", QJsonArray()}};
-    // Öffentlich erst nach Abschluss des Turniers (wie der Saalmonitor);
-    // die Vollständigkeit prüft der Rest dieser Funktion.
-    if (!turnierAbgeschlossen(t))
-        return o;
-    // Platzierungsrunde des Turniers (kern/verfahren.h).
-    const Runde *runde = platzierungsrunde(t);
-    QJsonArray taenze, kurz; // Kurzzeichen für die Spalten am Bildschirm
-    for (const auto &tanz : runde ? effektiveTaenze(t, *runde) : t.taenze) {
-        taenze.append(QString::fromStdString(tanz));
-        const std::string k = englisch ? englischesTanzkuerzel(tanz) : tanzkuerzel(tanz);
-        kurz.append(QString::fromStdString(k.empty() ? tanz : k));
-    }
-    o["taenze"] = taenze;
-    o["taenzeKurz"] = kurz;
-    if (!runde || !ergebnisFreigegeben(t))
-        return o;
-
-    // Tanzwerte aus der Runde wie Druck, HTML und ESV (mit Lifts und Ausfällen),
-    // absolute Wertung als Punkte. Nur Summen, keine Einzelwertungen.
-    const Rundenergebnis rg = werteRunde(t, *runde);
-    if (!rg.vollstaendig || !rg.auswertbar)
-        return o;
-    const std::size_t n = runde->startnummern.size();
-    const bool ajs = erfassungsart(*runde) == Erfassungsart::AjsWerte;
-    const AjsAuswertung punkte = ajs ? werteAjsRunde(t, *runde) : AjsAuswertung();
-    // AJS 24: Im Finale zählen Plätze nach dem Skatingsystem, Punkte gibt es dort nicht.
-    const bool ajsPlaetze = ajs && punkte.art == AjsErgebnisart::Plaetze;
-    const Endergebnis erg = ajs ? Endergebnis() : werteEndrundeImTurnier(t, *runde).ergebnis;
-    if ((ajs ? punkte.paare.size() : erg.plaetze.size()) != n)
-        return o;
-
-    // Platz und Reihenfolge aus dem Gesamtergebnis wie Saalmonitor und
-    // Ergebnisliste: Dort sind Disqualifikation (je Regelwerk ohne Platz,
-    // Letzter der Runde oder aufgerückt) und Stichrunden eingearbeitet.
-    const auto q = [](const std::string &s) { return QString::fromStdString(s); };
-    QJsonArray starter;
-    const Gesamtergebnis gesamt = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
-    std::vector<Teilzeile> eigene;
-    if (istSichtung(t)) { // Nur Klassen: Punkte und Plätze sind Rechenwerte und bleiben intern (TAF F.2.8.10, D.9.2)
-        const std::map<int, std::string> klassen = sichtungsklassen(t);
-        for (const Ergebniszeile &e : nachKlassen(t, gesamt).zeilen) {
-            const auto k = klassen.find(e.startnummer);
-            QJsonObject z{{"startnummer", e.startnummer}, {"klasse", k == klassen.end() ? QStringLiteral("–") : q(k->second)}};
-            if (const Starter *s = starterMitNummer(v, t, e.startnummer)) {
-                z["namen"] = q(anzeigename(*s));
-                z["verein"] = q(s->verein.name);
-            }
-            starter.append(z);
-        }
-        o["art"] = QStringLiteral("sichtung");
-        o["taenze"] = o["taenzeKurz"] = QJsonArray();
-        o["starter"] = starter;
-        o["vollstaendig"] = !starter.isEmpty();
-        return o;
-    }
-    const std::vector<Teilergebnis> teile = vollstaendigeTeilergebnisse(v, t, gesamt);
-    for (const Teilergebnis &te : teile)
-        if (te.turnierId == gefragt.id)
-            eigene = te.zeilen;
-    for (const Ergebniszeile &e : gesamt.zeilen) {
-        const auto teil = std::find_if(eigene.begin(), eigene.end(), [&](const Teilzeile &x) { return x.startnummer == e.startnummer; });
-        if (!teile.empty() && teil == eigene.end())
-            continue; // Starter des anderen Turniers
-        const Platzbereich platz = teile.empty() ? e.platz : teil->turnier;
-        const auto it = std::find(runde->startnummern.begin(), runde->startnummern.end(), e.startnummer);
-        if (it == runde->startnummern.end())
-            continue; // früher ausgeschieden
-        const auto i = static_cast<std::size_t>(it - runde->startnummern.begin());
-        QJsonObject z{{"startnummer", e.startnummer}, {"platzText", q(teile.empty() ? platzMitStatus(e) : teilplatzText(gesamt, *teil))},
-                      {"disqualifiziert", e.status == Ergebnisstatus::Disqualifiziert}, {"geteilt", platz.geteilt()}};
-        if (const Starter *s = starterMitNummer(v, t, e.startnummer)) {
-            z["namen"] = q(anzeigename(*s));
-            z["verein"] = q(s->verein.name);
-        }
-        if (!platz.ohnePlatz())
-            z["platz"] = (platz.von + platz.bis) / 2.0;
-        if (ajs && e.status == Ergebnisstatus::Disqualifiziert) {
-            // Ohne Punkte: Nullen ab einem Tanz verrieten, wann es geschah.
-        } else if (ajsPlaetze && punkte.paare[i].letzter) {
-            // Vor der Endrunde zurückgezogen: letzter Platz, keine Tanzplätze.
-        } else if (ajsPlaetze) {
-            QJsonArray je;
-            for (const AjsTanzergebnis &d : punkte.paare[i].taenze)
-                je.append(d.tanzplatz);
-            z["tanzplaetze"] = je;
-            z["summe"] = punkte.paare[i].skating.summe;
-            z["regel"] = punkte.paare[i].skating.regel;
-        } else if (ajs) {
-            QJsonArray je;
-            for (const AjsTanzergebnis &d : punkte.paare[i].taenze)
-                je.append(q(ajsPunkteText(d.summe)));
-            z["tanzpunkte"] = je;
-            z["punkte"] = q(ajsPunkteText(punkte.paare[i].gesamt));
-        } else {
-            QJsonArray je;
-            for (const auto &tanz : erg.tanzplaetze)
-                je.append(tanz[i]);
-            z["tanzplaetze"] = je;
-            z["summe"] = erg.plaetze[i].summe;
-            z["regel"] = erg.plaetze[i].regel;
-        }
-        starter.append(z);
-    }
-    if (starter.isEmpty())
-        return o;
-    o["art"] = ajs && !ajsPlaetze ? QStringLiteral("absolut") : QStringLiteral("skating");
-    if (!teile.empty())
-        o["gemeinsam"] = true; // Tanzplätze und Summen gelten im gemeinsamen Feld
-    o["starter"] = starter;
-    o["vollstaendig"] = true;
-    return o;
 }
 
 
@@ -485,14 +366,40 @@ void Webserver::routenDigi()
                                            : HttpAntwort(Status::Forbidden);
     });
 
-    // Geräte. Ohne Browserweg nur verschlüsselt: PINs, Sitzungen und Wertungen
-    // sollen dann nicht mehr offen durchs WLAN gehen.
-    const auto gesperrt = [this](const HttpAnfrage &a) { return !m_browserwertung && !a.verschluesselt(); };
-    m_http.route(QStringLiteral("/api/digi/v1/anmelden"), Methode::Post, [this, gesperrt](const HttpAnfrage &a) {
+}
+
+bool Webserver::nurApp(const HttpAnfrage &a) const
+{
+    return !m_browserwertung && !a.verschluesselt();
+}
+
+HttpAntwort Webserver::digiAuftrag(const HttpAnfrage &a)
+{
+    if (nurApp(a))
+        return jsonFehler(HttpStatus::Forbidden, "nur_app");
+    const QUrlQuery q = a.query();
+    bool ok1 = false, ok2 = false;
+    const int akku = q.queryItemValue(QStringLiteral("akku")).toInt(&ok1);
+    const int laedt = q.queryItemValue(QStringLiteral("laedt")).toInt(&ok2);
+    const DigiDienst::Antwort e = m_digi.auftrag(sitzungAus(a), ok1 ? akku : -1, ok2 ? laedt : -1);
+    vermerkt("Auftrag", a, e, false);
+    if (e.status == 401)
+        m_browserSitzungen.remove(sitzungAus(a)); // abgemeldet oder von einem anderen Gerät verdrängt
+    else if (!a.verschluesselt())
+        m_browserSitzungen.insert(sitzungAus(a), QDeadlineTimer(kBrowserKontaktMs));
+    return jsonAntwort(e);
+}
+
+// Geräte der Wertungsrichter.
+void Webserver::routenDigiGeraet()
+{
+    using Methode = HttpMethode;
+    using Status = HttpStatus;
+    m_http.route(QStringLiteral("/api/digi/v1/anmelden"), Methode::Post, [this](const HttpAnfrage &a) {
         const QJsonObject k = koerper(a);
         // Einmal-Tokens stehen nur in QR-Codes für den Browser. Ein alter Ausdruck
         // schickt sie offen durchs Netz, also gelten sie dann auch über TLS nicht.
-        if (gesperrt(a) || (!m_browserwertung && k.contains(QStringLiteral("token"))))
+        if (nurApp(a) || (!m_browserwertung && k.contains(QStringLiteral("token"))))
             return jsonFehler(Status::Forbidden, "nur_app");
         return jsonAntwort(vermerkt("Anmeldung", a, m_digi.anmelden(k, a.remoteAddress()), true));
     });
@@ -501,158 +408,176 @@ void Webserver::routenDigi()
                      m_browserSitzungen.remove(sitzungAus(a));
                      return jsonAntwort(m_digi.abmelden(sitzungAus(a)));
                  });
-    m_http.route(QStringLiteral("/api/digi/v1/auftrag"), Methode::Get, [this, gesperrt](const HttpAnfrage &a) {
-        if (gesperrt(a))
-            return jsonFehler(Status::Forbidden, "nur_app");
-        const QUrlQuery q = a.query();
-        bool ok1 = false, ok2 = false;
-        const int akku = q.queryItemValue(QStringLiteral("akku")).toInt(&ok1);
-        const int laedt = q.queryItemValue(QStringLiteral("laedt")).toInt(&ok2);
-        const DigiDienst::Antwort e = m_digi.auftrag(sitzungAus(a), ok1 ? akku : -1, ok2 ? laedt : -1);
-        vermerkt("Auftrag", a, e, false);
-        if (e.status == 401)
-            m_browserSitzungen.remove(sitzungAus(a)); // abgemeldet oder von einem anderen Gerät verdrängt
-        else if (!a.verschluesselt())
-            m_browserSitzungen.insert(sitzungAus(a), QDeadlineTimer(kBrowserKontaktMs));
-        return jsonAntwort(e);
-    });
+    m_http.route(QStringLiteral("/api/digi/v1/auftrag"), Methode::Get, [this](const HttpAnfrage &a) { return digiAuftrag(a); });
     m_http.route(QStringLiteral("/api/digi/v1/runde/<arg>/entwurf"), Methode::Put,
-                 [this, gesperrt](const QString &freigabe, const HttpAnfrage &a) {
-                     if (gesperrt(a))
+                 [this](const QString &freigabe, const HttpAnfrage &a) {
+                     if (nurApp(a))
                          return jsonFehler(Status::Forbidden, "nur_app");
                      return jsonAntwort(vermerkt("Entwurf", a, m_digi.speichereEntwurf(sitzungAus(a), freigabe, koerper(a)), false));
                  });
     m_http.route(QStringLiteral("/api/digi/v1/runde/<arg>/paar"), Methode::Post,
-                 [this, gesperrt](const QString &freigabe, const HttpAnfrage &a) {
-                     if (gesperrt(a))
+                 [this](const QString &freigabe, const HttpAnfrage &a) {
+                     if (nurApp(a))
                          return jsonFehler(Status::Forbidden, "nur_app");
                      return jsonAntwort(vermerkt("Fehlendes Paar", a, m_digi.meldePaar(sitzungAus(a), freigabe, koerper(a)), true));
                  });
     m_http.route(QStringLiteral("/api/digi/v1/runde/<arg>/absenden"), Methode::Post,
-                 [this, gesperrt](const QString &freigabe, const HttpAnfrage &a) {
-                     if (gesperrt(a))
+                 [this](const QString &freigabe, const HttpAnfrage &a) {
+                     if (nurApp(a))
                          return jsonFehler(Status::Forbidden, "nur_app");
                      QJsonObject k = koerper(a);
                      k.remove(QStringLiteral("_entwurf"));
                      return jsonAntwort(vermerkt("Abgabe", a, m_digi.sendeAb(sitzungAus(a), freigabe, k), true));
                  });
-    m_http.route(QStringLiteral("/api/digi/v1/film"), Methode::Post, [this, gesperrt](const HttpAnfrage &a) {
-        if (gesperrt(a))
+    m_http.route(QStringLiteral("/api/digi/v1/film"), Methode::Post, [this](const HttpAnfrage &a) {
+        if (nurApp(a))
             return jsonFehler(Status::Forbidden, "nur_app");
         if (a.body().size() > 2 * kFilmHoechstens)
             return HttpAntwort(Status::PayloadTooLarge);
         return jsonAntwort(vermerkt("QR-Film", a, m_digi.oeffneFilmVon(sitzungAus(a), koerper(a)), true));
     });
+}
+
+HttpAntwort Webserver::digiAppAngaben() const
+{
+    const auto p = digiApp ? digiApp() : std::nullopt;
+    const qint64 groesse = p ? QFileInfo(p->pfad).size() : 0;
+    if (groesse <= 0)
+        return jsonFehler(HttpStatus::NotFound, "kein_paket");
+    return HttpAntwort(QJsonObject{{"version", p->version}, {"groesse", groesse}, {"sha256", QString::fromLatin1(p->sha256.toHex())}});
+}
+
+HttpAntwort Webserver::digiAppStueck(const QString &version, int stueck) const
+{
+    const auto p = digiApp ? digiApp() : std::nullopt;
+    if (!p || p->version != version || stueck < 0)
+        return jsonFehler(HttpStatus::NotFound, "kein_paket");
+    QFile f(p->pfad);
+    if (!f.open(QIODevice::ReadOnly) || stueck * kAppStueck >= f.size() || !f.seek(stueck * kAppStueck))
+        return jsonFehler(HttpStatus::NotFound, "kein_paket");
+    return HttpAntwort("application/octet-stream", f.read(kAppStueck));
+}
+
+HttpAntwort Webserver::nimmGeraeteprotokoll(const HttpAnfrage &a)
+{
+    if (nurApp(a))
+        return jsonFehler(HttpStatus::Forbidden, "nur_app");
+    constexpr int kBytes = 16 * 1024, kAbstandMs = 2000, kJeZeileMs = 150, kAdressen = 500;
+    if (a.body().size() > kBytes)
+        return HttpAntwort(HttpStatus::PayloadTooLarge);
+    m_geraeteprotokolle.removeIf([](auto it) { return it.value().hasExpired(); });
+    const QString adresse = lesbareAdresse(a.remoteAddress());
+    if (m_geraeteprotokolle.contains(adresse) || m_geraeteprotokolle.size() >= kAdressen)
+        return jsonFehler(HttpStatus::TooManyRequests, "zu_oft");
+    const QJsonObject k = koerper(a);
+    // Wer viel schickt, wartet länger: höchstens 400 Zeilen je Minute wie ein Digi mit der App. Sonst verdrängte ein
+    // Gerät, das niemand angemeldet hat, die Protokolle der anderen.
+    m_geraeteprotokolle.insert(adresse, QDeadlineTimer(std::max<qint64>(kAbstandMs, kJeZeileMs * std::min<qint64>(100, k["zeilen"].toArray().size()))));
+    vermerkeGeraeteprotokoll(QStringLiteral("Browser %1 (%2)").arg(k["geraet"].toString().simplified().left(8), adresse), k["zeilen"].toArray());
+    return HttpAntwort(QJsonObject{{"ok", true}});
+}
+
+// Updates, Protokolle und Fassung der App.
+void Webserver::routenDigiApp()
+{
+    using Methode = HttpMethode;
     // Update der Android-App. Ohne Anmeldung: Das Paket steht auch öffentlich auf der Download-Seite. In Stücken, damit
     // dreißig Digis weder das WLAN noch diesen Faden aufhalten.
-    m_http.route(QStringLiteral("/api/digi/v1/app"), Methode::Get, [this] {
-        const auto p = digiApp ? digiApp() : std::nullopt;
-        const qint64 groesse = p ? QFileInfo(p->pfad).size() : 0;
-        if (groesse <= 0)
-            return jsonFehler(Status::NotFound, "kein_paket");
-        return HttpAntwort(QJsonObject{{"version", p->version}, {"groesse", groesse}, {"sha256", QString::fromLatin1(p->sha256.toHex())}});
-    });
-    m_http.route(QStringLiteral("/api/digi/v1/app/<arg>/<arg>"), Methode::Get, [this](const QString &version, int stueck) {
-        const auto p = digiApp ? digiApp() : std::nullopt;
-        if (!p || p->version != version || stueck < 0)
-            return jsonFehler(Status::NotFound, "kein_paket");
-        QFile f(p->pfad);
-        if (!f.open(QIODevice::ReadOnly) || stueck * kAppStueck >= f.size() || !f.seek(stueck * kAppStueck))
-            return jsonFehler(Status::NotFound, "kein_paket");
-        return HttpAntwort("application/octet-stream", f.read(kAppStueck));
-    });
+    m_http.route(QStringLiteral("/api/digi/v1/app"), Methode::Get, [this] { return digiAppAngaben(); });
+    m_http.route(QStringLiteral("/api/digi/v1/app/<arg>/<arg>"), Methode::Get, [this](const QString &version, int stueck) { return digiAppStueck(version, stueck); });
     // Eigenes Protokoll der Seite im Browser. Ohne Sitzung, denn auch eine
     // gescheiterte Anmeldung soll sich nachvollziehen lassen; dafür knapp bemessen.
-    m_http.route(QStringLiteral("/api/digi/v1/geraeteprotokoll"), Methode::Post, [this, gesperrt](const HttpAnfrage &a) {
-        if (gesperrt(a))
-            return jsonFehler(Status::Forbidden, "nur_app");
-        constexpr int kBytes = 16 * 1024, kAbstandMs = 2000, kJeZeileMs = 150, kAdressen = 500;
-        if (a.body().size() > kBytes)
-            return HttpAntwort(Status::PayloadTooLarge);
-        m_geraeteprotokolle.removeIf([](auto it) { return it.value().hasExpired(); });
-        const QString adresse = lesbareAdresse(a.remoteAddress());
-        if (m_geraeteprotokolle.contains(adresse) || m_geraeteprotokolle.size() >= kAdressen)
-            return jsonFehler(Status::TooManyRequests, "zu_oft");
-        const QJsonObject k = koerper(a);
-        // Wer viel schickt, wartet länger: höchstens 400 Zeilen je Minute wie ein Digi mit der App. Sonst verdrängte ein
-        // Gerät, das niemand angemeldet hat, die Protokolle der anderen.
-        m_geraeteprotokolle.insert(adresse, QDeadlineTimer(std::max<qint64>(kAbstandMs, kJeZeileMs * std::min<qint64>(100, k["zeilen"].toArray().size()))));
-        vermerkeGeraeteprotokoll(QStringLiteral("Browser %1 (%2)").arg(k["geraet"].toString().simplified().left(8), adresse), k["zeilen"].toArray());
-        return HttpAntwort(QJsonObject{{"ok", true}});
-    });
+    m_http.route(QStringLiteral("/api/digi/v1/geraeteprotokoll"), Methode::Post, [this](const HttpAnfrage &a) { return nimmGeraeteprotokoll(a); });
     // Eine App, die eine andere Fassung der Schnittstelle spricht, erfährt die hiesige und kann sagen, welche Seite zu alt ist.
     const auto andereVersion = [](const QString &, const HttpAnfrage &) {
         return jsonAntwort({404, QJsonObject{{"fehler", "version"}, {"version", kDigiSchnittstelle}}});
     };
     m_http.route(QStringLiteral("/api/digi/<arg>/anmelden"), Methode::Post, andereVersion);
     m_http.route(QStringLiteral("/api/digi/<arg>/auftrag"), Methode::Get, andereVersion);
+}
 
-    // Turnierrechner (nur lokal)
-    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/status"), Methode::Get, [this](const HttpAnfrage &a) {
-        if (!verwaltungErlaubt(a, false))
-            return jsonFehler(Status::Forbidden, "nur_lokal");
-        QJsonArray adressen;
+HttpAntwort Webserver::digiStatus(const HttpAnfrage &a) const
+{
+    if (!verwaltungErlaubt(a, false))
+        return jsonFehler(HttpStatus::Forbidden, "nur_lokal");
+    QJsonArray adressen;
+    if (m_browserwertung)
+        for (const QString &url : digiAdressen(m_port))
+            adressen.append(url);
+    return antwortFuer(a, QJsonObject{{"status", m_digi.status()},
+                                      {"runden", m_digi.rundenUebersicht()},
+                                      {"sprache", m_sprache},
+                                      {"browser", m_browserwertung},
+                                      {"adressen", adressen}});
+}
+
+HttpAntwort Webserver::digiPins(const HttpAnfrage &a)
+{
+    if (!verwaltungErlaubt(a, false))
+        return jsonFehler(HttpStatus::Forbidden, "nur_lokal");
+    const QStringList adressen = digiAdressen(m_port);
+    const QString basis = adressen.isEmpty() ? QStringLiteral("http://localhost:%1/digi").arg(m_port) : adressen.first();
+    QJsonArray liste = m_digi.pinListe();
+    for (int i = 0; i < liste.size(); ++i) {
+        QJsonObject o = liste[i].toObject();
         if (m_browserwertung)
-            for (const QString &url : digiAdressen(m_port))
-                adressen.append(url);
-        return antwortFuer(a, QJsonObject{{"status", m_digi.status()},
-                                          {"runden", m_digi.rundenUebersicht()},
-                                          {"sprache", m_sprache},
-                                          {"browser", m_browserwertung},
-                                          {"adressen", adressen}});
-    });
-    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/pins"), Methode::Get, [this](const HttpAnfrage &a) {
-        if (!verwaltungErlaubt(a, false))
-            return jsonFehler(Status::Forbidden, "nur_lokal");
-        const QStringList adressen = digiAdressen(m_port);
-        const QString basis = adressen.isEmpty() ? QStringLiteral("http://localhost:%1/digi").arg(m_port) : adressen.first();
-        QJsonArray liste = m_digi.pinListe();
-        for (int i = 0; i < liste.size(); ++i) {
-            QJsonObject o = liste[i].toObject();
-            if (m_browserwertung)
-                o["anmeldeUrl"] = basis + QStringLiteral("#t=") + m_digi.anmeldeToken(o["id"].toInt());
-            liste[i] = o;
-        }
-        return HttpAntwort(QJsonObject{{"pins", liste}});
-    });
-    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/freigabe"), Methode::Post, [this](const HttpAnfrage &a) {
-        if (!verwaltungErlaubt(a, true))
-            return jsonFehler(Status::Forbidden, "nur_lokal");
-        const QJsonObject k = koerper(a);
-        if (!k["frei"].toBool()) {
-            m_digi.sperre(k["turnierId"].toInt(), k["runde"].toInt());
-            return HttpAntwort(QJsonObject{{"frei", false}});
-        }
-        QString fehler;
-        const QString id = m_digi.gibFrei(k["turnierId"].toInt(), k["runde"].toInt(), &fehler);
-        if (id.isEmpty())
-            return antwortFuer(a, QJsonObject{{"fehler", "freigabe"}, {"text", fehler}}, Status::UnprocessableEntity);
-        return HttpAntwort(QJsonObject{{"frei", true}, {"freigabe", id}});
-    });
-    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/entsperren"), Methode::Post, [this](const HttpAnfrage &a) {
-        if (!verwaltungErlaubt(a, true))
-            return jsonFehler(Status::Forbidden, "nur_lokal");
-        const QJsonObject k = koerper(a);
-        // Begründung ist Pflicht (Protokoll der digitalen Wertung).
-        const QString begruendung = k["begruendung"].toString().trimmed().left(500);
-        if (begruendung.isEmpty())
-            return antwortFuer(a, QJsonObject{{"fehler", "begruendung_fehlt"},
-                                              {"text", QSATZ("Bitte eine Begründung für die Korrektur angeben.")}},
-                                       Status::UnprocessableEntity);
-        // R2-BC-2: Bei WDSF-Turnieren entsperrt nur die Chairperson; ihr Kennwort verlangt das Programm, nicht diese Seite.
-        const auto &turniere = m_veranstaltung.turniere;
-        if (const auto t = std::ranges::find(turniere, k["turnierId"].toInt(), &Turnier::id);
-            t != turniere.end() && verbandDesTurniers(*t) == Verband::WDSF)
-            return antwortFuer(a, QJsonObject{{"fehler", "chairperson"},
-                                              {"text", QSATZ("Bei WDSF-Turnieren gibt nur die Chairperson einen abgegebenen Bogen zur Korrektur frei. "
-                                                             "Bitte im Programm am Turnierrechner entsperren, dort wird ihr Kennwort verlangt.")}},
-                               Status::Forbidden);
-        const QString wer = k["wer"].toString().trimmed().left(100);
-        const bool ok = m_digi.entsperreBogen(k["turnierId"].toInt(), k["runde"].toInt(), k["wertungsrichterId"].toInt(),
-                                              begruendung, wer.isEmpty() ? QSATZ("Verwaltungsseite (lokal)") : wer,
-                                              k["tanz"].toInt(-1));
-        return HttpAntwort(QJsonObject{{"entsperrt", ok}}, ok ? Status::Ok : Status::NotFound);
-    });
+            o["anmeldeUrl"] = basis + QStringLiteral("#t=") + m_digi.anmeldeToken(o["id"].toInt());
+        liste[i] = o;
+    }
+    return HttpAntwort(QJsonObject{{"pins", liste}});
+}
+
+HttpAntwort Webserver::digiFreigabe(const HttpAnfrage &a)
+{
+    if (!verwaltungErlaubt(a, true))
+        return jsonFehler(HttpStatus::Forbidden, "nur_lokal");
+    const QJsonObject k = koerper(a);
+    if (!k["frei"].toBool()) {
+        m_digi.sperre(k["turnierId"].toInt(), k["runde"].toInt());
+        return HttpAntwort(QJsonObject{{"frei", false}});
+    }
+    QString fehler;
+    const QString id = m_digi.gibFrei(k["turnierId"].toInt(), k["runde"].toInt(), &fehler);
+    if (id.isEmpty())
+        return antwortFuer(a, QJsonObject{{"fehler", "freigabe"}, {"text", fehler}}, HttpStatus::UnprocessableEntity);
+    return HttpAntwort(QJsonObject{{"frei", true}, {"freigabe", id}});
+}
+
+HttpAntwort Webserver::digiEntsperren(const HttpAnfrage &a)
+{
+    if (!verwaltungErlaubt(a, true))
+        return jsonFehler(HttpStatus::Forbidden, "nur_lokal");
+    const QJsonObject k = koerper(a);
+    // Begründung ist Pflicht (Protokoll der digitalen Wertung).
+    const QString begruendung = k["begruendung"].toString().trimmed().left(500);
+    if (begruendung.isEmpty())
+        return antwortFuer(a, QJsonObject{{"fehler", "begruendung_fehlt"},
+                                          {"text", QSATZ("Bitte eine Begründung für die Korrektur angeben.")}},
+                                   HttpStatus::UnprocessableEntity);
+    // R2-BC-2: Bei WDSF-Turnieren entsperrt nur die Chairperson; ihr Kennwort verlangt das Programm, nicht diese Seite.
+    const auto &turniere = m_veranstaltung.turniere;
+    if (const auto t = std::ranges::find(turniere, k["turnierId"].toInt(), &Turnier::id);
+        t != turniere.end() && verbandDesTurniers(*t) == Verband::WDSF)
+        return antwortFuer(a, QJsonObject{{"fehler", "chairperson"},
+                                          {"text", QSATZ("Bei WDSF-Turnieren gibt nur die Chairperson einen abgegebenen Bogen zur Korrektur frei. "
+                                                         "Bitte im Programm am Turnierrechner entsperren, dort wird ihr Kennwort verlangt.")}},
+                           HttpStatus::Forbidden);
+    const QString wer = k["wer"].toString().trimmed().left(100);
+    const bool ok = m_digi.entsperreBogen(k["turnierId"].toInt(), k["runde"].toInt(), k["wertungsrichterId"].toInt(),
+                                          begruendung, wer.isEmpty() ? QSATZ("Verwaltungsseite (lokal)") : wer,
+                                          k["tanz"].toInt(-1));
+    return HttpAntwort(QJsonObject{{"entsperrt", ok}}, ok ? HttpStatus::Ok : HttpStatus::NotFound);
+}
+
+// Turnierrechner (nur lokal)
+void Webserver::routenDigiVerwaltung()
+{
+    using Methode = HttpMethode;
+    using Status = HttpStatus;
+    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/status"), Methode::Get, [this](const HttpAnfrage &a) { return digiStatus(a); });
+    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/pins"), Methode::Get, [this](const HttpAnfrage &a) { return digiPins(a); });
+    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/freigabe"), Methode::Post, [this](const HttpAnfrage &a) { return digiFreigabe(a); });
+    m_http.route(QStringLiteral("/api/digi/v1/verwaltung/entsperren"), Methode::Post, [this](const HttpAnfrage &a) { return digiEntsperren(a); });
     m_http.route(QStringLiteral("/api/digi/v1/verwaltung/pins/neu"), Methode::Post, [this](const HttpAnfrage &a) {
         if (!verwaltungErlaubt(a, true))
             return jsonFehler(Status::Forbidden, "nur_lokal");
@@ -704,6 +629,30 @@ void Webserver::routenKopplung(const QString &pfad, Leitungszugang &zugang)
     });
 }
 
+HttpAntwort Webserver::bucheAnwesenheit(const HttpAnfrage &a)
+{
+    const QString sitzung = sitzungAus(a);
+    if (!m_leitung.pruefe(sitzung))
+        return HttpAntwort(HttpStatus::Unauthorized);
+    const QJsonObject k = koerper(a);
+    const int turnier = k["turnier"].toInt(), starter = k["starter"].toInt();
+    const QString vorher = k["vorher"].toString(), neu = k["neu"].toString();
+    Checkinbuchung b;
+    QString grund = !m_tabletAnwesenheit || !bucheCheckin
+                        ? QSATZ("Anwesenheit vom Tablet ist am Turnierrechner ausgeschaltet.")
+                        : QString::fromStdString(leitungAnwesenheit(m_veranstaltung, turnier, starter, vorher, neu, jetzt().toStdString(), b));
+    if (grund.isEmpty() && !b.eintraege.empty())
+        grund = bucheCheckin(b);
+    // Vom Gerät kommt nur sein Name ins Protokoll; alles in einem Zug einsetzen,
+    // damit ein „%1“ darin nichts verschiebt.
+    Flugschreiber::vermerke(QStringLiteral("Anwesenheit vom Tablet %1 (%2), Turnier %3, Starter %4%5: %6")
+                                .arg(m_leitung.bezeichnung(sitzung), lesbareAdresse(a.remoteAddress()), QString::number(turnier), QString::number(starter),
+                                     b.eintraege.empty() ? QString() : QStringLiteral(", %1 → %2").arg(vorher, neu),
+                                     grund.isEmpty() ? QStringLiteral("ok") : grund));
+    return grund.isEmpty() ? HttpAntwort(QJsonObject{{"ok", true}})
+                           : antwortFuer(a, QJsonObject{{"grund", grund}}, HttpStatus::Conflict);
+}
+
 void Webserver::routenLeitung()
 {
     using Methode = HttpMethode;
@@ -753,28 +702,7 @@ void Webserver::routenLeitung()
                                                                m_tabletAnwesenheit && bucheCheckin));
                      return HttpAntwort(Status::NotFound);
                  });
-    m_http.route(QStringLiteral("/api/leitung/anwesenheit"), Methode::Post, [this](const HttpAnfrage &a) {
-        const QString sitzung = sitzungAus(a);
-        if (!m_leitung.pruefe(sitzung))
-            return HttpAntwort(Status::Unauthorized);
-        const QJsonObject k = koerper(a);
-        const int turnier = k["turnier"].toInt(), starter = k["starter"].toInt();
-        const QString vorher = k["vorher"].toString(), neu = k["neu"].toString();
-        Checkinbuchung b;
-        QString grund = !m_tabletAnwesenheit || !bucheCheckin
-                            ? QSATZ("Anwesenheit vom Tablet ist am Turnierrechner ausgeschaltet.")
-                            : QString::fromStdString(leitungAnwesenheit(m_veranstaltung, turnier, starter, vorher, neu, jetzt().toStdString(), b));
-        if (grund.isEmpty() && !b.eintraege.empty())
-            grund = bucheCheckin(b);
-        // Vom Gerät kommt nur sein Name ins Protokoll; alles in einem Zug einsetzen,
-        // damit ein „%1“ darin nichts verschiebt.
-        Flugschreiber::vermerke(QStringLiteral("Anwesenheit vom Tablet %1 (%2), Turnier %3, Starter %4%5: %6")
-                                    .arg(m_leitung.bezeichnung(sitzung), lesbareAdresse(a.remoteAddress()), QString::number(turnier), QString::number(starter),
-                                         b.eintraege.empty() ? QString() : QStringLiteral(", %1 → %2").arg(vorher, neu),
-                                         grund.isEmpty() ? QStringLiteral("ok") : grund));
-        return grund.isEmpty() ? HttpAntwort(QJsonObject{{"ok", true}})
-                               : antwortFuer(a, QJsonObject{{"grund", grund}}, Status::Conflict);
-    });
+    m_http.route(QStringLiteral("/api/leitung/anwesenheit"), Methode::Post, [this](const HttpAnfrage &a) { return bucheAnwesenheit(a); });
 }
 
 void Webserver::setzeTabletAnwesenheit(bool an)
@@ -786,6 +714,57 @@ void Webserver::setzeTabletAnwesenheit(bool an)
 }
 
 // --- Self-Service-Check-in (docs/checkin-terminal.md) -------------------------
+
+std::string Webserver::heute() const
+{
+    return jetzt().left(10).toStdString();
+}
+
+HttpAntwort Webserver::terminalSuchen(const HttpAnfrage &a)
+{
+    if (!m_terminals.pruefe(sitzungAus(a)))
+        return HttpAntwort(HttpStatus::Unauthorized);
+    const QJsonObject o = terminalSuche(m_veranstaltung, heute(), m_terminal, koerper(a)["eingabe"].toString());
+    QSet<int> gefunden;
+    for (const QJsonValue &t : o["treffer"].toArray())
+        gefunden.insert(t["id"].toInt());
+    if (const int id = o["paar"]["id"].toInt())
+        gefunden.insert(id);
+    m_terminalGefunden.insert(sitzungAus(a), gefunden);
+    return antwortFuer(a, o);
+}
+
+HttpAntwort Webserver::terminalEinchecken(const HttpAnfrage &a)
+{
+    if (!m_terminals.pruefe(sitzungAus(a)))
+        return HttpAntwort(HttpStatus::Unauthorized);
+    const QJsonObject k = koerper(a);
+    const int id = k["id"].toInt();
+    if (!m_terminalGefunden.value(sitzungAus(a)).contains(id))
+        return jsonFehler(HttpStatus::Conflict, "nicht_gebucht");
+    std::vector<int> turniere;
+    for (const QJsonValue &t : k["turniere"].toArray())
+        turniere.push_back(t.toInt());
+    const auto b = terminalBuchung(m_veranstaltung, heute(), m_terminal, id, turniere, jetzt().toStdString());
+    const auto stand = [&] {
+        QJsonObject p = terminalPaar(m_veranstaltung, heute(), m_terminal, id);
+        p["hinweis"] = m_terminal.hinweis;
+        return p;
+    };
+    // Inzwischen am Schalter oder an einem anderen Terminal eingecheckt: auch gut.
+    if (const QJsonArray zeilen = stand()["turniere"].toArray();
+        !b && std::any_of(zeilen.begin(), zeilen.end(), [&](const QJsonValue &z) {
+            return z["lage"].toString() == QLatin1String("da") && std::find(turniere.begin(), turniere.end(), z["id"].toInt()) != turniere.end();
+        }))
+        return antwortFuer(a, stand());
+    // Der Grund ist für das Protokoll; am Terminal steht nur „bitte zum Schalter“.
+    const QString grund = !b ? QStringLiteral("nichts offen") : !bucheCheckin ? QStringLiteral("nicht am Hauptrechner") : bucheCheckin(*b);
+    Flugschreiber::vermerke(QStringLiteral("Check-in am Terminal %1, Starter %2: %3")
+                                .arg(lesbareAdresse(a.remoteAddress())).arg(id).arg(grund.isEmpty() ? QStringLiteral("ok") : grund));
+    if (!grund.isEmpty())
+        return jsonFehler(HttpStatus::Conflict, "nicht_gebucht");
+    return antwortFuer(a, stand());
+}
 
 void Webserver::routenTerminal()
 {
@@ -804,68 +783,26 @@ void Webserver::routenTerminal()
     m_http.route(QStringLiteral("/checkin.js"), Methode::Get, [=] { return datei("checkin.js", "text/javascript; charset=utf-8"); });
     routenKopplung(QStringLiteral("/api/kopplung/terminal"), m_terminals);
 
-    // Nur heute, nicht wie am Tablet der nächste Turniertag: Hier wird gebucht.
-    const auto tag = [this] { return jetzt().left(10).toStdString(); };
-    m_http.route(QStringLiteral("/api/terminal/start"), Methode::Get, [this, tag](const HttpAnfrage &a) {
+    m_http.route(QStringLiteral("/api/terminal/start"), Methode::Get, [this](const HttpAnfrage &a) {
         if (!m_terminals.pruefe(sitzungAus(a)))
             return HttpAntwort(Status::Unauthorized);
         return HttpAntwort(QJsonObject{{"veranstaltung", QString::fromStdString(m_veranstaltung.titel)},
-                                       {"tag", QString::fromStdString(tag())},
+                                       {"tag", QString::fromStdString(heute())},
                                        {"nurKennung", m_terminal.nurKennung},
                                        {"sprache", QString::fromStdString(grundsprache(m_veranstaltung))}});
     });
     // Eingaben gehen im Rumpf, nicht in der Adresse: Namen und IDs gehören in kein Protokoll.
-    m_http.route(QStringLiteral("/api/terminal/suche"), Methode::Post, [this, tag](const HttpAnfrage &a) {
-        if (!m_terminals.pruefe(sitzungAus(a)))
-            return HttpAntwort(Status::Unauthorized);
-        const QJsonObject o = terminalSuche(m_veranstaltung, tag(), m_terminal, koerper(a)["eingabe"].toString());
-        QSet<int> gefunden;
-        for (const QJsonValue &t : o["treffer"].toArray())
-            gefunden.insert(t["id"].toInt());
-        if (const int id = o["paar"]["id"].toInt())
-            gefunden.insert(id);
-        m_terminalGefunden.insert(sitzungAus(a), gefunden);
-        return antwortFuer(a, o);
-    });
-    m_http.route(QStringLiteral("/api/terminal/paar"), Methode::Post, [this, tag](const HttpAnfrage &a) {
+    m_http.route(QStringLiteral("/api/terminal/suche"), Methode::Post, [this](const HttpAnfrage &a) { return terminalSuchen(a); });
+    m_http.route(QStringLiteral("/api/terminal/paar"), Methode::Post, [this](const HttpAnfrage &a) {
         if (!m_terminals.pruefe(sitzungAus(a)))
             return HttpAntwort(Status::Unauthorized);
         const int id = koerper(a)["id"].toInt();
         if (!m_terminalGefunden.value(sitzungAus(a)).contains(id))
             return HttpAntwort(Status::NotFound);
-        const QJsonObject p = terminalPaar(m_veranstaltung, tag(), m_terminal, id);
+        const QJsonObject p = terminalPaar(m_veranstaltung, heute(), m_terminal, id);
         return p.isEmpty() ? HttpAntwort(Status::NotFound) : antwortFuer(a, p);
     });
-    m_http.route(QStringLiteral("/api/terminal/einchecken"), Methode::Post, [this, tag](const HttpAnfrage &a) {
-        if (!m_terminals.pruefe(sitzungAus(a)))
-            return HttpAntwort(Status::Unauthorized);
-        const QJsonObject k = koerper(a);
-        const int id = k["id"].toInt();
-        if (!m_terminalGefunden.value(sitzungAus(a)).contains(id))
-            return jsonFehler(Status::Conflict, "nicht_gebucht");
-        std::vector<int> turniere;
-        for (const QJsonValue &t : k["turniere"].toArray())
-            turniere.push_back(t.toInt());
-        const auto b = terminalBuchung(m_veranstaltung, tag(), m_terminal, id, turniere, jetzt().toStdString());
-        const auto stand = [&] {
-            QJsonObject p = terminalPaar(m_veranstaltung, tag(), m_terminal, id);
-            p["hinweis"] = m_terminal.hinweis;
-            return p;
-        };
-        // Inzwischen am Schalter oder an einem anderen Terminal eingecheckt: auch gut.
-        if (const QJsonArray zeilen = stand()["turniere"].toArray();
-            !b && std::any_of(zeilen.begin(), zeilen.end(), [&](const QJsonValue &z) {
-                return z["lage"].toString() == QLatin1String("da") && std::find(turniere.begin(), turniere.end(), z["id"].toInt()) != turniere.end();
-            }))
-            return antwortFuer(a, stand());
-        // Der Grund ist für das Protokoll; am Terminal steht nur „bitte zum Schalter“.
-        const QString grund = !b ? QStringLiteral("nichts offen") : !bucheCheckin ? QStringLiteral("nicht am Hauptrechner") : bucheCheckin(*b);
-        Flugschreiber::vermerke(QStringLiteral("Check-in am Terminal %1, Starter %2: %3")
-                                    .arg(lesbareAdresse(a.remoteAddress())).arg(id).arg(grund.isEmpty() ? QStringLiteral("ok") : grund));
-        if (!grund.isEmpty())
-            return jsonFehler(Status::Conflict, "nicht_gebucht");
-        return antwortFuer(a, stand());
-    });
+    m_http.route(QStringLiteral("/api/terminal/einchecken"), Methode::Post, [this](const HttpAnfrage &a) { return terminalEinchecken(a); });
 }
 
 // --- Zeitplan (docs/zeitplan.md, Schritt 4) -----------------------------------
