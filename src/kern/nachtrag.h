@@ -56,6 +56,7 @@ std::string trageInErsteRundeNach(const Veranstaltung &v, Turnier &t, const std:
 std::string gruppenDesStarters(const Turnier &t, const Runde &r, int startnummer);
 
 // Je Zeile ein Satz für den Ablauf: wer fehlt, zuletzt der nächste Schritt. Leer = niemand fehlt.
+// Bleibt auch nach der ersten Wertung stehen (R4-GV-1): dann für anwesende Paare, die in keiner Runde stehen.
 std::vector<std::string> nachtragHinweise(const Veranstaltung &v, const Turnier &t);
 // Paare der angelegten, noch nicht begonnenen ersten Runde sind gesperrt, und ohne sie hätte die Runde eine andere Art oder
 // Kreuzvorgabe (TSO F I 6.5.4.6): was abweicht und der nächste Schritt. Leer = passt.

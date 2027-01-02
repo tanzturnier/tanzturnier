@@ -9,6 +9,7 @@
 //
 // Eingehalten werden die Pausen zwischen den Runden, die Umziehpause (auch für
 // Paare, die in Standard und Latein starten), Schutzzeiten und Ankündigungen.
+// Formationsturniere JMC bleiben beieinander (TSO I 16.2), außer der heutige Plan schachtelt sie schon.
 // Eine eingetragene Uhrzeit („nicht vor“) gilt in beide Richtungen: Der Block
 // beginnt nie früher und möglichst auch nicht später.
 #pragma once

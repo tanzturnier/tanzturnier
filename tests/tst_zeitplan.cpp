@@ -874,6 +874,57 @@ private slots:
         QVERIFY(!optimiereZeitplan(v, kTag).besser);
     }
 
+    // R4-DTV-1: „Optimieren“ verschachtelte zwei Formationsligen JMC (TSO I 16.2), und die Regelprüfung sagte nichts.
+    void formationenJmcNichtSchachteln()
+    {
+        std::vector<Turnier> l;
+        for (int i = 1; i <= 3; ++i) {
+            l.push_back(turnier(i, i == 3 ? 20 : 9));
+            if (i < 3) {
+                l.back().wettbewerbsart = "FormationJMC";
+                l.back().turnierart = "JMC";
+                l.back().taenze = {"JMC"};
+            }
+            if (i > 1)
+                l.back().uhrzeit.clear();
+        }
+        Veranstaltung v = veranstaltung(l);
+        const auto regel = [](const Veranstaltung &x) { return pruefePlanregeln(x)[static_cast<size_t>(Planregel::Schachtelung)]; };
+        for (int i = 1; i <= 2; ++i)
+            QVERIFY(planeTurnierEin(v, i, kTag, 1));
+        QCOMPARE(regel(v).geprueft, 2);
+        QVERIFY(regel(v).befunde.empty());
+        QVERIFY(regel(v).fundstelle == "TSO I 16.2");
+        // Nur die beiden Ligen: Verschachteln sparte Zeit, bleibt aber aus.
+        const auto o = optimiereZeitplan(v, kTag);
+        Veranstaltung w = v;
+        if (o.besser)
+            w.zeitplan = o.plan;
+        QVERIFY2(regel(w).befunde.empty(), qPrintable(QString::fromStdString(folge(w.zeitplan.tage[0]).at(2))));
+        // Mit zwei gewöhnlichen Turnieren wird der Tag trotzdem dichter.
+        v.turniere.push_back(turnier(4, 20));
+        v.turniere.back().uhrzeit.clear();
+        for (int i = 3; i <= 4; ++i)
+            QVERIFY(planeTurnierEin(v, i, kTag, 1));
+        const auto gemischt = optimiereZeitplan(v, kTag);
+        QVERIFY2(gemischt.besser, gemischt.grund.c_str());
+        w = v;
+        w.zeitplan = gemischt.plan;
+        QVERIFY(regel(w).befunde.empty() && pruefeZeitplan(w).empty());
+        QCOMPARE(zaehleBefunde(pruefePlanregeln(w)).verstoesse, 0);
+        // Von Hand geschachtelt: je Turnier ein Hinweis, kein Verstoß.
+        v.turniere.resize(2);
+        v.zeitplan.tage = {{kTag, 1, "10:00", {rundenposition(1, 1, "vorrunde"), rundenposition(2, 2, "vorrunde"), frei(3, 15),
+                                               rundenposition(4, 1, "endrunde"), rundenposition(5, 2, "endrunde")}}};
+        const auto b = regel(v).befunde;
+        QCOMPARE(b.size(), size_t(2));
+        QVERIFY(!b[0].verstoss && b[0].positionId == 4 && b[0].turnierId == 1 && b[0].text.find("Turnier 2") != std::string::npos);
+        // Andere Wettbewerbsarten dürfen verzahnt sein.
+        for (Turnier &t : v.turniere)
+            t.wettbewerbsart = "Einzel";
+        QCOMPARE(regel(v).geprueft, 0);
+    }
+
     void optimierenDoppelstarter()
     {
         // Dieselben Paare in Standard und Latein: beim Verzahnen bleibt Zeit zum Umziehen.

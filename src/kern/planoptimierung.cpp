@@ -50,6 +50,7 @@ struct Auftrag {
     Sek abstand = 0;             // zu `davor`
     bool umziehen = false;       // der Abstand ist eine Umziehpause
     bool hoechstens4h = false;
+    Sek block = 0;               // Runde eines Turniers, das nicht geschachtelt wird: Dauer ab hier bis zu seiner letzten Runde
     Sek alt = 0;                 // bisheriger Beginn
 };
 struct Lauf {
@@ -105,6 +106,7 @@ bool baue(const Aufgabe &a, const std::vector<double> &wunsch, Lauf &l)
     l.start.assign(n, -1);
     l.folge.assign(a.tage.size(), {});
     std::vector<Sek> uhr = a.beginn;
+    std::vector<int> gebunden(a.tage.size(), 0); // Turnier, das die Fläche bis zu seiner letzten Runde behält
     std::vector<std::vector<int>> offen(a.tage.size());
     for (std::size_t i = 0; i < n; ++i)
         offen[a.auftraege[i].flaeche].push_back(static_cast<int>(i));
@@ -147,6 +149,7 @@ bool baue(const Aufgabe &a, const std::vector<double> &wunsch, Lauf &l)
         for (std::size_t f : flaechen) {
             // Nächste feste Uhrzeit der Fläche, davor muss alles andere fertig sein.
             int fest = -1;
+            const auto fremd = [&](const Auftrag &x) { return gebunden[f] != 0 && x.runde && x.turnierId != gebunden[f]; };
             for (int i : offen[f]) {
                 const Auftrag &x = a.auftraege[static_cast<std::size_t>(i)];
                 if (x.fest >= 0 && (fest < 0 || x.fest < a.auftraege[static_cast<std::size_t>(fest)].fest))
@@ -157,11 +160,13 @@ bool baue(const Aufgabe &a, const std::vector<double> &wunsch, Lauf &l)
             int ersatz = -1;
             Sek ersatzStart = 0;
             for (int i : offen[f]) {
-                const Sek s = frueheste(i);
+                const Auftrag &x = a.auftraege[static_cast<std::size_t>(i)];
+                const Sek s = fremd(x) ? -1 : frueheste(i);
                 if (s < 0)
                     continue;
                 const double wert = static_cast<double>(s - uhr[f]) + wunsch[static_cast<std::size_t>(i)];
-                const bool passt = i == fest || s + a.auftraege[static_cast<std::size_t>(i)].dauer <= grenze;
+                const bool eigene = fest >= 0 && a.auftraege[static_cast<std::size_t>(fest)].turnierId == x.turnierId;
+                const bool passt = i == fest || s + (eigene ? x.dauer : std::max(x.dauer, x.block)) <= grenze;
                 // Fällig: die feste Uhrzeit geht allem vor.
                 if (i == fest && uhr[f] >= grenze) {
                     wahl = i;
@@ -193,6 +198,11 @@ bool baue(const Aufgabe &a, const std::vector<double> &wunsch, Lauf &l)
         uhr[f] = wahlStart + a.auftraege[static_cast<std::size_t>(wahl)].dauer;
         l.folge[f].push_back(wahl);
         std::erase(offen[f], wahl);
+        if (const Auftrag &x = a.auftraege[static_cast<std::size_t>(wahl)]; x.block > 0)
+            gebunden[f] = std::any_of(offen[f].begin(), offen[f].end(), [&](int i) {
+                              const Auftrag &y = a.auftraege[static_cast<std::size_t>(i)];
+                              return y.runde && y.turnierId == x.turnierId;
+                          }) ? x.turnierId : 0;
     }
     bewerte(a, l);
     return true;
@@ -309,6 +319,29 @@ Aufgabe stelleAuf(const Veranstaltung &v, const std::string &tag, const Zeitplan
                 x.abstand = umziehen;
                 x.umziehen = true;
             }
+        }
+    }
+
+    // TSO I 16.2: Formationsturniere JMC bleiben beieinander. Was heute geschachtelt ist, kann genehmigt sein und bleibt frei.
+    for (const auto &[id, l] : je) {
+        if (!nichtSchachteln(*turniere[id]))
+            continue;
+        std::vector<int> runden;
+        std::copy_if(l.begin(), l.end(), std::back_inserter(runden), [&](int i) { return auftrag(i).runde; });
+        if (runden.size() < 2)
+            continue;
+        const bool zusammen = std::all_of(runden.begin(), runden.end(), [&](int i) { return auftrag(i).flaeche == auftrag(runden.front()).flaeche; });
+        const auto [von, bis] = std::minmax_element(runden.begin(), runden.end());
+        bool frei = zusammen;
+        for (int i = *von; i <= *bis; ++i)
+            frei = frei && !(auftrag(i).runde && auftrag(i).turnierId != id);
+        if (!frei)
+            continue;
+        Sek rest = 0;
+        for (auto i = runden.rbegin(); i != runden.rend(); ++i) {
+            rest += auftrag(*i).dauer;
+            auftrag(*i).block = rest;
+            rest += auftrag(*i).abstand;
         }
     }
 
@@ -472,7 +505,9 @@ Planoptimierung optimiereZeitplan(const Veranstaltung &v, const std::string &tag
         const auto harte = [](const Regelergebnis &r) {
             return std::count_if(r.befunde.begin(), r.befunde.end(), [](const Planbefund &b) { return b.verstoss; });
         };
-        if (harte(nachher[i]) > harte(vorher[i])) {
+        // Die Schachtelung ist nur ein Hinweis, darf aber nicht durch das Optimieren entstehen.
+        const bool mehrGeschachtelt = vorher[i].regel == Planregel::Schachtelung && nachher[i].befunde.size() > vorher[i].befunde.size();
+        if (mehrGeschachtelt || harte(nachher[i]) > harte(vorher[i])) {
             erg.plan = {};
             erg.warten.clear();
             return ohne(satz("Kein Vorschlag gefunden, der alle Regeln einhält."));

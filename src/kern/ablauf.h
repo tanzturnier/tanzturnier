@@ -358,9 +358,12 @@ std::string weiterGesperrt(const Veranstaltung &v, const Turnier &t, const Ablau
 // Hinweise zum Schritt (keine Hindernisse), z. B. WR-Zahl, Kreuzzahl, Pause.
 std::vector<std::string> schrittHinweise(const Veranstaltung &v, const Turnier &t, const Ablaufkontext &k,
                                          const std::string &jetzt);
+// Wer im Turnier wertet und es zugleich als Turnierleiter, Beisitzer oder Chairperson leitet, je Person und Aufgabe ein
+// Satz (R4-BC-1). Nur ein Hinweis; er kommt auch in den Turnierbericht.
+std::vector<std::string> doppelrollenHinweise(const Veranstaltung &v, const Turnier &t);
 // Auffälligkeiten beim Start des Turniers, die groß über dem Schritt stehen
-// (Schritte Prüfung und Check-in, dazu bis zur ersten Wertung die Zahl der Wertungsrichter und Paare,
-// die in der Runde fehlen; sonst leer). Keine Sperre: der Turnierleiter
+// (Schritte Prüfung und Check-in, dazu bis zur ersten Wertung die Zahl der Wertungsrichter und bis zum
+// Abschluss anwesende Paare, die in keiner Runde stehen; sonst leer). Keine Sperre: der Turnierleiter
 // entscheidet. Fehler = Regelverstoß im Wertungsgericht (z. B. zwei aus einem
 // Verein, TSO D 8.3.3) oder fehlende Wertungsrichter; Warnung = am Turniertag
 // ist noch gar kein Wertungsrichter eingecheckt. Was schon als Blocker
@@ -414,6 +417,8 @@ bool wertungGesperrt(const Turnier &t, const Runde &r, int wertungsrichterId);
 // Paar, das der Veranstalter in der Runde vergessen hat (WDSF-Zertifizierung 7.21): wird samt
 // Auslosung aufgenommen und gilt als anwesend, vorhandene Wertungen bleiben. Leer: möglich.
 std::string paarFehltHindernis(const Turnier &t, int rundenIndex, int startnummer);
+// Für die Rückfrage vor der Aufnahme: das Paar ist in einer früheren Runde ausgeschieden, mit deren Namen (R4-BC-2). Leer: nein.
+std::string paarFehltHinweis(const Turnier &t, int rundenIndex, int startnummer);
 bool nimmFehlendesPaarAuf(Turnier &t, int rundenIndex, int startnummer);
 // Andere Reihenfolge der Tänze in dieser Runde (WDSF-Zertifizierung 5.4, 5.12), nur solange
 // nichts gewertet ist. Leer: übernommen, sonst der Grund.
