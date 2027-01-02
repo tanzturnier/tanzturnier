@@ -18,6 +18,7 @@ P0: falsches Ergebnis oder Datenverlust im normalen Ablauf. P1: Turnier blockier
 | 1.1.2027, Runde 4, ohne TAF-Prüfer | `afb2bbd4` | 27 | 0 | 2 | 46 | 49 | 97 | 94 | `pruefung-2027-01-01-runde-4.md` |
 | 2.1.2027, nur die Korrekturen der Runde 4 | `4af4c4ad` | 4 | 0 | 0 | 1 | 2 | 3 | 3 | `pruefung-2027-01-01-runde-4.md`, Abschnitt 8 |
 | 02.01.2027, Umbau Dialoge, Netz und Video gegengelesen (nur alt gegen neu) | `686ea68e`, `13780c54` | 2 | 0 | 0 | 0 | 0 | 0 | 0 | kein eigener Bericht |
+| 02.01.2027, Umbau der fünf kleineren großen Klassen gegengelesen (nur alt gegen neu) | `ab694e1a`, `13bf1355`, `82c99e42` | 2 | 0 | 0 | 0 | 1 | 1 | 1 | kein eigener Bericht; P3 ist eine Vorsichtsmaßnahme am Rahmenzeiger des Hauptfensters |
 
 Ein Fragezeichen heißt: nicht festgehalten. In der Nacht zum 30.12. wurden P0 und P1 gleich behoben, ihre Zahl steht nirgends. Die 56 P3 und rund 50 P2 der ersten Runde sind die Einträge der damaligen Restliste.
 

@@ -328,7 +328,7 @@ private:
     AuswahlSeite *m_auswahl = nullptr;
     bool m_sprachwechsel = false;
     Seitenleiste *m_leiste = nullptr;
-    Fensterrahmen *m_rahmen = nullptr;
+    QPointer<Fensterrahmen> m_rahmen; // wird beim Zerstören vor später angelegten Kindern gelöscht; die fragen evtl. noch nach der Statuszeile
     bool m_ausNetz = false; // bearbeitet() für ein Turnier vom Arbeitsplatz: nur dessen Fenster nachladen
     QPointer<Pruefungsfenster> m_pruefung;
     bool m_wirdGeladen = false; // standGeaendert kommt vom Öffnen, nicht von einer Änderung

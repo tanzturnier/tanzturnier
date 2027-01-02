@@ -2,14 +2,9 @@
 # werkzeuge/codegroesse.py --einfrieren senkt Werte, angehoben wird nie.
 # gemessen mit: Darwin 22
 klasse	-	AblaufSeite	6983
-klasse	-	AjsRundenDialog	1138
-klasse	-	Hauptfenster	1509
-klasse	-	NetzAnbindung	1153
 klasse	-	Netzbetrieb	3500
-klasse	-	TurnierSeite	1122
 klasse	-	VideoEditor	2286
 klasse	-	VideoSteuerung	2915
-klasse	-	ZeitplanSeite	1167
 komplex	src/app/ablaufseite.cpp	weiter	157
 komplex	src/app/demoturnier.cpp	bisZurWertung	27
 komplex	src/app/demoturnier.cpp	checkeKommendeEin	36
