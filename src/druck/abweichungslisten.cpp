@@ -138,6 +138,78 @@ Abschnitt uebersicht(const Veranstaltung &v, const Turnier &t, const AjsAbweichu
     return a;
 }
 
+namespace {
+
+// Spalten der Einzelwertungen: je Runde eine Gruppe, darin je Tanz die Werte des Wertungsrichters.
+void setzeWertspalten(Abschnitt &a, const Turnier &t, const AjsAbweichungen &e, int richterId, std::size_t erste)
+{
+    for (std::size_t ei = erste; ei < e.runden.size(); ++ei) {
+        const Runde &runde = t.runden[static_cast<std::size_t>(e.runden[ei])];
+        const auto &taenze = effektiveTaenze(t, runde);
+        int spalten = 0;
+        for (std::size_t ti = 0; ti < taenze.size(); ++ti)
+            for (const QString &titel : wertspalten(runde, ti, tanzKuerzel(taenze[ti]), richterId)) {
+                a.spalten.append({titel, 0.9, true});
+                ++spalten;
+            }
+        a.spaltengruppen.append({rundeText(t, e.runden[ei]), spalten});
+    }
+}
+
+// Werte eines Tanzes; fehlende Zellen bleiben leer. Liefert, ob einer gestrichen ist.
+bool setzeTanzwerte(Zeile &z, const AjsAbweichungstanz *tanz, std::size_t zellen)
+{
+    bool gestrichen = false;
+    for (std::size_t i = 0; i < zellen; ++i) {
+        if (!tanz || i >= tanz->werte.size()) {
+            z.zellen << QString();
+            continue;
+        }
+        if (tanz->werte[i].gestrichen) {
+            z.stile[static_cast<int>(z.zellen.size())].durchgestrichen = true;
+            gestrichen = true;
+        }
+        z.zellen << wert(tanz->werte[i].wert);
+    }
+    return gestrichen;
+}
+
+// Einzelwertungen eines Paares ab Runde `erste`. Liefert, ob eine gestrichen ist.
+bool setzeEinzelwertungen(Zeile &z, const Turnier &t, const AjsAbweichungen &e, const AjsAbweichungspaar &p, int richterId, std::size_t erste)
+{
+    bool gestrichen = false;
+    for (std::size_t ei = erste; ei < e.runden.size(); ++ei) {
+        const Runde &runde = t.runden[static_cast<std::size_t>(e.runden[ei])];
+        for (std::size_t ti = 0; ti < effektiveTaenze(t, runde).size(); ++ti) {
+            const AjsAbweichungstanz *tanz = nullptr;
+            for (const auto &x : p.taenze)
+                if (x.runde == e.runden[ei] && x.tanz == static_cast<int>(ti))
+                    tanz = &x;
+            gestrichen |= setzeTanzwerte(z, tanz, static_cast<std::size_t>(wertspalten(runde, ti, QString(), richterId).size()));
+        }
+    }
+    return gestrichen;
+}
+
+// Platz, Nummer, Nation und die Mittelwerte eines Paares.
+Zeile abweichungszeile(const AjsAbweichungspaar &p)
+{
+    Zeile z;
+    z.zellen << (p.platz.ohnePlatz() ? QStringLiteral("–") : platzAusgabe(platzText(p.platz))) << QString::number(p.startnummer)
+             << oderStrich(p.nation);
+    if (p.vergleichbar) {
+        z.zellen << wert(p.andere) << wert(p.eigene) << differenz(p.differenz) << differenz(p.bereinigt);
+        z.stile[6].ton = p.stufe;
+    } else {
+        z.zellen << QString() << QString() << QStringLiteral("–") << QStringLiteral("–");
+    }
+    if (p.eigeneNation)
+        z.stile[2] = {p.stufe, true};
+    return z;
+}
+
+} // namespace
+
 Abschnitt richterblatt(const Veranstaltung &v, const Turnier &t, const AjsAbweichungen &e, const AjsAbweichungsrichter &r,
                        const AjsAbweichungsschwellen &s)
 {
@@ -157,55 +229,12 @@ Abschnitt richterblatt(const Veranstaltung &v, const Turnier &t, const AjsAbweic
     a.spalten = {{tx("Platz"), 1, true}, {tx("Nr."), 0.8, true}, {tx("Nation"), 1, false, true}, {tx("Andere"), 1, true},
                  {tx("Eigene"), 1, true}, {tx("Differenz"), 1, true}, {tx("Bereinigt"), 1, true}};
     a.spaltengruppen = {{tx("Paar"), 3}, {tx("Mittelwerte"), 4}};
-    for (std::size_t ei = erste; ei < e.runden.size(); ++ei) {
-        const Runde &runde = t.runden[static_cast<std::size_t>(e.runden[ei])];
-        const auto &taenze = effektiveTaenze(t, runde);
-        int spalten = 0;
-        for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
-            for (const QString &titel : wertspalten(runde, ti, tanzKuerzel(taenze[ti]), r.wertungsrichterId)) {
-                a.spalten.append({titel, 0.9, true});
-                ++spalten;
-            }
-        }
-        a.spaltengruppen.append({rundeText(t, e.runden[ei]), spalten});
-    }
-
+    setzeWertspalten(a, t, e, r.wertungsrichterId, erste);
     bool gestrichen = false, eigene = false;
     for (const AjsAbweichungspaar &p : r.paare) {
-        Zeile z;
-        z.zellen << (p.platz.ohnePlatz() ? QStringLiteral("–") : platzAusgabe(platzText(p.platz))) << QString::number(p.startnummer)
-                 << oderStrich(p.nation);
-        if (p.vergleichbar) {
-            z.zellen << wert(p.andere) << wert(p.eigene) << differenz(p.differenz) << differenz(p.bereinigt);
-            z.stile[6].ton = p.stufe;
-        } else {
-            z.zellen << QString() << QString() << QStringLiteral("–") << QStringLiteral("–");
-        }
-        if (p.eigeneNation) {
-            z.stile[2] = {p.stufe, true};
-            eigene = true;
-        }
-        for (std::size_t ei = erste; ei < e.runden.size(); ++ei) {
-            const Runde &runde = t.runden[static_cast<std::size_t>(e.runden[ei])];
-            for (std::size_t ti = 0; ti < effektiveTaenze(t, runde).size(); ++ti) {
-                const AjsAbweichungstanz *tanz = nullptr;
-                for (const auto &x : p.taenze)
-                    if (x.runde == e.runden[ei] && x.tanz == static_cast<int>(ti))
-                        tanz = &x;
-                const auto zellen = static_cast<std::size_t>(wertspalten(runde, ti, QString(), r.wertungsrichterId).size());
-                for (std::size_t i = 0; i < zellen; ++i) {
-                    if (!tanz || i >= tanz->werte.size()) {
-                        z.zellen << QString();
-                        continue;
-                    }
-                    if (tanz->werte[i].gestrichen) {
-                        z.stile[static_cast<int>(z.zellen.size())].durchgestrichen = true;
-                        gestrichen = true;
-                    }
-                    z.zellen << wert(tanz->werte[i].wert);
-                }
-            }
-        }
+        Zeile z = abweichungszeile(p);
+        gestrichen |= setzeEinzelwertungen(z, t, e, p, r.wertungsrichterId, erste);
+        eigene |= p.eigeneNation;
         a.zeilen << z;
     }
     if (!mitToleranz(t, e))
@@ -278,6 +307,37 @@ Abschnitt platzUebersicht(const Veranstaltung &v, const Turnier &t, const Platza
     return a;
 }
 
+namespace {
+
+// Platz, Nummer, Herkunft und die Mittelwerte eines Paares.
+Zeile platzabweichungszeile(const Platzabweichungspaar &p)
+{
+    Zeile z;
+    z.zellen << (p.platz.ohnePlatz() ? QStringLiteral("–") : platzAusgabe(platzText(p.platz))) << QString::number(p.startnummer)
+             << oderStrich(p.herkunft);
+    if (p.vergleichbar) {
+        z.zellen << wert(p.andere) << wert(p.eigene) << differenz(p.differenz);
+        z.stile[5].ton = p.stufe;
+    } else {
+        z.zellen << QString() << QString() << QStringLiteral("–");
+    }
+    if (p.eigeneHerkunft)
+        z.stile[2] = {p.stufe, true};
+    return z;
+}
+
+// Vergebener Platz in einem Tanz, „L“ bei Lift.
+QString vergebenerPlatz(const Platzabweichungspaar &p, int runde, int tanz)
+{
+    QString zelle;
+    for (const Platzabweichungswert &w : p.werte)
+        if (w.runde == runde && w.tanz == tanz)
+            zelle = w.lift ? QStringLiteral("L") : w.platz > 0 ? QString::number(w.platz) : QString();
+    return zelle;
+}
+
+} // namespace
+
 Abschnitt platzblatt(const Veranstaltung &v, const Turnier &t, const Platzabweichungen &e, const Platzabweichungsrichter &r)
 {
     Abschnitt a;
@@ -287,37 +347,24 @@ Abschnitt platzblatt(const Veranstaltung &v, const Turnier &t, const Platzabweic
     a.spalten = {{tx("Platz"), 1, true}, {tx("Nr."), 0.8, true}, {herkunftTitel(e), 1, false, true}, {tx("Andere"), 1, true},
                  {tx("Eigene"), 1, true}, {tx("Differenz"), 1, true}};
     a.spaltengruppen = {{tx("Paar"), 3}, {tx("Mittelwerte"), 3}};
+    std::vector<std::pair<int, int>> taenzeDerRunden; // Runde, Tanz
     for (int ri : e.runden) {
         const auto &taenze = effektiveTaenze(t, t.runden[static_cast<std::size_t>(ri)]);
         for (const auto &tanz : taenze)
             a.spalten.append({tanzKuerzel(tanz), 0.8, true});
         a.spaltengruppen.append({rundeText(t, ri), static_cast<int>(taenze.size())});
+        for (std::size_t ti = 0; ti < taenze.size(); ++ti)
+            taenzeDerRunden.emplace_back(ri, static_cast<int>(ti));
     }
     bool eigene = false, lift = false;
     for (const Platzabweichungspaar &p : r.paare) {
-        Zeile z;
-        z.zellen << (p.platz.ohnePlatz() ? QStringLiteral("–") : platzAusgabe(platzText(p.platz))) << QString::number(p.startnummer)
-                 << oderStrich(p.herkunft);
-        if (p.vergleichbar) {
-            z.zellen << wert(p.andere) << wert(p.eigene) << differenz(p.differenz);
-            z.stile[5].ton = p.stufe;
-        } else {
-            z.zellen << QString() << QString() << QStringLiteral("–");
+        Zeile z = platzabweichungszeile(p);
+        eigene |= p.eigeneHerkunft;
+        for (const auto &[ri, ti] : taenzeDerRunden) {
+            const QString zelle = vergebenerPlatz(p, ri, ti);
+            lift |= zelle == QLatin1String("L");
+            z.zellen << zelle;
         }
-        if (p.eigeneHerkunft) {
-            z.stile[2] = {p.stufe, true};
-            eigene = true;
-        }
-        for (int ri : e.runden)
-            for (std::size_t ti = 0; ti < effektiveTaenze(t, t.runden[static_cast<std::size_t>(ri)]).size(); ++ti) {
-                QString zelle;
-                for (const Platzabweichungswert &w : p.werte)
-                    if (w.runde == ri && w.tanz == static_cast<int>(ti)) {
-                        zelle = w.lift ? QStringLiteral("L") : w.platz > 0 ? QString::number(w.platz) : QString();
-                        lift = lift || w.lift;
-                    }
-                z.zellen << zelle;
-            }
         a.zeilen << z;
     }
     if (eigene)
