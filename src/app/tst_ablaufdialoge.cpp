@@ -33,7 +33,6 @@
 namespace tz {
 QPushButton *knopf(const QString &text, QWidget *eltern) { return new QPushButton(text, eltern); }
 QString anzeigeTitel(const Turnier &t, int) { return QString::fromStdString(t.titel); }
-QString sonderstartName(Sonderstart s) { return QString::number(static_cast<int>(s)); }
 EsvBestand esvBestand() { return {}; }
 } // namespace tz
 

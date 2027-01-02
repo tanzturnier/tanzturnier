@@ -5,6 +5,7 @@
 // `Kontext::geaendert`; Turnier anlegen/löschen meldet `Kontext::struktur`.
 #pragma once
 
+#include "ergebniszeilen.h" // zahlText, platzText
 #include "namenstext.h"
 #include "druck/druck.h"
 #include "kern/modell.h"
@@ -22,6 +23,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -32,6 +34,7 @@ class QDialog;
 class QFormLayout;
 class QTimeEdit;
 class QLabel;
+class QLayout;
 class QLineEdit;
 class QListWidget;
 class QPushButton;
@@ -135,19 +138,11 @@ Runde *endrunde(Turnier &t);
 const Runde *endrunde(const Turnier &t);
 // Unterscheidet Turniere, die gleich heißen: „ (So. 20.12., 14:30)“, nur mit dem, was verschieden ist. Sonst leer.
 QString titelzusatz(const Veranstaltung &v, int index);
-// Beschriftungen der Tag- und Flächenfilter: „So. 20.12.“, „Fläche A“.
-QString tagFilterText(const std::string &iso);
+// Beschriftung des Flächenfilters: „Fläche A“
 QString flaechenFilterText(const Flaeche &f);
-QString personText(const Person &p);
 // "Anna Maria Schmidt" → Vorname "Anna Maria", Nachname "Schmidt".
-Person personAus(const QString &text);
 QPushButton *knopf(const QString &text, QWidget *eltern = nullptr);
 // Platz als Text: "3." bzw. "2.–3." bei geteilten Plätzen.
-QString platzText(double platz, int anzahlGleich);
-// Sonderstart (F I 6.6, C 16.3.4): Name („ohne Besonderheit“, „mittanzender
-// Sieger“, „Aufsteiger“) und Zusatz für Paarnamen („ (Aufsteiger)“, sonst leer).
-QString sonderstartName(Sonderstart s);
-QString sonderstartZusatz(Sonderstart s);
 // TSO D 2.2: Turnierleiter/Beisitzer nach Turnierbeginn nur mit Begründung
 // wechseln. Fragt (über `abfrage` oder einen Eingabedialog) nach der
 // Begründung und schreibt den Vermerk für den Turnierbericht. false =
@@ -155,7 +150,6 @@ QString sonderstartZusatz(Sonderstart s);
 bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier &t, const Rollen &neu,
                                const std::string &jetzt,
                                const std::function<QString(const QString &, const QString &)> &abfrage);
-QString zahlText(double wert);
 // Strg-Taste für Kürzeltexte: „Strg+“ (Windows/Linux) bzw. „⌘“ (macOS),
 // wie Qt sie für Qt::CTRL anzeigt.
 QString strgPlus();
@@ -274,6 +268,18 @@ private:
     void uebernehme();
     void pruefeEnddatum();
     void zeigeDatumHinweis(const QString &text, bool warnung);
+    QLineEdit *feld(const QString &platzhalter);
+    QLayout *baueDatum();
+    QLayout *baueVerein(QLineEdit *&name, QLineEdit *&ltv);
+    QLayout *baueNummern();
+    void baueFassungen(QFormLayout *form);
+    void baueVerwaltung(QFormLayout *form);
+    void spiegeleAngaben();
+    void spiegeleNummernUndRegeln();
+    void zeigeFassungen();
+    void folgeDatum(const std::string &neuVon);
+    void uebernimmDatum(const std::string &neuVon);
+    QPushButton *m_ablaufplan = nullptr, *m_einspielen = nullptr, *m_exportieren = nullptr;
     QLabel *m_datumHinweis = nullptr;
     QLineEdit *m_titel, *m_staette, *m_anschrift, *m_plz, *m_ort;
     QLineEdit *m_veranstalter, *m_veranstalterLtv, *m_ausrichter, *m_ausrichterLtv;
@@ -340,6 +346,23 @@ public:
 
 private:
     std::function<QString(const QString &, const QString &)> m_abfrage;
+    void fuegeReiterAn(QWidget *seite, const QString &titel, const std::function<void(FormSpiegel &)> &fuelle, bool rollt = false);
+    void baueAllgemein();
+    void baueTitelUndBeginn(QWidget *allgemein);
+    void baueKennungen(QWidget *allgemein);
+    void baueWettbewerb(QWidget *allgemein);
+    void bauePlanung(QWidget *allgemein);
+    void spiegeleAllgemein(FormSpiegel &f);
+    void baueWertungsrichter();
+    void baueTurnierleitung();
+    void baueStartgeld();
+    // Je Zeile im Formular des Reiters ein Feld
+    QLineEdit *textfeld(QWidget *allgemein, const QString &beschriftung, std::string Turnier::*feld);
+    QComboBox *auswahl(QWidget *allgemein, const QString &beschriftung);
+    QComboBox *rolle(QWidget *seite, const QString &beschriftung);
+    QPushButton *mehrere(QWidget *seite, const QString &beschriftung, std::vector<int> Rollen::*feld);
+    QLineEdit *betragsfeld(QWidget *seite, const QString &name);
+    void loesche();
     void fuelleAuswahl();
     void auswahlGeaendert(QComboBox *box);
     void taenzeUebernehmen();
@@ -351,6 +374,7 @@ private:
     void fuelleRollen();
     void rolleGewaehlt();
     void waehlePersonen(const QString &rolle, std::vector<int> Rollen::*feld);
+    std::optional<std::vector<int>> frageNachPersonen(const QString &rolle, const std::vector<int> &bisher);
     void panelMenue();
     void beginnUebernehmen();
     void zeigeNummernHinweis();
@@ -363,6 +387,8 @@ private:
     const Wettbewerbsart *wettbewerbsart() const;
     void verbandGewaehlt();
     void zulassungGeaendert();
+    void weiseZulassungZurueck(const std::string &grund);
+    void stelleUm(Turnier neu, bool wdsf);
     bool bestaetigeUmstellung(const Turnier &alt, const Turnier &neu, Verband ziel);
     std::string wechselschluessel(const Turnier &t) const;
     std::optional<std::string> m_zulassungVorher; // vor der laufenden Eingabe
@@ -434,7 +460,13 @@ private:
     void zelleGeaendert(QTableWidgetItem *item);
     void entferne();
     void zeigeSperrknopf();
+    using Meldungswert = std::function<void(Meldung &, int)>; // gewählten Eintrag in die Meldung setzen
     void zeileFuellen(int zeile, const Meldung &m);
+    void fuelleStarter(int zeile, const Meldung &m);
+    void fuelleAuswahl(int zeile, int spalte, std::span<const char *const> texte, int wert, const Meldungswert &setzen);
+    void meldungGewaehlt(int zeile, const Meldungswert &setzen, int wert);
+    void fuelleSetzung(int zeile, const Meldung &m);
+    bool aendereNummer(Turnier &t, const Meldung &m, QTableWidgetItem *item);
     QPushButton *m_sperren;
     QPushButton *m_teststarter;
     QLabel *m_kopf;
@@ -469,7 +501,6 @@ private:
     bool m_nurLesen = false;
 };
 
-struct Endrundenauswertung; // kern/auswertung.h
 class ErgebnisTabelle : public QTableWidget {
     Q_OBJECT
 public:
@@ -481,7 +512,11 @@ public:
     QString legende() const; // leer, wenn nichts zu erklären ist
 
 private:
+    void zeigeKurz(const Veranstaltung &v, const Turnier &getanzt, const QString &spalte, const std::vector<Kurzzeile> &zeilen);
+    void setzeSpaltenzahl(int anzahl);
+    void setzeSpalten(const std::vector<Ergebnisspalte> &spalten);
     void haengeAn(const Veranstaltung &v, const Turnier &t, const Runde &r, const Endrundenauswertung &a);
+    void haengeWeitereFinalsAn(const Veranstaltung &v, const Turnier &t, const Runde &gezeigt);
     bool m_mitStichrunde = false;
 };
 
@@ -504,7 +539,11 @@ public:
     QPushButton *korrigierenKnopf() const { return m_korrigieren; }
 
 private:
+    void baueEingabe();
+    void baueErgebnis();
+    void gibFrei();
     void legeAn();
+    bool darfErsetzen(Turnier &t, const Runde &alt);
     void baueTabellen();
     void wertGeaendert(int tanz, int starter, int wr, int platz);
     void markiere(int tanz);

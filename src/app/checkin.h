@@ -28,6 +28,7 @@
 #include "kern/startbuch.h"
 #include "kern/startbuchpunkte.h"
 #include "druck/druck.h"
+#include "paarcheckin.h"
 #include "startgeld.h"
 
 #include <QDialog>
@@ -42,8 +43,11 @@
 
 class QCheckBox;
 class QComboBox;
+class QDialogButtonBox;
+class QGridLayout;
 class QGroupBox;
 class QLabel;
+class QLayout;
 class QLineEdit;
 class QSpinBox;
 class QTabBar;
@@ -53,6 +57,8 @@ class QVBoxLayout;
 class QToolButton;
 
 namespace tz {
+
+class Checkinliste;
 
 // Uhr für den Zeitpunkt des Eincheckens (ISO 8601); leer = Systemuhr.
 using Checkinuhr = std::function<std::string()>;
@@ -110,11 +116,11 @@ public:
     // Ersatz für die Rückfrage (Selbsttest).
     void setzeRueckfrage(std::function<bool(const QString &)> f) { m_frage = std::move(f); }
     // Name des Rechners, der das Turnier (ID) gerade bearbeitet; leer = frei.
-    void setzeSperrpruefung(std::function<QString(int)> f) { m_bearbeitetVon = std::move(f); }
+    void setzeSperrpruefung(Paarcheckin::Sperrpruefung f) { m_p.setzeSperrpruefung(std::move(f)); }
     // Ordnet eine Buchung für Turniere, die gerade ein anderer Rechner bearbeitet, ins Netzprotokoll ein: Er übernimmt sie
     // dann in seinen Stand. Fehltext oder leer. Ohne diesen Weg wird das Speichern abgelehnt.
-    using Einordnung = std::function<QString(const Checkinbuchung &)>;
-    void setzeEinordnung(Einordnung f) { m_einordnen = std::move(f); }
+    using Einordnung = Paarcheckin::Einordnung;
+    void setzeEinordnung(Einordnung f) { m_p.setzeEinordnung(std::move(f)); }
     // Gesperrter Starter (kern/paarsperre.h): Hinweis ohne Grund.
     QLabel *nachmeldeGrund() const { return m_nachGrund; }
     QLabel *sperrhinweis() const { return m_sperrhinweis; }
@@ -139,7 +145,7 @@ public:
     void standNeu(); // Arbeitsplatz: neuer Stand vom Hauptrechner
     StartgeldBereich *startgeldBereich() const { return m_startgeld; }
 
-    const std::vector<Checkinzeile> &zeilen() const { return m_zeilen; }
+    const std::vector<Checkinzeile> &zeilen() const { return m_p.zeilen(); }
     QTableWidget *tabelle() const { return m_tabelle; }
     QGroupBox *startbuchBereich() const { return m_startbuch; }
     // Startbuch eines Nachmelders mit der Starterliste der ESV abgleichen (docs/anforderungen-dtv.md 5.1);
@@ -151,7 +157,24 @@ public:
     QLabel *zulassungHinweis() const { return m_zulassungHinweis; }
 
 private:
+    QLabel *baueKopf();
+    void baueTabelle();
+    void baueStartbuch();
+    QLayout *baueNachmeldung();
+    QLayout *baueKopien();
+    QDialogButtonBox *baueKnoepfe();
+    void baueHinweise(QVBoxLayout *l);
+    void baueStartgeld(QVBoxLayout *l);
+    bool gesperrt() const; // vorläufig gesperrt: keine Nummer ausgeben
+    void schlageAnwesendVor();
+    bool bestaetigt(const QString &titel, const QString &text); // Rückfrage
+    int ruecknahmezeile() const;
+    void frageRuecknahme();
+    void frageNachmeldung();
     void fuelle();
+    void fuelleZeile(int z);
+    void zeigeZulassung();
+    void uebertrage(bool drucken);
     void zeigeStand(int zeile); // Spalte „Check-in“
     void nachmeldenFreigeben();
     void zeigeSonderart();
@@ -159,37 +182,23 @@ private:
     // Startbücher, deren Stand hier eingetragen wird (Disziplinen mit Startbuchregel, TAF F.2.8.8).
     void fuelleStartbuchangaben();
     void uebernimmStartbuchangabe(int zeile);
-    std::vector<Startbuchstand> geaenderteStartbuecher(std::vector<Startbuchstand> *vorher = nullptr) const;
     struct Buchzeile { QComboBox *klasse; QSpinBox *punkte, *platzierungen; };
     QGroupBox *m_buchangaben = nullptr;
     QWidget *m_buchfelder = nullptr;
     QLabel *m_buchHinweis = nullptr;
     std::vector<Buchzeile> m_buchzeilen;
-    std::vector<Startbuchangabe> m_angaben;
-    std::vector<Startbuchstand> m_buchBeimOeffnen; // dagegen wird verglichen: m_v ändert sich über das Netz
-    int nachmeldeTurnier() const; // Index des ersten nachgemeldeten Turniers mit Erlaubnis der ESV, -1 = keins
     void gleicheMitEsvAb();
     QPushButton *m_esvAbgleich = nullptr;
-    std::optional<EsvStarter> m_esvStarter;
-    Veranstaltung &m_v;
-    Veranstaltung m_entwurf;
-    std::vector<int> m_nachmeldungen;
-    std::set<int> m_ruecknahmen; // Turnierindex einer Nachmeldung, die beim Speichern zurückgenommen wird
+    Paarcheckin m_p; // der Entwurf bis zum Speichern
     QPushButton *m_ruecknahme = nullptr;
-    std::map<int, Sonderstart> m_sonderstarts; // Turnierindex → Art der Nachmeldung
-    std::map<int, int> m_umnummern;            // Turnierindex → neue Nummer
     std::function<bool(const QString &)> m_frage;
-    std::function<QString(int)> m_bearbeitetVon;
-    Einordnung m_einordnen;
     QLabel *m_sperrhinweis = nullptr;
     QString wdsfHinweis() const;
     void zeigeHinweise();
-    Checkinbereich m_bereich;
-    int m_starter;
     std::set<int> m_andererTag; // Turniere, für die „anwesend“ nicht vorgeschlagen wurde
-    std::vector<Checkinzeile> m_zeilen;
     QTableWidget *m_tabelle;
     QComboBox *m_nachTurnier;
+    QPushButton *m_alle = nullptr;
     QPushButton *m_nachKnopf = nullptr;
     QLabel *m_nachGrund = nullptr; // warum „Nachmelden“ gesperrt ist
     QComboBox *m_sonderart = nullptr;
@@ -208,11 +217,7 @@ private:
     Checkinweg m_weg;                    // Arbeitsplatz
     Checkinwarten *m_warten;
     QPushButton *m_schliessen;
-    Checkinbuchung buchung() const;
-    // Turnier, zu dem hier nachgemeldet wurde und dessen Meldung in `ort` steht (kombiniert das führende); -1 = keins.
-    int nachgemeldetZu(int ort) const;
     void sperreBedienung(bool an);
-    void nachBuchung(const Checkinbuchung &b);
 };
 
 // Ein Wertungsrichter an einem Tag: Name, Einsätze, Einchecken/Auschecken.
@@ -287,6 +292,8 @@ private:
     void sperre(bool an);
     void melde(const QString &text);
     void zeigeStand();
+    void baue();
+    void baueZeile(QGridLayout *g, const Zeile &z, int reihe, int erste, int breite);
 
     int m_nebeneinander;
     Veranstaltung *m_v = nullptr;
@@ -371,6 +378,14 @@ protected:
 private:
     // Text mit der gemeinsamen Starterbezeichnung der Turniere des Bereichs.
     QString starterImBereich(const QString &text) const;
+    QWidget *baueBand();
+    QLayout *baueBereichszeile();
+    void baueEinstellungen();
+    void baueSuche();
+    void ordneAn(QVBoxLayout *l, QLayout *form);
+    void verbinde();
+    void setzeTrefferspalten(bool mitStartgeld);
+    void zeigeTreffer(const Checkinliste &liste);
     void fuelleBereiche();
     void sucheWertungsrichter(const QString &text);
     void zeigeZahl();

@@ -20,6 +20,7 @@ class QPushButton;
 class QSpinBox;
 class QStackedWidget;
 class QTabWidget;
+class QSplitter;
 class QToolButton;
 
 namespace tz {
@@ -60,6 +61,8 @@ private:
     bool m_nurLesen = false;
     std::pair<int, int> m_getippt{-1, -1}, m_nachEingabe{-1, -1}; // letzte Eingabe und Feld danach, für die Rücktaste
 };
+
+class Kreuzrundenstand;
 
 class RundenSeite : public Seite {
     Q_OBJECT
@@ -130,6 +133,20 @@ signals:
 
 private:
     Runde *runde() const;
+    QWidget *baueAjsAnsicht();
+    QWidget *baueKreuzAnsicht();
+    QLayout *baueRundenzeile();
+    void baueEingabe(QSplitter *split);
+    QWidget *baueAuswertung();
+    QWidget *baueAuslosung();
+    QWidget *baueErweitert(QWidget *los);
+    void gibKorrekturFrei();
+    void vorgabeGeaendert(int wert);
+    QString ohneRundeText(const Turnier &t) const;
+    void zeigeKreuzrunde(const Turnier &t, const Runde &r);
+    void zeigeBedienhinweise(const Turnier &t);
+    void zeigeLosfelder(const Turnier &t, const Runde &r);
+    void fuelleAuswertung(const Kreuzrundenstand &stand);
     void zeigePlan();
     void fuelleAjs();
     void baueKreuzTabellen();

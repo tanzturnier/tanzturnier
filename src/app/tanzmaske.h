@@ -10,6 +10,7 @@
 #pragma once
 
 #include "kern/modell.h"
+#include "maskeninhalt.h"
 #include "papierstand.h"
 
 #include <QElapsedTimer>
@@ -34,15 +35,13 @@ bool istStrichtaste(const QKeyEvent *e);
 
 // Datenrolle der Zellen, deren Platz im Tanz beim selben Wertungsrichter noch einmal vorkommt (rot, umrandet).
 constexpr int kDoppelterPlatz = Qt::UserRole + 1;
-// Ohne Lifts und Ausfälle. `starter` und `spalte` (Wertungsrichter) wie in Runde::wertungen.
-bool platzDoppelt(const Turnier &t, const Runde &r, int tanz, int starter, int spalte);
 void markiereDoppeltenPlatz(QTableWidgetItem *zelle);
 
 // Tastatur wie auf dem Zettel (ablaufseite.h, ZettelTabelle), aber ein Feld je Wertungsrichter.
 class MaskenTabelle : public QTableWidget {
     Q_OBJECT
 public:
-    enum class Art { Kreuze, Plaetze, Summen };
+    using Art = Maskenart;
     static constexpr int kLeer = -2, kLift = -1;
 
     explicit MaskenTabelle(QWidget *eltern = nullptr);
@@ -75,6 +74,11 @@ protected:
 
 private:
     void eingetragen(int wert);
+    bool schritt(int &zeile, int &spalte, int richtung) const;
+    bool bewegungstaste(QKeyEvent *e);
+    void ruecktaste();
+    bool wertetaste(const QKeyEvent *e);
+    void ziffer(int x);
     Art m_art = Art::Kreuze;
     bool m_quer = false, m_voll = false, m_ueberall = false;
     int m_hoechstens = 0, m_richter = 0, m_puffer = -1;
@@ -123,6 +127,26 @@ protected:
 
 private:
     using Art = MaskenTabelle::Art;
+    void baueSchnelleingabe();
+    void verbindeTabelle();
+    void getippt(int zeile, int spalte, int wert);
+    void zeigeLeiste(const Turnier &t, const Runde &r);
+    void ordneZeilen(const Turnier &t, const Runde &r);
+    void zeigeSpalten(const Daten &d, const Maskeninhalt &inhalt);
+    void fuelleZeile(int zeile, int richter, const Maskeninhalt &inhalt);
+    void passeBreitenAn(int richter);
+    QString zettelname(const Daten &d) const;
+    void waehleErstenOffenen(int richter);
+    std::pair<int, int> offeneSumme(bool papierfolge) const;
+    void halt(const QString &text);
+    bool bestaetigt(bool trotzdem, const QString &text);
+    bool ungeklaert(const Turnier &t, const Runde &r, int wertungsrichterId);
+    QString zweifelAmZettel() const;
+    // Prüfen und übernehmen; false: Es bleibt bei diesem Zettel.
+    bool uebernimmKreuze(bool trotzdem);
+    bool uebernimmSummen(bool trotzdem);
+    bool tanzVollstaendig();
+    bool schnelltaste(QKeyEvent *e);
     Art art() const;
     int starter(int zeile) const { return zeile >= 0 && zeile < static_cast<int>(m_folge.size()) ? m_folge[static_cast<std::size_t>(zeile)] : -1; }
     int kreuze(int spalte) const; // im gewählten Tanz

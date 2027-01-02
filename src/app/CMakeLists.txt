@@ -382,6 +382,27 @@ target_sources(ablauflogik PRIVATE namenstext.h namenstext.cpp papierstand.h pap
 # Anzeige der digitalen Wertung ohne Fenster.
 target_sources(ablauflogik PRIVATE digistand.h digistand.cpp)
 target_link_libraries(ablauflogik PUBLIC diagnose)
+# Anteil des Zeitplans
+target_sources(ablauflogik PRIVATE achsenblock.h zeitplantexte.h zeitplantexte.cpp zeitplantabelle.h zeitplantabelle.cpp
+    zeitplanachse.h zeitplanachse.cpp zeitplanvorrat.h zeitplanvorrat.cpp zeitplanhinweise.h zeitplanhinweise.cpp
+    zeitplanstand.h zeitplanstand.cpp zeitplanablage.h zeitplanablage.cpp)
+# Anteil von Turnier, Startliste und Endrunde
+target_sources(ablauflogik PRIVATE ergebniszeilen.h ergebniszeilen.cpp endrundentext.h endrundentext.cpp startlistentext.h startlistentext.cpp
+    leitungswechsel.h leitungswechsel.cpp turnierkopie.h turnierkopie.cpp turnierangaben.h turnierangaben.cpp
+    fassungstext.h fassungstext.cpp)
+# Anteil des Check-ins: der Entwurf je Paar, Texte und Trefferliste.
+target_sources(ablauflogik PRIVATE checkintexte.h checkintexte.cpp paarcheckin.h paarcheckin.cpp)
+# Anteil der Seiten „Starter“ und „Wertungsrichter“
+target_sources(ablauflogik PRIVATE starterauskunft.h starterauskunft.cpp zweabgleich.h zweabgleich.cpp)
+# Anteil der absoluten Wertung (AJS)
+target_sources(ablauflogik PRIVATE ajstexte.h ajstexte.cpp ajszettel.h ajszettel.cpp ajsfolgerunde.h ajsfolgerunde.cpp)
+# Anteil der Seite „Runden“
+target_sources(ablauflogik PRIVATE kreuzrundenstand.h kreuzrundenstand.cpp auslosungseingabe.h auslosungseingabe.cpp)
+# Anteil der Eingabemaske „alle Wertungsrichter nebeneinander“
+target_sources(ablauflogik PRIVATE maskeninhalt.h maskeninhalt.cpp)
+
+# Anteil der Personalplanung
+target_sources(ablauflogik PRIVATE personalplantexte.h personalplantexte.cpp)
 
 # Liste der Unterlagen: eigene Bibliothek, weil sie bei den Ausdrucken nachfragt (druck braucht Qt6::PrintSupport).
 add_library(unterlagen STATIC druckauswahl.h druckauswahl.cpp unterlagenliste.h unterlagenliste.cpp)
@@ -393,6 +414,7 @@ if(TARGET Qt6::Multimedia)
     target_link_libraries(tanzturnier PRIVATE Qt6::Multimedia)
     set_property(SOURCE hintergrundvideo.cpp APPEND PROPERTY COMPILE_DEFINITIONS TANZTURNIER_HINTERGRUNDVIDEO)
 endif()
+target_sources(tanzturnier PRIVATE kopierdialog.h kopierdialog.cpp)
 tz_vorkompiliert(tanzturnier STD CORE NETZ GUI FENSTER)
 # windows.h und C++/WinRT vertragen die Qt-Makros (emit, slots) nicht vorneweg.
 set_source_files_properties(main.cpp wachhalten.cpp videodecklink.cpp videosignal.cpp
@@ -464,6 +486,14 @@ if(BUILD_TESTING)
         target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)
         add_test(NAME ${t} COMMAND ${t})
     endforeach()
+    # Was Zeitplan und Turnierseiten zeigen und ablegen, ohne Oberfläche.
+    foreach(t tst_zeitplanseite tst_turnierseiten tst_checkinseiten tst_stammseiten tst_ajslogik tst_rundenseiten tst_maskeninhalt tst_personalplantexte)
+        add_executable(${t} ${t}.cpp)
+        target_include_directories(${t} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+        target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)
+        target_compile_definitions(${t} PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+        add_test(NAME ${t} COMMAND ${t})
+    endforeach()
     # Auskunft auf der Befehlszeile, auch ohne Bildschirm.
     add_executable(tst_aufruf tst_aufruf.cpp)
     target_link_libraries(tst_aufruf PRIVATE Qt6::Core Qt6::Test)
@@ -530,7 +560,7 @@ if(BUILD_TESTING)
     # AJS-Erfassungsmaske: Tippfolge, die früher abstürzte (Item nach Neuaufbau benutzt).
     add_executable(tst_ajsdialog tst_ajsdialog.cpp ajsdialog.h ajsdialog.cpp eingabetabelle.h eingabetabelle.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
     target_include_directories(tst_ajsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(tst_ajsdialog PRIVATE kern daten sprache systemfarben Qt6::Widgets Qt6::Test)
+    target_link_libraries(tst_ajsdialog PRIVATE ablauflogik kern daten sprache systemfarben Qt6::Widgets Qt6::Test)
     target_compile_definitions(tst_ajsdialog PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_ajsdialog COMMAND tst_ajsdialog)
     set_tests_properties(tst_ajsdialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")

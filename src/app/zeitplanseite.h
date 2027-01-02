@@ -9,6 +9,7 @@
 #include "kern/planregeln.h"
 #include "kern/zeitplan.h"
 #include "seiten.h"
+#include "zeitplantabelle.h"
 
 #include <QDialog>
 #include <QHash>
@@ -19,6 +20,7 @@
 class QAction;
 class QCheckBox;
 class QDoubleSpinBox;
+class QFormLayout;
 class QMenu;
 class QSpinBox;
 class QTabBar;
@@ -28,10 +30,9 @@ class QUndoStack;
 
 namespace tz {
 
+class Umbruchzeile;
 class Zeitachse;
-
-// "9", "9:30", "0930", "9.30" → "09:30"; leer bleibt leer, sonst nullopt.
-std::optional<QString> leseUhrzeit(const QString &eingabe);
+struct Vorratseintrag;
 
 class ZeitplanSeite : public Seite {
     Q_OBJECT
@@ -92,18 +93,30 @@ private:
         std::map<int, int> flaechen; // je Turnier-ID, nach ihr richtet sich der Saalmonitor
         bool operator==(const Planstand &) const = default;
     };
-    struct Hinweis {
-        QString text;
-        int positionId = 0;
-        QString knopf;                                  // leer: nichts zu tun
-        std::function<bool(Veranstaltung &)> vorschlag; // Handlung zum Knopf
-        int art = 0;                                    // 0 Vorschlag, 1 weich, 2 hart
-    };
+
+    // Aufbau in der Reihenfolge des Konstruktors
+    QLayout *erstelleKopf();
+    void erstelleTagesleiste();
+    QLayout *erstelleBefehle();
+    void erstellePlanbefehle(Umbruchzeile *zeile); // mit der Auswahl, Turniertag, Vorgaben
+    QAction *befehl(Umbruchzeile *zeile, const QString &text, const QString &hilfe, const QKeySequence &taste, const std::function<void()> &f,
+                    bool mitAuswahl);
+    QWidget *erstelleAnsichten();
+    void erstelleTabelle(QWidget *eltern);
+    QWidget *erstelleVorratsseite();
+    QWidget *erstelleHinweisseite();
+    void verbindeKopf();
+    void verbindeTabelle();
+    void verbindeAchse();
+    void verbindeVorrat();
+    void hinweisGewaehlt();
+    void uebernimmVorschlag();
 
     Planstand planstand() const;
     void pruefeVerlauf();
     bool gesperrt(); // Arbeitsplatz „nur Ansicht“, mit Meldung
     bool wendeAn(const Planstand &s); // Widerrufen, Wiederholen
+    void stelleTurniereZurueck(const Planstand &s);
     bool aendere(const QString &name, const std::function<bool(Veranstaltung &)> &f);
     void aktualisiere();
     void rechne(); // Plan und, am Turniertag, Prognose
@@ -111,17 +124,20 @@ private:
     bool inEingabe() const;
     std::string jetzt() const;
     bool aendereIstzeit(int positionId, const std::function<bool(Veranstaltung &)> &f);
-    // Angezeigte Zeiten: Prognose bzw. Ist-Zeiten, sonst der Plan.
-    std::pair<std::string, std::string> zeiten(int positionId) const;
     const Prognosezeit *lauf(int positionId) const { return m_prognose ? m_prognose->zeit(positionId) : nullptr; }
     void fuelleTage();
     void fuelleTabelle();
+    static QTableWidgetItem *zelle(const Planzeile &z, int spalte);
     void fuelleAchse();
     void fuelleVorrat();
+    QTreeWidgetItem *vorratszeile(QTreeWidgetItem *eltern, const Vorratseintrag &e, const QByteArray &gewaehlt);
     void fuelleHinweise();
     void aktualisiereStand();
     void aktualisiereRegeln(); // Knopf und offenes Fenster aus m_pruefung
     void zelleGeaendert(QTableWidgetItem *item);
+    void uebernimmUhrzeit(const QString &text, const QString &name, const std::function<void(Veranstaltung &, const std::string &)> &setze);
+    void uebernimmZahl(int id, const QString &text, bool gruppen);
+    void lehneEingabeAb(const QString &grund);
     void uebernimmAuswahl(const QList<int> &ids);
     void melde(const QString &text, bool fehler = true);
 
@@ -131,23 +147,19 @@ private:
     void bearbeite(int id);
     void bearbeiteVorgaben(int turnierId); // 0 = Veranstaltung
     void zeigeMenue(int id, const QPoint &wo);
+    void fuelleStartmenue(QMenu &m, int id);
+    void fuelleTurniermenue(QMenu &m, int turnierId);
     void planeAuswahlEin();
-    // Probe auf einer Kopie: Plan nach dem Ablegen oder Grund.
-    std::optional<Veranstaltung> probe(const QByteArray &nutzlast, int flaecheId, int vorId, bool ganzesTurnier,
-                                       QString *grund) const;
+    Umfang frageUmfang(const QByteArray &nutzlast, int flaecheId, int vorId);
+    bool bestaetigt(const QString &titel, const QString &text, int vorgabe); // QMessageBox::Yes oder No
     // R4-GV-2: Fragt einmal, ob der Saalmonitor mit umzieht, wenn Turniere ganz in einen anderen Saal wechseln.
     // Ergebnis: neue Fläche je Turnier-ID; `gesperrt`: Meldung zu Turnieren, die gerade anderswo bearbeitet werden.
     std::map<int, int> frageSaalmonitor(const Zeitplan &neu, QString *gesperrt);
-    int teilweiseGewaehlt(const QList<int> &ids, int flaecheId) const; // Turnier-ID oder 0
+    QString bearbeitetVon(int turnierId) const; // Rechner im Netz, leer = frei
 
-    QList<int> flaechenDesTags() const;
-    QString flaechenName(int id) const;
-    QString turnierName(int id) const;
-    QString positionsName(const Zeitplanposition &p, const Planzeit *z) const; // ohne Turnier
-    QString nennung(int positionId, const Zeitplanrechnung &e) const;          // mit Turnier
-    QString verspaetungText(int flaecheId) const;
-    bool istVerspaetet(int flaecheId) const;
-    QString verstossText(const Planverstoss &x) const;
+    // Namen und Zeiten für die Anzeige; nur für einen Durchgang, verweist auf Plan und Rechnung.
+    Zeitplantexte texte() const { return texte(m_rechnung); }
+    Zeitplantexte texte(const Zeitplanrechnung &e) const;
 
     QTabBar *m_tage = nullptr;
     QLabel *m_stand = nullptr;
@@ -168,7 +180,7 @@ private:
     QPushButton *m_veroeffentlichen = nullptr, *m_drucken = nullptr;
     QUndoStack *m_verlauf = nullptr;
     QList<QAction *> m_auswahlAktionen;
-    QList<Hinweis> m_hinweisliste;
+    QList<Planhinweis> m_hinweisliste;
     QList<int> m_auswahl;
     Planstand m_letzter;
     std::string m_kennung;
@@ -192,6 +204,12 @@ public:
     Zeitplanposition ergebnis() const;
 
 private:
+    QSpinBox *zahl(int hoechstens, const QString &nullText, const QString &einheit = {});
+    void fuegeRundenfelderEin(QFormLayout *form, const Veranstaltung &v, const Turnier &t);
+    void fuegeTanzwahlEin(QFormLayout *form, const Turnier &t, const std::vector<std::string> &rundentaenze);
+    void fuegeBlockfelderEin(QFormLayout *form);
+    QString hindernis() const;
+
     Zeitplanposition m_p;
     QLineEdit *m_titel = nullptr, *m_nichtVor = nullptr;
     QSpinBox *m_gruppen = nullptr, *m_paare = nullptr, *m_dauer = nullptr, *m_mindest = nullptr;
