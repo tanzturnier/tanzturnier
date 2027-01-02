@@ -39,6 +39,8 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QListWidget>
+#include <QMenu>
+#include <QMenuBar>
 #include <QPointer>
 #include <QPushButton>
 #include <QScopeGuard>
@@ -142,6 +144,22 @@ void aufstellungMelden(const std::function<void(bool, const QString &)> &pruefe)
     pruefe(folge.value(0) == QStringLiteral("Team 1/7") && folge.contains(QStringLiteral("geändert")) && gemeldet.startende && gemeldet.aktive.size() == 1
                && gemeldet.aktive[0].jetzt == "Neu, Probe",
            QStringLiteral("Aufstellungen: neue Person und Startende als Änderung am Team gemeldet (%1)").arg(folge.join(QStringLiteral(", "))));
+}
+
+// Am Arbeitsplatz bleiben von der Arbeit an der Veranstaltung nur Drucken und der Webseiten-Export.
+void menuesAmArbeitsplatz(const Hauptfenster &platz, const std::function<void(bool, const QString &)> &pruefe)
+{
+    const auto frei = [&platz](const QString &text) {
+        const auto alle = platz.menuBar()->findChildren<QAction *>();
+        const auto a = std::ranges::find_if(alle, [&](const QAction *x) { return x->text().remove(u'&') == text; });
+        return a == alle.end() ? QStringLiteral("fehlt") : (*a)->isEnabled() ? QStringLiteral("frei") : QStringLiteral("gesperrt");
+    };
+    QStringList ist;
+    for (const QString &text : {QStringLiteral("Drucken"), QStringLiteral("Ergebnisse als Webseiten exportieren …"), QStringLiteral("Videoausgabe …"),
+                                QStringLiteral("Jetzt speichern"), QStringLiteral("Neues Turnier"), QStringLiteral("Errechnete Kombination …")})
+        ist << frei(text);
+    pruefe(ist.join(u' ') == QStringLiteral("frei frei frei gesperrt gesperrt gesperrt"),
+           QStringLiteral("Menüs am Arbeitsplatz: Drucken, Webseiten und Video frei, Speichern, Neues Turnier und Kombination gesperrt (%1)").arg(ist.join(u' ')));
 }
 
 } // namespace
@@ -415,6 +433,7 @@ void netzSelbsttest(Hauptfenster &f, const std::function<void(bool, const QStrin
         }
         auto *digis = tf->findChild<QPushButton *>(QStringLiteral("digisEinrichten"));
         pruefe(digis && !digis->isEnabled(), QStringLiteral("Digis am Arbeitsplatz gesperrt"));
+        menuesAmArbeitsplatz(ap, pruefe);
         if (QPointer<TurnierFenster> dort = f.oeffneTurnierfenster(0)) {
             auto *h = dort->findChild<QLabel *>(QStringLiteral("sperrhinweis"));
             pruefe(h && h->isVisibleTo(dort) && h->text().contains(QStringLiteral("Arbeitsplatz-Test")) && !hr->haeltSperre(id),

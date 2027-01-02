@@ -98,6 +98,15 @@ QJsonObject teilnehmerGanz(int id)
                                                                       {"scores", QJsonArray{platz(9001, 3), platz(9002, 2), punkte(9003)}}}}}}}}};
 }
 
+HttpAntwort nein(int nummer, const char *text) { return meldung(Status::Conflict, nummer, QString::fromLatin1(text)); }
+
+QJsonObject mit(QJsonObject o, const QJsonObject &angaben)
+{
+    for (auto e = angaben.begin(); e != angaben.end(); ++e)
+        o[e.key()] = e.value();
+    return o;
+}
+
 } // namespace
 
 HttpAntwort WdsfAttrappe::antwort(const QByteArray &typ, const QByteArray &inhalt) const
@@ -105,16 +114,11 @@ HttpAntwort WdsfAttrappe::antwort(const QByteArray &typ, const QByteArray &inhal
     if (listen.contains(typ))
         return HttpAntwort("application/vnd.worlddancesport." + typ + "+json", json(listen.value(typ)));
     if (!wettbewerbsangaben.isEmpty() && (typ == "competition" || typ == "competitions")) {
-        const auto mit = [this](QJsonObject o) {
-            for (auto e = wettbewerbsangaben.begin(); e != wettbewerbsangaben.end(); ++e)
-                o[e.key()] = e.value();
-            return o;
-        };
         const QJsonDocument d = QJsonDocument::fromJson(inhalt);
         QJsonArray l;
         for (const QJsonValue &w : d.array())
-            l << mit(w.toObject());
-        return HttpAntwort("application/vnd.worlddancesport." + typ + "+json", d.isArray() ? json(l) : json(mit(d.object())));
+            l << mit(w.toObject(), wettbewerbsangaben);
+        return HttpAntwort("application/vnd.worlddancesport." + typ + "+json", d.isArray() ? json(l) : json(mit(d.object(), wettbewerbsangaben)));
     }
     return HttpAntwort("application/vnd.worlddancesport." + typ + "+json", inhalt);
 }
@@ -149,14 +153,22 @@ std::optional<HttpAntwort> WdsfAttrappe::vorab(const QString &pfad, const HttpAn
 
 WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
 {
-    const QString b = QStringLiteral("/api/2");
-    const auto get = [&](const QString &pfad, auto handler) { m_http.route(b + pfad, HttpMethode::Get, handler); };
-
-    m_http.route(b + QStringLiteral("/fremd"), HttpMethode::Get, [this] {
+    get(QStringLiteral("/fremd"), [this] {
         ++fremd;
         return HttpAntwort("application/json", "[]");
     });
+    stammdatenrouten();
+    veranstaltungsrouten();
+    teilnehmerrouten();
+    offiziellenrouten();
+    personenrouten();
+    paarrouten();
+    teamrouten();
+    schreibrouten();
+}
 
+void WdsfAttrappe::stammdatenrouten()
+{
     get(QStringLiteral("/country"), [this](const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("/country"), a))
             return *v;
@@ -181,22 +193,23 @@ WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
                              {"reason", w.toInt() % 2 ? "" : "The couple is too young for this competition."}};
         return antwort("age.verifications", json(l));
     });
+}
 
-    const auto mit = [](QJsonObject o, const QJsonObject &angaben) {
-        for (auto e = angaben.begin(); e != angaben.end(); ++e)
-            o[e.key()] = e.value();
-        return o;
-    };
-    const auto gruppe = [this, mit] {
-        return mit({{"id", 5}, {"location", "Musterstadt"}, {"country", "Germany"}, {"startDate", "2027-03-13"}, {"endDate", "2027-03-14"}}, gruppenangaben);
-    };
-    get(QStringLiteral("/group"), [this, gruppe](const HttpAnfrage &a) {
+
+QJsonObject WdsfAttrappe::gruppe() const
+{
+    return mit({{"id", 5}, {"location", "Musterstadt"}, {"country", "Germany"}, {"startDate", "2027-03-13"}, {"endDate", "2027-03-14"}}, gruppenangaben);
+}
+
+void WdsfAttrappe::veranstaltungsrouten()
+{
+    get(QStringLiteral("/group"), [this](const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("/group"), a))
             return *v;
         const QString ort = a.query().queryItemValue("Location", QUrl::FullyDecoded);
         return antwort("groups", json(ort.isEmpty() || ort == gruppe()["location"].toString() ? QJsonArray{gruppe()} : QJsonArray{}));
     });
-    get(QStringLiteral("/group/<arg>"), [this, gruppe](int id, const HttpAnfrage &a) {
+    get(QStringLiteral("/group/<arg>"), [this](int id, const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("/group/%1").arg(id), a))
             return *v;
         QJsonObject g = gruppe();
@@ -208,38 +221,12 @@ WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
         return antwort("group", json(g));
     });
 
-    get(QStringLiteral("/competition"), [this, mit](const HttpAnfrage &a) {
+    get(QStringLiteral("/competition"), [this](const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("/competition"), a))
             return *v;
-        if (!wettbewerbeDerGruppe.isEmpty()) {
-            QJsonArray l;
-            for (auto w = wettbewerbeDerGruppe.cbegin(); w != wettbewerbeDerGruppe.cend(); ++w)
-                l << mit(wettbewerb(w.key(), false), w.value());
-            return antwort("competitions", json(l));
-        }
-        const QUrlQuery q = a.query();
-        bool ok1 = true, ok2 = true;
-        int seite = q.hasQueryItem("Page") ? q.queryItemValue("Page").toInt(&ok1) : (seiten == Seiten::AbNull ? 0 : 1);
-        const int verlangt = q.hasQueryItem("PageSize") ? q.queryItemValue("PageSize").toInt(&ok2) : 50;
-        const HttpAntwort ungueltig = meldung(Status::BadRequest, 8, QStringLiteral("The pagination values are invalid."));
-        if (!ok1 || !ok2 || seite < 0 || verlangt < 1)
-            return ungueltig;
-        if (seiten != Seiten::AbNull) {
-            if (seite == 0 && seiten == Seiten::AbEinsNullAbgelehnt)
-                return ungueltig;
-            seite = std::max(0, seite - 1);
-        }
-        // Ein Filter engt auf wenige ein, damit Tests beides sehen.
-        const int gesamt = q.hasQueryItem("Location") ? 3 : q.hasQueryItem("GroupId") ? 2 : wettbewerbe;
-        const int groesse = std::min(verlangt, groessteSeite);
-        if (seite > 0 && seite * groesse >= gesamt)
-            return ungueltig;
-        QJsonArray l;
-        for (int i = seite * groesse; i < std::min(gesamt, (seite + 1) * groesse); ++i)
-            l << wettbewerb(1000 + i, false);
-        return antwort("competitions", json(l));
+        return wettbewerbsliste(a.query());
     });
-    get(QStringLiteral("/competition/<arg>"), [this, mit](int id, const HttpAnfrage &a) {
+    get(QStringLiteral("/competition/<arg>"), [this](int id, const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("/competition/%1").arg(id), a))
             return *v;
         if (wettbewerbsstatus.contains(id)) {
@@ -251,7 +238,41 @@ WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
             return meldung(Status::NotFound, 3000, QStringLiteral("Competition not found."));
         return antwort("competition", json(wettbewerb(id, true)));
     });
+}
 
+// /competition ohne Kennung: seitenweise, außer die Wettbewerbe sind vorgegeben.
+HttpAntwort WdsfAttrappe::wettbewerbsliste(const QUrlQuery &q) const
+{
+    if (!wettbewerbeDerGruppe.isEmpty()) {
+        QJsonArray l;
+        for (auto w = wettbewerbeDerGruppe.cbegin(); w != wettbewerbeDerGruppe.cend(); ++w)
+            l << mit(wettbewerb(w.key(), false), w.value());
+        return antwort("competitions", json(l));
+    }
+    bool ok1 = true, ok2 = true;
+    int seite = q.hasQueryItem("Page") ? q.queryItemValue("Page").toInt(&ok1) : (seiten == Seiten::AbNull ? 0 : 1);
+    const int verlangt = q.hasQueryItem("PageSize") ? q.queryItemValue("PageSize").toInt(&ok2) : 50;
+    const HttpAntwort ungueltig = meldung(Status::BadRequest, 8, QStringLiteral("The pagination values are invalid."));
+    if (!ok1 || !ok2 || seite < 0 || verlangt < 1)
+        return ungueltig;
+    if (seiten != Seiten::AbNull) {
+        if (seite == 0 && seiten == Seiten::AbEinsNullAbgelehnt)
+            return ungueltig;
+        seite = std::max(0, seite - 1);
+    }
+    // Ein Filter engt auf wenige ein, damit Tests beides sehen.
+    const int gesamt = q.hasQueryItem("Location") ? 3 : q.hasQueryItem("GroupId") ? 2 : wettbewerbe;
+    const int groesse = std::min(verlangt, groessteSeite);
+    if (seite > 0 && seite * groesse >= gesamt)
+        return ungueltig;
+    QJsonArray l;
+    for (int i = seite * groesse; i < std::min(gesamt, (seite + 1) * groesse); ++i)
+        l << wettbewerb(1000 + i, false);
+    return antwort("competitions", json(l));
+}
+
+void WdsfAttrappe::teilnehmerrouten()
+{
     get(QStringLiteral("/participant"), [this](const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("/participant"), a))
             return *v;
@@ -283,7 +304,10 @@ WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
             return antwort("participant." + teilnehmer[id]["art"].toString(QStringLiteral("couple")).toLatin1(), json(teilnehmer[id]));
         return antwort("participant.couple", json(teilnehmerGanz(id)));
     });
+}
 
+void WdsfAttrappe::offiziellenrouten()
+{
     get(QStringLiteral("/official"), [this](const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("/official"), a))
             return *v;
@@ -304,7 +328,10 @@ WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
             return *v;
         return antwort("official", json(offizielle.contains(id) ? offizielle.value(id) : offizieller(id, true)));
     });
+}
 
+void WdsfAttrappe::personenrouten()
+{
     const QJsonArray personen{QJsonObject{{"id", "10000001"}, {"name", "Max"}, {"surname", "Muster"}, {"nickname", ""}, {"country", "GER"},
                                           {"sex", "Male"}, {"ageGroup", "Adult"},
                                           {"licenses", QJsonArray{QJsonObject{{"type", "Athlete"}, {"division", "General"}}}}},
@@ -341,7 +368,10 @@ WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
                                                     QJsonObject{{"type", "Adjudicator"}, {"status", "Expired"}, {"division", "General"},
                                                                 {"expiresOn", "2025-12-31"}}}}}));
     });
+}
 
+void WdsfAttrappe::paarrouten()
+{
     const QJsonObject paarExport{{"id", "rls-1234"}, {"displayName", "Max Muster - Erika Beispiel"}, {"manName", "Max"}, {"manSurname", "Muster"},
                                  {"manNationality", "Germany"}, {"womanName", "Erika"}, {"womanSurname", "Beispiel"},
                                  {"womanNationality", "Germany"}, {"country", "GER"}, {"manMin", 10000001}, {"womanMin", 10000002},
@@ -367,7 +397,10 @@ WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
                                                   {"man", 10000001}, {"woman", 10000002}, {"customManName", QJsonValue()},
                                                   {"customWomanName", QJsonValue()}, {"nationalReference", "DE-42"}}));
     });
+}
 
+void WdsfAttrappe::teamrouten()
+{
     get(QStringLiteral("/team"), [this](const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("/team"), a))
             return *v;
@@ -403,8 +436,6 @@ WdsfAttrappe::WdsfAttrappe(const QByteArray &token) : m_token(token)
                                                               {"points", 1795}, {"manMin", 10000003}, {"womanMin", 10000004},
                                                               {"coupleId", "rls-1300"}}}));
     });
-
-    schreibrouten();
 }
 
 // --- Schreiben ----------------------------------------------------------------
@@ -426,7 +457,6 @@ std::optional<HttpAntwort> WdsfAttrappe::vorabSchreibend(const QString &zeile, c
 
 std::optional<HttpAntwort> WdsfAttrappe::pruefeTeilnehmer(int wettbewerb, int id, const QJsonObject &o, const QByteArray &roh) const
 {
-    const auto nein = [](int nummer, const char *text) { return meldung(Status::Conflict, nummer, QString::fromLatin1(text)); };
     if (serverfehlerBei.contains(id))
         return meldung(Status::NotImplemented, 0, QStringLiteral("Interner Fehler"));
     const QString w = wettbewerbsstatus.value(wettbewerb);
@@ -448,129 +478,160 @@ std::optional<HttpAntwort> WdsfAttrappe::pruefeTeilnehmer(int wettbewerb, int id
     }
     if (roh.count("\"kind\"") != roh.count("{\"kind\"")) // wie .NET in der Voreinstellung: Kennzeichen zuerst
         return nein(4, "The payload is invalid.");
+    for (const auto &r : o["rounds"].toArray())
+        if (auto v = pruefeRunde(wettbewerb, r.toObject()))
+            return v;
+    return std::nullopt;
+}
+
+std::optional<HttpAntwort> WdsfAttrappe::pruefeRunde(int wettbewerb, const QJsonObject &runde) const
+{
     static const QStringList namen{"1", "R", "2", "3", "4", "5", "6", "7", "8", "9", "F"};
-    static const QStringList arten{"mark", "final", "onScale3", "onScaleSkating"};
-    for (const auto &r : o["rounds"].toArray()) {
-        if (!namen.contains(r.toObject()["name"].toString()))
-            return nein(8000, "Unknown round name.");
-        for (const auto &t : r.toObject()["dances"].toArray()) {
-            if (t.toObject()["name"].toString().isEmpty())
-                return nein(8001, "A dance name is missing.");
-            QSet<int> schon;
-            for (const auto &s : t.toObject()["scores"].toArray()) {
-                const QJsonObject x = s.toObject();
-                const int wr = x["adjudicator"].toInt();
-                if (!arten.contains(x["kind"].toString()))
-                    return nein(8005, "Invalid score type.");
-                if (!offizielle.contains(wr))
-                    return nein(8003, "Unknown competition official.");
-                if (offizielle[wr]["competitionId"].toInt() != wettbewerb)
-                    return nein(8004, "The official does not officiate at this competition.");
-                if (offizielle[wr]["task"].toString() != QLatin1String("Adjudicator") && !x.contains(QLatin1String("reduction")))
-                    return nein(8006, "Only adjudicators can give scores.");
-                if (schon.contains(wr))
-                    return nein(8007, "An adjudicator has given multiple scores for the same dance.");
-                schon.insert(wr);
-            }
-        }
+    if (!namen.contains(runde["name"].toString()))
+        return nein(8000, "Unknown round name.");
+    for (const auto &t : runde["dances"].toArray()) {
+        if (t.toObject()["name"].toString().isEmpty())
+            return nein(8001, "A dance name is missing.");
+        QSet<int> schon;
+        for (const auto &s : t.toObject()["scores"].toArray())
+            if (auto v = pruefeWertung(wettbewerb, s.toObject(), schon))
+                return v;
     }
     return std::nullopt;
+}
+
+// `schon`: Wertungsrichter, die diesen Tanz bereits gewertet haben.
+std::optional<HttpAntwort> WdsfAttrappe::pruefeWertung(int wettbewerb, const QJsonObject &wertung, QSet<int> &schon) const
+{
+    static const QStringList arten{"mark", "final", "onScale3", "onScaleSkating"};
+    const int wr = wertung["adjudicator"].toInt();
+    if (!arten.contains(wertung["kind"].toString()))
+        return nein(8005, "Invalid score type.");
+    if (!offizielle.contains(wr))
+        return nein(8003, "Unknown competition official.");
+    if (offizielle[wr]["competitionId"].toInt() != wettbewerb)
+        return nein(8004, "The official does not officiate at this competition.");
+    if (offizielle[wr]["task"].toString() != QLatin1String("Adjudicator") && !wertung.contains(QLatin1String("reduction")))
+        return nein(8006, "Only adjudicators can give scores.");
+    if (schon.contains(wr))
+        return nein(8007, "An adjudicator has given multiple scores for the same dance.");
+    schon.insert(wr);
+    return std::nullopt;
+}
+
+namespace {
+
+HttpAntwort fertig(int code, int nummer, const char *text, int id)
+{
+    HttpAntwort a(QJsonObject{{"code", code}, {"messageId", nummer}, {"message", text}, {"id", QString::number(id)}}, static_cast<Status>(code));
+    a.setzeKopf("Content-Type", "application/vnd.worlddancesport.status+json");
+    return a;
+}
+
+QString artAus(const HttpAnfrage &a)
+{
+    const QByteArray typ = a.value("Content-Type");
+    return typ.contains(".team") ? QStringLiteral("team") : typ.contains(".single") ? QStringLiteral("single") : QStringLiteral("couple");
+}
+
+} // namespace
+
+HttpAntwort WdsfAttrappe::aendereTeilnehmer(int id, const HttpAnfrage &a)
+{
+    if (auto v = vorabSchreibend(QStringLiteral("PUT /participant/%1").arg(id), QStringLiteral("participant."), a))
+        return *v;
+    if (!teilnehmer.contains(id))
+        return meldung(Status::Conflict, 1002, QStringLiteral("The participant does not exist."));
+    const QJsonObject o = QJsonDocument::fromJson(a.body()).object();
+    QJsonObject p = teilnehmer.value(id);
+    const int w = p["competitionId"].toInt();
+    if (p["art"].toString(QStringLiteral("couple")) != artAus(a))
+        return meldung(static_cast<Status>(415), 1004, QStringLiteral("The competition does not take participants of this kind."));
+    if (o.contains(QLatin1String("competitionId")) && o["competitionId"].toInt() != w)
+        return meldung(Status::Conflict, 1003, QStringLiteral("The payload's competitionId is not the participant's competition."));
+    if (auto v = pruefeTeilnehmer(w, id, o, a.body()))
+        return *v;
+    for (const char *feld : {"status", "rounds"})
+        if (o.contains(QLatin1String(feld)))
+            p[QLatin1String(feld)] = o[QLatin1String(feld)];
+    if (o["number"].toInt() > 0)
+        p["number"] = o["number"];
+    if (!o["rank"].toString().isEmpty())
+        p["rank"] = o["rank"];
+    if (p["status"].toString() != QLatin1String("Present")) {
+        p["rank"] = "0";
+        p["rounds"] = QJsonArray();
+    }
+    teilnehmer[id] = p;
+    return fertig(200, 3, "Entity updated.", id);
+}
+
+HttpAntwort WdsfAttrappe::meldeTeilnehmer(const HttpAnfrage &a)
+{
+    if (auto v = vorabSchreibend(QStringLiteral("POST /participant"), QStringLiteral("participant."), a))
+        return *v;
+    QJsonObject o = QJsonDocument::fromJson(a.body()).object();
+    const int w = o["competitionId"].toInt();
+    if (auto v = pruefeTeilnehmer(w, 0, o, a.body()))
+        return *v;
+    for (const QJsonObject &p : std::as_const(teilnehmer))
+        if (p["competitionId"].toInt() == w)
+            for (const char *feld : {"coupleId", "teamId", "personId"})
+                if (o.contains(QLatin1String(feld)) && p[QLatin1String(feld)] == o[QLatin1String(feld)])
+                    return meldung(Status::Conflict, 1013, QStringLiteral("The participant is already registered at this competition."));
+    const int id = teilnehmer.isEmpty() ? 5000 : teilnehmer.lastKey() + 1;
+    o["id"] = id;
+    o["art"] = artAus(a);
+    if (!o.contains(QLatin1String("status")))
+        o["status"] = "Present";
+    teilnehmer[id] = o;
+    return fertig(201, 2, "Entity created.", id);
+}
+
+HttpAntwort WdsfAttrappe::meldeOffiziellen(const HttpAnfrage &a)
+{
+    if (auto v = vorabSchreibend(QStringLiteral("POST /official"), QStringLiteral("official"), a))
+        return *v;
+    QJsonObject o = QJsonDocument::fromJson(a.body()).object();
+    static const QStringList aufgaben{"Adjudicator", "Chairperson", "Chairman", "Scrutiny", "Invigilator", "HeadJudge", "DJ"};
+    if (o["min"].toInt() <= 0)
+        return meldung(Status::Conflict, 6000, QStringLiteral("The MIN for the official is missing."));
+    if (!aufgaben.contains(o["task"].toString()))
+        return meldung(Status::Conflict, 6001, QStringLiteral("The official's task is not valid."));
+    const int id = offizielle.isEmpty() ? 7000 : offizielle.lastKey() + 1;
+    o["id"] = id;
+    offizielle[id] = o;
+    return fertig(201, 2, "Entity created.", id);
+}
+
+HttpAntwort WdsfAttrappe::aendereStatus(int id, const HttpAnfrage &a)
+{
+    if (auto v = vorabSchreibend(QStringLiteral("PUT /competition/%1").arg(id), QStringLiteral("competition"), a))
+        return *v;
+    static const QStringList stati{"PreRegistration", "Registering", "RegistrationClosed", "InProgress", "Processing", "Closed", "Canceled"};
+    const QString neu = QJsonDocument::fromJson(a.body()).object()["status"].toString();
+    if (!wettbewerbsstatus.contains(id))
+        return nein(3001, "The competition does not exist.");
+    const QString alt = wettbewerbsstatus.value(id);
+    if (alt == QLatin1String("Closed") || alt == QLatin1String("Canceled"))
+        return nein(3003, "The competition status can not be changed once it is closed.");
+    if (!stati.contains(neu))
+        return nein(3004, "The competition status is invalid.");
+    if (neu == QLatin1String("Processing") || neu == QLatin1String("Closed"))
+        for (const QJsonObject &p : std::as_const(teilnehmer))
+            if (p["competitionId"].toInt() == id && p["status"].toString() == QLatin1String("Present") && p["rank"].toString().toInt() <= 0)
+                return nein(3012, "Not all present participants were ranked.");
+    wettbewerbsstatus[id] = neu;
+    return fertig(200, 3, "Entity updated.", id);
 }
 
 void WdsfAttrappe::schreibrouten()
 {
     const QString b = QStringLiteral("/api/2");
-    const auto fertig = [](int code, int nummer, const char *text, int id) {
-        HttpAntwort a(QJsonObject{{"code", code}, {"messageId", nummer}, {"message", text}, {"id", QString::number(id)}}, static_cast<Status>(code));
-        a.setzeKopf("Content-Type", "application/vnd.worlddancesport.status+json");
-        return a;
-    };
-    const auto artAus = [](const HttpAnfrage &a) {
-        const QByteArray typ = a.value("Content-Type");
-        return typ.contains(".team") ? QStringLiteral("team") : typ.contains(".single") ? QStringLiteral("single") : QStringLiteral("couple");
-    };
-    m_http.route(b + QStringLiteral("/participant/<arg>"), HttpMethode::Put, [this, fertig, artAus](int id, const HttpAnfrage &a) {
-        if (auto v = vorabSchreibend(QStringLiteral("PUT /participant/%1").arg(id), QStringLiteral("participant."), a))
-            return *v;
-        if (!teilnehmer.contains(id))
-            return meldung(Status::Conflict, 1002, QStringLiteral("The participant does not exist."));
-        const QJsonObject o = QJsonDocument::fromJson(a.body()).object();
-        QJsonObject p = teilnehmer.value(id);
-        const int w = p["competitionId"].toInt();
-        if (p["art"].toString(QStringLiteral("couple")) != artAus(a))
-            return meldung(static_cast<Status>(415), 1004, QStringLiteral("The competition does not take participants of this kind."));
-        if (o.contains(QLatin1String("competitionId")) && o["competitionId"].toInt() != w)
-            return meldung(Status::Conflict, 1003, QStringLiteral("The payload's competitionId is not the participant's competition."));
-        if (auto v = pruefeTeilnehmer(w, id, o, a.body()))
-            return *v;
-        for (const char *feld : {"status", "rounds"})
-            if (o.contains(QLatin1String(feld)))
-                p[QLatin1String(feld)] = o[QLatin1String(feld)];
-        if (o["number"].toInt() > 0)
-            p["number"] = o["number"];
-        if (!o["rank"].toString().isEmpty())
-            p["rank"] = o["rank"];
-        if (p["status"].toString() != QLatin1String("Present")) {
-            p["rank"] = "0";
-            p["rounds"] = QJsonArray();
-        }
-        teilnehmer[id] = p;
-        return fertig(200, 3, "Entity updated.", id);
-    });
-    m_http.route(b + QStringLiteral("/participant"), HttpMethode::Post, [this, fertig, artAus](const HttpAnfrage &a) {
-        if (auto v = vorabSchreibend(QStringLiteral("POST /participant"), QStringLiteral("participant."), a))
-            return *v;
-        QJsonObject o = QJsonDocument::fromJson(a.body()).object();
-        const int w = o["competitionId"].toInt();
-        if (auto v = pruefeTeilnehmer(w, 0, o, a.body()))
-            return *v;
-        for (const QJsonObject &p : std::as_const(teilnehmer))
-            if (p["competitionId"].toInt() == w)
-                for (const char *feld : {"coupleId", "teamId", "personId"})
-                    if (o.contains(QLatin1String(feld)) && p[QLatin1String(feld)] == o[QLatin1String(feld)])
-                        return meldung(Status::Conflict, 1013, QStringLiteral("The participant is already registered at this competition."));
-        const int id = teilnehmer.isEmpty() ? 5000 : teilnehmer.lastKey() + 1;
-        o["id"] = id;
-        o["art"] = artAus(a);
-        if (!o.contains(QLatin1String("status")))
-            o["status"] = "Present";
-        teilnehmer[id] = o;
-        return fertig(201, 2, "Entity created.", id);
-    });
-    m_http.route(b + QStringLiteral("/official"), HttpMethode::Post, [this, fertig](const HttpAnfrage &a) {
-        if (auto v = vorabSchreibend(QStringLiteral("POST /official"), QStringLiteral("official"), a))
-            return *v;
-        QJsonObject o = QJsonDocument::fromJson(a.body()).object();
-        static const QStringList aufgaben{"Adjudicator", "Chairperson", "Chairman", "Scrutiny", "Invigilator", "HeadJudge", "DJ"};
-        if (o["min"].toInt() <= 0)
-            return meldung(Status::Conflict, 6000, QStringLiteral("The MIN for the official is missing."));
-        if (!aufgaben.contains(o["task"].toString()))
-            return meldung(Status::Conflict, 6001, QStringLiteral("The official's task is not valid."));
-        const int id = offizielle.isEmpty() ? 7000 : offizielle.lastKey() + 1;
-        o["id"] = id;
-        offizielle[id] = o;
-        return fertig(201, 2, "Entity created.", id);
-    });
-    m_http.route(b + QStringLiteral("/competition/<arg>"), HttpMethode::Put, [this, fertig](int id, const HttpAnfrage &a) {
-        if (auto v = vorabSchreibend(QStringLiteral("PUT /competition/%1").arg(id), QStringLiteral("competition"), a))
-            return *v;
-        const auto nein = [](int nummer, const char *text) { return meldung(Status::Conflict, nummer, QString::fromLatin1(text)); };
-        static const QStringList stati{"PreRegistration", "Registering", "RegistrationClosed", "InProgress", "Processing", "Closed", "Canceled"};
-        const QString neu = QJsonDocument::fromJson(a.body()).object()["status"].toString();
-        if (!wettbewerbsstatus.contains(id))
-            return nein(3001, "The competition does not exist.");
-        const QString alt = wettbewerbsstatus.value(id);
-        if (alt == QLatin1String("Closed") || alt == QLatin1String("Canceled"))
-            return nein(3003, "The competition status can not be changed once it is closed.");
-        if (!stati.contains(neu))
-            return nein(3004, "The competition status is invalid.");
-        if (neu == QLatin1String("Processing") || neu == QLatin1String("Closed"))
-            for (const QJsonObject &p : std::as_const(teilnehmer))
-                if (p["competitionId"].toInt() == id && p["status"].toString() == QLatin1String("Present") && p["rank"].toString().toInt() <= 0)
-                    return nein(3012, "Not all present participants were ranked.");
-        wettbewerbsstatus[id] = neu;
-        return fertig(200, 3, "Entity updated.", id);
-    });
+    m_http.route(b + QStringLiteral("/participant/<arg>"), HttpMethode::Put, [this](int id, const HttpAnfrage &a) { return aendereTeilnehmer(id, a); });
+    m_http.route(b + QStringLiteral("/participant"), HttpMethode::Post, [this](const HttpAnfrage &a) { return meldeTeilnehmer(a); });
+    m_http.route(b + QStringLiteral("/official"), HttpMethode::Post, [this](const HttpAnfrage &a) { return meldeOffiziellen(a); });
+    m_http.route(b + QStringLiteral("/competition/<arg>"), HttpMethode::Put, [this](int id, const HttpAnfrage &a) { return aendereStatus(id, a); });
 }
 
 bool WdsfAttrappe::starte(quint16 port)

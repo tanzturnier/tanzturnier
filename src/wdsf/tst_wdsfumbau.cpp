@@ -6,7 +6,9 @@
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 #include "testregelwerk.h"
+#include "wdsf/wdsfbestand.h"
 #include "wdsf/wdsfimport.h"
+#include "wdsf/wdsfoffizielle.h"
 #include "wdsf/wdsfupload.h"
 
 #include <QFile>
@@ -1195,6 +1197,526 @@ private slots:
             "Richter "}));
         GLEICH(starterabbild(v), (QStringList{"1 Art 2   () /   () Team „Team Eins“ Thema „Phoenix“ Kennung „rls-1“ Nation „Germany“ + Herr Nummer1 (10000301) m Austria + Dame Nummer1 (10000401) w ",
             "2 Art 2   () /   () Team „Team Zwei“ Thema „Phoenix“ Kennung „zwei“ Nation „Germany“ + Max Muster (10000501) m Germany + Eva Maria Muster (10000502) w Germany + Nele Neu (10000504)  "}));
+    }
+
+    // Lizenzprüfung gegen den vollständigen Bestand: je Meldung ein Mangel, dazu Wertungsrichter, Chairperson und DJ.
+    void lizenzen()
+    {
+        WdsfWettbewerbsdaten d = wettbewerb(11, 3);
+        d.offizielle << offizieller(90, "Chairman", QStringLiteral("Chair")) << offizieller(91, "DJ", QStringLiteral("Musik"));
+        Veranstaltung v = ausDaten(d);
+        WdsfBestand b;
+        const QDate vorher(2027, 3, 5), danach(2027, 4, 1);
+        const auto person = [&b](int min, const QString &vorname, const QString &nachname, const QString &art, const std::function<void(WdsfLizenz &)> &dazu = {}) {
+            WdsfPerson p;
+            p.min = min;
+            p.vorname = vorname;
+            p.nachname = nachname;
+            p.name = vorname + QLatin1Char(' ') + nachname;
+            WdsfLizenz l;
+            l.art = art;
+            l.division = QStringLiteral("General");
+            if (dazu)
+                dazu(l);
+            p.lizenzen << l;
+            b.personen << p;
+        };
+        for (int i = 0; i < 10; ++i) { // Paar 10 steht nicht im Bestand
+            const auto lizenz = [&](WdsfLizenz &l) {
+                if (i == 1)
+                    l.gueltigBis = vorher;
+                if (i == 2)
+                    l.division = QStringLiteral("PD");
+                if (i == 3)
+                    l.ranglisteGesperrtBis = l.meisterschaftGesperrtBis = danach;
+            };
+            person(10000300 + i, QStringLiteral("Herr"), i == 4 ? QStringLiteral("Anders") : QStringLiteral("Nummer%1").arg(i),
+                   i == 5 ? QStringLiteral("Trainer") : QStringLiteral("Athlete"), lizenz);
+            person(10000400 + i, QStringLiteral("Dame"), QStringLiteral("Nummer%1").arg(i), QStringLiteral("athlete"));
+            WdsfPaar p;
+            p.id = QStringLiteral("rls-%1").arg(i);
+            p.minHerr = 10000300 + i;
+            p.minDame = 10000400 + i;
+            p.vornameHerr = QStringLiteral("Herr");
+            p.vornameDame = QStringLiteral("Dame");
+            p.nachnameHerr = p.nachnameDame = QStringLiteral("Nummer%1").arg(i);
+            if (i == 6)
+                p.minDame = 10000499;
+            if (i == 7) {
+                p.status = QStringLiteral("Retired");
+                p.endetAm = vorher;
+                p.ranglisteGesperrtBis = p.meisterschaftGesperrtBis = danach;
+            }
+            if (i == 8) { // bei der WDSF andersherum
+                std::swap(p.vornameHerr, p.vornameDame);
+                std::swap(p.minHerr, p.minDame);
+            }
+            b.paare << p;
+            if (i == 9) // zweimal derselbe Name
+                b.paare << p;
+        }
+        for (int i : {8, 9}) {
+            v.starter[static_cast<std::size_t>(i)].wdsfKennung.clear();
+            v.starter[static_cast<std::size_t>(i)].partner.wdsfId.clear();
+        }
+        person(10000100, {}, QStringLiteral("Richter 0"), QStringLiteral("Adjudicator"));
+        person(10000101, {}, QStringLiteral("Richter 1"), QStringLiteral("Adjudicator"), [](WdsfLizenz &l) { l.status = QStringLiteral("Suspended"); });
+        person(10000090, {}, QStringLiteral("Chair"), QStringLiteral("Chairman"));
+        person(10000091, {}, QStringLiteral("Musik"), QStringLiteral("Trainer"));
+        b.indiziere();
+        const auto text = [](const WdsfLizenzpruefung &p) {
+            QStringList l{QStringLiteral("geprüft %1 Fehler %2 Hinweise %3 Vorschläge %4 Teams %5").arg(p.geprueft).arg(p.fehler).arg(p.hinweise).arg(p.vorschlaege).arg(p.teams)};
+            for (const WdsfLizenzbefund &f : p.befunde)
+                l << QStringLiteral("%1/%2/%3 %4 (%5) Stufe %6 [%7 %8 %9] ").arg(f.startnummer).arg(f.wertungsrichterId).arg(f.funktionaerId).arg(f.wer, f.rolle)
+                             .arg(static_cast<int>(f.stufe)).arg(f.paarId).arg(f.minHerr).arg(f.minDame)
+                         + f.texte.join(QStringLiteral(" | "));
+            return l;
+        };
+        GLEICH(text(pruefeWdsfLizenzen(v, {}, b)), (QStringList{
+            "geprüft 16 Fehler 9 Hinweise 4 Vorschläge 1 Teams 0",
+            "11/0/0 Herr Nummer0 – Dame Nummer0 (Paar) Stufe 0 [ 0 0] ",
+            "12/0/0 Herr Nummer1 – Dame Nummer1 (Paar) Stufe 2 [ 0 0] Herr Nummer1 (MIN 10000301): Lizenz als Athlet nicht gültig (Status –, gültig bis 05.03.2027).",
+            "13/0/0 Herr Nummer2 – Dame Nummer2 (Paar) Stufe 1 [ 0 0] Herr Nummer2 (MIN 10000302): Lizenz nur in der Division PD.",
+            "14/0/0 Herr Nummer3 – Dame Nummer3 (Paar) Stufe 1 [ 0 0] Herr Nummer3 (MIN 10000303): für Ranglistenturniere gesperrt bis 01.04.2027. | Herr Nummer3 (MIN 10000303): für Meisterschaften und Cups gesperrt bis 01.04.2027.",
+            "15/0/0 Herr Nummer4 – Dame Nummer4 (Paar) Stufe 1 [ 0 0] MIN 10000304 gehört bei der WDSF zu Herr Anders, gemeldet ist Herr Nummer4.",
+            "16/0/0 Herr Nummer5 – Dame Nummer5 (Paar) Stufe 2 [ 0 0] Herr Nummer5 (MIN 10000305): keine Lizenz als Athlet.",
+            "17/0/0 Herr Nummer6 – Dame Nummer6 (Paar) Stufe 2 [ 0 0] Paar rls-6 besteht bei der WDSF aus MIN 10000306 und 10000499, gemeldet sind 10000306 und 10000406.",
+            "18/0/0 Herr Nummer7 – Dame Nummer7 (Paar) Stufe 2 [ 0 0] Paar rls-7 ist bei der WDSF nicht aktiv (Status Retired). | Paar rls-7 endet bei der WDSF am 05.03.2027. | Paar für Ranglistenturniere gesperrt bis 01.04.2027. | Paar für Meisterschaften und Cups gesperrt bis 01.04.2027.",
+            "19/0/0 Herr Nummer8 – Dame Nummer8 (Paar) Stufe 1 [rls-8 10000308 0] MIN fehlt; im Bestand über die Namen gefunden: rls-8 (MIN 10000408 und 10000308).",
+            "20/0/0 Herr Nummer9 – Dame Nummer9 (Paar) Stufe 2 [ 0 0] MIN fehlt; im Bestand stehen 2 Paare mit diesen Namen. | Herr Nummer9: MIN fehlt.",
+            "21/0/0 Herr Nummer10 – Dame Nummer10 (Paar) Stufe 2 [ 0 0] Herr Nummer10 (MIN 10000310) steht nicht im Bestand: keine aktive Lizenz bei der WDSF. | Dame Nummer10 (MIN 10000410) steht nicht im Bestand: keine aktive Lizenz bei der WDSF. | Die beiden sind bei der WDSF nicht als aktives Paar geführt.",
+            "0/1/0 Richter 0 (Wertungsrichter A) Stufe 0 [ 0 0] ",
+            "0/2/0 Richter 1 (Wertungsrichter B) Stufe 2 [ 0 0]  Richter 1 (MIN 10000101): Lizenz als Wertungsrichter nicht gültig (Status Suspended).",
+            "0/3/0 Richter 2 (Wertungsrichter C) Stufe 2 [ 0 0] Richter 2 (MIN 10000102) steht nicht im Bestand: keine aktive Lizenz bei der WDSF.",
+            "0/0/1 Chair (Chairperson) Stufe 0 [ 0 0] ",
+            "0/0/2 Musik (DJ) Stufe 2 [ 0 0]  Musik (MIN 10000091): keine Lizenz als DJ."}));
+        // Einzeln abgefragt heißt „nicht gefunden“ nicht „nicht aktiv“, und nach Namen wird nicht gesucht.
+        b.vollstaendig = false;
+        v.turniere[0].meldungen.erase(v.turniere[0].meldungen.begin(), v.turniere[0].meldungen.begin() + 8);
+        v.starter[8].art = StarterArt::Einzel;
+        GLEICH(text(pruefeWdsfLizenzen(v, {}, b)), (QStringList{
+            "geprüft 8 Fehler 6 Hinweise 0 Vorschläge 0 Teams 0",
+            "19/0/0 Herr Nummer8 (Solo) Stufe 2 [ 0 0] Herr Nummer8: MIN fehlt.",
+            "20/0/0 Herr Nummer9 – Dame Nummer9 (Paar) Stufe 2 [ 0 0] Herr Nummer9: MIN fehlt.",
+            "21/0/0 Herr Nummer10 – Dame Nummer10 (Paar) Stufe 2 [ 0 0] Herr Nummer10 (MIN 10000310): bei der WDSF nicht gefunden. | Dame Nummer10 (MIN 10000410): bei der WDSF nicht gefunden. | Das Paar ist bei der WDSF nicht zu finden.",
+            "0/1/0 Richter 0 (Wertungsrichter A) Stufe 0 [ 0 0] ",
+            "0/2/0 Richter 1 (Wertungsrichter B) Stufe 2 [ 0 0]  Richter 1 (MIN 10000101): Lizenz als Wertungsrichter nicht gültig (Status Suspended).",
+            "0/3/0 Richter 2 (Wertungsrichter C) Stufe 2 [ 0 0] Richter 2 (MIN 10000102): bei der WDSF nicht gefunden.",
+            "0/0/1 Chair (Chairperson) Stufe 0 [ 0 0] ",
+            "0/0/2 Musik (DJ) Stufe 2 [ 0 0]  Musik (MIN 10000091): keine Lizenz als DJ."}));
+    }
+
+    // Offizielle melden: schon da, über die gemerkte Kennung, ohne MIN, falscher oder vergebener Buchstabe, Ersatz aus einer Runde.
+    void lizenzenOhneAbgemeldeteUndTeams()
+    {
+        Veranstaltung v = ausDaten(wettbewerb(3, 0));
+        v.turniere[0].meldungen[0].status = Meldestatus::Abgemeldet;
+        v.starter[1].art = StarterArt::Team;
+        const WdsfLizenzpruefung p = pruefeWdsfLizenzen(v, {}, WdsfBestand());
+        QCOMPARE(p.teams, 1);
+        QCOMPARE(p.befunde.size(), 1);
+        QCOMPARE(p.befunde.first().startnummer, 13);
+    }
+
+    void offizielleMelden()
+    {
+        Veranstaltung v = ausDaten(wettbewerb(3, 7));
+        Turnier &t = v.turniere[0];
+        v.wertungsrichter[2].wdsfId.clear();
+        v.wertungsrichter[3].kennung.clear();
+        v.wertungsrichter[4].kennung = "ABC";
+        v.wertungsrichter[5].kennung = "a";
+        t.wertungsrichterIds.pop_back(); // Richter 6 hat nur in der Runde gewertet
+        Runde r;
+        r.wertungsrichterIds = {7};
+        t.runden = {r};
+        v.funktionaere = {{1, "Chairperson", "Chair", {}, {}, "10000090"}, {2, "DJ", "Musik", {}, {}, ""}, {3, "Scrutiny", "Protokoll", {}, {}, "10000092"}};
+        t.rollen.chairmanId = 1;
+        t.rollen.musikIds = {2};
+        t.rollen.protokollIds = {3, 99};
+        t.wdsfZuordnung = {4711, {{102, 3, 0}}};
+        QList<WdsfOffizieller> da{offizieller(100, "Adjudicator", QStringLiteral("Richter 0"), QStringLiteral("Z")),
+                                  offizieller(102, "Adjudicator", QStringLiteral("Richter 2"), QStringLiteral("C")),
+                                  offizieller(190, "Chairman", QStringLiteral("Chair")), offizieller(170, "Invigilator", QStringLiteral("Aufsicht")),
+                                  offizieller(171, "Adjudicator", QStringLiteral("Fremd"), QStringLiteral("A"))};
+        da[2].min = 10000090;
+        WdsfWettbewerb w;
+        w.status = QStringLiteral("Closed");
+        const auto text = [](const WdsfOffiziellenplan &p) {
+            QStringList l;
+            for (const auto &[was, liste] : {std::pair("da", p.vorhanden), std::pair("nicht", p.nichtGesendet), std::pair("Hindernis", p.hindernisse), std::pair("Hinweis", p.hinweise)})
+                for (const QString &x : liste)
+                    l << QLatin1String(was) + QStringLiteral(": ") + x;
+            for (const WdsfOffiziellenplan::Schritt &s : p.schritte)
+                l << QStringLiteral("Schritt %1/%2/%3/%4 %5/%6: %7").arg(s.eintrag.wettbewerb).arg(s.eintrag.min).arg(s.eintrag.aufgabe, s.eintrag.kennung)
+                         .arg(s.wertungsrichterId).arg(s.funktionaerId).arg(s.zeile);
+            for (const WdsfOffizielleneintrag &e : p.kennungen)
+                l << QStringLiteral("Kennung %1: %2/%3").arg(e.id).arg(e.wertungsrichterId).arg(e.funktionaerId);
+            return l;
+        };
+        GLEICH(text(planeWdsfOffizielle(v, t, w, da, QDate(2027, 3, 1))), (QStringList{
+            "da: A Richter 0 (Adjudicator)",
+            "da: C Richter 2 (Adjudicator)",
+            "da: Chair (Chairman)",
+            "nicht: Richter 3 (Adjudicator): Der Buchstabe fehlt.",
+            "nicht: ABC Richter 4 (Adjudicator): Die WDSF nimmt höchstens zwei Zeichen als Buchstaben an.",
+            "nicht: A Richter 5 (Adjudicator): Der Buchstabe ist im Wettbewerb schon vergeben (Fremd).",
+            "nicht: Musik (DJ): Die WDSF-ID (MIN) fehlt.",
+            "Hindernis: Der Wettbewerb ist bei der WDSF abgeschlossen oder abgesagt (Closed). Er lässt sich nicht mehr ändern.",
+            "Hinweis: A Richter 0: Bei der WDSF steht der Buchstabe „Z“. Er bleibt dort, wie er ist.",
+            "Hinweis: Nur bei der WDSF, nicht im Turnier: Aufsicht (Invigilator), A Fremd (Adjudicator). Das Programm entfernt dort niemanden.",
+            "Schritt 4711/10000101/Adjudicator/B 2/0: B Richter 1 (Adjudicator, MIN 10000101)",
+            "Schritt 4711/10000106/Adjudicator/G 7/0: G Richter 6 (Adjudicator, MIN 10000106)",
+            "Schritt 4711/10000092/Scrutiny/ 0/3: Protokoll (Scrutiny, MIN 10000092)",
+            "Kennung 100: 1/0",
+            "Kennung 102: 3/0",
+            "Kennung 190: 0/1"}));
+        t.wertungsrichterIds.clear();
+        t.runden.clear();
+        t.rollen.chairmanId = 0;
+        GLEICH(text(planeWdsfOffizielle(v, t, {}, {}, QDate(2027, 3, 1))), (QStringList{
+            "nicht: Musik (DJ): Die WDSF-ID (MIN) fehlt.",
+            "Hinweis: Dem Turnier ist noch kein Wertungsgericht zugeteilt.",
+            "Hinweis: Dem Turnier ist noch keine Chairperson zugeteilt.",
+            "Hinweis: Die WDSF nennt noch keine Offiziellen. Bei geheimer Nominierung zeigt sie sie erst einen Tag vor dem Turnier; dann könnten hier Personen doppelt gemeldet werden.",
+            "Schritt 4711/10000092/Scrutiny/ 0/3: Protokoll (Scrutiny, MIN 10000092)"}));
+    }
+
+    // „Ersetzen“: Was hier anders steht, bleibt stehen oder weicht auf Wunsch; was nur hier steht, wird mitgenommen.
+    void ersetzen()
+    {
+        WdsfWettbewerbsdaten d = nachRundeEins();
+        endrunde(d, {0, 1, 2, 3, 4, 5});
+        d.wettbewerb.status = QStringLiteral("Closed");
+        const Veranstaltung frisch = ausDaten(d);
+        const auto lauf = [&](const std::function<void(Turnier &)> &hier, bool auchAbweichende) {
+            Veranstaltung v = frisch;
+            Turnier &t = v.turniere[0];
+            hier(t);
+            WdsfUebernahme was;
+            was.ergebnisse = was.rundenErsetzen = true;
+            was.auchAbweichende = auchAbweichende;
+            WdsfImportbericht b;
+            uebernimmWdsf(v, t, d, was, b, {}, "2027-03-07T09:00:00");
+            return b.hinweise + berichtstext(b).mid(0, 2) + QStringList{QStringLiteral("unverändert %1 verworfen %2").arg(b.rundenUnveraendert).arg(b.rundenVerworfen), ablauftext(t)}
+                   + rundentext(t);
+        };
+        // Nichts Neues: Der Ablauf bleibt, wie er war.
+        GLEICH(lauf([](Turnier &t) { t.ablauf.beginn = "2027-03-06T10:00:00"; }, false), (QStringList{
+            "Paare 0 Meldungen 0 WR neu 0 Offizielle neu 0 Nummern 0 ergänzt 0 Gericht 0",
+            "Runden 0 roh 0 abgeschlossen 1 Plätze 6/6 ohne Ende „“ nicht zugeordnet „“ Toleranz []",
+            "unverändert 2 verworfen 0",
+            "Zustand 3 Schritt 6 Runde 1 Beginn „2027-03-06T10:00:00“",
+            "Art 0 „“ Feld 11 12 13 14 15 16 17 18 19 | Ziel 6 Schnitt 6 behalten [] Tänze [] Gericht [] Zettel [1 2 3 4 5 6 7]",
+            "  5× 1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 0 0 0 0 0 0/1 0 0 0 0 0 0/1 0 0 0 0 0 0",
+            "Art 2 „“ Feld 11 12 13 14 15 16 | Ziel 0 Schnitt 0 behalten [] Tänze [] Gericht [] Zettel [1 2 3 4 5 6 7]",
+            "  5× 1 1 1 1 1 1 1/2 2 2 2 2 2 2/3 3 3 3 3 3 3/4 4 4 4 4 4 4/5 5 5 5 5 5 5/6 6 6 6 6 6 6"}));
+        // Abweichungen aller Arten.
+        const auto anders = [](Turnier &t) {
+            Runde &r = t.runden[0];
+            r.wertungen[0][7][1] = 1;
+            r.lifts = {{11, "Samba", 1}, {12, "Tango", 1}};
+            r.schrittvermerke = {{13, true}, {14, false}};
+            r.trickvermerke = {{15, true}};
+            r.verwarnungen = {{16, "Kleid"}};
+            r.auslosung.gruppen = {{r.startnummern}};
+            t.runden[1].wertungen[0][0] = std::vector<int>(7, 2);
+            t.runden[1].wertungen[0][1] = std::vector<int>(7, 1);
+            t.runden[1].ausfaelle = {{16, 1, Ausfallart::Aufgabe, true, {}, {}, false}};
+            Stichrunde s;
+            s.startnummern = {11, 12};
+            t.stichrunden = {s};
+        };
+        GLEICH(lauf(anders, false), (QStringList{
+            "Adult Latein: Hier steht etwas anderes als bei der WDSF (nur hier ausgefallen oder disqualifiziert: Nr. 13, 15, 16; nur hier in einer Stichrunde: Nr. 11, 12; anderer Platz: Nr. 13, 14, 15, 16, 17, 18, 19; andere Wertungen: Nr. 11, 12, 18). Die Runden und das Ergebnis hier bleiben, wie sie sind. Gilt der Stand der WDSF, „Auch Turniere ersetzen, die hier anders stehen“ ankreuzen.",
+            "Paare 0 Meldungen 0 WR neu 0 Offizielle neu 0 Nummern 0 ergänzt 0 Gericht 0",
+            "Runden 0 roh 0 abgeschlossen 0 Plätze 0/0 ohne Ende „“ nicht zugeordnet „“ Toleranz []",
+            "unverändert 0 verworfen 0",
+            "Zustand 3 Schritt 6 Runde 1 Beginn „“",
+            "Art 0 „“ Feld 11 12 13 14 15 16 17 18 19 | Ziel 6 Schnitt 6 behalten [] Tänze [] Gericht [] Zettel [1 2 3 4 5 6 7]",
+            "  1× 1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 0 0 0 0 0 0/1 1 0 0 0 0 0/1 0 0 0 0 0 0",
+            "  4× 1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 0 0 0 0 0 0/1 0 0 0 0 0 0/1 0 0 0 0 0 0",
+            "Art 2 „“ Feld 11 12 13 14 15 16 | Ziel 0 Schnitt 0 behalten [] Tänze [] Gericht [] Zettel [1 2 3 4 5 6 7]",
+            "  1× 2 2 2 2 2 2 2/1 1 1 1 1 1 1/3 3 3 3 3 3 3/4 4 4 4 4 4 4/5 5 5 5 5 5 5/6 6 6 6 6 6 6",
+            "  4× 1 1 1 1 1 1 1/2 2 2 2 2 2 2/3 3 3 3 3 3 3/4 4 4 4 4 4 4/5 5 5 5 5 5 5/6 6 6 6 6 6 6"}));
+        GLEICH(lauf(anders, true), (QStringList{
+            "Adult Latein: Hier stand etwas anderes als bei der WDSF (nur hier ausgefallen oder disqualifiziert: Nr. 13, 15, 16; nur hier in einer Stichrunde: Nr. 11, 12; anderer Platz: Nr. 13, 14, 15, 16, 17, 18, 19; andere Wertungen: Nr. 11, 12, 18). Es gilt jetzt der Stand der WDSF.",
+            "Adult Latein: Vorrunde steht bei der WDSF anders als bisher hier. Das passt nicht mehr dazu und ist entfallen: Lift Nr. 12, Vermerk zur Schrittbegrenzung Nr. 13, Vermerk zur Trickbegrenzung Nr. 15.",
+            "Paare 0 Meldungen 0 WR neu 0 Offizielle neu 0 Nummern 0 ergänzt 0 Gericht 0",
+            "Runden 2 roh 0 abgeschlossen 1 Plätze 6/6 ohne Ende „“ nicht zugeordnet „“ Toleranz []",
+            "unverändert 0 verworfen 2",
+            "Zustand 3 Schritt 6 Runde 1 Beginn „“",
+            "Art 0 „“ Feld 11 12 13 14 15 16 17 18 19 | Ziel 6 Schnitt 6 behalten [] Tänze [] Gericht [] Zettel [1 2 3 4 5 6 7]",
+            "  5× 1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 0 0 0 0 0 0/1 0 0 0 0 0 0/1 0 0 0 0 0 0",
+            "Art 2 „“ Feld 11 12 13 14 15 16 | Ziel 0 Schnitt 0 behalten [] Tänze [] Gericht [] Zettel [1 2 3 4 5 6 7]",
+            "  5× 1 1 1 1 1 1 1/2 2 2 2 2 2 2/3 3 3 3 3 3 3/4 4 4 4 4 4 4/5 5 5 5 5 5 5/6 6 6 6 6 6 6"}));
+        // Hier eine Runde weiter zurück und mit anderem Schnitt: Begründung und Solotänze passen nicht mehr.
+        const auto zurueck = [](Turnier &t) {
+            t.runden.pop_back();
+            t.ablauf.zustand = Ablaufzustand::Laeuft;
+            Runde &r = t.runden[0];
+            r.schnitt = 5;
+            r.schnittBegruendung = "Gleichstand";
+            r.taenze = {"Samba", "Rumba"};
+            r.wertungen.resize(2);
+            r.solotaenze = {"Samba"};
+            r.istzeiten.resize(2);
+            r.auslosung.gruppen = {{r.startnummern}};
+        };
+        GLEICH(lauf(zurueck, true), (QStringList{
+            "Adult Latein: Vorrunde steht bei der WDSF anders als bisher hier. Das passt nicht mehr dazu und ist entfallen: Auslosung, Solotänze, Ist-Zeiten, Begründung der Paarzahl für die nächste Runde („Gleichstand“).",
+            "Paare 0 Meldungen 0 WR neu 0 Offizielle neu 0 Nummern 0 ergänzt 0 Gericht 0",
+            "Runden 2 roh 0 abgeschlossen 1 Plätze 6/6 ohne Ende „“ nicht zugeordnet „“ Toleranz []",
+            "unverändert 0 verworfen 1",
+            "Zustand 3 Schritt 6 Runde 1 Beginn „“",
+            "Art 0 „“ Feld 11 12 13 14 15 16 17 18 19 | Ziel 6 Schnitt 6 behalten [] Tänze [] Gericht [] Zettel [1 2 3 4 5 6 7]",
+            "  5× 1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 0 0 0 0 0 0/1 0 0 0 0 0 0/1 0 0 0 0 0 0",
+            "Art 2 „“ Feld 11 12 13 14 15 16 | Ziel 0 Schnitt 0 behalten [] Tänze [] Gericht [] Zettel [1 2 3 4 5 6 7]",
+            "  5× 1 1 1 1 1 1 1/2 2 2 2 2 2 2/3 3 3 3 3 3 3/4 4 4 4 4 4 4/5 5 5 5 5 5 5/6 6 6 6 6 6 6"}));
+        // Dort weniger als hier: bleibt.
+        for (WdsfTeilnehmer &p : d.teilnehmer)
+            for (WdsfRunde &r : p.runden)
+                for (WdsfTanz &x : r.taenze)
+                    x.wertungen.removeIf([](const WdsfWertung &w) { return w.wertungsrichter == 103; });
+        d.teilnehmer[2].runden[1].taenze[0].wertungen.clear();
+        GLEICH(lauf([](Turnier &) {}, true), (QStringList{
+            "Adult Latein: Der Stand der WDSF lässt sich nicht vollständig übernehmen (in der Endrunde fehlen Wertungen). Die Runden und das Ergebnis hier bleiben, wie sie sind.",
+            "Paare 0 Meldungen 0 WR neu 0 Offizielle neu 0 Nummern 0 ergänzt 0 Gericht 0",
+            "Runden 0 roh 0 abgeschlossen 0 Plätze 0/0 ohne Ende „“ nicht zugeordnet „“ Toleranz []",
+            "unverändert 0 verworfen 0",
+            "Zustand 3 Schritt 6 Runde 1 Beginn „“",
+            "Art 0 „“ Feld 11 12 13 14 15 16 17 18 19 | Ziel 6 Schnitt 6 behalten [] Tänze [] Gericht [] Zettel [1 2 3 4 5 6 7]",
+            "  5× 1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 1 1 1 1 1 1/1 0 0 0 0 0 0/1 0 0 0 0 0 0/1 0 0 0 0 0 0",
+            "Art 2 „“ Feld 11 12 13 14 15 16 | Ziel 0 Schnitt 0 behalten [] Tänze [] Gericht [] Zettel [1 2 3 4 5 6 7]",
+            "  5× 1 1 1 1 1 1 1/2 2 2 2 2 2 2/3 3 3 3 3 3 3/4 4 4 4 4 4 4/5 5 5 5 5 5 5/6 6 6 6 6 6 6"}));
+    }
+
+    // Absolute Wertung ersetzen: andere Punkte, Abzug nur hier, eigene Toleranz.
+    void ersetzenGrenzfaelle()
+    {
+        WdsfWettbewerbsdaten d = nachRundeEins();
+        endrunde(d, {0, 1, 2, 3, 4, 5});
+        const Veranstaltung frisch = ausDaten(d);
+        Veranstaltung v;
+        const auto lauf = [&](const std::function<void(Turnier &)> &hier, bool auchAbweichende) {
+            v = frisch;
+            hier(v.turniere[0]);
+            WdsfUebernahme was;
+            was.ergebnisse = was.rundenErsetzen = true;
+            was.auchAbweichende = auchAbweichende;
+            WdsfImportbericht b;
+            uebernimmWdsf(v, v.turniere[0], d, was, b, {}, "2027-03-07T09:00:00");
+            return b.hinweise.join(QLatin1Char('|'));
+        };
+        // Ein hier noch leerer Zettel ist keine eigene Eingabe.
+        const QString leer = lauf([](Turnier &t) {
+            for (auto &starter : t.runden[0].wertungen[0])
+                starter[2] = 0;
+        }, false);
+        QVERIFY2(!leer.contains(QStringLiteral("andere Wertungen")), qPrintable(leer));
+        // Kreuzsummen: nur die geänderte zählt, eine offene nicht.
+        const QString summe = lauf([](Turnier &t) {
+            Runde &r = t.runden[0];
+            r.kreuzsummen = {35, 34, 35, 35, 35, 35, 5, 5, -1};
+            r.eingabeart = Eingabeart::Kreuzsumme;
+            r.wertungen.clear();
+        }, false);
+        QVERIFY2(summe.contains(QStringLiteral("andere Wertungen: Nr. 12)")), qPrintable(summe));
+        // Die Begründung der Paarzahl gilt nur für denselben Schnitt.
+        lauf([](Turnier &t) {
+            t.runden[0].schnitt = 5;
+            t.runden[0].schnittBegruendung = "Gleichstand";
+            t.runden[0].wertungen[0][7][1] = 1; // sonst gilt die Runde als unverändert
+        }, true);
+        QCOMPARE(v.turniere[0].runden[0].schnitt, 6);
+        QCOMPARE(v.turniere[0].runden[0].schnittBegruendung, std::string());
+        // Dort eine Runde weniger: Die Runden hier bleiben, auch ohne Endergebnis.
+        for (WdsfTeilnehmer &p : d.teilnehmer)
+            p.runden.resize(1);
+        const QString weniger = lauf([](Turnier &t) {
+            t.runden[1].wertungen[0][0][0] = 0;
+            t.ablauf.zustand = Ablaufzustand::Laeuft;
+        }, true);
+        QVERIFY2(weniger.contains(QStringLiteral("hat hier 2 Runden, die WDSF erst 1; die Runden bleiben")), qPrintable(weniger));
+        QCOMPARE(v.turniere[0].runden.size(), size_t(2));
+    }
+
+    void ersetzenAbsoluteWertung()
+    {
+        WdsfWettbewerbsdaten d = wettbewerb(4, 5);
+        runde(d, "1", alle(4), [](int i, int, int k) { return std::optional(absolut("onScale3", {{k % 2 ? "ps" : "tq", 9.0 - i * 0.5}, {k % 2 ? "cp" : "mm", 9.0 - i * 0.5}})); },
+              [](WdsfRunde &r) { r.maxAbweichung = 1.5; });
+        Veranstaltung v = ausDaten(d);
+        Turnier &t = v.turniere[0];
+        QVERIFY(istAjsRunde(t.runden.at(0)));
+        t.runden[0].ajs.wertungen[3].wert1 += 50;
+        t.runden[0].ajs.toleranz = 170;
+        setzeAjsAbzug(t.runden[0].ajs, 0, 12, 500, "Lift");
+        for (bool auch : {false, true}) {
+            WdsfUebernahme was;
+            was.ergebnisse = was.rundenErsetzen = true;
+            was.auchAbweichende = auch;
+            WdsfImportbericht b;
+            uebernimmWdsf(v, t, d, was, b, {}, "2027-03-07T09:00:00");
+            const QStringList ist = b.hinweise + rundentext(t).mid(0, 2);
+            if (auch)
+                GLEICH(ist, (QStringList{
+                    "Adult Latein: Hier stand etwas anderes als bei der WDSF (andere Wertungen: Nr. 11, 12; andere Toleranz: Vorrunde). Es gilt jetzt der Stand der WDSF.",
+                    "Adult Latein: Runde 1 mit 4 Startern steht, wie die WDSF sie führt (andere Rundenart).",
+                    "Adult Latein: Runde 1: Die absolute Wertung ist im Programm noch nicht auswertbar (Gruppe MM+CP hat keinen (nicht ausgefallenen) Wertungsrichter.).",
+                    "Adult Latein: Kein vollständiges Endergebnis (die WDSF führt keine Endrunde); das Turnier bleibt offen. Bitte im Turnierfenster prüfen, fehlende Wertungen ergänzen oder den Ausfall erfassen und das Turnier dort abschließen.",
+                    "Adult Latein, Vorrunde: Es gilt jetzt die Toleranz der WDSF, 1,5 statt 1,7.",
+                    "Art 0 „“ Feld 11 12 13 14 | Ziel 0 Schnitt 0 behalten [] Tänze [] Gericht [] Zettel [1 2 3 4 5]",
+                    "  AJS 3.0 Toleranz 150 Kriterien 0 Gruppen [1 2 3 4 5/] Tänze SSSSS ausgefallen [] Abzüge []"}));
+            else
+                GLEICH(ist, (QStringList{
+                    "Adult Latein: Hier steht etwas anderes als bei der WDSF (andere Wertungen: Nr. 11, 12; andere Toleranz: Vorrunde). Die Runden und das Ergebnis hier bleiben, wie sie sind. Gilt der Stand der WDSF, „Auch Turniere ersetzen, die hier anders stehen“ ankreuzen.",
+                    "Art 0 „“ Feld 11 12 13 14 | Ziel 0 Schnitt 0 behalten [] Tänze [] Gericht [] Zettel [1 2 3 4 5]",
+                    "  AJS 3.0 Toleranz 170 Kriterien 0 Gruppen [1 2 3 4 5/] Tänze SSSSS ausgefallen [] Abzüge [0/12=500 Lift]"}));
+        }
+    }
+
+    // Disziplin und Name der WDSF → Wettbewerbsart, Turnierart, Turnierform und Startgruppe; dazu die daraus angelegten Turniere.
+    void wettbewerbsarten()
+    {
+        const std::initializer_list<std::tuple<const char *, const char *, const char *, const char *>> faelle = {
+            {"SYNCHRO LATIN", "WDSF Open Synchro Duo Female", "ADULT", "OPEN"}, {"CHOREOGRAPHIC LATIN", "WDSF Open Small Team", "ADULT", "OPEN"},
+            {"TEAM MATCH LATIN", "WDSF Team Match", "ADULT", "OPEN"}, {"SHOWDANCE STANDARD", "WDSF Showdance", "ADULT", "WORLD CHAMPIONSHIP"},
+            {"CARIBBEAN SHOW DANCE", "WDSF Show Solo Female", "ADULT", "OPEN"}, {"CARIBBEAN SHOW DANCE", "WDSF Show", "ADULT", "OPEN"},
+            {"STREET DANCE SHOW", "WDSF Show Dance Small Team", "ADULT", "OPEN"}, {"STREET DANCE SHOW", "WDSF Small Team", "ADULT", "OPEN"},
+            {"SHOW DANCE", "WDSF Solo Male", "ADULT", "OPEN"}, {"RUEDA DE CASINO", "WDSF Small Team", "ADULT", "OPEN"},
+            {"CARIBBEAN DANCES", "WDSF Open", "ADULT", "OPEN"}, {"SALSA SHINE", "WDSF Solo Female", "ADULT", "OPEN"}, {"BACHATA SHINE", "WDSF Duo", "ADULT", "OPEN"},
+            {"SALSA", "WDSF Open", "ADULT", "OPEN"}, {"SALSA ON 1", "WDSF Open", "ADULT", "OPEN"}, {"SALSA ON 2", "WDSF Open", "ADULT", "OPEN"},
+            {"BACHATA", "WDSF Open", "ADULT", "OPEN"}, {"MERENGUE", "WDSF Solo Male", "ADULT", "OPEN"}, {"BREAKING", "WDSF Open", "ADULT", "OPEN"},
+            {"DISCO DANCE", "WDSF Solo Female", "ADULT", "OPEN"}, {"DISCO SLOW", "WDSF Solo Female", "ADULT", "OPEN"},
+            {"DISCO FREESTYLE", "WDSF Solo Male", "ADULT", "OPEN"}, {"HIP HOP", "WDSF Battle", "ADULT", "OPEN"}, {"HIP HOP", "WDSF Duo Mix", "ADULT", "OPEN"},
+            {"FLAMENCO TRIPLE DANCE", "WDSF Solo", "ADULT", "OPEN"}, {"FLAMENCO", "WDSF Duo", "ADULT", "OPEN"}, {"FLAMENCO", "WDSF Small Team", "ADULT", "OPEN"},
+            {"ELECTRIC BOOGIE", "WDSF Solo Male", "ADULT", "OPEN"}, {"TECHNO", "WDSF Duo", "ADULT", "OPEN"}, {"TECHNO", "WDSF Small Team", "ADULT", "OPEN"},
+            {"JAZZ", "WDSF Solo Female", "JUVENILE T", "OPEN"}, {"TAP", "WDSF Big Team", "ADULT", "OPEN"}, {"BELLY DANCE", "WDSF Solo Female", "ADULT", "OPEN"},
+            {"SMOOTH", "WDSF Open Smooth", "ADULT", "OPEN"}, {"SOLO LATIN", "WDSF Solo Female", "JUNIOR I", "OPEN"}, {"SOLO SAMBA", "WDSF Solo Male", "YOUTH", "OPEN"},
+            {"SOLO LATIN", "WDSF Solo", "YOUTH", "OPEN"}, {"LATIN", "WDSF Open Rising Stars", "ADULT", "OPEN"}, {"PD LATIN", "WDSF PD Open", "ADULT", "OPEN"},
+            {"PD LATIN", "WDSF PD Rising Star", "ADULT", "OPEN"}, {"PD LATIN", "WDSF PD Master Class", "ADULT", "OPEN WORLD CHAMPIONSHIP"},
+            {"PD LATIN", "WDSF PD Master Class", "PD ADULT", "WORLD CUP"}, {"PD LATIN", "WDSF PD Master Class", "ADULT", "OPEN"},
+            {"FORMATION LATIN", "WDSF Formation", "ADULT", "INTERNATIONAL INVITATIONAL"}, {"SAMBA", "WDSF Open", "ADULT", "OPEN"}, {"KARATE", "WDSF Open", "ADULT", "OPEN"}};
+        WdsfVeranstaltungsdaten daten;
+        daten.gruppe.land = QStringLiteral("Greece");
+        for (const auto &[disziplin, name, gruppe, art] : faelle) {
+            WdsfWettbewerbsdaten d;
+            d.wettbewerb.id = 5000 + static_cast<int>(daten.wettbewerbe.size());
+            d.wettbewerb.disziplin = QLatin1String(disziplin);
+            d.wettbewerb.name = QLatin1String(name) + QStringLiteral(" in Athens - Greece");
+            d.wettbewerb.altersgruppe = QLatin1String(gruppe);
+            d.wettbewerb.art = QLatin1String(art);
+            d.wettbewerb.datum = QDate(2027, 3, 6 + static_cast<int>(daten.wettbewerbe.size() % 2));
+            daten.wettbewerbe << d;
+        }
+        WdsfImportbericht b;
+        const Veranstaltung v = veranstaltungAusWdsf(daten, QStringLiteral("Viele"), &b, [](const QString &l) { return l.left(3).toUpper(); });
+        GLEICH(b.hinweise, (QStringList{
+            "1 Solo-Wettbewerb(e) als Einzelturnier mit Solistinnen und Solisten angelegt, am Titel erkennbar. Ob weiblich oder männlich, geht aus den Daten nicht hervor; bitte die Wettbewerbsart in den Turnierdaten wählen.",
+            "Diese Disziplinen führt das Regelwerk im Programm nicht: Bachata Shine, Salsa, Merengue, Disco Freestyle, Tap, Karate. Die Turniere sind mit einem Tanz dieses Namens angelegt. Bitte Wettbewerbs- und Turnierart in den Turnierdaten wählen, vorher beginnt das Turnier nicht.",
+            "Die Turnierform „WDSF Open“ führt das Regelwerk im Programm nicht. Die Zahl der Wertungsrichter wird dort nicht geprüft. Bitte die Turnierform in den Turnierdaten wählen."}));
+        QStringList l{QStringLiteral("%1 %2 %3 %4").arg(qs(v.datumVon), qs(v.datumBis), qs(v.ausrichter.nation)).arg(b.turniere)};
+        for (const WdsfWettbewerbsdaten &d : daten.wettbewerbe) {
+            const WdsfArt art = wdsfArtDesWettbewerbs(d.wettbewerb, regelnDesTurniers(v, v.turniere.at(0)));
+            l << QStringLiteral("%1 %2: %3 / %4").arg(d.wettbewerb.id).arg(d.wettbewerb.disziplin, qs(art.wettbewerbsart), qs(art.turnierart));
+        }
+        for (const Turnier &t : v.turniere)
+            l << QStringLiteral("%1 %2 „%3“ %4 | %5 | %6 | %7 | %8 Tänze").arg(t.id).arg(qs(t.wdsfNummer), qs(t.titel), qs(t.wettbewerbsart), qs(t.turnierart), qs(t.turnierform), qs(t.startgruppe)).arg(t.taenze.size());
+        GLEICH(l, (QStringList{
+            "2027-03-06 2027-03-07 GRE 46",
+            "5000 SYNCHRO LATIN: Synchro Duo weiblich / Latein",
+            "5001 CHOREOGRAPHIC LATIN: Choreographic Small Team / Latein",
+            "5002 TEAM MATCH LATIN: Team Match / Latein",
+            "5003 SHOWDANCE STANDARD: ShowDance / Standard",
+            "5004 CARIBBEAN SHOW DANCE: Caribbean Show Dance Solo weiblich / Caribbean Show Dance",
+            "5005 CARIBBEAN SHOW DANCE: Caribbean Show Dance / Caribbean Show Dance",
+            "5006 STREET DANCE SHOW: Street Small Team / Street Dance Show",
+            "5007 STREET DANCE SHOW: Street Small Team / Street Dance Show",
+            "5008 SHOW DANCE: Stage Show Dance Solo männlich / Show Dance",
+            "5009 RUEDA DE CASINO: Rueda de Casino Small Team / Rueda de Casino",
+            "5010 CARIBBEAN DANCES: Caribbean Dances / Caribbean Dances",
+            "5011 SALSA SHINE: Caribbean Shine Solo weiblich / Salsa Shine",
+            "5012 BACHATA SHINE:  / ",
+            "5013 SALSA:  / ",
+            "5014 SALSA ON 1: Caribbean Einzeltanz / Salsa on 1",
+            "5015 SALSA ON 2: Caribbean Einzeltanz / Salsa on 2",
+            "5016 BACHATA: Caribbean Einzeltanz / Bachata",
+            "5017 MERENGUE:  / ",
+            "5018 BREAKING: Breaking / Breaking",
+            "5019 DISCO DANCE: Disco Dance Solo / Disco Dance",
+            "5020 DISCO SLOW: Disco Slow Solo / Disco Slow",
+            "5021 DISCO FREESTYLE:  / ",
+            "5022 HIP HOP: Hip Hop Freestyle / Hip Hop Freestyle",
+            "5023 HIP HOP: Hip Hop Choreography Duo / Hip Hop Choreography",
+            "5024 FLAMENCO TRIPLE DANCE: Flamenco Solo Triple Dance / Flamenco",
+            "5025 FLAMENCO: Flamenco Duo / Flamenco",
+            "5026 FLAMENCO: Folklore Small Team / Flamenco",
+            "5027 ELECTRIC BOOGIE: Electric Boogie Solo männlich / Electric Boogie",
+            "5028 TECHNO: Techno Duo / Techno",
+            "5029 TECHNO: Street Small Team / Techno",
+            "5030 JAZZ: Stage Solo weiblich / Jazz",
+            "5031 TAP:  / ",
+            "5032 BELLY DANCE: Folklore Solo weiblich / Belly Dance",
+            "5033 SMOOTH: Einzel / Smooth",
+            "5034 SOLO LATIN: SoloWeiblich / Latein",
+            "5035 SOLO SAMBA: SoloMaennlich / Latein",
+            "5036 SOLO LATIN:  / ",
+            "5037 LATIN:  / ",
+            "5038 PD LATIN:  / ",
+            "5039 PD LATIN:  / ",
+            "5040 PD LATIN:  / ",
+            "5041 PD LATIN:  / ",
+            "5042 PD LATIN:  / ",
+            "5043 FORMATION LATIN:  / ",
+            "5044 SAMBA:  / ",
+            "5045 KARATE:  / ",
+            "1 5000 „WDSF Open Synchro Duo Female“ Synchro Duo weiblich | Latein | WDSF Open | Adult | 5 Tänze",
+            "2 5002 „WDSF Team Match“ Team Match | Latein | WDSF Open | Adult | 20 Tänze",
+            "3 5004 „WDSF Show Solo Female“ Caribbean Show Dance Solo weiblich | Caribbean Show Dance | WDSF Open | Adult | 1 Tänze",
+            "4 5006 „WDSF Show Dance Small Team“ Street Small Team | Street Dance Show | WDSF Open | Adult | 1 Tänze",
+            "5 5008 „WDSF Solo Male“ Stage Show Dance Solo männlich | Show Dance | WDSF Open | Adult | 1 Tänze",
+            "6 5010 „WDSF Open“ Caribbean Dances | Caribbean Dances | WDSF Open | Adult | 4 Tänze",
+            "7 5012 „WDSF Duo“ Einzel | Bachata Shine | WDSF Open | Adult | 1 Tänze",
+            "8 5014 „WDSF Open“ Caribbean Einzeltanz | Salsa on 1 | WDSF Open | Adult | 1 Tänze",
+            "9 5016 „WDSF Open“ Caribbean Einzeltanz | Bachata | WDSF Open | Adult | 1 Tänze",
+            "10 5018 „WDSF Open“ Breaking | Breaking | WDSF Open | Adult | 1 Tänze",
+            "11 5020 „WDSF Solo Female“ Disco Slow Solo | Disco Slow | WDSF Open | Adult | 1 Tänze",
+            "12 5022 „WDSF Battle“ Hip Hop Freestyle | Hip Hop Freestyle | WDSF Open | Adult | 1 Tänze",
+            "13 5024 „WDSF Solo“ Flamenco Solo Triple Dance | Flamenco | WDSF Open | Adult | 1 Tänze",
+            "14 5026 „WDSF Small Team“ Folklore Small Team | Flamenco | WDSF Open | Adult | 1 Tänze",
+            "15 5028 „WDSF Duo“ Techno Duo | Techno | WDSF Open | Adult | 1 Tänze",
+            "16 5030 „WDSF Solo Female“ Stage Solo weiblich | Jazz | WDSF Open | Juvenile T | 1 Tänze",
+            "17 5032 „WDSF Solo Female“ Folklore Solo weiblich | Belly Dance | WDSF Open | Adult | 1 Tänze",
+            "18 5034 „WDSF Solo Female“ SoloWeiblich | Latein | WDSF Open | Junior I | 5 Tänze",
+            "19 5036 „WDSF Solo“ Einzel | Latein | WDSF Open | Youth | 5 Tänze",
+            "20 5038 „WDSF PD Open“ Einzel | Latein | WDSF PD Open | PD Adult | 5 Tänze",
+            "21 5040 „WDSF PD Master Class“ Einzel | Latein | WDSF PD Open World Championship Master Class | PD Adult | 5 Tänze",
+            "22 5042 „WDSF PD Master Class“ Einzel | Latein | WDSF PD Open Master Class | PD Adult | 5 Tänze",
+            "23 5044 „WDSF Open“ Einzel | Latein | WDSF Open | Adult | 1 Tänze",
+            "24 5001 „WDSF Open Small Team“ Choreographic Small Team | Latein | WDSF Open | Adult | 1 Tänze",
+            "25 5003 „WDSF Showdance“ ShowDance | Standard | WDSF WM | Adult | 1 Tänze",
+            "26 5005 „WDSF Show“ Caribbean Show Dance | Caribbean Show Dance | WDSF Open | Adult | 1 Tänze",
+            "27 5007 „WDSF Small Team“ Street Small Team | Street Dance Show | WDSF Open | Adult | 1 Tänze",
+            "28 5009 „WDSF Small Team“ Rueda de Casino Small Team | Rueda de Casino | WDSF Open | Adult | 1 Tänze",
+            "29 5011 „WDSF Solo Female“ Caribbean Shine Solo weiblich | Salsa Shine | WDSF Open | Adult | 1 Tänze",
+            "30 5013 „WDSF Open“ Einzel | Salsa | WDSF Open | Adult | 1 Tänze",
+            "31 5015 „WDSF Open“ Caribbean Einzeltanz | Salsa on 2 | WDSF Open | Adult | 1 Tänze",
+            "32 5017 „WDSF Solo Male“ Einzel | Merengue | WDSF Open | Adult | 1 Tänze",
+            "33 5019 „WDSF Solo Female“ Disco Dance Solo | Disco Dance | WDSF Open | Adult | 1 Tänze",
+            "34 5021 „WDSF Solo Male“ Einzel | Disco Freestyle | WDSF Open | Adult | 1 Tänze",
+            "35 5023 „WDSF Duo Mix“ Hip Hop Choreography Duo | Hip Hop Choreography | WDSF Open | Adult | 1 Tänze",
+            "36 5025 „WDSF Duo“ Flamenco Duo | Flamenco | WDSF Open | Adult | 1 Tänze",
+            "37 5027 „WDSF Solo Male“ Electric Boogie Solo männlich | Electric Boogie | WDSF Open | Adult | 1 Tänze",
+            "38 5029 „WDSF Small Team“ Street Small Team | Techno | WDSF Open | Adult | 1 Tänze",
+            "39 5031 „WDSF Big Team“ Formation | Tap | WDSF Open | Adult | 1 Tänze",
+            "40 5033 „WDSF Open Smooth“ Einzel | Smooth | WDSF Open | Adult | 4 Tänze",
+            "41 5035 „WDSF Solo Male“ SoloMaennlich | Latein | WDSF Open | Youth | 1 Tänze",
+            "42 5037 „“ Einzel | Latein | WDSF Open Rising Stars | Adult | 5 Tänze",
+            "43 5039 „WDSF PD Rising Star“ Einzel | Latein | WDSF PD Open Rising Star | PD Adult | 5 Tänze",
+            "44 5041 „WDSF PD Master Class“ Einzel | Latein | WDSF PD Open World Cup Master Class | PD Adult | 5 Tänze",
+            "45 5043 „“ Formation | Latein | WDSF Invitational | Adult | 1 Tänze",
+            "46 5045 „WDSF Open“ Einzel | Karate | WDSF Open | Adult | 1 Tänze"}));
     }
 };
 

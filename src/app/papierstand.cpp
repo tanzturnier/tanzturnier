@@ -49,6 +49,12 @@ bool Papierstand::ohneZeile(const Turnier &t, const Runde &r, int starter) const
     return feldDurchAusfall(r, 0, starter) && !stehtDrauf(t, r.startnummern[static_cast<std::size_t>(starter)]).value_or(true);
 }
 
+bool Papierstand::zeileFehlt(const Turnier &t, const Runde &r, const std::vector<int> &verschiedene) const
+{
+    const std::vector<int> ohne = ohneZeile(t, r);
+    return std::ranges::any_of(verschiedene, [&](int nr) { return std::ranges::find(ohne, nr) != ohne.end(); });
+}
+
 void Papierstand::vergissAntworten(const Turnier &t)
 {
     std::erase_if(m_antworten, [&](const auto &x) { return std::get<0>(x.first) == t.id; });

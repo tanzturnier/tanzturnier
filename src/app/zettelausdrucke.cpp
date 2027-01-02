@@ -42,8 +42,7 @@ std::vector<int> Zettelausdrucke::verschieden(const Turnier &t, const Runde &r) 
 
 bool Zettelausdrucke::zeileFehlt(const Turnier &t, const Runde &r, const Papierstand &papier) const
 {
-    const std::vector<int> ohne = papier.ohneZeile(t, r);
-    return std::ranges::any_of(verschieden(t, r), [&](int nr) { return std::ranges::find(ohne, nr) != ohne.end(); });
+    return papier.zeileFehlt(t, r, verschieden(t, r));
 }
 
 } // namespace tz

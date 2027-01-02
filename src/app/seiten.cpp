@@ -145,48 +145,6 @@ QString flaechenFilterText(const Flaeche &f)
     return QObject::tr("Fläche %1").arg(text);
 }
 
-QString anzeigeTitel(const Turnier &t, int index)
-{
-    if (!t.titel.empty()) {
-        const QString original = qs(t.titel).trimmed();
-        static const QRegularExpression datumImTitel(QStringLiteral(R"(^\s*\d{1,2}\.\d{1,2}\.,?\s*)"));
-        const QDate d = QDate::fromString(qs(t.datum), Qt::ISODate);
-        if (d.isValid()) {
-            const QString tag = d.toString(QStringLiteral("dd.MM."));
-            if (original.startsWith(tag)) {
-                QString kurz = original.mid(tag.size()).trimmed();
-                if (kurz.startsWith(QLatin1Char(',')))
-                    kurz = kurz.mid(1).trimmed();
-                if (!kurz.isEmpty())
-                    return anzeigeBezeichnung(kurz);
-            }
-        }
-        return anzeigeBezeichnung(original);
-    }
-    QStringList teile;
-    const std::string art = artzusatz(t), turnierart = artImNamen(t);
-    for (const std::string *s : {&art, &t.startgruppe, &t.startklasse, &turnierart})
-        if (!s->empty())
-            teile << qs(*s);
-    return teile.isEmpty() ? QObject::tr("Turnier %1").arg(index + 1) : anzeigeBezeichnung(teile.join(QLatin1Char(' ')));
-}
-
-QString anzeigeTitelMitForm(const Veranstaltung &v, const Turnier &t, int index)
-{
-    const QString titel = anzeigeTitel(t, index);
-    if (verbandDesTurniers(t) != Verband::WDSF || t.turnierform.empty()) // nur WDSF
-        return titel;
-    QString form = qs(t.turnierform);
-    for (const Wettbewerbsart &w : regelnDesTurniers(v, t).wettbewerbsarten)
-        if (const Turnierform *f = w.name == t.wettbewerbsart ? w.turnierform(t.turnierform) : nullptr)
-            form = qs(f->name);
-    QString kurz = form;
-    if (kurz.startsWith(QStringLiteral("WDSF ")))
-        kurz.remove(0, 5);
-    const bool genannt = titel.contains(kurz, Qt::CaseInsensitive) || titel.contains(qs(t.turnierform), Qt::CaseInsensitive);
-    return genannt ? titel : titel + QStringLiteral(" (%1)").arg(form);
-}
-
 QString titelzusatz(const Veranstaltung &v, int index)
 {
     if (index < 0 || index >= static_cast<int>(v.turniere.size()))
@@ -208,12 +166,6 @@ QString titelzusatz(const Veranstaltung &v, int index)
     if (nummer)
         teile << QObject::tr("Turnier %1").arg(index + 1);
     return teile.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(teile.join(QStringLiteral(", ")));
-}
-
-QString paarName(const Starter &s)
-{
-    const QString name = qs(anzeigename(s));
-    return name.isEmpty() ? QObject::tr("(ohne Namen)") : name;
 }
 
 QString personText(const Person &p)
@@ -240,30 +192,6 @@ QPushButton *knopf(const QString &text, QWidget *eltern)
     auto *b = new QPushButton(text, eltern);
     b->setAutoDefault(false);
     return b;
-}
-
-std::vector<const Wertungsrichter *> richterDerRunde(const Veranstaltung &v, const Turnier &t, const Runde &r)
-{
-    std::vector<const Wertungsrichter *> l;
-    for (int id : effektiveWertungsrichter(t, r))
-        l.push_back(findeWertungsrichter(v, id));
-    return l;
-}
-
-QString kennungText(const std::vector<const Wertungsrichter *> &richter, int spalte)
-{
-    const Wertungsrichter *w = spalte >= 0 && spalte < static_cast<int>(richter.size())
-                                   ? richter[static_cast<size_t>(spalte)]
-                                   : nullptr;
-    return w && !w->kennung.empty() ? qs(w->kennung) : qs(wrKennung(spalte));
-}
-
-QString richterName(const std::vector<const Wertungsrichter *> &richter, int spalte)
-{
-    const Wertungsrichter *w = spalte >= 0 && spalte < static_cast<int>(richter.size())
-                                   ? richter[static_cast<size_t>(spalte)]
-                                   : nullptr;
-    return w ? qs(w->name) : QString();
 }
 
 QString zahlText(double wert)
@@ -2398,7 +2326,7 @@ void TurnierSeite::pruefeWertungsrichter()
             if (f.kuerzel == t->turnierform) {
                 minimum = f.wertungsrichterMin;
                 form = qs(f.name);
-                if (verbandDesTurniers(*t) != Verband::TAF) // dort nur ein Hinweis (kern/ablauf.cpp)
+                if (verbandDesTurniers(*t) != Verband::TAF) // dort nur ein Hinweis (kern/ablaufhinweise.cpp)
                     zahl = pruefeWertungsrichterzahl(static_cast<int>(t->wertungsrichterIds.size()), f.wertungsrichterZulaessig,
                                                      f.wertungsrichterGenehmigungMoeglich, f.name, regelnDesTurniers(*m_k.v, *t));
             }
