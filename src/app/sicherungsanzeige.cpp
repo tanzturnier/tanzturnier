@@ -2,7 +2,10 @@
 
 #include "anzeigenamen.h"
 #include "daten/sicherung.h"
+#include "netzbetrieb.h"
+#include "sicherungsdialog.h"
 #include "systemfarben.h"
+#include "veranstaltungsdatei.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -64,6 +67,44 @@ void baueSicherungsstatus(QWidget *fenster, QStatusBar *zeile, std::function<con
         status->setToolTip(meldung);
         zeile->showMessage(Texte::tr("Sicherung fehlgeschlagen: %1").arg(meldung), 10000);
     });
+}
+
+void zeigeSicherungen(const Fensterzugang &f, Veranstaltungsdatei &datei, std::function<void(const Veranstaltung &)> wiederhergestellt)
+{
+    // R13: nicht modal, ein Fenster je Hauptfenster.
+    if (auto *offen = f.fenster->findChild<SicherungsDialog *>()) {
+        offen->aktualisiere();
+        offen->raise();
+        offen->activateWindow();
+        return;
+    }
+    auto *dlg = new SicherungsDialog(
+        f.fenster->findChild<Sicherungsdienst *>(), [&v = f.v] { return &v; }, [&datei] { return datei.pfad(); },
+        std::move(wiederhergestellt), f.fenster);
+    dlg->setzeDateipruefung([&datei] { return datei.hindernis(); });
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    dlg->show();
+}
+
+bool sichereJetzt(const Fensterzugang &f, Sicherungsanlass anlass, QString *fehler)
+{
+    if (f.nurAnsicht()) { // der Hauptrechner sichert beim Übernehmen; ohne Verbindung hier festhalten
+        Netzbetrieb *nb = f.betrieb();
+        const bool ok = nb && nb->modus() != Netzbetrieb::Modus::Aus && nb->sichereGehaltene(anlass == Sicherungsanlass::VorHerausnehmen ? Texte::tr("Vor dem Herausnehmen eines Starters") : Texte::tr("Vor dem Ersetzen von Runden"));
+        if (!ok && fehler)
+            *fehler = Texte::tr("Der Stand ließ sich an diesem Rechner nicht festhalten.");
+        return ok;
+    }
+    auto *dienst = f.fenster->findChild<Sicherungsdienst *>();
+    if (!dienst) {
+        if (fehler)
+            *fehler = Texte::tr("Keine Sicherung eingerichtet.");
+        return false;
+    }
+    const Sicherungsergebnis r = dienst->ereignis(anlass);
+    if (!r.ok && fehler)
+        *fehler = r.fehler.isEmpty() ? Texte::tr("Die Sicherung ist ausgeschaltet.") : r.fehler;
+    return r.ok;
 }
 
 } // namespace tz
