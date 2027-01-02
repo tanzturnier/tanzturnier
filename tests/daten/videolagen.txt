@@ -1,0 +1,2493 @@
+## Ausgang
+/aufstiegBerechnen = false
+/ausrichter/ltv = "LTV Beispiel"
+/ausrichter/name = "TSC Blau-Gold Musterstadt"
+/checkin/codeSchluessel = ""
+/checkin/entschuldigteEinchecken = false
+/checkin/nachmeldung = 1
+/checkin/wertungsrichter = []
+/datumBis = "2026-12-19"
+/datumVon = "2026-12-19"
+/flaechen/00/belag = "Parkett"
+/flaechen/00/breite = 14
+/flaechen/00/halle = "Große Halle"
+/flaechen/00/id = 1
+/flaechen/00/kuerzel = "A"
+/flaechen/00/laenge = 18
+/format = 3
+/funktionaere/00/club/ltv = ""
+/funktionaere/00/club/name = "TSC Rheinufer"
+/funktionaere/00/club/nation = "GER"
+/funktionaere/00/funktion = "Turnierleiter"
+/funktionaere/00/id = 1
+/funktionaere/00/name = "Gerd Sommerfeld"
+/funktionaere/00/verbandsId = ""
+/funktionaere/01/club/ltv = ""
+/funktionaere/01/club/name = "Tanzclub Südstadt"
+/funktionaere/01/club/nation = "GER"
+/funktionaere/01/funktion = "Beisitzer"
+/funktionaere/01/id = 2
+/funktionaere/01/name = "Karin Wendt"
+/funktionaere/01/verbandsId = ""
+/funktionaere/02/club/ltv = ""
+/funktionaere/02/club/name = "TSC Blau-Gold Musterstadt"
+/funktionaere/02/club/nation = "GER"
+/funktionaere/02/funktion = "Protokoll"
+/funktionaere/02/id = 3
+/funktionaere/02/name = "Bernd Ahlers"
+/funktionaere/02/verbandsId = ""
+/kennung = ""
+/panels/00/id = 1
+/panels/00/name = "Panel Vormittag"
+/panels/00/wertungsrichter = [1,2,3,4,5]
+/regelwerk/tso = "2026"
+/regelwerk/tsoMitgeliefert = true
+/regelwerk/wdsf = "2026"
+/regelwerk/wdsfMitgeliefert = true
+/starter/00/art = "paar"
+/starter/00/club/ltv = ""
+/starter/00/club/name = "TSC Blau-Gold Musterstadt"
+/starter/00/globaleNummer = 11
+/starter/00/id = 1
+/starter/00/partner/nachname = "Berger"
+/starter/00/partner/vorname = "Lukas"
+/starter/00/partnerin/nachname = "Vogt"
+/starter/00/partnerin/vorname = "Mia"
+/starter/01/art = "paar"
+/starter/01/club/ltv = ""
+/starter/01/club/name = "TC Rot-Weiß Beispielhausen"
+/starter/01/globaleNummer = 12
+/starter/01/id = 2
+/starter/01/partner/nachname = "Keller"
+/starter/01/partner/vorname = "Jonas"
+/starter/01/partnerin/nachname = "Hartmann"
+/starter/01/partnerin/vorname = "Lea"
+/starter/02/art = "paar"
+/starter/02/club/ltv = ""
+/starter/02/club/name = "Tanzsportclub Am See"
+/starter/02/globaleNummer = 13
+/starter/02/id = 3
+/starter/02/partner/nachname = "Brandner"
+/starter/02/partner/vorname = "Felix"
+/starter/02/partnerin/nachname = "Lorenz"
+/starter/02/partnerin/vorname = "Sophie"
+/starter/03/art = "paar"
+/starter/03/club/ltv = ""
+/starter/03/club/name = "TSC Blau-Gold Musterstadt"
+/starter/03/globaleNummer = 14
+/starter/03/id = 4
+/starter/03/partner/nachname = "Sommer"
+/starter/03/partner/vorname = "David"
+/starter/03/partnerin/nachname = "Kraus"
+/starter/03/partnerin/vorname = "Emma"
+/starter/04/art = "paar"
+/starter/04/club/ltv = ""
+/starter/04/club/name = "Grün-Gold-Club Nordheim"
+/starter/04/globaleNummer = 15
+/starter/04/id = 5
+/starter/04/partner/nachname = "Albrecht"
+/starter/04/partner/vorname = "Tim"
+/starter/04/partnerin/nachname = "Peters"
+/starter/04/partnerin/vorname = "Hannah"
+/starter/05/art = "paar"
+/starter/05/club/ltv = ""
+/starter/05/club/name = "TC Rot-Weiß Beispielhausen"
+/starter/05/globaleNummer = 16
+/starter/05/id = 6
+/starter/05/partner/nachname = "Winter"
+/starter/05/partner/vorname = "Paul"
+/starter/05/partnerin/nachname = "Engel"
+/starter/05/partnerin/vorname = "Clara"
+/starter/06/art = "paar"
+/starter/06/club/ltv = ""
+/starter/06/club/name = "Tanzsportclub Am See"
+/starter/06/globaleNummer = 17
+/starter/06/id = 7
+/starter/06/partner/nachname = "Frank"
+/starter/06/partner/vorname = "Moritz"
+/starter/06/partnerin/nachname = "Schuster"
+/starter/06/partnerin/vorname = "Lina"
+/starter/07/art = "paar"
+/starter/07/club/ltv = ""
+/starter/07/club/name = "Grün-Gold-Club Nordheim"
+/starter/07/globaleNummer = 18
+/starter/07/id = 8
+/starter/07/partner/nachname = "Roth"
+/starter/07/partner/vorname = "Niklas"
+/starter/07/partnerin/nachname = "Baumann"
+/starter/07/partnerin/vorname = "Ida"
+/starter/08/art = "paar"
+/starter/08/club/ltv = ""
+/starter/08/club/name = "TSC Blau-Gold Musterstadt"
+/starter/08/globaleNummer = 19
+/starter/08/id = 9
+/starter/08/partner/nachname = "Seidel"
+/starter/08/partner/vorname = "Erik"
+/starter/08/partnerin/nachname = "Fuchs"
+/starter/08/partnerin/vorname = "Nora"
+/starter/09/art = "paar"
+/starter/09/club/ltv = ""
+/starter/09/club/name = "TC Rot-Weiß Beispielhausen"
+/starter/09/globaleNummer = 20
+/starter/09/id = 10
+/starter/09/partner/nachname = "Wolff"
+/starter/09/partner/vorname = "Jan"
+/starter/09/partnerin/nachname = "Kaiser"
+/starter/09/partnerin/vorname = "Marie"
+/starter/10/art = "paar"
+/starter/10/club/ltv = ""
+/starter/10/club/name = "Tanzsportclub Am See"
+/starter/10/globaleNummer = 21
+/starter/10/id = 11
+/starter/10/partner/nachname = "Arnold"
+/starter/10/partner/vorname = "Ben"
+/starter/10/partnerin/nachname = "Graf"
+/starter/10/partnerin/vorname = "Lotta"
+/starter/11/art = "paar"
+/starter/11/club/ltv = ""
+/starter/11/club/name = "Grün-Gold-Club Nordheim"
+/starter/11/globaleNummer = 22
+/starter/11/id = 12
+/starter/11/partner/nachname = "Pohl"
+/starter/11/partner/vorname = "Max"
+/starter/11/partnerin/nachname = "Busch"
+/starter/11/partnerin/vorname = "Frieda"
+/startnummernModus = "einheitlich"
+/titel = "Herbstpokal Musterstadt 2026"
+/turniere/00/ablauf/abweichungGenehmigt = false
+/turniere/00/ablauf/beginn = ""
+/turniere/00/ablauf/berichtErstellt = false
+/turniere/00/ablauf/bestaetigtePunkte = []
+/turniere/00/ablauf/ende = ""
+/turniere/00/ablauf/ergebnislisteErstellt = false
+/turniere/00/ablauf/esvErstellt = false
+/turniere/00/ablauf/esvStichrunden = -1
+/turniere/00/ablauf/genehmigungDurch = ""
+/turniere/00/ablauf/papierhaft = false
+/turniere/00/ablauf/runde = -1
+/turniere/00/ablauf/schritt = "pruefung"
+/turniere/00/ablauf/turnierrang = ""
+/turniere/00/ablauf/unterschrieben = false
+/turniere/00/ablauf/vermerke = []
+/turniere/00/ablauf/vorkommnisse = ""
+/turniere/00/ablauf/zettelZurEinsendung = false
+/turniere/00/ablauf/zuschauer = 0
+/turniere/00/ablauf/zustand = ""
+/turniere/00/datum = "2026-12-19"
+/turniere/00/flaeche = 1
+/turniere/00/id = 1
+/turniere/00/kuerzel = "HC"
+/turniere/00/losart = 0
+/turniere/00/meisterschaftsplaetze = 0
+/turniere/00/meldungen/00/anwesenheit = "anwesend"
+/turniere/00/meldungen/00/gesetztFuerRunde = 0
+/turniere/00/meldungen/00/starter = 1
+/turniere/00/meldungen/00/startnummer = 11
+/turniere/00/meldungen/00/status = "regulaer"
+/turniere/00/meldungen/01/anwesenheit = "anwesend"
+/turniere/00/meldungen/01/gesetztFuerRunde = 0
+/turniere/00/meldungen/01/starter = 2
+/turniere/00/meldungen/01/startnummer = 12
+/turniere/00/meldungen/01/status = "regulaer"
+/turniere/00/meldungen/02/anwesenheit = "anwesend"
+/turniere/00/meldungen/02/gesetztFuerRunde = 0
+/turniere/00/meldungen/02/starter = 3
+/turniere/00/meldungen/02/startnummer = 13
+/turniere/00/meldungen/02/status = "regulaer"
+/turniere/00/meldungen/03/anwesenheit = "anwesend"
+/turniere/00/meldungen/03/gesetztFuerRunde = 0
+/turniere/00/meldungen/03/starter = 4
+/turniere/00/meldungen/03/startnummer = 14
+/turniere/00/meldungen/03/status = "regulaer"
+/turniere/00/meldungen/04/anwesenheit = "anwesend"
+/turniere/00/meldungen/04/gesetztFuerRunde = 0
+/turniere/00/meldungen/04/starter = 5
+/turniere/00/meldungen/04/startnummer = 15
+/turniere/00/meldungen/04/status = "regulaer"
+/turniere/00/meldungen/05/anwesenheit = "anwesend"
+/turniere/00/meldungen/05/gesetztFuerRunde = 0
+/turniere/00/meldungen/05/starter = 6
+/turniere/00/meldungen/05/startnummer = 16
+/turniere/00/meldungen/05/status = "regulaer"
+/turniere/00/meldungen/06/anwesenheit = "anwesend"
+/turniere/00/meldungen/06/gesetztFuerRunde = 0
+/turniere/00/meldungen/06/starter = 7
+/turniere/00/meldungen/06/startnummer = 17
+/turniere/00/meldungen/06/status = "regulaer"
+/turniere/00/meldungen/07/anwesenheit = "anwesend"
+/turniere/00/meldungen/07/gesetztFuerRunde = 0
+/turniere/00/meldungen/07/starter = 8
+/turniere/00/meldungen/07/startnummer = 18
+/turniere/00/meldungen/07/status = "regulaer"
+/turniere/00/meldungen/08/anwesenheit = "anwesend"
+/turniere/00/meldungen/08/gesetztFuerRunde = 0
+/turniere/00/meldungen/08/starter = 9
+/turniere/00/meldungen/08/startnummer = 19
+/turniere/00/meldungen/08/status = "regulaer"
+/turniere/00/rollen/beisitzer = [2]
+/turniere/00/rollen/chairman = 0
+/turniere/00/rollen/protokoll = 3
+/turniere/00/rollen/turnierleiter = 1
+/turniere/00/runden/00/art = "vorrunde"
+/turniere/00/runden/00/auslosung/gruppen/00 = [[13,15,16,18,19],[11,12,14,17]]
+/turniere/00/runden/00/auslosung/gruppen/01 = [[11,13,14,18,19],[12,15,16,17]]
+/turniere/00/runden/00/auslosung/gruppen/02 = [[12,13,14,17,18],[11,15,16,19]]
+/turniere/00/runden/00/auslosung/gruppen/03 = [[11,14,15,16,19],[12,13,17,18]]
+/turniere/00/runden/00/auslosung/gruppen/04 = [[11,13,14,15,19],[12,16,17,18]]
+/turniere/00/runden/00/auslosung/herkunft = "ausgelost"
+/turniere/00/runden/00/auslosung/jeTanz = true
+/turniere/00/runden/00/auslosung/startwert = 42
+/turniere/00/runden/00/auslosung/zeitpunkt = "2026-12-19T09:40:00"
+/turniere/00/runden/00/eingabe = "papier"
+/turniere/00/runden/00/startnummern = [11,12,13,14,15,16,17,18,19]
+/turniere/00/runden/00/wertungen/00 = [[0,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[1,1,1,0,1],[1,1,1,1,1],[1,1,1,1,1],[1,0,0,1,0],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/00/runden/00/wertungen/01 = [[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[1,1,0,1,1],[1,1,1,1,1],[0,0,0,0,0],[0,0,0,0,0],[0,0,1,0,0]]
+/turniere/00/runden/00/wertungen/02 = [[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,0],[1,1,1,1,1],[1,1,1,1,1],[1,0,1,1,1],[0,0,0,0,0],[0,1,0,0,1],[0,0,0,0,0]]
+/turniere/00/runden/00/wertungen/03 = [[0,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[1,1,1,0,1],[1,1,1,1,1],[1,1,1,1,1],[1,0,0,1,0],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/00/runden/00/wertungen/04 = [[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[1,1,0,1,1],[1,1,1,1,1],[0,0,0,0,0],[0,0,0,0,0],[0,0,1,0,0]]
+/turniere/00/runden/00/zuQualifizieren = 6
+/turniere/00/runden/01/art = "endrunde"
+/turniere/00/runden/01/eingabe = "papier"
+/turniere/00/runden/01/startnummern = [11,12,13,14,15,16]
+/turniere/00/runden/01/wertungen/00 = [[1,2,2,2,2],[2,1,1,1,1],[3,3,3,3,3],[4,4,5,4,4],[5,5,4,5,5],[6,6,6,6,6]]
+/turniere/00/runden/01/wertungen/01 = [[1,1,1,1,1],[3,2,3,3,3],[2,3,2,2,2],[4,4,4,4,4],[5,5,5,6,5],[6,6,6,5,6]]
+/turniere/00/runden/01/wertungen/02 = [[1,1,1,1,2],[3,3,4,3,3],[2,2,2,2,1],[4,4,3,4,4],[6,6,6,6,6],[5,5,5,5,5]]
+/turniere/00/runden/01/wertungen/03 = [[1,1,1,1,1],[2,3,3,3,3],[3,2,2,2,2],[5,5,5,4,5],[4,4,4,5,4],[6,6,6,6,6]]
+/turniere/00/runden/01/wertungen/04 = [[1,1,1,1,1],[4,3,4,4,4],[5,5,5,5,6],[2,2,2,2,2],[3,4,3,3,3],[6,6,6,6,5]]
+/turniere/00/runden/01/zuQualifizieren = 0
+/turniere/00/startgruppe = "Hauptgruppe"
+/turniere/00/startklasse = "C"
+/turniere/00/stichrunden = []
+/turniere/00/taenze = ["Langsamer Walzer","Tango","Wiener Walzer","Slowfox","Quickstep"]
+/turniere/00/titel = ""
+/turniere/00/turnierNummer = "990001"
+/turniere/00/turnierart = "Standard"
+/turniere/00/turnierform = "OT"
+/turniere/00/uhrzeit = "10:00"
+/turniere/00/wertungsrichter = [1,2,3,4,5]
+/turniere/00/wettbewerbsart = "Einzel"
+/turniere/00/zulassung = "offen"
+/turniere/01/ablauf/abweichungGenehmigt = false
+/turniere/01/ablauf/beginn = ""
+/turniere/01/ablauf/berichtErstellt = false
+/turniere/01/ablauf/bestaetigtePunkte = []
+/turniere/01/ablauf/ende = ""
+/turniere/01/ablauf/ergebnislisteErstellt = false
+/turniere/01/ablauf/esvErstellt = false
+/turniere/01/ablauf/esvStichrunden = -1
+/turniere/01/ablauf/genehmigungDurch = ""
+/turniere/01/ablauf/papierhaft = false
+/turniere/01/ablauf/runde = -1
+/turniere/01/ablauf/schritt = "pruefung"
+/turniere/01/ablauf/turnierrang = ""
+/turniere/01/ablauf/unterschrieben = false
+/turniere/01/ablauf/vermerke = []
+/turniere/01/ablauf/vorkommnisse = ""
+/turniere/01/ablauf/zettelZurEinsendung = false
+/turniere/01/ablauf/zuschauer = 0
+/turniere/01/ablauf/zustand = ""
+/turniere/01/datum = "2026-12-19"
+/turniere/01/flaeche = 1
+/turniere/01/id = 2
+/turniere/01/kuerzel = ""
+/turniere/01/losart = 0
+/turniere/01/meisterschaftsplaetze = 0
+/turniere/01/meldungen/00/anwesenheit = "offen"
+/turniere/01/meldungen/00/gesetztFuerRunde = 0
+/turniere/01/meldungen/00/starter = 1
+/turniere/01/meldungen/00/startnummer = 11
+/turniere/01/meldungen/00/status = "regulaer"
+/turniere/01/meldungen/01/anwesenheit = "offen"
+/turniere/01/meldungen/01/gesetztFuerRunde = 0
+/turniere/01/meldungen/01/starter = 2
+/turniere/01/meldungen/01/startnummer = 12
+/turniere/01/meldungen/01/status = "regulaer"
+/turniere/01/meldungen/02/anwesenheit = "offen"
+/turniere/01/meldungen/02/gesetztFuerRunde = 0
+/turniere/01/meldungen/02/starter = 10
+/turniere/01/meldungen/02/startnummer = 20
+/turniere/01/meldungen/02/status = "regulaer"
+/turniere/01/meldungen/03/anwesenheit = "offen"
+/turniere/01/meldungen/03/gesetztFuerRunde = 0
+/turniere/01/meldungen/03/starter = 11
+/turniere/01/meldungen/03/startnummer = 21
+/turniere/01/meldungen/03/status = "regulaer"
+/turniere/01/meldungen/04/anwesenheit = "offen"
+/turniere/01/meldungen/04/gesetztFuerRunde = 0
+/turniere/01/meldungen/04/starter = 12
+/turniere/01/meldungen/04/startnummer = 22
+/turniere/01/meldungen/04/status = "regulaer"
+/turniere/01/rollen/beisitzer = []
+/turniere/01/rollen/chairman = 0
+/turniere/01/rollen/protokoll = 0
+/turniere/01/rollen/turnierleiter = 1
+/turniere/01/runden = []
+/turniere/01/startgruppe = "Hauptgruppe"
+/turniere/01/startklasse = "B"
+/turniere/01/stichrunden = []
+/turniere/01/taenze = ["Langsamer Walzer","Tango","Wiener Walzer","Slowfox","Quickstep"]
+/turniere/01/titel = ""
+/turniere/01/turnierNummer = ""
+/turniere/01/turnierart = "Standard"
+/turniere/01/turnierform = "OT"
+/turniere/01/uhrzeit = "14:30"
+/turniere/01/wertungsrichter = [1,6,7]
+/turniere/01/wettbewerbsart = "Einzel"
+/turniere/01/zulassung = ""
+/turnierstaette/anschrift = "Lindenallee 12"
+/turnierstaette/name = "Sporthalle am Lindenpark"
+/turnierstaette/ort = "Musterstadt"
+/turnierstaette/plz = "12345"
+/urkunden/aufVordruck = false
+/urkunden/bild = ""
+/urkunden/linksMm = 25
+/urkunden/obenMm = 90
+/urkunden/rechtsMm = 25
+/veranstalter/ltv = "LTV Beispiel"
+/veranstalter/name = "TSC Blau-Gold Musterstadt"
+/wertungsrichter/00/club/ltv = ""
+/wertungsrichter/00/club/name = "Tanzclub Südstadt"
+/wertungsrichter/00/id = 1
+/wertungsrichter/00/kennung = "AM"
+/wertungsrichter/00/name = "Petra Lindner"
+/wertungsrichter/00/verbandsId = "WR-90001"
+/wertungsrichter/01/club/ltv = ""
+/wertungsrichter/01/club/name = "TSC Rheinufer"
+/wertungsrichter/01/id = 2
+/wertungsrichter/01/kennung = "BN"
+/wertungsrichter/01/name = "Holger Brandt"
+/wertungsrichter/01/verbandsId = "WR-90002"
+/wertungsrichter/02/club/ltv = ""
+/wertungsrichter/02/club/name = "TC Grün-Weiß Talheim"
+/wertungsrichter/02/id = 3
+/wertungsrichter/02/kennung = "CO"
+/wertungsrichter/02/name = "Sabine Ostermann"
+/wertungsrichter/02/verbandsId = "WR-90003"
+/wertungsrichter/03/club/ltv = ""
+/wertungsrichter/03/club/name = "Tanzsportgemeinschaft Waldrand"
+/wertungsrichter/03/id = 4
+/wertungsrichter/03/kennung = "DP"
+/wertungsrichter/03/name = "Frank Weidemann"
+/wertungsrichter/03/verbandsId = "WR-90004"
+/wertungsrichter/04/club/ltv = ""
+/wertungsrichter/04/club/name = "Club Tanzkreis Bergdorf"
+/wertungsrichter/04/id = 5
+/wertungsrichter/04/kennung = "EQ"
+/wertungsrichter/04/name = "Ulrike Haas"
+/wertungsrichter/04/verbandsId = "WR-90005"
+/wertungsrichter/05/club/ltv = ""
+/wertungsrichter/05/club/name = "TSC Rheinufer"
+/wertungsrichter/05/id = 6
+/wertungsrichter/05/kennung = "FR"
+/wertungsrichter/05/name = "Martin Kühl"
+/wertungsrichter/05/verbandsId = "WR-90006"
+/wertungsrichter/06/club/ltv = ""
+/wertungsrichter/06/club/name = "Tanzclub Südstadt"
+/wertungsrichter/06/id = 7
+/wertungsrichter/06/kennung = "GS"
+/wertungsrichter/06/name = "Doris Albers"
+/wertungsrichter/06/verbandsId = "WR-90007"
+
+## letzter Tanz offen
+/turniere/00/runden/01/wertungen/04 = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]
+
+## letzter Tanz offen → Wertung nachgetragen
+/turniere/00/runden/01/wertungen/04 = [[1,1,1,1,1],[4,3,4,4,4],[5,5,5,5,6],[2,2,2,2,2],[3,4,3,3,3],[6,6,6,6,5]]
+
+## eine Wertung fehlt
+/turniere/00/runden/01/wertungen/00 = [[0,2,2,2,2],[2,1,1,1,1],[3,3,3,3,3],[4,4,5,4,4],[5,5,4,5,5],[6,6,6,6,6]]
+
+## nur Vorrunde
+/turniere/00/runden/01/art entfällt
+/turniere/00/runden/01/eingabe entfällt
+/turniere/00/runden/01/startnummern entfällt
+/turniere/00/runden/01/wertungen/00 entfällt
+/turniere/00/runden/01/wertungen/01 entfällt
+/turniere/00/runden/01/wertungen/02 entfällt
+/turniere/00/runden/01/wertungen/03 entfällt
+/turniere/00/runden/01/wertungen/04 entfällt
+/turniere/00/runden/01/zuQualifizieren entfällt
+
+## nur Vorrunde, Schnitt vorbelegt
+/turniere/00/runden/00/schnitt = 6
+/turniere/00/runden/01/art entfällt
+/turniere/00/runden/01/eingabe entfällt
+/turniere/00/runden/01/startnummern entfällt
+/turniere/00/runden/01/wertungen/00 entfällt
+/turniere/00/runden/01/wertungen/01 entfällt
+/turniere/00/runden/01/wertungen/02 entfällt
+/turniere/00/runden/01/wertungen/03 entfällt
+/turniere/00/runden/01/wertungen/04 entfällt
+/turniere/00/runden/01/zuQualifizieren entfällt
+
+## nur Hoffnungsrunde angelegt
+/turniere/00/runden/01/art = "zwischenrunde"
+/turniere/00/runden/01/startnummern = [17,18,19]
+
+## Runde nach der Hoffnungsrunde angelegt
+/turniere/00/runden/01/art = "zwischenrunde"
+/turniere/00/runden/01/startnummern = [17,18,19]
+/turniere/00/runden/02/art = "endrunde"
+/turniere/00/runden/02/eingabe = "papier"
+/turniere/00/runden/02/startnummern = [11,12,13,14,15,16,17]
+/turniere/00/runden/02/wertungen/00 = [[1,2,2,2,2],[2,1,1,1,1],[3,3,3,3,3],[4,4,5,4,4],[5,5,4,5,5],[6,6,6,6,6]]
+/turniere/00/runden/02/wertungen/01 = [[1,1,1,1,1],[3,2,3,3,3],[2,3,2,2,2],[4,4,4,4,4],[5,5,5,6,5],[6,6,6,5,6]]
+/turniere/00/runden/02/wertungen/02 = [[1,1,1,1,2],[3,3,4,3,3],[2,2,2,2,1],[4,4,3,4,4],[6,6,6,6,6],[5,5,5,5,5]]
+/turniere/00/runden/02/wertungen/03 = [[1,1,1,1,1],[2,3,3,3,3],[3,2,2,2,2],[5,5,5,4,5],[4,4,4,5,4],[6,6,6,6,6]]
+/turniere/00/runden/02/wertungen/04 = [[1,1,1,1,1],[4,3,4,4,4],[5,5,5,5,6],[2,2,2,2,2],[3,4,3,3,3],[6,6,6,6,5]]
+/turniere/00/runden/02/zuQualifizieren = 0
+
+## Platz 1 geteilt
+/turniere/00/runden/01/taenze = ["Langsamer Walzer","Tango","Wiener Walzer","Slowfox"]
+/turniere/00/runden/01/wertungen/00 = [[1,1,1,1,1],[2,2,2,2,2],[3,3,3,3,3],[4,4,4,4,4],[5,5,5,5,5],[6,6,6,6,6]]
+/turniere/00/runden/01/wertungen/01 = [[2,2,2,2,2],[1,1,1,1,1],[3,3,3,3,3],[4,4,4,4,4],[5,5,5,5,5],[6,6,6,6,6]]
+/turniere/00/runden/01/wertungen/02 = [[1,1,1,1,1],[2,2,2,2,2],[3,3,3,3,3],[4,4,4,4,4],[5,5,5,5,5],[6,6,6,6,6]]
+/turniere/00/runden/01/wertungen/03 = [[2,2,2,2,2],[1,1,1,1,1],[3,3,3,3,3],[4,4,4,4,4],[5,5,5,5,5],[6,6,6,6,6]]
+/turniere/00/runden/01/wertungen/04 entfällt
+
+## Platz 1 geteilt → Platz 1 geteilt
+
+## Stichrunde offen
+/turniere/00/runden/01/taenze = ["Langsamer Walzer","Tango","Wiener Walzer","Slowfox"]
+/turniere/00/runden/01/wertungen/00 = [[1,1,1,1,1],[2,2,2,2,2],[3,3,3,3,3],[4,4,4,4,4],[5,5,5,5,5],[6,6,6,6,6]]
+/turniere/00/runden/01/wertungen/01 = [[2,2,2,2,2],[1,1,1,1,1],[3,3,3,3,3],[4,4,4,4,4],[5,5,5,5,5],[6,6,6,6,6]]
+/turniere/00/runden/01/wertungen/02 = [[1,1,1,1,1],[2,2,2,2,2],[3,3,3,3,3],[4,4,4,4,4],[5,5,5,5,5],[6,6,6,6,6]]
+/turniere/00/runden/01/wertungen/03 = [[2,2,2,2,2],[1,1,1,1,1],[3,3,3,3,3],[4,4,4,4,4],[5,5,5,5,5],[6,6,6,6,6]]
+/turniere/00/stichrunden/00/angesetzt = ""
+/turniere/00/stichrunden/00/angesetztDurch = ""
+/turniere/00/stichrunden/00/erfassteZettel = []
+/turniere/00/stichrunden/00/freiePlaetze = 1
+/turniere/00/stichrunden/00/nachRunde = 1
+/turniere/00/stichrunden/00/platzBis = 2
+/turniere/00/stichrunden/00/platzVon = 1
+/turniere/00/stichrunden/00/startnummern = [11,12]
+/turniere/00/stichrunden/00/taenze = ["Langsamer Walzer"]
+/turniere/00/stichrunden/00/wertungen/00 = [[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/00/stichrunden/00/wertungsrichter = [1,2,3,4,5]
+/turniere/00/stichrunden/00/zweck = "PlatzEins"
+/turniere/00/runden/01/wertungen/04 entfällt
+/turniere/00/stichrunden entfällt
+
+## Stichrunde offen → Stichrunde gewertet
+/turniere/00/stichrunden/00/wertungen/00 = [[1,1,1,1,1],[2,2,2,2,2]]
+
+## Disqualifikation in der Endrunde
+/turniere/00/runden/01/ausfaelle/00/abTanz = 0
+/turniere/00/runden/01/ausfaelle/00/art = "disqualifikation"
+/turniere/00/runden/01/ausfaelle/00/begruendung = ""
+/turniere/00/runden/01/ausfaelle/00/entschuldigt = false
+/turniere/00/runden/01/ausfaelle/00/startnummer = 11
+/turniere/00/runden/01/wertungen/00 = [[6,6,6,6,6],[1,1,1,1,1],[2,2,2,2,2],[3,3,4,3,3],[4,4,3,4,4],[5,5,5,5,5]]
+/turniere/00/runden/01/wertungen/01 = [[6,6,6,6,6],[2,1,2,2,2],[1,2,1,1,1],[3,3,3,3,3],[4,4,4,5,4],[5,5,5,4,5]]
+/turniere/00/runden/01/wertungen/02 = [[6,6,6,6,6],[2,2,3,2,2],[1,1,1,1,1],[3,3,2,3,3],[5,5,5,5,5],[4,4,4,4,4]]
+/turniere/00/runden/01/wertungen/03 = [[6,6,6,6,6],[1,2,2,2,2],[2,1,1,1,1],[4,4,4,3,4],[3,3,3,4,3],[5,5,5,5,5]]
+/turniere/00/runden/01/wertungen/04 = [[6,6,6,6,6],[3,2,3,3,3],[4,4,4,4,5],[1,1,1,1,1],[2,3,2,2,2],[5,5,5,5,4]]
+
+## Ergebnis korrigiert
+/turniere/00/runden/01/wertungen/00 = [[2,1,1,1,1],[1,2,2,2,2],[3,3,3,3,3],[4,4,5,4,4],[5,5,4,5,5],[6,6,6,6,6]]
+/turniere/00/runden/01/wertungen/01 = [[3,2,3,3,3],[1,1,1,1,1],[2,3,2,2,2],[4,4,4,4,4],[5,5,5,6,5],[6,6,6,5,6]]
+/turniere/00/runden/01/wertungen/02 = [[3,3,4,3,3],[1,1,1,1,2],[2,2,2,2,1],[4,4,3,4,4],[6,6,6,6,6],[5,5,5,5,5]]
+/turniere/00/runden/01/wertungen/03 = [[2,3,3,3,3],[1,1,1,1,1],[3,2,2,2,2],[5,5,5,4,5],[4,4,4,5,4],[6,6,6,6,6]]
+/turniere/00/runden/01/wertungen/04 = [[4,3,4,4,4],[1,1,1,1,1],[5,5,5,5,6],[2,2,2,2,2],[3,4,3,3,3],[6,6,6,6,5]]
+
+## Vereinsname korrigiert
+/starter/00/club/name = "TSC Blau-Gold Musterstadt e. V."
+/starter/01/club/name = "TC Rot-Weiß Beispielhausen e. V."
+/starter/02/club/name = "Tanzsportclub Am See e. V."
+/starter/03/club/name = "TSC Blau-Gold Musterstadt e. V."
+/starter/04/club/name = "Grün-Gold-Club Nordheim e. V."
+/starter/05/club/name = "TC Rot-Weiß Beispielhausen e. V."
+/starter/06/club/name = "Tanzsportclub Am See e. V."
+/starter/07/club/name = "Grün-Gold-Club Nordheim e. V."
+/starter/08/club/name = "TSC Blau-Gold Musterstadt e. V."
+/starter/09/club/name = "TC Rot-Weiß Beispielhausen e. V."
+/starter/10/club/name = "Tanzsportclub Am See e. V."
+/starter/11/club/name = "Grün-Gold-Club Nordheim e. V."
+
+## Startnummern getauscht
+/turniere/00/meldungen/00/starter = 2
+/turniere/00/meldungen/01/starter = 1
+
+## Vorrunde neu ausgelost
+/turniere/00/runden/00/auslosung/gruppen/00 = [[11,15,16,18,19],[13,12,14,17]]
+
+## Kleines Finale
+/turniere/00/runden/01/feldAus/liste = "uebrige"
+/turniere/00/runden/01/feldAus/runde = 0
+/turniere/00/runden/01/startnummern = [17,18,19]
+/turniere/00/runden/01/wertungen/00 = [[1,1,1,1,1],[2,2,2,2,2],[3,3,3,3,3]]
+/turniere/00/runden/01/wertungen/01 = [[1,1,1,1,1],[2,2,2,2,2],[3,3,3,3,3]]
+/turniere/00/runden/01/wertungen/02 = [[1,1,1,1,1],[2,2,2,2,2],[3,3,3,3,3]]
+/turniere/00/runden/01/wertungen/03 = [[1,1,1,1,1],[2,2,2,2,2],[3,3,3,3,3]]
+/turniere/00/runden/01/wertungen/04 = [[1,1,1,1,1],[2,2,2,2,2],[3,3,3,3,3]]
+/turniere/00/runden/02/art = "endrunde"
+/turniere/00/runden/02/eingabe = "papier"
+/turniere/00/runden/02/startnummern = [11,12,13,14,15,16]
+/turniere/00/runden/02/wertungen/00 = [[1,2,2,2,2],[2,1,1,1,1],[3,3,3,3,3],[4,4,5,4,4],[5,5,4,5,5],[6,6,6,6,6]]
+/turniere/00/runden/02/wertungen/01 = [[1,1,1,1,1],[3,2,3,3,3],[2,3,2,2,2],[4,4,4,4,4],[5,5,5,6,5],[6,6,6,5,6]]
+/turniere/00/runden/02/wertungen/02 = [[1,1,1,1,2],[3,3,4,3,3],[2,2,2,2,1],[4,4,3,4,4],[6,6,6,6,6],[5,5,5,5,5]]
+/turniere/00/runden/02/wertungen/03 = [[1,1,1,1,1],[2,3,3,3,3],[3,2,2,2,2],[5,5,5,4,5],[4,4,4,5,4],[6,6,6,6,6]]
+/turniere/00/runden/02/wertungen/04 = [[1,1,1,1,1],[4,3,4,4,4],[5,5,5,5,6],[2,2,2,2,2],[3,4,3,3,3],[6,6,6,6,5]]
+/turniere/00/runden/02/zuQualifizieren = 0
+
+## zehn Tänze
+/turniere/00/runden/01/taenze = ["Langsamer Walzer","Tango","Wiener Walzer","Slowfox","Quickstep","Samba","Cha-Cha-Cha","Rumba","Paso Doble","Jive"]
+/turniere/00/runden/01/wertungen/05 = [[1,2,2,2,2],[2,1,1,1,1],[3,3,3,3,3],[4,4,5,4,4],[5,5,4,5,5],[6,6,6,6,6]]
+/turniere/00/runden/01/wertungen/06 = [[1,1,1,1,1],[3,2,3,3,3],[2,3,2,2,2],[4,4,4,4,4],[5,5,5,6,5],[6,6,6,5,6]]
+/turniere/00/runden/01/wertungen/07 = [[1,1,1,1,2],[3,3,4,3,3],[2,2,2,2,1],[4,4,3,4,4],[6,6,6,6,6],[5,5,5,5,5]]
+/turniere/00/runden/01/wertungen/08 = [[1,1,1,1,1],[2,3,3,3,3],[3,2,2,2,2],[5,5,5,4,5],[4,4,4,5,4],[6,6,6,6,6]]
+/turniere/00/runden/01/wertungen/09 = [[1,1,1,1,1],[4,3,4,4,4],[5,5,5,5,6],[2,2,2,2,2],[3,4,3,3,3],[6,6,6,6,5]]
+/turniere/00/taenze = ["Langsamer Walzer","Tango","Wiener Walzer","Slowfox","Quickstep","Samba","Cha-Cha-Cha","Rumba","Paso Doble","Jive"]
+
+## lange Namen
+/starter/00/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/00/partner/nachname = "von Hohenberg-Schwarzenfeld"
+/starter/00/partner/vorname = "Maximilian-Alexander"
+/starter/00/partnerin/nachname = "Müller-Lüdenscheidt"
+/starter/00/partnerin/vorname = "Annemarie-Charlotte"
+/starter/01/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/01/partner/nachname = "von Hohenberg-Schwarzenfeld"
+/starter/01/partner/vorname = "Maximilian-Alexander"
+/starter/01/partnerin/nachname = "Müller-Lüdenscheidt"
+/starter/01/partnerin/vorname = "Annemarie-Charlotte"
+/starter/02/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/02/partner/nachname = "von Hohenberg-Schwarzenfeld"
+/starter/02/partner/vorname = "Maximilian-Alexander"
+/starter/02/partnerin/nachname = "Müller-Lüdenscheidt"
+/starter/02/partnerin/vorname = "Annemarie-Charlotte"
+/starter/03/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/03/partner/nachname = "von Hohenberg-Schwarzenfeld"
+/starter/03/partner/vorname = "Maximilian-Alexander"
+/starter/03/partnerin/nachname = "Müller-Lüdenscheidt"
+/starter/03/partnerin/vorname = "Annemarie-Charlotte"
+/starter/04/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/04/partner/nachname = "von Hohenberg-Schwarzenfeld"
+/starter/04/partner/vorname = "Maximilian-Alexander"
+/starter/04/partnerin/nachname = "Müller-Lüdenscheidt"
+/starter/04/partnerin/vorname = "Annemarie-Charlotte"
+/starter/05/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/05/partner/nachname = "von Hohenberg-Schwarzenfeld"
+/starter/05/partner/vorname = "Maximilian-Alexander"
+/starter/05/partnerin/nachname = "Müller-Lüdenscheidt"
+/starter/05/partnerin/vorname = "Annemarie-Charlotte"
+/starter/06/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/06/partner/nachname = "von Hohenberg-Schwarzenfeld"
+/starter/06/partner/vorname = "Maximilian-Alexander"
+/starter/06/partnerin/nachname = "Müller-Lüdenscheidt"
+/starter/06/partnerin/vorname = "Annemarie-Charlotte"
+/starter/07/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/07/partner/nachname = "von Hohenberg-Schwarzenfeld"
+/starter/07/partner/vorname = "Maximilian-Alexander"
+/starter/07/partnerin/nachname = "Müller-Lüdenscheidt"
+/starter/07/partnerin/vorname = "Annemarie-Charlotte"
+/starter/08/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/08/partner/nachname = "von Hohenberg-Schwarzenfeld"
+/starter/08/partner/vorname = "Maximilian-Alexander"
+/starter/08/partnerin/nachname = "Müller-Lüdenscheidt"
+/starter/08/partnerin/vorname = "Annemarie-Charlotte"
+/starter/09/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/09/partner/nachname = "von Hohenberg-Schwarzenfeld"
+/starter/09/partner/vorname = "Maximilian-Alexander"
+/starter/09/partnerin/nachname = "Müller-Lüdenscheidt"
+/starter/09/partnerin/vorname = "Annemarie-Charlotte"
+/starter/10/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/10/partner/nachname = "von Hohenberg-Schwarzenfeld"
+/starter/10/partner/vorname = "Maximilian-Alexander"
+/starter/10/partnerin/nachname = "Müller-Lüdenscheidt"
+/starter/10/partnerin/vorname = "Annemarie-Charlotte"
+/starter/11/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/11/partner/nachname = "von Hohenberg-Schwarzenfeld"
+/starter/11/partner/vorname = "Maximilian-Alexander"
+/starter/11/partnerin/nachname = "Müller-Lüdenscheidt"
+/starter/11/partnerin/vorname = "Annemarie-Charlotte"
+
+## sehr lange Namen
+/starter/00/partner/nachname = "von der Hohenberg-Schwarzenfeld-Wittgenstein"
+/starter/00/partner/vorname = "Maximilian-Alexander"
+/starter/00/partnerin/nachname = "Müller-Lüdenscheidt-Obermusterhausen"
+/starter/00/partnerin/vorname = "Annemarie-Charlotte"
+/starter/01/partner/nachname = "von der Hohenberg-Schwarzenfeld-Wittgenstein"
+/starter/01/partner/vorname = "Maximilian-Alexander"
+/starter/01/partnerin/nachname = "Müller-Lüdenscheidt-Obermusterhausen"
+/starter/01/partnerin/vorname = "Annemarie-Charlotte"
+/starter/02/partner/nachname = "von der Hohenberg-Schwarzenfeld-Wittgenstein"
+/starter/02/partner/vorname = "Maximilian-Alexander"
+/starter/02/partnerin/nachname = "Müller-Lüdenscheidt-Obermusterhausen"
+/starter/02/partnerin/vorname = "Annemarie-Charlotte"
+/starter/03/partner/nachname = "von der Hohenberg-Schwarzenfeld-Wittgenstein"
+/starter/03/partner/vorname = "Maximilian-Alexander"
+/starter/03/partnerin/nachname = "Müller-Lüdenscheidt-Obermusterhausen"
+/starter/03/partnerin/vorname = "Annemarie-Charlotte"
+/starter/04/partner/nachname = "von der Hohenberg-Schwarzenfeld-Wittgenstein"
+/starter/04/partner/vorname = "Maximilian-Alexander"
+/starter/04/partnerin/nachname = "Müller-Lüdenscheidt-Obermusterhausen"
+/starter/04/partnerin/vorname = "Annemarie-Charlotte"
+/starter/05/partner/nachname = "von der Hohenberg-Schwarzenfeld-Wittgenstein"
+/starter/05/partner/vorname = "Maximilian-Alexander"
+/starter/05/partnerin/nachname = "Müller-Lüdenscheidt-Obermusterhausen"
+/starter/05/partnerin/vorname = "Annemarie-Charlotte"
+/starter/06/partner/nachname = "von der Hohenberg-Schwarzenfeld-Wittgenstein"
+/starter/06/partner/vorname = "Maximilian-Alexander"
+/starter/06/partnerin/nachname = "Müller-Lüdenscheidt-Obermusterhausen"
+/starter/06/partnerin/vorname = "Annemarie-Charlotte"
+/starter/07/partner/nachname = "von der Hohenberg-Schwarzenfeld-Wittgenstein"
+/starter/07/partner/vorname = "Maximilian-Alexander"
+/starter/07/partnerin/nachname = "Müller-Lüdenscheidt-Obermusterhausen"
+/starter/07/partnerin/vorname = "Annemarie-Charlotte"
+/starter/08/partner/nachname = "von der Hohenberg-Schwarzenfeld-Wittgenstein"
+/starter/08/partner/vorname = "Maximilian-Alexander"
+/starter/08/partnerin/nachname = "Müller-Lüdenscheidt-Obermusterhausen"
+/starter/08/partnerin/vorname = "Annemarie-Charlotte"
+/starter/09/partner/nachname = "von der Hohenberg-Schwarzenfeld-Wittgenstein"
+/starter/09/partner/vorname = "Maximilian-Alexander"
+/starter/09/partnerin/nachname = "Müller-Lüdenscheidt-Obermusterhausen"
+/starter/09/partnerin/vorname = "Annemarie-Charlotte"
+/starter/10/partner/nachname = "von der Hohenberg-Schwarzenfeld-Wittgenstein"
+/starter/10/partner/vorname = "Maximilian-Alexander"
+/starter/10/partnerin/nachname = "Müller-Lüdenscheidt-Obermusterhausen"
+/starter/10/partnerin/vorname = "Annemarie-Charlotte"
+/starter/11/partner/nachname = "von der Hohenberg-Schwarzenfeld-Wittgenstein"
+/starter/11/partner/vorname = "Maximilian-Alexander"
+/starter/11/partnerin/nachname = "Müller-Lüdenscheidt-Obermusterhausen"
+/starter/11/partnerin/vorname = "Annemarie-Charlotte"
+
+## sehr lange Namen → eigene Kurznamen
+/starter/00/kurzname = "Max und Annemarie"
+/starter/01/kurzname = "Max und Annemarie"
+/starter/02/kurzname = "Max und Annemarie"
+/starter/03/kurzname = "Max und Annemarie"
+/starter/04/kurzname = "Max und Annemarie"
+/starter/05/kurzname = "Max und Annemarie"
+/starter/06/kurzname = "Max und Annemarie"
+/starter/07/kurzname = "Max und Annemarie"
+/starter/08/kurzname = "Max und Annemarie"
+/starter/09/kurzname = "Max und Annemarie"
+/starter/10/kurzname = "Max und Annemarie"
+/starter/11/kurzname = "Max und Annemarie"
+
+## WDSF-Turnier
+/starter/00/club/ltv = "TBW"
+/starter/00/club/nation = "ITA"
+/starter/01/club/ltv = "HTV"
+/starter/01/club/nation = "GER"
+/starter/02/club/ltv = "TBW"
+/starter/02/club/nation = "POL"
+/starter/03/club/ltv = "HTV"
+/starter/03/club/nation = "SUI"
+/starter/04/club/ltv = "TBW"
+/starter/04/club/nation = "DEN"
+/starter/05/club/ltv = "HTV"
+/starter/05/club/nation = "LTU"
+/starter/06/club/ltv = "TBW"
+/starter/06/club/nation = "NEP"
+/starter/07/club/ltv = "HTV"
+/starter/07/club/nation = "JPN"
+/starter/08/club/ltv = "TBW"
+/starter/08/club/nation = "UKR"
+/starter/09/club/ltv = "HTV"
+/starter/09/club/nation = "ITA"
+/starter/10/club/ltv = "TBW"
+/starter/10/club/nation = "GER"
+/starter/11/club/ltv = "HTV"
+/starter/11/club/nation = "POL"
+/turniere/00/zulassung = "WDSF Open"
+/wertungsrichter/00/club/nation = "SUI"
+/wertungsrichter/01/club/nation = "SUI"
+/wertungsrichter/02/club/nation = "SUI"
+/wertungsrichter/03/club/nation = "SUI"
+/wertungsrichter/04/club/nation = "SUI"
+/wertungsrichter/05/club/nation = "SUI"
+/wertungsrichter/06/club/nation = "SUI"
+
+## DTV-Turnier mit Landesverbänden
+/starter/00/club/ltv = "TBW"
+/starter/00/club/nation = "GER"
+/starter/01/club/ltv = "HTV"
+/starter/01/club/nation = "GER"
+/starter/02/club/ltv = "TBW"
+/starter/02/club/nation = "GER"
+/starter/03/club/ltv = "HTV"
+/starter/03/club/nation = "GER"
+/starter/04/club/ltv = "TBW"
+/starter/04/club/nation = "GER"
+/starter/05/club/ltv = "HTV"
+/starter/05/club/nation = "GER"
+/starter/06/club/ltv = "TBW"
+/starter/06/club/nation = "GER"
+/starter/07/club/ltv = "HTV"
+/starter/07/club/nation = "GER"
+/starter/08/club/ltv = "TBW"
+/starter/08/club/nation = "GER"
+/starter/09/club/ltv = "HTV"
+/starter/09/club/nation = "GER"
+/starter/10/club/ltv = "TBW"
+/starter/10/club/nation = "GER"
+/starter/11/club/ltv = "HTV"
+/starter/11/club/nation = "GER"
+/wertungsrichter/00/club/nation = "GER"
+/wertungsrichter/01/club/nation = "GER"
+/wertungsrichter/02/club/nation = "GER"
+/wertungsrichter/03/club/nation = "GER"
+/wertungsrichter/04/club/nation = "GER"
+/wertungsrichter/05/club/nation = "GER"
+/wertungsrichter/06/club/nation = "GER"
+
+## unbekannte Nation
+/starter/00/club/nation = "XXX"
+/starter/01/club/nation = "XXX"
+/starter/02/club/nation = "XXX"
+/starter/03/club/nation = "XXX"
+/starter/04/club/nation = "XXX"
+/starter/05/club/nation = "XXX"
+/starter/06/club/nation = "XXX"
+/starter/07/club/nation = "XXX"
+/starter/08/club/nation = "XXX"
+/starter/09/club/nation = "XXX"
+/starter/10/club/nation = "XXX"
+/starter/11/club/nation = "XXX"
+/turniere/00/zulassung = "WDSF Open"
+
+## 3 von 5 Paaren weiter
+/starter/00/id = 500
+/starter/00/partner/nachname = "Muster1"
+/starter/01/club/name = "TSC Blau-Gold Musterstadt"
+/starter/01/globaleNummer = 11
+/starter/01/id = 501
+/starter/01/partner/nachname = "Muster2"
+/starter/01/partner/vorname = "Lukas"
+/starter/01/partnerin/nachname = "Vogt"
+/starter/01/partnerin/vorname = "Mia"
+/starter/02/club/name = "TSC Blau-Gold Musterstadt"
+/starter/02/globaleNummer = 11
+/starter/02/id = 502
+/starter/02/partner/nachname = "Muster3"
+/starter/02/partner/vorname = "Lukas"
+/starter/02/partnerin/nachname = "Vogt"
+/starter/02/partnerin/vorname = "Mia"
+/starter/03/globaleNummer = 11
+/starter/03/id = 503
+/starter/03/partner/nachname = "Muster4"
+/starter/03/partner/vorname = "Lukas"
+/starter/03/partnerin/nachname = "Vogt"
+/starter/03/partnerin/vorname = "Mia"
+/starter/04/club/name = "TSC Blau-Gold Musterstadt"
+/starter/04/globaleNummer = 11
+/starter/04/id = 504
+/starter/04/partner/nachname = "Muster5"
+/starter/04/partner/vorname = "Lukas"
+/starter/04/partnerin/nachname = "Vogt"
+/starter/04/partnerin/vorname = "Mia"
+/turniere/00/meldungen/00/starter = 500
+/turniere/00/meldungen/00/startnummer = 141
+/turniere/00/meldungen/01/starter = 501
+/turniere/00/meldungen/01/startnummer = 142
+/turniere/00/meldungen/02/starter = 502
+/turniere/00/meldungen/02/startnummer = 143
+/turniere/00/meldungen/03/starter = 503
+/turniere/00/meldungen/03/startnummer = 144
+/turniere/00/meldungen/04/starter = 504
+/turniere/00/meldungen/04/startnummer = 145
+/turniere/00/runden/00/startnummern = [141,142,143,144,145]
+/turniere/00/runden/00/wertungen/00 = [[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/00/runden/00/wertungen/01 = [[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/00/runden/00/wertungen/02 = [[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/00/runden/00/wertungen/03 = [[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/00/runden/00/wertungen/04 = [[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/00/runden/00/zuQualifizieren = 3
+/turniere/00/runden/01/art = "zwischenrunde"
+/turniere/00/runden/01/startnummern = [141,142,143]
+/turniere/00/runden/01/wertungen = []
+/turniere/00/runden/01/zuQualifizieren = 6
+/starter/05/art entfällt
+/starter/05/club/ltv entfällt
+/starter/05/club/name entfällt
+/starter/05/globaleNummer entfällt
+/starter/05/id entfällt
+/starter/05/partner/nachname entfällt
+/starter/05/partner/vorname entfällt
+/starter/05/partnerin/nachname entfällt
+/starter/05/partnerin/vorname entfällt
+/starter/06/art entfällt
+/starter/06/club/ltv entfällt
+/starter/06/club/name entfällt
+/starter/06/globaleNummer entfällt
+/starter/06/id entfällt
+/starter/06/partner/nachname entfällt
+/starter/06/partner/vorname entfällt
+/starter/06/partnerin/nachname entfällt
+/starter/06/partnerin/vorname entfällt
+/starter/07/art entfällt
+/starter/07/club/ltv entfällt
+/starter/07/club/name entfällt
+/starter/07/globaleNummer entfällt
+/starter/07/id entfällt
+/starter/07/partner/nachname entfällt
+/starter/07/partner/vorname entfällt
+/starter/07/partnerin/nachname entfällt
+/starter/07/partnerin/vorname entfällt
+/starter/08/art entfällt
+/starter/08/club/ltv entfällt
+/starter/08/club/name entfällt
+/starter/08/globaleNummer entfällt
+/starter/08/id entfällt
+/starter/08/partner/nachname entfällt
+/starter/08/partner/vorname entfällt
+/starter/08/partnerin/nachname entfällt
+/starter/08/partnerin/vorname entfällt
+/starter/09/art entfällt
+/starter/09/club/ltv entfällt
+/starter/09/club/name entfällt
+/starter/09/globaleNummer entfällt
+/starter/09/id entfällt
+/starter/09/partner/nachname entfällt
+/starter/09/partner/vorname entfällt
+/starter/09/partnerin/nachname entfällt
+/starter/09/partnerin/vorname entfällt
+/starter/10/art entfällt
+/starter/10/club/ltv entfällt
+/starter/10/club/name entfällt
+/starter/10/globaleNummer entfällt
+/starter/10/id entfällt
+/starter/10/partner/nachname entfällt
+/starter/10/partner/vorname entfällt
+/starter/10/partnerin/nachname entfällt
+/starter/10/partnerin/vorname entfällt
+/starter/11/art entfällt
+/starter/11/club/ltv entfällt
+/starter/11/club/name entfällt
+/starter/11/globaleNummer entfällt
+/starter/11/id entfällt
+/starter/11/partner/nachname entfällt
+/starter/11/partner/vorname entfällt
+/starter/11/partnerin/nachname entfällt
+/starter/11/partnerin/vorname entfällt
+/turniere/00/meldungen/05/anwesenheit entfällt
+/turniere/00/meldungen/05/gesetztFuerRunde entfällt
+/turniere/00/meldungen/05/starter entfällt
+/turniere/00/meldungen/05/startnummer entfällt
+/turniere/00/meldungen/05/status entfällt
+/turniere/00/meldungen/06/anwesenheit entfällt
+/turniere/00/meldungen/06/gesetztFuerRunde entfällt
+/turniere/00/meldungen/06/starter entfällt
+/turniere/00/meldungen/06/startnummer entfällt
+/turniere/00/meldungen/06/status entfällt
+/turniere/00/meldungen/07/anwesenheit entfällt
+/turniere/00/meldungen/07/gesetztFuerRunde entfällt
+/turniere/00/meldungen/07/starter entfällt
+/turniere/00/meldungen/07/startnummer entfällt
+/turniere/00/meldungen/07/status entfällt
+/turniere/00/meldungen/08/anwesenheit entfällt
+/turniere/00/meldungen/08/gesetztFuerRunde entfällt
+/turniere/00/meldungen/08/starter entfällt
+/turniere/00/meldungen/08/startnummer entfällt
+/turniere/00/meldungen/08/status entfällt
+/turniere/00/runden/00/auslosung/gruppen/00 entfällt
+/turniere/00/runden/00/auslosung/gruppen/01 entfällt
+/turniere/00/runden/00/auslosung/gruppen/02 entfällt
+/turniere/00/runden/00/auslosung/gruppen/03 entfällt
+/turniere/00/runden/00/auslosung/gruppen/04 entfällt
+/turniere/00/runden/00/auslosung/herkunft entfällt
+/turniere/00/runden/00/auslosung/jeTanz entfällt
+/turniere/00/runden/00/auslosung/startwert entfällt
+/turniere/00/runden/00/auslosung/zeitpunkt entfällt
+/turniere/00/runden/01/wertungen/00 entfällt
+/turniere/00/runden/01/wertungen/01 entfällt
+/turniere/00/runden/01/wertungen/02 entfällt
+/turniere/00/runden/01/wertungen/03 entfällt
+/turniere/00/runden/01/wertungen/04 entfällt
+
+## Vorrunde in zwei Gruppen
+/turniere/00/runden/00/auslosung/gruppen/00 = [[11,12,13,14],[15,16,17,18,19]]
+/turniere/00/runden/00/auslosung/herkunft = "von-hand"
+/turniere/00/runden/00/auslosung/jeTanz = false
+/turniere/00/runden/00/auslosung/startwert = 0
+/turniere/00/runden/00/auslosung/zeitpunkt = ""
+/turniere/00/runden/00/auslosung/gruppen/01 entfällt
+/turniere/00/runden/00/auslosung/gruppen/02 entfällt
+/turniere/00/runden/00/auslosung/gruppen/03 entfällt
+/turniere/00/runden/00/auslosung/gruppen/04 entfällt
+
+## alle Rollen besetzt
+/funktionaere/03/club/ltv = ""
+/funktionaere/03/club/name = ""
+/funktionaere/03/funktion = ""
+/funktionaere/03/id = 9501
+/funktionaere/03/name = "Chris Beispiel"
+/funktionaere/03/verbandsId = ""
+/funktionaere/04/club/ltv = ""
+/funktionaere/04/club/name = ""
+/funktionaere/04/funktion = ""
+/funktionaere/04/id = 9502
+/funktionaere/04/name = "Robin Probe"
+/funktionaere/04/verbandsId = ""
+/turniere/00/rollen/chairman = 9501
+/turniere/00/rollen/musik = [9502]
+
+## Turnier läuft in der Vorrunde
+/turniere/00/ablauf/runde = 0
+/turniere/00/ablauf/zustand = "laeuft"
+
+## Turnier läuft in der Endrunde
+/turniere/00/ablauf/runde = 1
+/turniere/00/ablauf/zustand = "laeuft"
+
+## Ablauf: Check-in
+/turniere/00/ablauf/schritt = "checkin"
+/turniere/00/ablauf/zustand = "laeuft"
+
+## Ablauf: Vorrunde wird gewertet
+/turniere/00/ablauf/runde = 0
+/turniere/00/ablauf/schritt = "wertung"
+/turniere/00/ablauf/zustand = "laeuft"
+/turniere/00/runden/00/wertungen/00 = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/00/runden/00/wertungen/01 = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/00/runden/00/wertungen/02 = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/00/runden/00/wertungen/03 = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/00/runden/00/wertungen/04 = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/00/runden/01/art entfällt
+/turniere/00/runden/01/eingabe entfällt
+/turniere/00/runden/01/startnummern entfällt
+/turniere/00/runden/01/wertungen/00 entfällt
+/turniere/00/runden/01/wertungen/01 entfällt
+/turniere/00/runden/01/wertungen/02 entfällt
+/turniere/00/runden/01/wertungen/03 entfällt
+/turniere/00/runden/01/wertungen/04 entfällt
+/turniere/00/runden/01/zuQualifizieren entfällt
+
+## Ablauf: zurück an der Vorrunde
+/turniere/00/ablauf/runde = 0
+/turniere/00/ablauf/schritt = "wertung"
+/turniere/00/ablauf/zustand = "laeuft"
+
+## Ablauf: Qualifikation der Vorrunde
+/turniere/00/ablauf/runde = 0
+/turniere/00/ablauf/schritt = "qualifikation"
+/turniere/00/ablauf/zustand = "laeuft"
+
+## Ablauf: Endrunde angelegt
+/turniere/00/ablauf/runde = 1
+/turniere/00/ablauf/schritt = "rundenermittlung"
+/turniere/00/ablauf/zustand = "laeuft"
+
+## Ablauf: Endrunde wird gewertet
+/turniere/00/ablauf/runde = 1
+/turniere/00/ablauf/schritt = "wertung"
+/turniere/00/ablauf/zustand = "laeuft"
+
+## Ablauf: Endrunde wird gewertet → Ablauf: Endrunde ausgewertet
+/turniere/00/ablauf/schritt = "endrundenergebnis"
+
+## Ablauf: Endrunde wird gewertet → Ablauf: Endrunde ausgewertet → Ablauf: Turnier abgeschlossen
+/turniere/00/ablauf/ende = "2027-03-13T11:59:55"
+/turniere/00/ablauf/schritt = "turnierende"
+/turniere/00/ablauf/vermerke/00/art = "Abschluss"
+/turniere/00/ablauf/vermerke/00/text = "Turnier abgeschlossen."
+/turniere/00/ablauf/vermerke/00/zeitpunkt = "2027-03-13T11:59:55"
+/turniere/00/ablauf/zustand = "abgeschlossen"
+/turniere/00/ablauf/vermerke entfällt
+
+## Ablauf: Endrunde wird gewertet → Ablauf: Endrunde ausgewertet → Ablauf: Turnier abgeschlossen → Ablauf: wieder geöffnet
+/turniere/00/ablauf/vermerke/01/art = "Korrektur"
+/turniere/00/ablauf/vermerke/01/text = "Turnier zur Korrektur wieder geöffnet: Platz berichtigt"
+/turniere/00/ablauf/vermerke/01/zeitpunkt = "2027-03-13T12:00:00"
+/turniere/00/ablauf/zustand = "laeuft"
+
+## Ablauf: vor einer Stunde abgeschlossen
+/turniere/00/ablauf/ende = "2027-03-13T11:00:00"
+/turniere/00/ablauf/runde = 1
+/turniere/00/ablauf/schritt = "turnierende"
+/turniere/00/ablauf/vermerke/00/art = "Abschluss"
+/turniere/00/ablauf/vermerke/00/text = "Turnier abgeschlossen."
+/turniere/00/ablauf/vermerke/00/zeitpunkt = "2027-03-13T11:00:00"
+/turniere/00/ablauf/zustand = "abgeschlossen"
+/turniere/00/ablauf/vermerke entfällt
+
+## Ablauf: vor einer Stunde abgeschlossen → Ablauf: nach Korrektur neu abgeschlossen
+/turniere/00/ablauf/vermerke/01/art = "Korrektur"
+/turniere/00/ablauf/vermerke/01/text = "Turnier zur Korrektur wieder geöffnet: Platz berichtigt"
+/turniere/00/ablauf/vermerke/01/zeitpunkt = "2027-03-13T12:00:00"
+/turniere/00/ablauf/vermerke/02/art = "Abschluss"
+/turniere/00/ablauf/vermerke/02/text = "Turnier abgeschlossen."
+/turniere/00/ablauf/vermerke/02/zeitpunkt = "2027-03-13T12:00:00"
+
+## Ablauf: Turnier abgeschlossen
+/turniere/00/ablauf/ende = "2027-03-13T11:59:55"
+/turniere/00/ablauf/runde = 1
+/turniere/00/ablauf/schritt = "turnierende"
+/turniere/00/ablauf/vermerke/00/art = "Abschluss"
+/turniere/00/ablauf/vermerke/00/text = "Turnier abgeschlossen."
+/turniere/00/ablauf/vermerke/00/zeitpunkt = "2027-03-13T11:59:55"
+/turniere/00/ablauf/zustand = "abgeschlossen"
+/turniere/00/ablauf/vermerke entfällt
+
+## Ablauf: Turnier abgeschlossen → Ablauf: nächstes Turnier wird gewertet
+/turniere/02/ablauf/abweichungGenehmigt = false
+/turniere/02/ablauf/beginn = ""
+/turniere/02/ablauf/berichtErstellt = false
+/turniere/02/ablauf/bestaetigtePunkte = []
+/turniere/02/ablauf/ende = ""
+/turniere/02/ablauf/ergebnislisteErstellt = false
+/turniere/02/ablauf/esvErstellt = false
+/turniere/02/ablauf/esvStichrunden = -1
+/turniere/02/ablauf/genehmigungDurch = ""
+/turniere/02/ablauf/papierhaft = false
+/turniere/02/ablauf/runde = 0
+/turniere/02/ablauf/schritt = "wertung"
+/turniere/02/ablauf/turnierrang = ""
+/turniere/02/ablauf/unterschrieben = false
+/turniere/02/ablauf/vermerke = []
+/turniere/02/ablauf/vorkommnisse = ""
+/turniere/02/ablauf/zettelZurEinsendung = false
+/turniere/02/ablauf/zuschauer = 0
+/turniere/02/ablauf/zustand = "laeuft"
+/turniere/02/datum = "2026-12-19"
+/turniere/02/flaeche = 1
+/turniere/02/id = 7777
+/turniere/02/kuerzel = "HC"
+/turniere/02/losart = 0
+/turniere/02/meisterschaftsplaetze = 0
+/turniere/02/meldungen/00/anwesenheit = "anwesend"
+/turniere/02/meldungen/00/gesetztFuerRunde = 0
+/turniere/02/meldungen/00/starter = 1
+/turniere/02/meldungen/00/startnummer = 11
+/turniere/02/meldungen/00/status = "regulaer"
+/turniere/02/meldungen/01/anwesenheit = "anwesend"
+/turniere/02/meldungen/01/gesetztFuerRunde = 0
+/turniere/02/meldungen/01/starter = 2
+/turniere/02/meldungen/01/startnummer = 12
+/turniere/02/meldungen/01/status = "regulaer"
+/turniere/02/meldungen/02/anwesenheit = "anwesend"
+/turniere/02/meldungen/02/gesetztFuerRunde = 0
+/turniere/02/meldungen/02/starter = 3
+/turniere/02/meldungen/02/startnummer = 13
+/turniere/02/meldungen/02/status = "regulaer"
+/turniere/02/meldungen/03/anwesenheit = "anwesend"
+/turniere/02/meldungen/03/gesetztFuerRunde = 0
+/turniere/02/meldungen/03/starter = 4
+/turniere/02/meldungen/03/startnummer = 14
+/turniere/02/meldungen/03/status = "regulaer"
+/turniere/02/meldungen/04/anwesenheit = "anwesend"
+/turniere/02/meldungen/04/gesetztFuerRunde = 0
+/turniere/02/meldungen/04/starter = 5
+/turniere/02/meldungen/04/startnummer = 15
+/turniere/02/meldungen/04/status = "regulaer"
+/turniere/02/meldungen/05/anwesenheit = "anwesend"
+/turniere/02/meldungen/05/gesetztFuerRunde = 0
+/turniere/02/meldungen/05/starter = 6
+/turniere/02/meldungen/05/startnummer = 16
+/turniere/02/meldungen/05/status = "regulaer"
+/turniere/02/meldungen/06/anwesenheit = "anwesend"
+/turniere/02/meldungen/06/gesetztFuerRunde = 0
+/turniere/02/meldungen/06/starter = 7
+/turniere/02/meldungen/06/startnummer = 17
+/turniere/02/meldungen/06/status = "regulaer"
+/turniere/02/meldungen/07/anwesenheit = "anwesend"
+/turniere/02/meldungen/07/gesetztFuerRunde = 0
+/turniere/02/meldungen/07/starter = 8
+/turniere/02/meldungen/07/startnummer = 18
+/turniere/02/meldungen/07/status = "regulaer"
+/turniere/02/meldungen/08/anwesenheit = "anwesend"
+/turniere/02/meldungen/08/gesetztFuerRunde = 0
+/turniere/02/meldungen/08/starter = 9
+/turniere/02/meldungen/08/startnummer = 19
+/turniere/02/meldungen/08/status = "regulaer"
+/turniere/02/rollen/beisitzer = [2]
+/turniere/02/rollen/chairman = 0
+/turniere/02/rollen/protokoll = 3
+/turniere/02/rollen/turnierleiter = 1
+/turniere/02/runden/00/art = "vorrunde"
+/turniere/02/runden/00/auslosung/gruppen/00 = [[13,15,16,18,19],[11,12,14,17]]
+/turniere/02/runden/00/auslosung/gruppen/01 = [[11,13,14,18,19],[12,15,16,17]]
+/turniere/02/runden/00/auslosung/gruppen/02 = [[12,13,14,17,18],[11,15,16,19]]
+/turniere/02/runden/00/auslosung/gruppen/03 = [[11,14,15,16,19],[12,13,17,18]]
+/turniere/02/runden/00/auslosung/gruppen/04 = [[11,13,14,15,19],[12,16,17,18]]
+/turniere/02/runden/00/auslosung/herkunft = "ausgelost"
+/turniere/02/runden/00/auslosung/jeTanz = true
+/turniere/02/runden/00/auslosung/startwert = 42
+/turniere/02/runden/00/auslosung/zeitpunkt = "2026-12-19T09:40:00"
+/turniere/02/runden/00/eingabe = "papier"
+/turniere/02/runden/00/startnummern = [11,12,13,14,15,16,17,18,19]
+/turniere/02/runden/00/wertungen/00 = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/02/runden/00/wertungen/01 = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/02/runden/00/wertungen/02 = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/02/runden/00/wertungen/03 = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/02/runden/00/wertungen/04 = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]
+/turniere/02/runden/00/zuQualifizieren = 6
+/turniere/02/startgruppe = "Hauptgruppe"
+/turniere/02/startklasse = "C"
+/turniere/02/stichrunden = []
+/turniere/02/taenze = ["Langsamer Walzer","Tango","Wiener Walzer","Slowfox","Quickstep"]
+/turniere/02/titel = "Hauptgruppe B Standard"
+/turniere/02/turnierNummer = "990001"
+/turniere/02/turnierart = "Standard"
+/turniere/02/turnierform = "OT"
+/turniere/02/uhrzeit = "10:00"
+/turniere/02/wertungsrichter = [1,2,3,4,5]
+/turniere/02/wettbewerbsart = "Einzel"
+/turniere/02/zulassung = "offen"
+
+## Ablauf: gibt es nicht
+abgelehnt: Unbekannter Schritt „gibt es nicht“.
+/turniere/00/ablauf/runde = 1
+/turniere/00/ablauf/zustand = "laeuft"
+
+## Zeitplan im Entwurf
+/turniere/00/datum = "2027-03-13"
+/turniere/00/runden/00/wertungen = []
+/turniere/00/uhrzeit = ""
+/turniere/01/datum = "2027-03-13"
+/turniere/01/uhrzeit = ""
+/zeitplan/tage/00/beginn = "11:50"
+/zeitplan/tage/00/flaeche = 1
+/zeitplan/tage/00/positionen/00/art = "frei"
+/zeitplan/tage/00/positionen/00/dauer = 900
+/zeitplan/tage/00/positionen/00/id = 1
+/zeitplan/tage/00/positionen/00/titel = "Show"
+/zeitplan/tage/00/positionen/01/art = "runde"
+/zeitplan/tage/00/positionen/01/id = 2
+/zeitplan/tage/00/positionen/01/runde = "vorrunde"
+/zeitplan/tage/00/positionen/01/turnier = 1
+/zeitplan/tage/00/positionen/02/art = "frei"
+/zeitplan/tage/00/positionen/02/dauer = 600
+/zeitplan/tage/00/positionen/02/endetVonSelbst = true
+/zeitplan/tage/00/positionen/02/id = 3
+/zeitplan/tage/00/positionen/02/startetVonSelbst = true
+/zeitplan/tage/00/positionen/02/titel = "Pause"
+/zeitplan/tage/00/positionen/03/art = "runde"
+/zeitplan/tage/00/positionen/03/id = 4
+/zeitplan/tage/00/positionen/03/runde = "endrunde"
+/zeitplan/tage/00/positionen/03/turnier = 1
+/zeitplan/tage/00/positionen/04/art = "siegerehrung"
+/zeitplan/tage/00/positionen/04/id = 5
+/zeitplan/tage/00/positionen/04/turnier = 1
+/zeitplan/tage/00/positionen/05/art = "runde"
+/zeitplan/tage/00/positionen/05/id = 6
+/zeitplan/tage/00/positionen/05/runde = "vorrunde"
+/zeitplan/tage/00/positionen/05/turnier = 2
+/zeitplan/tage/00/positionen/06/art = "frei"
+/zeitplan/tage/00/positionen/06/dauer = 600
+/zeitplan/tage/00/positionen/06/endetVonSelbst = true
+/zeitplan/tage/00/positionen/06/id = 7
+/zeitplan/tage/00/positionen/06/startetVonSelbst = true
+/zeitplan/tage/00/positionen/06/titel = "Pause"
+/zeitplan/tage/00/positionen/07/art = "runde"
+/zeitplan/tage/00/positionen/07/id = 8
+/zeitplan/tage/00/positionen/07/runde = "endrunde"
+/zeitplan/tage/00/positionen/07/turnier = 2
+/zeitplan/tage/00/positionen/08/art = "siegerehrung"
+/zeitplan/tage/00/positionen/08/id = 9
+/zeitplan/tage/00/positionen/08/turnier = 2
+/zeitplan/tage/00/tag = "2027-03-13"
+/zeitplan/vorgaben/aufteilenAbGruppen = 10
+/zeitplan/vorgaben/faktorEndrunde = 150
+/zeitplan/vorgaben/faktorErsteRunde = 120
+/zeitplan/vorgaben/faktorGeneralLook = 90
+/zeitplan/vorgaben/faktorZwischenrunde = 120
+/zeitplan/vorgaben/paareJeGruppe = 8
+/zeitplan/vorgaben/siegerehrung = 600
+/zeitplan/vorgaben/umziehpause = 1200
+/zeitplan/vorgaben/zuschlagVorstellung = 180
+/turniere/00/runden/00/wertungen/00 entfällt
+/turniere/00/runden/00/wertungen/01 entfällt
+/turniere/00/runden/00/wertungen/02 entfällt
+/turniere/00/runden/00/wertungen/03 entfällt
+/turniere/00/runden/00/wertungen/04 entfällt
+/turniere/00/runden/01/art entfällt
+/turniere/00/runden/01/eingabe entfällt
+/turniere/00/runden/01/startnummern entfällt
+/turniere/00/runden/01/wertungen/00 entfällt
+/turniere/00/runden/01/wertungen/01 entfällt
+/turniere/00/runden/01/wertungen/02 entfällt
+/turniere/00/runden/01/wertungen/03 entfällt
+/turniere/00/runden/01/wertungen/04 entfällt
+/turniere/00/runden/01/zuQualifizieren entfällt
+
+## Zeitplan im Entwurf → Zeitplan veröffentlicht
+/zeitplan/tage/00/positionen/00/ist/start = "2027-03-13T11:55:00"
+/zeitplan/tage/00/positionen/00/veroeffentlicht = "2027-03-13T11:50:00"
+/zeitplan/tage/00/positionen/01/veroeffentlicht = "2027-03-13T12:05:00"
+/zeitplan/tage/00/positionen/02/veroeffentlicht = "2027-03-13T12:28:00"
+/zeitplan/tage/00/positionen/03/veroeffentlicht = "2027-03-13T12:38:00"
+/zeitplan/tage/00/positionen/04/veroeffentlicht = "2027-03-13T12:51:00"
+/zeitplan/tage/00/positionen/05/veroeffentlicht = "2027-03-13T13:01:00"
+/zeitplan/tage/00/positionen/06/veroeffentlicht = "2027-03-13T13:12:00"
+/zeitplan/tage/00/positionen/07/veroeffentlicht = "2027-03-13T13:22:00"
+/zeitplan/tage/00/positionen/08/veroeffentlicht = "2027-03-13T13:35:00"
+/zeitplan/veroeffentlichtUm = "2027-03-12T12:00:00"
+
+## absolute Wertung
+/turniere/00/runden/01/ajs/abzuege = []
+/turniere/00/runden/01/ajs/ausgefallen = []
+/turniere/00/runden/01/ajs/gruppen = [[9000,9002,9004,9006,9008],[9001,9003,9005,9007,9009]]
+/turniere/00/runden/01/ajs/regeln/abzug = "tanz"
+/turniere/00/runden/01/ajs/regeln/fassung = "3.0"
+/turniere/00/runden/01/ajs/regeln/fehlendeWertung = "ausgefallenMarkieren"
+/turniere/00/runden/01/ajs/regeln/fenster/grenzenEinschliessen = true
+/turniere/00/runden/01/ajs/regeln/fenster/rueckfall = "mittelAlle"
+/turniere/00/runden/01/ajs/regeln/finaleTanzfolge = ["gruppe","solo","gruppe","solo","gruppe"]
+/turniere/00/runden/01/ajs/regeln/geltung/00/formen = ["WDSF WM","WDSF KM"]
+/turniere/00/runden/01/ajs/regeln/geltung/00/kommentar = "Overview 2026: Welt- und Kontinentalmeisterschaften Adult ab Viertelfinale; Toleranz nach Chairperson's Reference Handbook 4.2"
+/turniere/00/runden/01/ajs/regeln/geltung/00/runden = ["viertelfinale","halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/geltung/00/toleranz/finale = 100
+/turniere/00/runden/01/ajs/regeln/geltung/00/toleranz/halbfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/00/toleranz/viertelfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/01/formen = ["WDSF Grand Slam"]
+/turniere/00/runden/01/ajs/regeln/geltung/01/kommentar = "Overview 2026: Grand Slam ab Viertelfinale (Final-Leg im Modus DUEL, siehe solofinale.orte); Toleranz HB 4.2"
+/turniere/00/runden/01/ajs/regeln/geltung/01/runden = ["viertelfinale","halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/geltung/01/toleranz/finale = 100
+/turniere/00/runden/01/ajs/regeln/geltung/01/toleranz/halbfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/01/toleranz/viertelfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/02/formen = ["WDSF World Open"]
+/turniere/00/runden/01/ajs/regeln/geltung/02/kommentar = "Overview 2026: World Open ab Halbfinale; Toleranz 1,5 in allen AJS-Runden (HB 4.2)"
+/turniere/00/runden/01/ajs/regeln/geltung/02/runden = ["halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/geltung/02/toleranz/finale = 150
+/turniere/00/runden/01/ajs/regeln/geltung/02/toleranz/halbfinale = 150
+/turniere/00/runden/01/ajs/regeln/geltung/03/festlegung = "chairperson"
+/turniere/00/runden/01/ajs/regeln/geltung/03/formen = ["WDSF Super Grand Prix"]
+/turniere/00/runden/01/ajs/regeln/geltung/03/kommentar = "Overview 2026: WDSF/PD Super Grand Prix ab Halbfinale. Toleranz und Zahl der Wertungsrichter legt die Chairperson fest (Angabe des Nutzers vom 2026-12-20; WDSF-Fundstelle fehlt)"
+/turniere/00/runden/01/ajs/regeln/geltung/03/runden = ["halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/geltung/04/ermessen = true
+/turniere/00/runden/01/ajs/regeln/geltung/04/formen = ["WDSF World Cup","WDSF Continental Cup"]
+/turniere/00/runden/01/ajs/regeln/geltung/04/kommentar = "Overview 2026: World und Continental Cup nach Ermessen des Sports Director (wählbar, nicht vorgesehen); Toleranz HB 4.2. Rundentypen bei Cups nicht genannt (Annahme: wie Meisterschaften)"
+/turniere/00/runden/01/ajs/regeln/geltung/04/runden = ["viertelfinale","halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/geltung/04/toleranz/finale = 100
+/turniere/00/runden/01/ajs/regeln/geltung/04/toleranz/halbfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/04/toleranz/viertelfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/05/formen = ["WDSF PD WM","WDSF PD KM"]
+/turniere/00/runden/01/ajs/regeln/geltung/05/kommentar = "PD WM und KM: Vorgabe wie bei den WDSF-Meisterschaften (Annahme)."
+/turniere/00/runden/01/ajs/regeln/geltung/05/runden = ["viertelfinale","halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/geltung/05/toleranz/finale = 100
+/turniere/00/runden/01/ajs/regeln/geltung/05/toleranz/halbfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/05/toleranz/viertelfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/06/festlegung = "chairperson"
+/turniere/00/runden/01/ajs/regeln/geltung/06/formen = ["WDSF PD Super Grand Prix"]
+/turniere/00/runden/01/ajs/regeln/geltung/06/kommentar = "Overview 2026: absolute Wertung ab Halbfinale (Entscheidung des Nutzers vom 2026-12-30); Toleranz und Zahl der Wertungsrichter legt die Chairperson fest."
+/turniere/00/runden/01/ajs/regeln/geltung/06/runden = ["halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/geltung/07/ermessen = true
+/turniere/00/runden/01/ajs/regeln/geltung/07/festlegung = "chairperson"
+/turniere/00/runden/01/ajs/regeln/geltung/07/formen = ["WDSF PD World Cup","WDSF PD World Open"]
+/turniere/00/runden/01/ajs/regeln/geltung/07/kommentar = "PD WRL § 3: absolute Wertung ab Halbfinale nur nach Entscheidung oder auf Antrag."
+/turniere/00/runden/01/ajs/regeln/geltung/07/runden = ["halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/gleichstand = "geteilt"
+/turniere/00/runden/01/ajs/regeln/gruppen = ["TQ+PS","MM+CP"]
+/turniere/00/runden/01/ajs/regeln/gruppenGleichGross = true
+/turniere/00/runden/01/ajs/regeln/komponenten/00/gewicht = 1000
+/turniere/00/runden/01/ajs/regeln/komponenten/00/gruppe = 0
+/turniere/00/runden/01/ajs/regeln/komponenten/00/kuerzel = "TQ"
+/turniere/00/runden/01/ajs/regeln/komponenten/00/name = "Technical Qualities"
+/turniere/00/runden/01/ajs/regeln/komponenten/00/wert = 0
+/turniere/00/runden/01/ajs/regeln/komponenten/01/gewicht = 1000
+/turniere/00/runden/01/ajs/regeln/komponenten/01/gruppe = 1
+/turniere/00/runden/01/ajs/regeln/komponenten/01/kuerzel = "MM"
+/turniere/00/runden/01/ajs/regeln/komponenten/01/name = "Movement to Music"
+/turniere/00/runden/01/ajs/regeln/komponenten/01/wert = 0
+/turniere/00/runden/01/ajs/regeln/komponenten/02/gewicht = 1000
+/turniere/00/runden/01/ajs/regeln/komponenten/02/gruppe = 0
+/turniere/00/runden/01/ajs/regeln/komponenten/02/kuerzel = "PS"
+/turniere/00/runden/01/ajs/regeln/komponenten/02/name = "Partnering Skills"
+/turniere/00/runden/01/ajs/regeln/komponenten/02/wert = 1
+/turniere/00/runden/01/ajs/regeln/komponenten/03/gewicht = 1000
+/turniere/00/runden/01/ajs/regeln/komponenten/03/gruppe = 1
+/turniere/00/runden/01/ajs/regeln/komponenten/03/kuerzel = "CP"
+/turniere/00/runden/01/ajs/regeln/komponenten/03/name = "Choreography and Presentation"
+/turniere/00/runden/01/ajs/regeln/komponenten/03/wert = 1
+/turniere/00/runden/01/ajs/regeln/quelle = "AJS 3.0 Rechentabellen QF/SF und Finale (2021), Overview 2026; Rechenregel docs/wdsf-ajs-berechnung.md Abschnitt 3 (richtige Regel, Fenster um den eigenen Median)"
+/turniere/00/runden/01/ajs/regeln/rundung/art = "halbVonNullWeg"
+/turniere/00/runden/01/ajs/regeln/rundung/nachkommastellen = 3
+/turniere/00/runden/01/ajs/regeln/rundung/stelle = "komponente"
+/turniere/00/runden/01/ajs/regeln/startgruppen = ["Adult","PD Adult"]
+/turniere/00/runden/01/ajs/regeln/toleranzVorgabe = 0
+/turniere/00/runden/01/ajs/regeln/toleranzen = [80,100,120,130,150,180,200]
+/turniere/00/runden/01/ajs/regeln/verfahren = "ajs-3"
+/turniere/00/runden/01/ajs/regeln/werte/max = 1000
+/turniere/00/runden/01/ajs/regeln/werte/min = 100
+/turniere/00/runden/01/ajs/regeln/werte/schritt = 25
+/turniere/00/runden/01/ajs/regeln/werteJeWr/gruppe = 1
+/turniere/00/runden/01/ajs/regeln/werteJeWr/solo = 2
+/turniere/00/runden/01/ajs/regeln/wertungsrichter = [8,10,12]
+/turniere/00/runden/01/ajs/regeln/wettbewerbsarten = ["Einzel"]
+/turniere/00/runden/01/ajs/regelwerk = "WDSF Competition Rules 2027"
+/turniere/00/runden/01/ajs/tanzarten = ["gruppe","solo","gruppe","solo","gruppe"]
+/turniere/00/runden/01/ajs/toleranz = 120
+/turniere/00/runden/01/ajs/wertungen = [[0,11,9000,925,900],[0,11,9001,950,925],[0,11,9002,975,950],[0,11,9003,925,900],[0,11,9004,950,925],[0,11,9005,975,950],[0,11,9006,925,900],[0,11,9007,950,925],[0,11,9008,975,950],[0,11,9009,925,900],[0,12,9000,925,900],[0,12,9001,950,925],[0,12,9002,900,875],[0,12,9003,925,900],[0,12,9004,950,925],[0,12,9005,900,875],[0,12,9006,925,900],[0,12,9007,950,925],[0,12,9008,900,875],[0,12,9009,925,900],[0,13,9000,925,900],[0,13,9001,875,850],[0,13,9002,900,875],[0,13,9003,925,900],[0,13,9004,875,850],[0,13,9005,900,875],[0,13,9006,925,900],[0,13,9007,875,850],[0,13,9008,900,875],[0,13,9009,925,900],[0,14,9000,850,825],[0,14,9001,875,850],[0,14,9002,900,875],[0,14,9003,850,825],[0,14,9004,875,850],[0,14,9005,900,875],[0,14,9006,850,825],[0,14,9007,875,850],[0,14,9008,900,875],[0,14,9009,850,825],[0,15,9000,850,825],[0,15,9001,875,850],[0,15,9002,825,800],[0,15,9003,850,825],[0,15,9004,875,850],[0,15,9005,825,800],[0,15,9006,850,825],[0,15,9007,875,850],[0,15,9008,825,800],[0,15,9009,850,825],[0,16,9000,850,825],[0,16,9001,800,775],[0,16,9002,825,800],[0,16,9003,850,825],[0,16,9004,800,775],[0,16,9005,825,800],[0,16,9006,850,825],[0,16,9007,800,775],[0,16,9008,825,800],[0,16,9009,850,825],[1,11,9000,950,925],[1,11,9001,975,950],[1,11,9002,925,900],[1,11,9003,950,925],[1,11,9004,975,950],[1,11,9005,925,900],[1,11,9006,950,925],[1,11,9007,975,950],[1,11,9008,925,900],[1,11,9009,950,925],[1,12,9000,950,925],[1,12,9001,900,875],[1,12,9002,925,900],[1,12,9003,950,925],[1,12,9004,900,875],[1,12,9005,925,900],[1,12,9006,950,925],[1,12,9007,900,875],[1,12,9008,925,900],[1,12,9009,950,925],[1,13,9000,875,850],[1,13,9001,900,875],[1,13,9002,925,900],[1,13,9003,875,850],[1,13,9004,900,875],[1,13,9005,925,900],[1,13,9006,875,850],[1,13,9007,900,875],[1,13,9008,925,900],[1,13,9009,875,850]]
+/turniere/00/runden/01/verfahren = "ajs"
+/turniere/00/runden/01/wertungen = []
+/turniere/00/wertungsrichter = [9000,9001,9002,9003,9004,9005,9006,9007,9008,9009]
+/wertungsrichter/07/club/ltv = ""
+/wertungsrichter/07/club/name = ""
+/wertungsrichter/07/id = 9000
+/wertungsrichter/07/kennung = "A"
+/wertungsrichter/07/name = ""
+/wertungsrichter/07/verbandsId = ""
+/wertungsrichter/08/club/ltv = ""
+/wertungsrichter/08/club/name = ""
+/wertungsrichter/08/id = 9001
+/wertungsrichter/08/kennung = "B"
+/wertungsrichter/08/name = ""
+/wertungsrichter/08/verbandsId = ""
+/wertungsrichter/09/club/ltv = ""
+/wertungsrichter/09/club/name = ""
+/wertungsrichter/09/id = 9002
+/wertungsrichter/09/kennung = "C"
+/wertungsrichter/09/name = ""
+/wertungsrichter/09/verbandsId = ""
+/wertungsrichter/10/club/ltv = ""
+/wertungsrichter/10/club/name = ""
+/wertungsrichter/10/id = 9003
+/wertungsrichter/10/kennung = "D"
+/wertungsrichter/10/name = ""
+/wertungsrichter/10/verbandsId = ""
+/wertungsrichter/11/club/ltv = ""
+/wertungsrichter/11/club/name = ""
+/wertungsrichter/11/id = 9004
+/wertungsrichter/11/kennung = "E"
+/wertungsrichter/11/name = ""
+/wertungsrichter/11/verbandsId = ""
+/wertungsrichter/12/club/ltv = ""
+/wertungsrichter/12/club/name = ""
+/wertungsrichter/12/id = 9005
+/wertungsrichter/12/kennung = "F"
+/wertungsrichter/12/name = ""
+/wertungsrichter/12/verbandsId = ""
+/wertungsrichter/13/club/ltv = ""
+/wertungsrichter/13/club/name = ""
+/wertungsrichter/13/id = 9006
+/wertungsrichter/13/kennung = "G"
+/wertungsrichter/13/name = ""
+/wertungsrichter/13/verbandsId = ""
+/wertungsrichter/14/club/ltv = ""
+/wertungsrichter/14/club/name = ""
+/wertungsrichter/14/id = 9007
+/wertungsrichter/14/kennung = "H"
+/wertungsrichter/14/name = ""
+/wertungsrichter/14/verbandsId = ""
+/wertungsrichter/15/club/ltv = ""
+/wertungsrichter/15/club/name = ""
+/wertungsrichter/15/id = 9008
+/wertungsrichter/15/kennung = "I"
+/wertungsrichter/15/name = ""
+/wertungsrichter/15/verbandsId = ""
+/wertungsrichter/16/club/ltv = ""
+/wertungsrichter/16/club/name = ""
+/wertungsrichter/16/id = 9009
+/wertungsrichter/16/kennung = "J"
+/wertungsrichter/16/name = ""
+/wertungsrichter/16/verbandsId = ""
+/turniere/00/runden/01/wertungen/00 entfällt
+/turniere/00/runden/01/wertungen/01 entfällt
+/turniere/00/runden/01/wertungen/02 entfällt
+/turniere/00/runden/01/wertungen/03 entfällt
+/turniere/00/runden/01/wertungen/04 entfällt
+
+## absolute Wertung → absolute Wertung vollständig
+/turniere/00/runden/01/ajs/wertungen = [[0,11,9000,925,900],[0,11,9001,950,925],[0,11,9002,975,950],[0,11,9003,925,900],[0,11,9004,950,925],[0,11,9005,975,950],[0,11,9006,925,900],[0,11,9007,950,925],[0,11,9008,975,950],[0,11,9009,925,900],[0,12,9000,925,900],[0,12,9001,950,925],[0,12,9002,900,875],[0,12,9003,925,900],[0,12,9004,950,925],[0,12,9005,900,875],[0,12,9006,925,900],[0,12,9007,950,925],[0,12,9008,900,875],[0,12,9009,925,900],[0,13,9000,925,900],[0,13,9001,875,850],[0,13,9002,900,875],[0,13,9003,925,900],[0,13,9004,875,850],[0,13,9005,900,875],[0,13,9006,925,900],[0,13,9007,875,850],[0,13,9008,900,875],[0,13,9009,925,900],[0,14,9000,850,825],[0,14,9001,875,850],[0,14,9002,900,875],[0,14,9003,850,825],[0,14,9004,875,850],[0,14,9005,900,875],[0,14,9006,850,825],[0,14,9007,875,850],[0,14,9008,900,875],[0,14,9009,850,825],[0,15,9000,850,825],[0,15,9001,875,850],[0,15,9002,825,800],[0,15,9003,850,825],[0,15,9004,875,850],[0,15,9005,825,800],[0,15,9006,850,825],[0,15,9007,875,850],[0,15,9008,825,800],[0,15,9009,850,825],[0,16,9000,850,825],[0,16,9001,800,775],[0,16,9002,825,800],[0,16,9003,850,825],[0,16,9004,800,775],[0,16,9005,825,800],[0,16,9006,850,825],[0,16,9007,800,775],[0,16,9008,825,800],[0,16,9009,850,825],[1,11,9000,925,900],[1,11,9001,925,900],[1,11,9002,925,900],[1,11,9003,925,900],[1,11,9004,925,900],[1,11,9005,925,900],[1,11,9006,925,900],[1,11,9007,925,900],[1,11,9008,925,900],[1,11,9009,925,900],[1,12,9000,900,875],[1,12,9001,900,875],[1,12,9002,900,875],[1,12,9003,900,875],[1,12,9004,900,875],[1,12,9005,900,875],[1,12,9006,900,875],[1,12,9007,900,875],[1,12,9008,900,875],[1,12,9009,900,875],[1,13,9000,875,850],[1,13,9001,875,850],[1,13,9002,875,850],[1,13,9003,875,850],[1,13,9004,875,850],[1,13,9005,875,850],[1,13,9006,875,850],[1,13,9007,875,850],[1,13,9008,875,850],[1,13,9009,875,850],[1,14,9000,850,825],[1,14,9001,850,825],[1,14,9002,850,825],[1,14,9003,850,825],[1,14,9004,850,825],[1,14,9005,850,825],[1,14,9006,850,825],[1,14,9007,850,825],[1,14,9008,850,825],[1,14,9009,850,825],[1,15,9000,825,800],[1,15,9001,825,800],[1,15,9002,825,800],[1,15,9003,825,800],[1,15,9004,825,800],[1,15,9005,825,800],[1,15,9006,825,800],[1,15,9007,825,800],[1,15,9008,825,800],[1,15,9009,825,800],[1,16,9000,800,775],[1,16,9001,800,775],[1,16,9002,800,775],[1,16,9003,800,775],[1,16,9004,800,775],[1,16,9005,800,775],[1,16,9006,800,775],[1,16,9007,800,775],[1,16,9008,800,775],[1,16,9009,800,775],[2,11,9000,925,900],[2,11,9001,925,900],[2,11,9002,925,900],[2,11,9003,925,900],[2,11,9004,925,900],[2,11,9005,925,900],[2,11,9006,925,900],[2,11,9007,925,900],[2,11,9008,925,900],[2,11,9009,925,900],[2,12,9000,900,875],[2,12,9001,900,875],[2,12,9002,900,875],[2,12,9003,900,875],[2,12,9004,900,875],[2,12,9005,900,875],[2,12,9006,900,875],[2,12,9007,900,875],[2,12,9008,900,875],[2,12,9009,900,875],[2,13,9000,875,850],[2,13,9001,875,850],[2,13,9002,875,850],[2,13,9003,875,850],[2,13,9004,875,850],[2,13,9005,875,850],[2,13,9006,875,850],[2,13,9007,875,850],[2,13,9008,875,850],[2,13,9009,875,850],[2,14,9000,850,825],[2,14,9001,850,825],[2,14,9002,850,825],[2,14,9003,850,825],[2,14,9004,850,825],[2,14,9005,850,825],[2,14,9006,850,825],[2,14,9007,850,825],[2,14,9008,850,825],[2,14,9009,850,825],[2,15,9000,825,800],[2,15,9001,825,800],[2,15,9002,825,800],[2,15,9003,825,800],[2,15,9004,825,800],[2,15,9005,825,800],[2,15,9006,825,800],[2,15,9007,825,800],[2,15,9008,825,800],[2,15,9009,825,800],[2,16,9000,800,775],[2,16,9001,800,775],[2,16,9002,800,775],[2,16,9003,800,775],[2,16,9004,800,775],[2,16,9005,800,775],[2,16,9006,800,775],[2,16,9007,800,775],[2,16,9008,800,775],[2,16,9009,800,775],[3,11,9000,925,900],[3,11,9001,925,900],[3,11,9002,925,900],[3,11,9003,925,900],[3,11,9004,925,900],[3,11,9005,925,900],[3,11,9006,925,900],[3,11,9007,925,900],[3,11,9008,925,900],[3,11,9009,925,900],[3,12,9000,900,875],[3,12,9001,900,875],[3,12,9002,900,875],[3,12,9003,900,875],[3,12,9004,900,875],[3,12,9005,900,875],[3,12,9006,900,875],[3,12,9007,900,875],[3,12,9008,900,875],[3,12,9009,900,875],[3,13,9000,875,850],[3,13,9001,875,850],[3,13,9002,875,850],[3,13,9003,875,850],[3,13,9004,875,850],[3,13,9005,875,850],[3,13,9006,875,850],[3,13,9007,875,850],[3,13,9008,875,850],[3,13,9009,875,850],[3,14,9000,850,825],[3,14,9001,850,825],[3,14,9002,850,825],[3,14,9003,850,825],[3,14,9004,850,825],[3,14,9005,850,825],[3,14,9006,850,825],[3,14,9007,850,825],[3,14,9008,850,825],[3,14,9009,850,825],[3,15,9000,825,800],[3,15,9001,825,800],[3,15,9002,825,800],[3,15,9003,825,800],[3,15,9004,825,800],[3,15,9005,825,800],[3,15,9006,825,800],[3,15,9007,825,800],[3,15,9008,825,800],[3,15,9009,825,800],[3,16,9000,800,775],[3,16,9001,800,775],[3,16,9002,800,775],[3,16,9003,800,775],[3,16,9004,800,775],[3,16,9005,800,775],[3,16,9006,800,775],[3,16,9007,800,775],[3,16,9008,800,775],[3,16,9009,800,775],[4,11,9000,925,900],[4,11,9001,925,900],[4,11,9002,925,900],[4,11,9003,925,900],[4,11,9004,925,900],[4,11,9005,925,900],[4,11,9006,925,900],[4,11,9007,925,900],[4,11,9008,925,900],[4,11,9009,925,900],[4,12,9000,900,875],[4,12,9001,900,875],[4,12,9002,900,875],[4,12,9003,900,875],[4,12,9004,900,875],[4,12,9005,900,875],[4,12,9006,900,875],[4,12,9007,900,875],[4,12,9008,900,875],[4,12,9009,900,875],[4,13,9000,875,850],[4,13,9001,875,850],[4,13,9002,875,850],[4,13,9003,875,850],[4,13,9004,875,850],[4,13,9005,875,850],[4,13,9006,875,850],[4,13,9007,875,850],[4,13,9008,875,850],[4,13,9009,875,850],[4,14,9000,850,825],[4,14,9001,850,825],[4,14,9002,850,825],[4,14,9003,850,825],[4,14,9004,850,825],[4,14,9005,850,825],[4,14,9006,850,825],[4,14,9007,850,825],[4,14,9008,850,825],[4,14,9009,850,825],[4,15,9000,825,800],[4,15,9001,825,800],[4,15,9002,825,800],[4,15,9003,825,800],[4,15,9004,825,800],[4,15,9005,825,800],[4,15,9006,825,800],[4,15,9007,825,800],[4,15,9008,825,800],[4,15,9009,825,800],[4,16,9000,800,775],[4,16,9001,800,775],[4,16,9002,800,775],[4,16,9003,800,775],[4,16,9004,800,775],[4,16,9005,800,775],[4,16,9006,800,775],[4,16,9007,800,775],[4,16,9008,800,775],[4,16,9009,800,775]]
+
+## absolute Wertung → absolute Wertung vollständig → Punkte korrigiert
+/turniere/00/runden/01/ajs/abzuege/00/grund = ""
+/turniere/00/runden/01/ajs/abzuege/00/startnummer = 12
+/turniere/00/runden/01/ajs/abzuege/00/tanz = 1
+/turniere/00/runden/01/ajs/abzuege/00/tausendstel = 1000
+/turniere/00/runden/01/ajs/abzuege entfällt
+
+## absolute Wertung über zehn Tänze
+/turniere/00/runden/01/ajs/abzuege = []
+/turniere/00/runden/01/ajs/ausgefallen = []
+/turniere/00/runden/01/ajs/gruppen = [[9000,9002,9004,9006,9008],[9001,9003,9005,9007,9009]]
+/turniere/00/runden/01/ajs/regeln/abzug = "tanz"
+/turniere/00/runden/01/ajs/regeln/fassung = "3.0"
+/turniere/00/runden/01/ajs/regeln/fehlendeWertung = "ausgefallenMarkieren"
+/turniere/00/runden/01/ajs/regeln/fenster/grenzenEinschliessen = true
+/turniere/00/runden/01/ajs/regeln/fenster/rueckfall = "mittelAlle"
+/turniere/00/runden/01/ajs/regeln/finaleTanzfolge = ["gruppe","solo","gruppe","solo","gruppe"]
+/turniere/00/runden/01/ajs/regeln/geltung/00/formen = ["WDSF WM","WDSF KM"]
+/turniere/00/runden/01/ajs/regeln/geltung/00/kommentar = "Overview 2026: Welt- und Kontinentalmeisterschaften Adult ab Viertelfinale; Toleranz nach Chairperson's Reference Handbook 4.2"
+/turniere/00/runden/01/ajs/regeln/geltung/00/runden = ["viertelfinale","halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/geltung/00/toleranz/finale = 100
+/turniere/00/runden/01/ajs/regeln/geltung/00/toleranz/halbfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/00/toleranz/viertelfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/01/formen = ["WDSF Grand Slam"]
+/turniere/00/runden/01/ajs/regeln/geltung/01/kommentar = "Overview 2026: Grand Slam ab Viertelfinale (Final-Leg im Modus DUEL, siehe solofinale.orte); Toleranz HB 4.2"
+/turniere/00/runden/01/ajs/regeln/geltung/01/runden = ["viertelfinale","halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/geltung/01/toleranz/finale = 100
+/turniere/00/runden/01/ajs/regeln/geltung/01/toleranz/halbfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/01/toleranz/viertelfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/02/formen = ["WDSF World Open"]
+/turniere/00/runden/01/ajs/regeln/geltung/02/kommentar = "Overview 2026: World Open ab Halbfinale; Toleranz 1,5 in allen AJS-Runden (HB 4.2)"
+/turniere/00/runden/01/ajs/regeln/geltung/02/runden = ["halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/geltung/02/toleranz/finale = 150
+/turniere/00/runden/01/ajs/regeln/geltung/02/toleranz/halbfinale = 150
+/turniere/00/runden/01/ajs/regeln/geltung/03/festlegung = "chairperson"
+/turniere/00/runden/01/ajs/regeln/geltung/03/formen = ["WDSF Super Grand Prix"]
+/turniere/00/runden/01/ajs/regeln/geltung/03/kommentar = "Overview 2026: WDSF/PD Super Grand Prix ab Halbfinale. Toleranz und Zahl der Wertungsrichter legt die Chairperson fest (Angabe des Nutzers vom 2026-12-20; WDSF-Fundstelle fehlt)"
+/turniere/00/runden/01/ajs/regeln/geltung/03/runden = ["halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/geltung/04/ermessen = true
+/turniere/00/runden/01/ajs/regeln/geltung/04/formen = ["WDSF World Cup","WDSF Continental Cup"]
+/turniere/00/runden/01/ajs/regeln/geltung/04/kommentar = "Overview 2026: World und Continental Cup nach Ermessen des Sports Director (wählbar, nicht vorgesehen); Toleranz HB 4.2. Rundentypen bei Cups nicht genannt (Annahme: wie Meisterschaften)"
+/turniere/00/runden/01/ajs/regeln/geltung/04/runden = ["viertelfinale","halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/geltung/04/toleranz/finale = 100
+/turniere/00/runden/01/ajs/regeln/geltung/04/toleranz/halbfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/04/toleranz/viertelfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/05/formen = ["WDSF PD WM","WDSF PD KM"]
+/turniere/00/runden/01/ajs/regeln/geltung/05/kommentar = "PD WM und KM: Vorgabe wie bei den WDSF-Meisterschaften (Annahme)."
+/turniere/00/runden/01/ajs/regeln/geltung/05/runden = ["viertelfinale","halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/geltung/05/toleranz/finale = 100
+/turniere/00/runden/01/ajs/regeln/geltung/05/toleranz/halbfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/05/toleranz/viertelfinale = 120
+/turniere/00/runden/01/ajs/regeln/geltung/06/festlegung = "chairperson"
+/turniere/00/runden/01/ajs/regeln/geltung/06/formen = ["WDSF PD Super Grand Prix"]
+/turniere/00/runden/01/ajs/regeln/geltung/06/kommentar = "Overview 2026: absolute Wertung ab Halbfinale (Entscheidung des Nutzers vom 2026-12-30); Toleranz und Zahl der Wertungsrichter legt die Chairperson fest."
+/turniere/00/runden/01/ajs/regeln/geltung/06/runden = ["halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/geltung/07/ermessen = true
+/turniere/00/runden/01/ajs/regeln/geltung/07/festlegung = "chairperson"
+/turniere/00/runden/01/ajs/regeln/geltung/07/formen = ["WDSF PD World Cup","WDSF PD World Open"]
+/turniere/00/runden/01/ajs/regeln/geltung/07/kommentar = "PD WRL § 3: absolute Wertung ab Halbfinale nur nach Entscheidung oder auf Antrag."
+/turniere/00/runden/01/ajs/regeln/geltung/07/runden = ["halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/gleichstand = "geteilt"
+/turniere/00/runden/01/ajs/regeln/gruppen = ["TQ+PS","MM+CP"]
+/turniere/00/runden/01/ajs/regeln/gruppenGleichGross = true
+/turniere/00/runden/01/ajs/regeln/komponenten/00/gewicht = 1000
+/turniere/00/runden/01/ajs/regeln/komponenten/00/gruppe = 0
+/turniere/00/runden/01/ajs/regeln/komponenten/00/kuerzel = "TQ"
+/turniere/00/runden/01/ajs/regeln/komponenten/00/name = "Technical Qualities"
+/turniere/00/runden/01/ajs/regeln/komponenten/00/wert = 0
+/turniere/00/runden/01/ajs/regeln/komponenten/01/gewicht = 1000
+/turniere/00/runden/01/ajs/regeln/komponenten/01/gruppe = 1
+/turniere/00/runden/01/ajs/regeln/komponenten/01/kuerzel = "MM"
+/turniere/00/runden/01/ajs/regeln/komponenten/01/name = "Movement to Music"
+/turniere/00/runden/01/ajs/regeln/komponenten/01/wert = 0
+/turniere/00/runden/01/ajs/regeln/komponenten/02/gewicht = 1000
+/turniere/00/runden/01/ajs/regeln/komponenten/02/gruppe = 0
+/turniere/00/runden/01/ajs/regeln/komponenten/02/kuerzel = "PS"
+/turniere/00/runden/01/ajs/regeln/komponenten/02/name = "Partnering Skills"
+/turniere/00/runden/01/ajs/regeln/komponenten/02/wert = 1
+/turniere/00/runden/01/ajs/regeln/komponenten/03/gewicht = 1000
+/turniere/00/runden/01/ajs/regeln/komponenten/03/gruppe = 1
+/turniere/00/runden/01/ajs/regeln/komponenten/03/kuerzel = "CP"
+/turniere/00/runden/01/ajs/regeln/komponenten/03/name = "Choreography and Presentation"
+/turniere/00/runden/01/ajs/regeln/komponenten/03/wert = 1
+/turniere/00/runden/01/ajs/regeln/quelle = "AJS 3.0 Rechentabellen QF/SF und Finale (2021), Overview 2026; Rechenregel docs/wdsf-ajs-berechnung.md Abschnitt 3 (richtige Regel, Fenster um den eigenen Median)"
+/turniere/00/runden/01/ajs/regeln/rundung/art = "halbVonNullWeg"
+/turniere/00/runden/01/ajs/regeln/rundung/nachkommastellen = 3
+/turniere/00/runden/01/ajs/regeln/rundung/stelle = "komponente"
+/turniere/00/runden/01/ajs/regeln/startgruppen = ["Adult","PD Adult"]
+/turniere/00/runden/01/ajs/regeln/toleranzVorgabe = 0
+/turniere/00/runden/01/ajs/regeln/toleranzen = [80,100,120,130,150,180,200]
+/turniere/00/runden/01/ajs/regeln/verfahren = "ajs-3"
+/turniere/00/runden/01/ajs/regeln/werte/max = 1000
+/turniere/00/runden/01/ajs/regeln/werte/min = 100
+/turniere/00/runden/01/ajs/regeln/werte/schritt = 25
+/turniere/00/runden/01/ajs/regeln/werteJeWr/gruppe = 1
+/turniere/00/runden/01/ajs/regeln/werteJeWr/solo = 2
+/turniere/00/runden/01/ajs/regeln/wertungsrichter = [8,10,12]
+/turniere/00/runden/01/ajs/regeln/wettbewerbsarten = ["Einzel"]
+/turniere/00/runden/01/ajs/regelwerk = "WDSF Competition Rules 2027"
+/turniere/00/runden/01/ajs/tanzarten = ["gruppe","solo","gruppe","solo","gruppe","gruppe","gruppe","gruppe","gruppe","gruppe"]
+/turniere/00/runden/01/ajs/toleranz = 120
+/turniere/00/runden/01/ajs/wertungen = [[0,11,9000,925,900],[0,11,9001,950,925],[0,11,9002,975,950],[0,11,9003,925,900],[0,11,9004,950,925],[0,11,9005,975,950],[0,11,9006,925,900],[0,11,9007,950,925],[0,11,9008,975,950],[0,11,9009,925,900],[0,12,9000,925,900],[0,12,9001,950,925],[0,12,9002,900,875],[0,12,9003,925,900],[0,12,9004,950,925],[0,12,9005,900,875],[0,12,9006,925,900],[0,12,9007,950,925],[0,12,9008,900,875],[0,12,9009,925,900],[0,13,9000,925,900],[0,13,9001,875,850],[0,13,9002,900,875],[0,13,9003,925,900],[0,13,9004,875,850],[0,13,9005,900,875],[0,13,9006,925,900],[0,13,9007,875,850],[0,13,9008,900,875],[0,13,9009,925,900],[0,14,9000,850,825],[0,14,9001,875,850],[0,14,9002,900,875],[0,14,9003,850,825],[0,14,9004,875,850],[0,14,9005,900,875],[0,14,9006,850,825],[0,14,9007,875,850],[0,14,9008,900,875],[0,14,9009,850,825],[0,15,9000,850,825],[0,15,9001,875,850],[0,15,9002,825,800],[0,15,9003,850,825],[0,15,9004,875,850],[0,15,9005,825,800],[0,15,9006,850,825],[0,15,9007,875,850],[0,15,9008,825,800],[0,15,9009,850,825],[0,16,9000,850,825],[0,16,9001,800,775],[0,16,9002,825,800],[0,16,9003,850,825],[0,16,9004,800,775],[0,16,9005,825,800],[0,16,9006,850,825],[0,16,9007,800,775],[0,16,9008,825,800],[0,16,9009,850,825],[1,11,9000,950,925],[1,11,9001,975,950],[1,11,9002,925,900],[1,11,9003,950,925],[1,11,9004,975,950],[1,11,9005,925,900],[1,11,9006,950,925],[1,11,9007,975,950],[1,11,9008,925,900],[1,11,9009,950,925],[1,12,9000,950,925],[1,12,9001,900,875],[1,12,9002,925,900],[1,12,9003,950,925],[1,12,9004,900,875],[1,12,9005,925,900],[1,12,9006,950,925],[1,12,9007,900,875],[1,12,9008,925,900],[1,12,9009,950,925],[1,13,9000,875,850],[1,13,9001,900,875],[1,13,9002,925,900],[1,13,9003,875,850],[1,13,9004,900,875],[1,13,9005,925,900],[1,13,9006,875,850],[1,13,9007,900,875],[1,13,9008,925,900],[1,13,9009,875,850],[1,14,9000,875,850],[1,14,9001,900,875],[1,14,9002,850,825],[1,14,9003,875,850],[1,14,9004,900,875],[1,14,9005,850,825],[1,14,9006,875,850],[1,14,9007,900,875],[1,14,9008,850,825],[1,14,9009,875,850],[1,15,9000,875,850],[1,15,9001,825,800],[1,15,9002,850,825],[1,15,9003,875,850],[1,15,9004,825,800],[1,15,9005,850,825],[1,15,9006,875,850],[1,15,9007,825,800],[1,15,9008,850,825],[1,15,9009,875,850],[1,16,9000,800,775],[1,16,9001,825,800],[1,16,9002,850,825],[1,16,9003,800,775],[1,16,9004,825,800],[1,16,9005,850,825],[1,16,9006,800,775],[1,16,9007,825,800],[1,16,9008,850,825],[1,16,9009,800,775],[2,11,9000,975,950],[2,11,9001,925,900],[2,11,9002,950,925],[2,11,9003,975,950],[2,11,9004,925,900],[2,11,9005,950,925],[2,11,9006,975,950],[2,11,9007,925,900],[2,11,9008,950,925],[2,11,9009,975,950],[2,12,9000,900,875],[2,12,9001,925,900],[2,12,9002,950,925],[2,12,9003,900,875],[2,12,9004,925,900],[2,12,9005,950,925],[2,12,9006,900,875],[2,12,9007,925,900],[2,12,9008,950,925],[2,12,9009,900,875],[2,13,9000,900,875],[2,13,9001,925,900],[2,13,9002,875,850],[2,13,9003,900,875],[2,13,9004,925,900],[2,13,9005,875,850],[2,13,9006,900,875],[2,13,9007,925,900],[2,13,9008,875,850],[2,13,9009,900,875],[2,14,9000,900,875],[2,14,9001,850,825],[2,14,9002,875,850],[2,14,9003,900,875],[2,14,9004,850,825],[2,14,9005,875,850],[2,14,9006,900,875],[2,14,9007,850,825],[2,14,9008,875,850],[2,14,9009,900,875],[2,15,9000,825,800],[2,15,9001,850,825],[2,15,9002,875,850],[2,15,9003,825,800],[2,15,9004,850,825],[2,15,9005,875,850],[2,15,9006,825,800],[2,15,9007,850,825],[2,15,9008,875,850],[2,15,9009,825,800],[2,16,9000,825,800],[2,16,9001,850,825],[2,16,9002,800,775],[2,16,9003,825,800],[2,16,9004,850,825],[2,16,9005,800,775],[2,16,9006,825,800],[2,16,9007,850,825],[2,16,9008,800,775],[2,16,9009,825,800],[3,11,9000,925,900],[3,11,9001,950,925],[3,11,9002,975,950],[3,11,9003,925,900],[3,11,9004,950,925],[3,11,9005,975,950],[3,11,9006,925,900],[3,11,9007,950,925],[3,11,9008,975,950],[3,11,9009,925,900],[3,12,9000,925,900],[3,12,9001,950,925],[3,12,9002,900,875],[3,12,9003,925,900],[3,12,9004,950,925],[3,12,9005,900,875],[3,12,9006,925,900],[3,12,9007,950,925],[3,12,9008,900,875],[3,12,9009,925,900],[3,13,9000,925,900],[3,13,9001,875,850],[3,13,9002,900,875],[3,13,9003,925,900],[3,13,9004,875,850],[3,13,9005,900,875],[3,13,9006,925,900],[3,13,9007,875,850],[3,13,9008,900,875],[3,13,9009,925,900],[3,14,9000,850,825],[3,14,9001,875,850],[3,14,9002,900,875],[3,14,9003,850,825],[3,14,9004,875,850],[3,14,9005,900,875],[3,14,9006,850,825],[3,14,9007,875,850],[3,14,9008,900,875],[3,14,9009,850,825],[3,15,9000,850,825],[3,15,9001,875,850],[3,15,9002,825,800],[3,15,9003,850,825],[3,15,9004,875,850],[3,15,9005,825,800],[3,15,9006,850,825],[3,15,9007,875,850],[3,15,9008,825,800],[3,15,9009,850,825],[3,16,9000,850,825],[3,16,9001,800,775],[3,16,9002,825,800],[3,16,9003,850,825],[3,16,9004,800,775],[3,16,9005,825,800],[3,16,9006,850,825],[3,16,9007,800,775],[3,16,9008,825,800],[3,16,9009,850,825],[4,11,9000,950,925],[4,11,9001,975,950],[4,11,9002,925,900],[4,11,9003,950,925],[4,11,9004,975,950],[4,11,9005,925,900],[4,11,9006,950,925],[4,11,9007,975,950],[4,11,9008,925,900],[4,11,9009,950,925],[4,12,9000,950,925],[4,12,9001,900,875],[4,12,9002,925,900],[4,12,9003,950,925],[4,12,9004,900,875],[4,12,9005,925,900],[4,12,9006,950,925],[4,12,9007,900,875],[4,12,9008,925,900],[4,12,9009,950,925],[4,13,9000,875,850],[4,13,9001,900,875],[4,13,9002,925,900],[4,13,9003,875,850],[4,13,9004,900,875],[4,13,9005,925,900],[4,13,9006,875,850],[4,13,9007,900,875],[4,13,9008,925,900],[4,13,9009,875,850],[4,14,9000,875,850],[4,14,9001,900,875],[4,14,9002,850,825],[4,14,9003,875,850],[4,14,9004,900,875],[4,14,9005,850,825],[4,14,9006,875,850],[4,14,9007,900,875],[4,14,9008,850,825],[4,14,9009,875,850],[4,15,9000,875,850],[4,15,9001,825,800],[4,15,9002,850,825],[4,15,9003,875,850],[4,15,9004,825,800],[4,15,9005,850,825],[4,15,9006,875,850],[4,15,9007,825,800],[4,15,9008,850,825],[4,15,9009,875,850],[4,16,9000,800,775],[4,16,9001,825,800],[4,16,9002,850,825],[4,16,9003,800,775],[4,16,9004,825,800],[4,16,9005,850,825],[4,16,9006,800,775],[4,16,9007,825,800],[4,16,9008,850,825],[4,16,9009,800,775],[5,11,9000,975,950],[5,11,9001,925,900],[5,11,9002,950,925],[5,11,9003,975,950],[5,11,9004,925,900],[5,11,9005,950,925],[5,11,9006,975,950],[5,11,9007,925,900],[5,11,9008,950,925],[5,11,9009,975,950],[5,12,9000,900,875],[5,12,9001,925,900],[5,12,9002,950,925],[5,12,9003,900,875],[5,12,9004,925,900],[5,12,9005,950,925],[5,12,9006,900,875],[5,12,9007,925,900],[5,12,9008,950,925],[5,12,9009,900,875],[5,13,9000,900,875],[5,13,9001,925,900],[5,13,9002,875,850],[5,13,9003,900,875],[5,13,9004,925,900],[5,13,9005,875,850],[5,13,9006,900,875],[5,13,9007,925,900],[5,13,9008,875,850],[5,13,9009,900,875],[5,14,9000,900,875],[5,14,9001,850,825],[5,14,9002,875,850],[5,14,9003,900,875],[5,14,9004,850,825],[5,14,9005,875,850],[5,14,9006,900,875],[5,14,9007,850,825],[5,14,9008,875,850],[5,14,9009,900,875],[5,15,9000,825,800],[5,15,9001,850,825],[5,15,9002,875,850],[5,15,9003,825,800],[5,15,9004,850,825],[5,15,9005,875,850],[5,15,9006,825,800],[5,15,9007,850,825],[5,15,9008,875,850],[5,15,9009,825,800],[5,16,9000,825,800],[5,16,9001,850,825],[5,16,9002,800,775],[5,16,9003,825,800],[5,16,9004,850,825],[5,16,9005,800,775],[5,16,9006,825,800],[5,16,9007,850,825],[5,16,9008,800,775],[5,16,9009,825,800],[6,11,9000,925,900],[6,11,9001,950,925],[6,11,9002,975,950],[6,11,9003,925,900],[6,11,9004,950,925],[6,11,9005,975,950],[6,11,9006,925,900],[6,11,9007,950,925],[6,11,9008,975,950],[6,11,9009,925,900],[6,12,9000,925,900],[6,12,9001,950,925],[6,12,9002,900,875],[6,12,9003,925,900],[6,12,9004,950,925],[6,12,9005,900,875],[6,12,9006,925,900],[6,12,9007,950,925],[6,12,9008,900,875],[6,12,9009,925,900],[6,13,9000,925,900],[6,13,9001,875,850],[6,13,9002,900,875],[6,13,9003,925,900],[6,13,9004,875,850],[6,13,9005,900,875],[6,13,9006,925,900],[6,13,9007,875,850],[6,13,9008,900,875],[6,13,9009,925,900],[6,14,9000,850,825],[6,14,9001,875,850],[6,14,9002,900,875],[6,14,9003,850,825],[6,14,9004,875,850],[6,14,9005,900,875],[6,14,9006,850,825],[6,14,9007,875,850],[6,14,9008,900,875],[6,14,9009,850,825],[6,15,9000,850,825],[6,15,9001,875,850],[6,15,9002,825,800],[6,15,9003,850,825],[6,15,9004,875,850],[6,15,9005,825,800],[6,15,9006,850,825],[6,15,9007,875,850],[6,15,9008,825,800],[6,15,9009,850,825],[6,16,9000,850,825],[6,16,9001,800,775],[6,16,9002,825,800],[6,16,9003,850,825],[6,16,9004,800,775],[6,16,9005,825,800],[6,16,9006,850,825],[6,16,9007,800,775],[6,16,9008,825,800],[6,16,9009,850,825],[7,11,9000,950,925],[7,11,9001,975,950],[7,11,9002,925,900],[7,11,9003,950,925],[7,11,9004,975,950],[7,11,9005,925,900],[7,11,9006,950,925],[7,11,9007,975,950],[7,11,9008,925,900],[7,11,9009,950,925],[7,12,9000,950,925],[7,12,9001,900,875],[7,12,9002,925,900],[7,12,9003,950,925],[7,12,9004,900,875],[7,12,9005,925,900],[7,12,9006,950,925],[7,12,9007,900,875],[7,12,9008,925,900],[7,12,9009,950,925],[7,13,9000,875,850],[7,13,9001,900,875],[7,13,9002,925,900],[7,13,9003,875,850],[7,13,9004,900,875],[7,13,9005,925,900],[7,13,9006,875,850],[7,13,9007,900,875],[7,13,9008,925,900],[7,13,9009,875,850],[7,14,9000,875,850],[7,14,9001,900,875],[7,14,9002,850,825],[7,14,9003,875,850],[7,14,9004,900,875],[7,14,9005,850,825],[7,14,9006,875,850],[7,14,9007,900,875],[7,14,9008,850,825],[7,14,9009,875,850],[7,15,9000,875,850],[7,15,9001,825,800],[7,15,9002,850,825],[7,15,9003,875,850],[7,15,9004,825,800],[7,15,9005,850,825],[7,15,9006,875,850],[7,15,9007,825,800],[7,15,9008,850,825],[7,15,9009,875,850],[7,16,9000,800,775],[7,16,9001,825,800],[7,16,9002,850,825],[7,16,9003,800,775],[7,16,9004,825,800],[7,16,9005,850,825],[7,16,9006,800,775],[7,16,9007,825,800],[7,16,9008,850,825],[7,16,9009,800,775],[8,11,9000,975,950],[8,11,9001,925,900],[8,11,9002,950,925],[8,11,9003,975,950],[8,11,9004,925,900],[8,11,9005,950,925],[8,11,9006,975,950],[8,11,9007,925,900],[8,11,9008,950,925],[8,11,9009,975,950],[8,12,9000,900,875],[8,12,9001,925,900],[8,12,9002,950,925],[8,12,9003,900,875],[8,12,9004,925,900],[8,12,9005,950,925],[8,12,9006,900,875],[8,12,9007,925,900],[8,12,9008,950,925],[8,12,9009,900,875],[8,13,9000,900,875],[8,13,9001,925,900],[8,13,9002,875,850],[8,13,9003,900,875],[8,13,9004,925,900],[8,13,9005,875,850],[8,13,9006,900,875],[8,13,9007,925,900],[8,13,9008,875,850],[8,13,9009,900,875],[8,14,9000,900,875],[8,14,9001,850,825],[8,14,9002,875,850],[8,14,9003,900,875],[8,14,9004,850,825],[8,14,9005,875,850],[8,14,9006,900,875],[8,14,9007,850,825],[8,14,9008,875,850],[8,14,9009,900,875],[8,15,9000,825,800],[8,15,9001,850,825],[8,15,9002,875,850],[8,15,9003,825,800],[8,15,9004,850,825],[8,15,9005,875,850],[8,15,9006,825,800],[8,15,9007,850,825],[8,15,9008,875,850],[8,15,9009,825,800],[8,16,9000,825,800],[8,16,9001,850,825],[8,16,9002,800,775],[8,16,9003,825,800],[8,16,9004,850,825],[8,16,9005,800,775],[8,16,9006,825,800],[8,16,9007,850,825],[8,16,9008,800,775],[8,16,9009,825,800]]
+/turniere/00/runden/01/taenze = ["Langsamer Walzer","Tango","Wiener Walzer","Slowfox","Quickstep","Samba","Cha-Cha-Cha","Rumba","Paso Doble","Jive"]
+/turniere/00/runden/01/verfahren = "ajs"
+/turniere/00/runden/01/wertungen = []
+/turniere/00/taenze = ["Langsamer Walzer","Tango","Wiener Walzer","Slowfox","Quickstep","Samba","Cha-Cha-Cha","Rumba","Paso Doble","Jive"]
+/turniere/00/wertungsrichter = [9000,9001,9002,9003,9004,9005,9006,9007,9008,9009]
+/wertungsrichter/07/club/ltv = ""
+/wertungsrichter/07/club/name = ""
+/wertungsrichter/07/id = 9000
+/wertungsrichter/07/kennung = "A"
+/wertungsrichter/07/name = ""
+/wertungsrichter/07/verbandsId = ""
+/wertungsrichter/08/club/ltv = ""
+/wertungsrichter/08/club/name = ""
+/wertungsrichter/08/id = 9001
+/wertungsrichter/08/kennung = "B"
+/wertungsrichter/08/name = ""
+/wertungsrichter/08/verbandsId = ""
+/wertungsrichter/09/club/ltv = ""
+/wertungsrichter/09/club/name = ""
+/wertungsrichter/09/id = 9002
+/wertungsrichter/09/kennung = "C"
+/wertungsrichter/09/name = ""
+/wertungsrichter/09/verbandsId = ""
+/wertungsrichter/10/club/ltv = ""
+/wertungsrichter/10/club/name = ""
+/wertungsrichter/10/id = 9003
+/wertungsrichter/10/kennung = "D"
+/wertungsrichter/10/name = ""
+/wertungsrichter/10/verbandsId = ""
+/wertungsrichter/11/club/ltv = ""
+/wertungsrichter/11/club/name = ""
+/wertungsrichter/11/id = 9004
+/wertungsrichter/11/kennung = "E"
+/wertungsrichter/11/name = ""
+/wertungsrichter/11/verbandsId = ""
+/wertungsrichter/12/club/ltv = ""
+/wertungsrichter/12/club/name = ""
+/wertungsrichter/12/id = 9005
+/wertungsrichter/12/kennung = "F"
+/wertungsrichter/12/name = ""
+/wertungsrichter/12/verbandsId = ""
+/wertungsrichter/13/club/ltv = ""
+/wertungsrichter/13/club/name = ""
+/wertungsrichter/13/id = 9006
+/wertungsrichter/13/kennung = "G"
+/wertungsrichter/13/name = ""
+/wertungsrichter/13/verbandsId = ""
+/wertungsrichter/14/club/ltv = ""
+/wertungsrichter/14/club/name = ""
+/wertungsrichter/14/id = 9007
+/wertungsrichter/14/kennung = "H"
+/wertungsrichter/14/name = ""
+/wertungsrichter/14/verbandsId = ""
+/wertungsrichter/15/club/ltv = ""
+/wertungsrichter/15/club/name = ""
+/wertungsrichter/15/id = 9008
+/wertungsrichter/15/kennung = "I"
+/wertungsrichter/15/name = ""
+/wertungsrichter/15/verbandsId = ""
+/wertungsrichter/16/club/ltv = ""
+/wertungsrichter/16/club/name = ""
+/wertungsrichter/16/id = 9009
+/wertungsrichter/16/kennung = "J"
+/wertungsrichter/16/name = ""
+/wertungsrichter/16/verbandsId = ""
+/turniere/00/runden/01/wertungen/00 entfällt
+/turniere/00/runden/01/wertungen/01 entfällt
+/turniere/00/runden/01/wertungen/02 entfällt
+/turniere/00/runden/01/wertungen/03 entfällt
+/turniere/00/runden/01/wertungen/04 entfällt
+
+## AJS 24
+/turniere/00/runden/01/ajs/abzuege = []
+/turniere/00/runden/01/ajs/ausgefallen = []
+/turniere/00/runden/01/ajs/gruppen = [[9000,9001,9002,9003,9004,9005,9006,9007,9008]]
+/turniere/00/runden/01/ajs/kriterien = 2
+/turniere/00/runden/01/ajs/regeln/abzug = "keiner"
+/turniere/00/runden/01/ajs/regeln/fassung = "24"
+/turniere/00/runden/01/ajs/regeln/fehlendeWertung = "ausgefallenMarkieren"
+/turniere/00/runden/01/ajs/regeln/finaleTanzfolge = ["gruppe","solo","gruppe","solo","gruppe"]
+/turniere/00/runden/01/ajs/regeln/geltung/00/formen = ["WDSF WM","WDSF KM","WDSF Grand Slam"]
+/turniere/00/runden/01/ajs/regeln/geltung/00/kommentar = "Kriterien je Gruppentanz; Solotänze haben immer vier. Wie in den Ergebnissen Ende 2026, je Runde änderbar."
+/turniere/00/runden/01/ajs/regeln/geltung/00/kriterien/finale = 2
+/turniere/00/runden/01/ajs/regeln/geltung/00/kriterien/halbfinale = 2
+/turniere/00/runden/01/ajs/regeln/geltung/00/kriterien/viertelfinale = 1
+/turniere/00/runden/01/ajs/regeln/geltung/01/formen = ["WDSF World Open","WDSF Super Grand Prix"]
+/turniere/00/runden/01/ajs/regeln/geltung/01/kommentar = "Bis zur 24er Runde Kreuze. Super Grand Prix wie World Open (Annahme, wie bei AJS 3.0 erst ab Halbfinale)."
+/turniere/00/runden/01/ajs/regeln/geltung/01/kriterien/finale = 2
+/turniere/00/runden/01/ajs/regeln/geltung/01/kriterien/halbfinale = 1
+/turniere/00/runden/01/ajs/regeln/geltung/02/ermessen = true
+/turniere/00/runden/01/ajs/regeln/geltung/02/formen = ["WDSF World Cup","WDSF Continental Cup"]
+/turniere/00/runden/01/ajs/regeln/geltung/02/kommentar = "Nach Ermessen des Sports Director wählbar, nicht vorgesehen (wie bei AJS 3.0)."
+/turniere/00/runden/01/ajs/regeln/geltung/02/kriterien/finale = 2
+/turniere/00/runden/01/ajs/regeln/geltung/02/kriterien/halbfinale = 2
+/turniere/00/runden/01/ajs/regeln/geltung/02/kriterien/viertelfinale = 1
+/turniere/00/runden/01/ajs/regeln/geltung/03/formen = ["WDSF PD WM","WDSF PD KM"]
+/turniere/00/runden/01/ajs/regeln/geltung/03/kommentar = "PD WRL § 3: PD WM mit 10 Wertungsrichtern, das System legen Sports Director oder Chairperson fest. Vorgabe wie bei den WDSF-Meisterschaften (Annahme)."
+/turniere/00/runden/01/ajs/regeln/geltung/03/kriterien/finale = 2
+/turniere/00/runden/01/ajs/regeln/geltung/03/kriterien/halbfinale = 2
+/turniere/00/runden/01/ajs/regeln/geltung/03/kriterien/viertelfinale = 1
+/turniere/00/runden/01/ajs/regeln/geltung/04/formen = ["WDSF PD Super Grand Prix"]
+/turniere/00/runden/01/ajs/regeln/geltung/04/kommentar = "Overview 2026: absolute Wertung ab Halbfinale. PD WRL § 3 nennt Skating als Vorgabe; Entscheidung des Nutzers vom 2026-12-30: absolute Wertung."
+/turniere/00/runden/01/ajs/regeln/geltung/04/kriterien/finale = 2
+/turniere/00/runden/01/ajs/regeln/geltung/04/kriterien/halbfinale = 1
+/turniere/00/runden/01/ajs/regeln/geltung/05/ermessen = true
+/turniere/00/runden/01/ajs/regeln/geltung/05/formen = ["WDSF PD World Cup","WDSF PD World Open"]
+/turniere/00/runden/01/ajs/regeln/geltung/05/kommentar = "PD WRL § 3: Skating mit Solotänzen im Finale; absolute Wertung ab Halbfinale nach Entscheidung oder auf Antrag."
+/turniere/00/runden/01/ajs/regeln/geltung/05/kriterien/finale = 2
+/turniere/00/runden/01/ajs/regeln/geltung/05/kriterien/halbfinale = 1
+/turniere/00/runden/01/ajs/regeln/komponenten/00/kuerzel = "TQ"
+/turniere/00/runden/01/ajs/regeln/komponenten/00/name = "Technical Qualities"
+/turniere/00/runden/01/ajs/regeln/komponenten/00/zusammen = 0
+/turniere/00/runden/01/ajs/regeln/komponenten/01/kuerzel = "MM"
+/turniere/00/runden/01/ajs/regeln/komponenten/01/name = "Movement to Music"
+/turniere/00/runden/01/ajs/regeln/komponenten/01/zusammen = 1
+/turniere/00/runden/01/ajs/regeln/komponenten/02/kuerzel = "PS"
+/turniere/00/runden/01/ajs/regeln/komponenten/02/name = "Partnering Skills"
+/turniere/00/runden/01/ajs/regeln/komponenten/02/zusammen = 0
+/turniere/00/runden/01/ajs/regeln/komponenten/03/kuerzel = "CP"
+/turniere/00/runden/01/ajs/regeln/komponenten/03/name = "Choreography and Presentation"
+/turniere/00/runden/01/ajs/regeln/komponenten/03/zusammen = 1
+/turniere/00/runden/01/ajs/regeln/quelle = "WDSF-Schnittstelle, Wertungsart onScaleSkating (Wiki „Scoring methods“); veröffentlichte Ergebnisse Oktober bis Dezember 2026, nachgerechnet in docs/wdsf-ajs24.md. Eine Regelschrift der WDSF dazu ist nicht veröffentlicht."
+/turniere/00/runden/01/ajs/regeln/startgruppen = ["Adult","PD Adult"]
+/turniere/00/runden/01/ajs/regeln/ungeradeWertungsrichter = true
+/turniere/00/runden/01/ajs/regeln/verfahren = "ajs-skating@1"
+/turniere/00/runden/01/ajs/regeln/werte/max = 1000
+/turniere/00/runden/01/ajs/regeln/werte/min = 100
+/turniere/00/runden/01/ajs/regeln/werte/schritt = 10
+/turniere/00/runden/01/ajs/regeln/wettbewerbsarten = ["Einzel"]
+/turniere/00/runden/01/ajs/regelwerk = "WDSF Competition Rules 2027"
+/turniere/00/runden/01/ajs/tanzarten = ["gruppe","solo","gruppe","solo","gruppe"]
+/turniere/00/runden/01/ajs/toleranz = 0
+/turniere/00/runden/01/ajs/wertungen = [[0,11,9000,880,870],[0,11,9001,880,870],[0,11,9002,880,870],[0,11,9003,880,870],[0,11,9004,900,890],[0,11,9005,900,890],[0,11,9006,900,890],[0,11,9007,900,890],[0,11,9008,900,890],[0,12,9000,900,890],[0,12,9001,900,890],[0,12,9002,900,890],[0,12,9003,900,890],[0,12,9004,880,870],[0,12,9005,880,870],[0,12,9006,880,870],[0,12,9007,880,870],[0,12,9008,880,870],[0,13,9000,860,850],[0,13,9001,860,850],[0,13,9002,860,850],[0,13,9003,860,850],[0,13,9004,860,850],[0,13,9005,860,850],[0,13,9006,860,850],[0,13,9007,860,850],[0,13,9008,860,850],[0,14,9000,840,830],[0,14,9001,840,830],[0,14,9002,840,830],[0,14,9003,840,830],[0,14,9004,840,830],[0,14,9005,840,830],[0,14,9006,840,830],[0,14,9007,840,830],[0,14,9008,840,830],[0,15,9000,820,810],[0,15,9001,820,810],[0,15,9002,820,810],[0,15,9003,820,810],[0,15,9004,820,810],[0,15,9005,820,810],[0,15,9006,820,810],[0,15,9007,820,810],[0,15,9008,820,810],[0,16,9000,800,790],[0,16,9001,800,790],[0,16,9002,800,790],[0,16,9003,800,790],[0,16,9004,800,790],[0,16,9005,800,790],[0,16,9006,800,790],[0,16,9007,800,790],[0,16,9008,800,790],[1,11,9000,880,870,860,850],[1,11,9001,880,870,860,850],[1,11,9002,880,870,860,850],[1,11,9003,880,870,860,850],[1,11,9004,900,890,880,870],[1,11,9005,900,890,880,870],[1,11,9006,900,890,880,870],[1,11,9007,900,890,880,870],[1,11,9008,900,890,880,870],[1,12,9000,900,890,880,870],[1,12,9001,900,890,880,870],[1,12,9002,900,890,880,870],[1,12,9003,900,890,880,870],[1,12,9004,880,870,860,850],[1,12,9005,880,870,860,850],[1,12,9006,880,870,860,850],[1,12,9007,880,870,860,850],[1,12,9008,880,870,860,850],[1,13,9000,860,850,840,830],[1,13,9001,860,850,840,830],[1,13,9002,860,850,840,830],[1,13,9003,860,850,840,830],[1,13,9004,860,850,840,830],[1,13,9005,860,850,840,830],[1,13,9006,860,850,840,830],[1,13,9007,860,850,840,830],[1,13,9008,860,850,840,830]]
+/turniere/00/runden/01/verfahren = "ajs"
+/turniere/00/runden/01/wertungen = []
+/turniere/00/wertungsrichter = [9000,9001,9002,9003,9004,9005,9006,9007,9008]
+/wertungsrichter/07/club/ltv = ""
+/wertungsrichter/07/club/name = ""
+/wertungsrichter/07/id = 9000
+/wertungsrichter/07/kennung = "A"
+/wertungsrichter/07/name = ""
+/wertungsrichter/07/verbandsId = ""
+/wertungsrichter/08/club/ltv = ""
+/wertungsrichter/08/club/name = ""
+/wertungsrichter/08/id = 9001
+/wertungsrichter/08/kennung = "B"
+/wertungsrichter/08/name = ""
+/wertungsrichter/08/verbandsId = ""
+/wertungsrichter/09/club/ltv = ""
+/wertungsrichter/09/club/name = ""
+/wertungsrichter/09/id = 9002
+/wertungsrichter/09/kennung = "C"
+/wertungsrichter/09/name = ""
+/wertungsrichter/09/verbandsId = ""
+/wertungsrichter/10/club/ltv = ""
+/wertungsrichter/10/club/name = ""
+/wertungsrichter/10/id = 9003
+/wertungsrichter/10/kennung = "D"
+/wertungsrichter/10/name = ""
+/wertungsrichter/10/verbandsId = ""
+/wertungsrichter/11/club/ltv = ""
+/wertungsrichter/11/club/name = ""
+/wertungsrichter/11/id = 9004
+/wertungsrichter/11/kennung = "E"
+/wertungsrichter/11/name = ""
+/wertungsrichter/11/verbandsId = ""
+/wertungsrichter/12/club/ltv = ""
+/wertungsrichter/12/club/name = ""
+/wertungsrichter/12/id = 9005
+/wertungsrichter/12/kennung = "F"
+/wertungsrichter/12/name = ""
+/wertungsrichter/12/verbandsId = ""
+/wertungsrichter/13/club/ltv = ""
+/wertungsrichter/13/club/name = ""
+/wertungsrichter/13/id = 9006
+/wertungsrichter/13/kennung = "G"
+/wertungsrichter/13/name = ""
+/wertungsrichter/13/verbandsId = ""
+/wertungsrichter/14/club/ltv = ""
+/wertungsrichter/14/club/name = ""
+/wertungsrichter/14/id = 9007
+/wertungsrichter/14/kennung = "H"
+/wertungsrichter/14/name = ""
+/wertungsrichter/14/verbandsId = ""
+/wertungsrichter/15/club/ltv = ""
+/wertungsrichter/15/club/name = ""
+/wertungsrichter/15/id = 9008
+/wertungsrichter/15/kennung = "I"
+/wertungsrichter/15/name = ""
+/wertungsrichter/15/verbandsId = ""
+/turniere/00/runden/01/wertungen/00 entfällt
+/turniere/00/runden/01/wertungen/01 entfällt
+/turniere/00/runden/01/wertungen/02 entfällt
+/turniere/00/runden/01/wertungen/03 entfällt
+/turniere/00/runden/01/wertungen/04 entfällt
+
+## Formation Vorrunde
+/regelwerk/tso = "2027"
+/starter/12/art = "team"
+/starter/12/club/ltv = "Bayern"
+/starter/12/club/name = "TSC Beispielstadt 1"
+/starter/12/globaleNummer = 0
+/starter/12/id = 9201
+/starter/12/partner/nachname = ""
+/starter/12/partner/vorname = ""
+/starter/12/partnerin/nachname = ""
+/starter/12/partnerin/vorname = ""
+/starter/12/teamname = "TSC Beispielstadt 1 A"
+/starter/13/art = "team"
+/starter/13/club/ltv = "TBW"
+/starter/13/club/name = "TSC Beispielstadt 2"
+/starter/13/globaleNummer = 0
+/starter/13/id = 9202
+/starter/13/partner/nachname = ""
+/starter/13/partner/vorname = ""
+/starter/13/partnerin/nachname = ""
+/starter/13/partnerin/vorname = ""
+/starter/13/teamname = "TSC Beispielstadt 2 A"
+/starter/14/art = "team"
+/starter/14/club/ltv = "Bayern"
+/starter/14/club/name = "TSC Beispielstadt 3"
+/starter/14/globaleNummer = 0
+/starter/14/id = 9203
+/starter/14/partner/nachname = ""
+/starter/14/partner/vorname = ""
+/starter/14/partnerin/nachname = ""
+/starter/14/partnerin/vorname = ""
+/starter/14/teamname = "TSC Beispielstadt 3 A"
+/starter/15/art = "team"
+/starter/15/club/ltv = "TBW"
+/starter/15/club/name = "TSC Beispielstadt 4"
+/starter/15/globaleNummer = 0
+/starter/15/id = 9204
+/starter/15/partner/nachname = ""
+/starter/15/partner/vorname = ""
+/starter/15/partnerin/nachname = ""
+/starter/15/partnerin/vorname = ""
+/starter/15/teamname = "TSC Beispielstadt 4 A"
+/starter/16/art = "team"
+/starter/16/club/ltv = "Bayern"
+/starter/16/club/name = "TSC Beispielstadt 5"
+/starter/16/globaleNummer = 0
+/starter/16/id = 9205
+/starter/16/partner/nachname = ""
+/starter/16/partner/vorname = ""
+/starter/16/partnerin/nachname = ""
+/starter/16/partnerin/vorname = ""
+/starter/16/teamname = "TSC Beispielstadt 5 A"
+/starter/17/art = "team"
+/starter/17/club/ltv = "TBW"
+/starter/17/club/name = "TSC Beispielstadt 6"
+/starter/17/globaleNummer = 0
+/starter/17/id = 9206
+/starter/17/partner/nachname = ""
+/starter/17/partner/vorname = ""
+/starter/17/partnerin/nachname = ""
+/starter/17/partnerin/vorname = ""
+/starter/17/teamname = "TSC Beispielstadt 6 A"
+/starter/18/art = "team"
+/starter/18/club/ltv = "Bayern"
+/starter/18/club/name = "TSC Beispielstadt 7"
+/starter/18/globaleNummer = 0
+/starter/18/id = 9207
+/starter/18/partner/nachname = ""
+/starter/18/partner/vorname = ""
+/starter/18/partnerin/nachname = ""
+/starter/18/partnerin/vorname = ""
+/starter/18/teamname = "TSC Beispielstadt 7 A"
+/starter/19/art = "team"
+/starter/19/club/ltv = "TBW"
+/starter/19/club/name = "TSC Beispielstadt 8"
+/starter/19/globaleNummer = 0
+/starter/19/id = 9208
+/starter/19/partner/nachname = ""
+/starter/19/partner/vorname = ""
+/starter/19/partnerin/nachname = ""
+/starter/19/partnerin/vorname = ""
+/starter/19/teamname = "TSC Beispielstadt 8 A"
+/turniere/00/datum = "2027-03-06"
+/turniere/00/meldungen/00/starter = 9201
+/turniere/00/meldungen/00/startnummer = 1
+/turniere/00/meldungen/01/starter = 9202
+/turniere/00/meldungen/01/startnummer = 2
+/turniere/00/meldungen/02/starter = 9203
+/turniere/00/meldungen/02/startnummer = 3
+/turniere/00/meldungen/03/starter = 9204
+/turniere/00/meldungen/03/startnummer = 4
+/turniere/00/meldungen/04/starter = 9205
+/turniere/00/meldungen/04/startnummer = 5
+/turniere/00/meldungen/05/starter = 9206
+/turniere/00/meldungen/05/startnummer = 6
+/turniere/00/meldungen/06/starter = 9207
+/turniere/00/meldungen/06/startnummer = 7
+/turniere/00/meldungen/07/starter = 9208
+/turniere/00/meldungen/07/startnummer = 8
+/turniere/00/runden/00/auslosung/gruppen/00 = [[5],[1],[6],[3],[2],[8],[7],[4]]
+/turniere/00/runden/00/auslosung/jeTanz = false
+/turniere/00/runden/00/auslosung/startwert = 4711
+/turniere/00/runden/00/auslosung/zeitpunkt = "2027-03-06T18:00:00"
+/turniere/00/runden/00/bezeichnung = "Vorrunde"
+/turniere/00/runden/00/einzelvortrag = true
+/turniere/00/runden/00/phase = "vorrunde"
+/turniere/00/runden/00/phasentyp = "auswahl"
+/turniere/00/runden/00/schnappschuss/ablauf = "formation-liga"
+/turniere/00/runden/00/schnappschuss/bausteine/00/baustein = "kreuzsumme@1"
+/turniere/00/runden/00/schnappschuss/bausteine/00/facette = "auswertung"
+/turniere/00/runden/00/schnappschuss/bausteine/01/baustein = "folge-gelost-je-runde@1"
+/turniere/00/runden/00/schnappschuss/bausteine/01/facette = "startfolge"
+/turniere/00/runden/00/schnappschuss/bausteine/02/baustein = "kreuzmehrheit@1"
+/turniere/00/runden/00/schnappschuss/bausteine/02/facette = "auswahl"
+/turniere/00/runden/00/schnappschuss/bausteine/02/parameter/alleBis = 5
+/turniere/00/runden/00/schnappschuss/bausteine/02/parameter/mehrheit = "mehrAlsHaelfte"
+/turniere/00/runden/00/schnappschuss/bausteine/02/parameter/mindestAnteil = [1,2]
+/turniere/00/runden/00/schnappschuss/bausteine/02/parameter/zuWenige = "kreuzsumme"
+/turniere/00/runden/00/schnappschuss/wertung = "formation-auswahl"
+/turniere/00/runden/00/startnummern = [1,2,3,4,5,6,7,8]
+/turniere/00/runden/00/wertungen/00 = [[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]]
+/turniere/00/runden/00/wrGruppen/00/gebiete = ["TQ","MM"]
+/turniere/00/runden/00/wrGruppen/00/name = "untere"
+/turniere/00/runden/00/wrGruppen/00/wertungsrichter = []
+/turniere/00/runden/00/wrGruppen/01/gebiete = ["TS","CP"]
+/turniere/00/runden/00/wrGruppen/01/name = "obere"
+/turniere/00/runden/00/wrGruppen/01/wertungsrichter = []
+/turniere/00/runden/00/zuQualifizieren = 5
+/turniere/00/startklasse = "Regionalliga"
+/turniere/00/taenze = ["Vortrag"]
+/turniere/00/titel = "Regionalliga Süd Latein"
+/turniere/00/turnierart = "Latein"
+/turniere/00/turnierform = "LT"
+/turniere/00/wertungsrichter = [9100,9101,9102,9103,9104,9105]
+/turniere/00/wettbewerbsart = "Formation"
+/wertungsrichter/07/club/ltv = ""
+/wertungsrichter/07/club/name = ""
+/wertungsrichter/07/id = 9100
+/wertungsrichter/07/kennung = "A"
+/wertungsrichter/07/name = "Beispiel A"
+/wertungsrichter/07/verbandsId = ""
+/wertungsrichter/08/club/ltv = ""
+/wertungsrichter/08/club/name = ""
+/wertungsrichter/08/id = 9101
+/wertungsrichter/08/kennung = "B"
+/wertungsrichter/08/name = "Beispiel B"
+/wertungsrichter/08/verbandsId = ""
+/wertungsrichter/09/club/ltv = ""
+/wertungsrichter/09/club/name = ""
+/wertungsrichter/09/id = 9102
+/wertungsrichter/09/kennung = "C"
+/wertungsrichter/09/name = "Beispiel C"
+/wertungsrichter/09/verbandsId = ""
+/wertungsrichter/10/club/ltv = ""
+/wertungsrichter/10/club/name = ""
+/wertungsrichter/10/id = 9103
+/wertungsrichter/10/kennung = "D"
+/wertungsrichter/10/name = "Beispiel D"
+/wertungsrichter/10/verbandsId = ""
+/wertungsrichter/11/club/ltv = ""
+/wertungsrichter/11/club/name = ""
+/wertungsrichter/11/id = 9104
+/wertungsrichter/11/kennung = "E"
+/wertungsrichter/11/name = "Beispiel E"
+/wertungsrichter/11/verbandsId = ""
+/wertungsrichter/12/club/ltv = ""
+/wertungsrichter/12/club/name = ""
+/wertungsrichter/12/id = 9105
+/wertungsrichter/12/kennung = "F"
+/wertungsrichter/12/name = "Beispiel F"
+/wertungsrichter/12/verbandsId = ""
+/turniere/00/meldungen/08/anwesenheit entfällt
+/turniere/00/meldungen/08/gesetztFuerRunde entfällt
+/turniere/00/meldungen/08/starter entfällt
+/turniere/00/meldungen/08/startnummer entfällt
+/turniere/00/meldungen/08/status entfällt
+/turniere/00/runden/00/auslosung/gruppen/01 entfällt
+/turniere/00/runden/00/auslosung/gruppen/02 entfällt
+/turniere/00/runden/00/auslosung/gruppen/03 entfällt
+/turniere/00/runden/00/auslosung/gruppen/04 entfällt
+/turniere/00/runden/00/wertungen/01 entfällt
+/turniere/00/runden/00/wertungen/02 entfällt
+/turniere/00/runden/00/wertungen/03 entfällt
+/turniere/00/runden/00/wertungen/04 entfällt
+/turniere/00/runden/01/art entfällt
+/turniere/00/runden/01/eingabe entfällt
+/turniere/00/runden/01/startnummern entfällt
+/turniere/00/runden/01/wertungen/00 entfällt
+/turniere/00/runden/01/wertungen/01 entfällt
+/turniere/00/runden/01/wertungen/02 entfällt
+/turniere/00/runden/01/wertungen/03 entfällt
+/turniere/00/runden/01/wertungen/04 entfällt
+/turniere/00/runden/01/zuQualifizieren entfällt
+
+## Formation Vorrunde → Formation Finals
+/turniere/00/runden/00/schnitt = 5
+/turniere/00/runden/00/wertungen/00 = [[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,0],[1,1,1,1,0,0],[1,1,1,1,0,0],[1,1,1,0,0,0],[1,0,0,0,0,0],[1,0,0,0,0,0]]
+/turniere/00/runden/01/art = "endrunde"
+/turniere/00/runden/01/auslosung/gruppen/00 = [[7],[8],[6]]
+/turniere/00/runden/01/auslosung/herkunft = "ausgelost"
+/turniere/00/runden/01/auslosung/jeTanz = false
+/turniere/00/runden/01/auslosung/startwert = 4712
+/turniere/00/runden/01/auslosung/zeitpunkt = "2027-03-06T20:00:00"
+/turniere/00/runden/01/auswertung = "majoritaet@1"
+/turniere/00/runden/01/bezeichnung = "Kleines Finale"
+/turniere/00/runden/01/eingabe = "papier"
+/turniere/00/runden/01/einzelvortrag = true
+/turniere/00/runden/01/feldAus/liste = "uebrige"
+/turniere/00/runden/01/feldAus/runde = 0
+/turniere/00/runden/01/gleichstandGruppe = "untere"
+/turniere/00/runden/01/phase = "kleines-finale"
+/turniere/00/runden/01/phasentyp = "platzierung"
+/turniere/00/runden/01/plaetze/anschliessendAn = "grosses-finale"
+/turniere/00/runden/01/schnappschuss/ablauf = "formation-liga"
+/turniere/00/runden/01/schnappschuss/bausteine/00/baustein = "majoritaet@1"
+/turniere/00/runden/01/schnappschuss/bausteine/00/facette = "auswertung"
+/turniere/00/runden/01/schnappschuss/bausteine/01/baustein = "folge-gelost-je-runde@1"
+/turniere/00/runden/01/schnappschuss/bausteine/01/facette = "startfolge"
+/turniere/00/runden/01/schnappschuss/bausteine/02/baustein = "untere-wr@1"
+/turniere/00/runden/01/schnappschuss/bausteine/02/facette = "gleichstand"
+/turniere/00/runden/01/schnappschuss/bausteine/03/baustein = "geteilt-mittelwert@1"
+/turniere/00/runden/01/schnappschuss/bausteine/03/facette = "gleichstand"
+/turniere/00/runden/01/schnappschuss/wertung = "formation-platz"
+/turniere/00/runden/01/startnummern = [6,7,8]
+/turniere/00/runden/01/wertungen/00 = [[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]]
+/turniere/00/runden/01/wrGruppen/00/gebiete = ["TQ","MM"]
+/turniere/00/runden/01/wrGruppen/00/name = "untere"
+/turniere/00/runden/01/wrGruppen/00/wertungsrichter = []
+/turniere/00/runden/01/wrGruppen/01/gebiete = ["TS","CP"]
+/turniere/00/runden/01/wrGruppen/01/name = "obere"
+/turniere/00/runden/01/wrGruppen/01/wertungsrichter = []
+/turniere/00/runden/01/zuQualifizieren = 0
+/turniere/00/runden/02/art = "endrunde"
+/turniere/00/runden/02/auslosung/gruppen/00 = [[5],[3],[4],[1],[2]]
+/turniere/00/runden/02/auslosung/herkunft = "ausgelost"
+/turniere/00/runden/02/auslosung/jeTanz = false
+/turniere/00/runden/02/auslosung/startwert = 4713
+/turniere/00/runden/02/auslosung/zeitpunkt = "2027-03-06T20:30:00"
+/turniere/00/runden/02/auswertung = "majoritaet@1"
+/turniere/00/runden/02/bezeichnung = "Großes Finale"
+/turniere/00/runden/02/eingabe = "papier"
+/turniere/00/runden/02/einzelvortrag = true
+/turniere/00/runden/02/feldAus/liste = "gewaehlte"
+/turniere/00/runden/02/feldAus/runde = 0
+/turniere/00/runden/02/gleichstandGruppe = "untere"
+/turniere/00/runden/02/phase = "grosses-finale"
+/turniere/00/runden/02/phasentyp = "platzierung"
+/turniere/00/runden/02/plaetze/ab = 1
+/turniere/00/runden/02/schnappschuss/ablauf = "formation-liga"
+/turniere/00/runden/02/schnappschuss/bausteine/00/baustein = "majoritaet@1"
+/turniere/00/runden/02/schnappschuss/bausteine/00/facette = "auswertung"
+/turniere/00/runden/02/schnappschuss/bausteine/01/baustein = "folge-gelost-je-runde@1"
+/turniere/00/runden/02/schnappschuss/bausteine/01/facette = "startfolge"
+/turniere/00/runden/02/schnappschuss/bausteine/02/baustein = "untere-wr@1"
+/turniere/00/runden/02/schnappschuss/bausteine/02/facette = "gleichstand"
+/turniere/00/runden/02/schnappschuss/bausteine/03/baustein = "geteilt-mittelwert@1"
+/turniere/00/runden/02/schnappschuss/bausteine/03/facette = "gleichstand"
+/turniere/00/runden/02/schnappschuss/wertung = "formation-platz"
+/turniere/00/runden/02/startnummern = [1,2,3,4,5]
+/turniere/00/runden/02/wertungen/00 = [[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0],[0,0,0,0,0,0]]
+/turniere/00/runden/02/wrGruppen/00/gebiete = ["TQ","MM"]
+/turniere/00/runden/02/wrGruppen/00/name = "untere"
+/turniere/00/runden/02/wrGruppen/00/wertungsrichter = []
+/turniere/00/runden/02/wrGruppen/01/gebiete = ["TS","CP"]
+/turniere/00/runden/02/wrGruppen/01/name = "obere"
+/turniere/00/runden/02/wrGruppen/01/wertungsrichter = []
+/turniere/00/runden/02/zuQualifizieren = 0
+
+## Formation Vorrunde → Formation Finals → Formation Großes Finale begonnen
+/turniere/00/runden/02/wertungen/00 = [[0,0,0,0,0,0],[0,0,0,0,0,0],[3,3,3,3,3,3],[0,0,0,0,0,0],[5,5,5,5,5,5]]
+
+## Formation Vorrunde → Formation Finals → Formation Kleines Finale gewertet
+/turniere/00/runden/01/wertungen/00 = [[1,1,1,1,1,1],[2,2,2,2,2,2],[3,3,3,3,3,3]]
+
+## Formation Vorrunde → Formation Finals → Formation Kleines Finale gewertet → Formation gewertet
+/turniere/00/runden/02/wertungen/00 = [[1,1,1,1,1,1],[2,2,2,2,2,2],[3,3,3,3,3,3],[4,4,4,4,4,4],[5,5,5,5,5,5]]
+
+## Formation Vorrunde → Formation Finals → Formation Kleines Finale gewertet → Formation gewertet → Formation lange Namen
+/starter/12/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/12/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. A"
+/starter/13/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/13/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. B"
+/starter/14/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/14/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. C"
+/starter/15/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/15/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. D"
+/starter/16/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/16/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. E"
+/starter/17/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/17/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. F"
+/starter/18/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/18/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. G"
+/starter/19/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/19/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. H"
+
+## Formation Vorrunde → Formation Finals → Formation Kleines Finale gewertet → Formation gewertet → Formation lange Namen → eigene Kurznamen
+/starter/00/kurzname = "Max und Annemarie"
+/starter/01/kurzname = "Max und Annemarie"
+/starter/02/kurzname = "Max und Annemarie"
+/starter/03/kurzname = "Max und Annemarie"
+/starter/04/kurzname = "Max und Annemarie"
+/starter/05/kurzname = "Max und Annemarie"
+/starter/06/kurzname = "Max und Annemarie"
+/starter/07/kurzname = "Max und Annemarie"
+/starter/08/kurzname = "Max und Annemarie"
+/starter/09/kurzname = "Max und Annemarie"
+/starter/10/kurzname = "Max und Annemarie"
+/starter/11/kurzname = "Max und Annemarie"
+/starter/12/kurzname = "Blau-Weiß-Rot A"
+/starter/13/kurzname = "Blau-Weiß-Rot B"
+/starter/14/kurzname = "Blau-Weiß-Rot C"
+/starter/15/kurzname = "Blau-Weiß-Rot D"
+/starter/16/kurzname = "Blau-Weiß-Rot E"
+/starter/17/kurzname = "Blau-Weiß-Rot F"
+/starter/18/kurzname = "Blau-Weiß-Rot G"
+/starter/19/kurzname = "Blau-Weiß-Rot H"
+
+## Formation Vorrunde → Formation mit Musik und Trainer
+/starter/12/musikthema = "Tanz der Beispiele"
+/starter/12/trainer = "Alex Beispiel, Kim Muster"
+/starter/13/musikthema = "Tanz der Beispiele"
+/starter/13/trainer = "Alex Beispiel, Kim Muster"
+/starter/14/musikthema = "Tanz der Beispiele"
+/starter/14/trainer = "Alex Beispiel, Kim Muster"
+/starter/15/musikthema = "Tanz der Beispiele"
+/starter/15/trainer = "Alex Beispiel, Kim Muster"
+/starter/16/musikthema = "Tanz der Beispiele"
+/starter/16/trainer = "Alex Beispiel, Kim Muster"
+/starter/17/musikthema = "Tanz der Beispiele"
+/starter/17/trainer = "Alex Beispiel, Kim Muster"
+/starter/18/musikthema = "Tanz der Beispiele"
+/starter/18/trainer = "Alex Beispiel, Kim Muster"
+/starter/19/musikthema = "Tanz der Beispiele"
+/starter/19/trainer = "Alex Beispiel, Kim Muster"
+
+## Formation Vorrunde → Formation mit Musik und Trainer, langer Text
+/starter/12/musikthema = "Eine Reise durch vierzig Jahre Filmmusik aus aller Welt"
+/starter/12/trainer = "Alex Beispiel, Kim Muster"
+/starter/13/musikthema = "Eine Reise durch vierzig Jahre Filmmusik aus aller Welt"
+/starter/13/trainer = "Alex Beispiel, Kim Muster"
+/starter/14/musikthema = "Eine Reise durch vierzig Jahre Filmmusik aus aller Welt"
+/starter/14/trainer = "Alex Beispiel, Kim Muster"
+/starter/15/musikthema = "Eine Reise durch vierzig Jahre Filmmusik aus aller Welt"
+/starter/15/trainer = "Alex Beispiel, Kim Muster"
+/starter/16/musikthema = "Eine Reise durch vierzig Jahre Filmmusik aus aller Welt"
+/starter/16/trainer = "Alex Beispiel, Kim Muster"
+/starter/17/musikthema = "Eine Reise durch vierzig Jahre Filmmusik aus aller Welt"
+/starter/17/trainer = "Alex Beispiel, Kim Muster"
+/starter/18/musikthema = "Eine Reise durch vierzig Jahre Filmmusik aus aller Welt"
+/starter/18/trainer = "Alex Beispiel, Kim Muster"
+/starter/19/musikthema = "Eine Reise durch vierzig Jahre Filmmusik aus aller Welt"
+/starter/19/trainer = "Alex Beispiel, Kim Muster"
+
+## WDSF-Formation
+/regelwerk/wdsf = "2027"
+/starter/12/art = "team"
+/starter/12/club/ltv = ""
+/starter/12/club/name = "TSC Beispielstadt 1"
+/starter/12/club/nation = "ITA"
+/starter/12/globaleNummer = 0
+/starter/12/id = 9201
+/starter/12/partner/nachname = ""
+/starter/12/partner/vorname = ""
+/starter/12/partnerin/nachname = ""
+/starter/12/partnerin/vorname = ""
+/starter/12/teamname = "TSC Beispielstadt 1 A"
+/starter/13/art = "team"
+/starter/13/club/ltv = ""
+/starter/13/club/name = "TSC Beispielstadt 2"
+/starter/13/club/nation = "GER"
+/starter/13/globaleNummer = 0
+/starter/13/id = 9202
+/starter/13/partner/nachname = ""
+/starter/13/partner/vorname = ""
+/starter/13/partnerin/nachname = ""
+/starter/13/partnerin/vorname = ""
+/starter/13/teamname = "TSC Beispielstadt 2 A"
+/starter/14/art = "team"
+/starter/14/club/ltv = ""
+/starter/14/club/name = "TSC Beispielstadt 3"
+/starter/14/club/nation = "POL"
+/starter/14/globaleNummer = 0
+/starter/14/id = 9203
+/starter/14/partner/nachname = ""
+/starter/14/partner/vorname = ""
+/starter/14/partnerin/nachname = ""
+/starter/14/partnerin/vorname = ""
+/starter/14/teamname = "TSC Beispielstadt 3 A"
+/starter/15/art = "team"
+/starter/15/club/ltv = ""
+/starter/15/club/name = "TSC Beispielstadt 4"
+/starter/15/club/nation = "SUI"
+/starter/15/globaleNummer = 0
+/starter/15/id = 9204
+/starter/15/partner/nachname = ""
+/starter/15/partner/vorname = ""
+/starter/15/partnerin/nachname = ""
+/starter/15/partnerin/vorname = ""
+/starter/15/teamname = "TSC Beispielstadt 4 A"
+/starter/16/art = "team"
+/starter/16/club/ltv = ""
+/starter/16/club/name = "TSC Beispielstadt 5"
+/starter/16/club/nation = "DEN"
+/starter/16/globaleNummer = 0
+/starter/16/id = 9205
+/starter/16/partner/nachname = ""
+/starter/16/partner/vorname = ""
+/starter/16/partnerin/nachname = ""
+/starter/16/partnerin/vorname = ""
+/starter/16/teamname = "TSC Beispielstadt 5 A"
+/starter/17/art = "team"
+/starter/17/club/ltv = ""
+/starter/17/club/name = "TSC Beispielstadt 6"
+/starter/17/club/nation = "LTU"
+/starter/17/globaleNummer = 0
+/starter/17/id = 9206
+/starter/17/partner/nachname = ""
+/starter/17/partner/vorname = ""
+/starter/17/partnerin/nachname = ""
+/starter/17/partnerin/vorname = ""
+/starter/17/teamname = "TSC Beispielstadt 6 A"
+/starter/18/art = "team"
+/starter/18/club/ltv = ""
+/starter/18/club/name = "TSC Beispielstadt 7"
+/starter/18/club/nation = "NEP"
+/starter/18/globaleNummer = 0
+/starter/18/id = 9207
+/starter/18/partner/nachname = ""
+/starter/18/partner/vorname = ""
+/starter/18/partnerin/nachname = ""
+/starter/18/partnerin/vorname = ""
+/starter/18/teamname = "TSC Beispielstadt 7 A"
+/starter/19/art = "team"
+/starter/19/club/ltv = ""
+/starter/19/club/name = "TSC Beispielstadt 8"
+/starter/19/club/nation = "JPN"
+/starter/19/globaleNummer = 0
+/starter/19/id = 9208
+/starter/19/partner/nachname = ""
+/starter/19/partner/vorname = ""
+/starter/19/partnerin/nachname = ""
+/starter/19/partnerin/vorname = ""
+/starter/19/teamname = "TSC Beispielstadt 8 A"
+/turniere/00/datum = "2027-12-04"
+/turniere/00/meldungen/00/starter = 9201
+/turniere/00/meldungen/00/startnummer = 1
+/turniere/00/meldungen/01/starter = 9202
+/turniere/00/meldungen/01/startnummer = 2
+/turniere/00/meldungen/02/starter = 9203
+/turniere/00/meldungen/02/startnummer = 3
+/turniere/00/meldungen/03/starter = 9204
+/turniere/00/meldungen/03/startnummer = 4
+/turniere/00/meldungen/04/starter = 9205
+/turniere/00/meldungen/04/startnummer = 5
+/turniere/00/meldungen/05/starter = 9206
+/turniere/00/meldungen/05/startnummer = 6
+/turniere/00/meldungen/06/starter = 9207
+/turniere/00/meldungen/06/startnummer = 7
+/turniere/00/meldungen/07/starter = 9208
+/turniere/00/meldungen/07/startnummer = 8
+/turniere/00/runden/00/ajs/abzuege = []
+/turniere/00/runden/00/ajs/ausgefallen = []
+/turniere/00/runden/00/ajs/gruppen = [[9100,9102,9104,9106,9108],[9101,9103,9105,9107,9109]]
+/turniere/00/runden/00/ajs/regeln/abzug = "tanz"
+/turniere/00/runden/00/ajs/regeln/fassung = "3.0"
+/turniere/00/runden/00/ajs/regeln/fehlendeWertung = "ausgefallenMarkieren"
+/turniere/00/runden/00/ajs/regeln/fenster/grenzenEinschliessen = true
+/turniere/00/runden/00/ajs/regeln/fenster/rueckfall = "mittelAlle"
+/turniere/00/runden/00/ajs/regeln/finaleTanzfolge = []
+/turniere/00/runden/00/ajs/regeln/geltung/00/festlegung = "chairperson"
+/turniere/00/runden/00/ajs/regeln/geltung/00/formen = ["WDSF WM","WDSF KM","WDSF World Cup","WDSF Continental Cup","WDSF Invitational AJS","WDSF Open"]
+/turniere/00/runden/00/ajs/regeln/geltung/00/kommentar = "Keine schriftliche Vorgabe der Toleranz gefunden. Bei WM und EM 2022 bis 2025: erste Runde 1,5 (einmal 2,0), zweite Runde 1,2 (einmal 1,5), Finale 0,8 oder 1,0."
+/turniere/00/runden/00/ajs/regeln/geltung/00/runden = ["viertelfinale","halbfinale","finale"]
+/turniere/00/runden/00/ajs/regeln/gleichstand = "geteilt"
+/turniere/00/runden/00/ajs/regeln/gruppen = ["TQ+MM","TS+CP"]
+/turniere/00/runden/00/ajs/regeln/gruppenGleichGross = true
+/turniere/00/runden/00/ajs/regeln/immerZweiWerte = true
+/turniere/00/runden/00/ajs/regeln/komponenten/00/gewicht = 1000
+/turniere/00/runden/00/ajs/regeln/komponenten/00/gruppe = 0
+/turniere/00/runden/00/ajs/regeln/komponenten/00/kuerzel = "TQ"
+/turniere/00/runden/00/ajs/regeln/komponenten/00/name = "Technical Quality"
+/turniere/00/runden/00/ajs/regeln/komponenten/00/wert = 0
+/turniere/00/runden/00/ajs/regeln/komponenten/01/gewicht = 1000
+/turniere/00/runden/00/ajs/regeln/komponenten/01/gruppe = 0
+/turniere/00/runden/00/ajs/regeln/komponenten/01/kuerzel = "MM"
+/turniere/00/runden/00/ajs/regeln/komponenten/01/name = "Movement to Music"
+/turniere/00/runden/00/ajs/regeln/komponenten/01/wert = 1
+/turniere/00/runden/00/ajs/regeln/komponenten/02/gewicht = 1000
+/turniere/00/runden/00/ajs/regeln/komponenten/02/gruppe = 1
+/turniere/00/runden/00/ajs/regeln/komponenten/02/kuerzel = "TS"
+/turniere/00/runden/00/ajs/regeln/komponenten/02/name = "Team Skill"
+/turniere/00/runden/00/ajs/regeln/komponenten/02/wert = 0
+/turniere/00/runden/00/ajs/regeln/komponenten/03/gewicht = 1000
+/turniere/00/runden/00/ajs/regeln/komponenten/03/gruppe = 1
+/turniere/00/runden/00/ajs/regeln/komponenten/03/kuerzel = "CP"
+/turniere/00/runden/00/ajs/regeln/komponenten/03/name = "Choreography and Presentation"
+/turniere/00/runden/00/ajs/regeln/komponenten/03/wert = 1
+/turniere/00/runden/00/ajs/regeln/quelle = "Veröffentlichte Wertungen der Formations-WM und -EM 2022 bis 2025 (worlddancesport.org): 171 Vorträge mit 684 Komponentenwerten nachgerechnet, alle gleich. Chairperson's Reference Handbook 4.3 nennt den Aufbau Formation (anderer Name der Komponente 3), aber keine Zahlen."
+/turniere/00/runden/00/ajs/regeln/rundung/art = "halbVonNullWeg"
+/turniere/00/runden/00/ajs/regeln/rundung/nachkommastellen = 3
+/turniere/00/runden/00/ajs/regeln/rundung/stelle = "komponente"
+/turniere/00/runden/00/ajs/regeln/startgruppen = []
+/turniere/00/runden/00/ajs/regeln/toleranzVorgabe = 0
+/turniere/00/runden/00/ajs/regeln/toleranzen = [80,100,120,130,150,180,200]
+/turniere/00/runden/00/ajs/regeln/verfahren = "ajs-3"
+/turniere/00/runden/00/ajs/regeln/werte/max = 1000
+/turniere/00/runden/00/ajs/regeln/werte/min = 100
+/turniere/00/runden/00/ajs/regeln/werte/schritt = 25
+/turniere/00/runden/00/ajs/regeln/werteJeWr/gruppe = 1
+/turniere/00/runden/00/ajs/regeln/werteJeWr/solo = 2
+/turniere/00/runden/00/ajs/regeln/wertungsrichter = [8,10,12]
+/turniere/00/runden/00/ajs/regelwerk = "WDSF Competition Rules 2027"
+/turniere/00/runden/00/ajs/tanzarten = ["solo"]
+/turniere/00/runden/00/ajs/toleranz = 150
+/turniere/00/runden/00/ajs/wertungen = [[0,1,9100,925,900],[0,1,9101,950,925],[0,1,9102,975,950],[0,1,9103,925,900],[0,1,9104,950,925],[0,1,9105,975,950],[0,1,9106,925,900],[0,1,9107,950,925],[0,1,9108,975,950],[0,1,9109,925,900],[0,7,9100,775,750],[0,7,9101,800,775],[0,7,9102,825,800],[0,7,9103,775,750],[0,7,9104,800,775],[0,7,9105,825,800],[0,7,9106,775,750],[0,7,9107,800,775],[0,7,9108,825,800],[0,7,9109,775,750],[0,2,9100,900,875],[0,2,9101,925,900],[0,2,9102,950,925],[0,2,9103,900,875],[0,2,9104,925,900],[0,2,9105,950,925],[0,2,9106,900,875],[0,2,9107,925,900],[0,2,9108,950,925],[0,2,9109,900,875],[0,5,9100,825,800],[0,5,9101,850,825],[0,5,9102,875,850],[0,5,9103,825,800],[0,5,9104,850,825],[0,5,9105,875,850],[0,5,9106,825,800],[0,5,9107,850,825],[0,5,9108,875,850],[0,5,9109,825,800],[0,4,9100,850,825],[0,4,9101,875,850],[0,4,9102,900,875],[0,4,9103,850,825],[0,4,9104,875,850],[0,4,9105,900,875],[0,4,9106,850,825],[0,4,9107,875,850],[0,4,9108,900,875],[0,4,9109,850,825],[0,6,9100,800,775],[0,6,9101,825,800],[0,6,9102,850,825],[0,6,9103,800,775],[0,6,9104,825,800],[0,6,9105,850,825],[0,6,9106,800,775],[0,6,9107,825,800],[0,6,9108,850,825],[0,6,9109,800,775],[0,3,9100,875,850],[0,3,9101,900,875],[0,3,9102,925,900],[0,3,9103,875,850],[0,3,9104,900,875],[0,3,9105,925,900],[0,3,9106,875,850],[0,3,9107,900,875],[0,3,9108,925,900],[0,3,9109,875,850],[0,8,9100,750,725],[0,8,9101,775,750],[0,8,9102,800,775],[0,8,9103,750,725],[0,8,9104,775,750],[0,8,9105,800,775],[0,8,9106,750,725],[0,8,9107,775,750],[0,8,9108,800,775],[0,8,9109,750,725]]
+/turniere/00/runden/00/auslosung/gruppen/00 = [[1],[7],[2],[5],[4],[6],[3],[8]]
+/turniere/00/runden/00/auslosung/jeTanz = false
+/turniere/00/runden/00/auslosung/startwert = 4720
+/turniere/00/runden/00/auslosung/zeitpunkt = "2027-12-04T18:00:00"
+/turniere/00/runden/00/bezeichnung = "1. Runde"
+/turniere/00/runden/00/einzelvortrag = true
+/turniere/00/runden/00/phase = "vorrunde"
+/turniere/00/runden/00/phasentyp = "auswahl"
+/turniere/00/runden/00/schnappschuss/ablauf = "formation-ajs"
+/turniere/00/runden/00/schnappschuss/bausteine/00/baustein = "ajs-3"
+/turniere/00/runden/00/schnappschuss/bausteine/00/facette = "auswertung"
+/turniere/00/runden/00/schnappschuss/bausteine/01/baustein = "folge-gelost-je-runde@1"
+/turniere/00/runden/00/schnappschuss/bausteine/01/facette = "startfolge"
+/turniere/00/runden/00/schnappschuss/bausteine/02/baustein = "punkteschnitt@1"
+/turniere/00/runden/00/schnappschuss/bausteine/02/facette = "auswahl"
+/turniere/00/runden/00/schnappschuss/bausteine/02/parameter/alleBis = 12
+/turniere/00/runden/00/schnappschuss/bausteine/02/parameter/hoechstens = 12
+/turniere/00/runden/00/schnappschuss/bausteine/02/parameter/mindestAnteil = [1,2]
+/turniere/00/runden/00/schnappschuss/bausteine/02/parameter/vorschlagAnteil = [2,3]
+/turniere/00/runden/00/schnappschuss/wertung = "formation-ajs"
+/turniere/00/runden/00/schnitt = 8
+/turniere/00/runden/00/startnummern = [1,2,3,4,5,6,7,8]
+/turniere/00/runden/00/verfahren = "ajs"
+/turniere/00/runden/00/wertungen/00 = [[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0]]
+/turniere/00/runden/00/zuQualifizieren = 4
+/turniere/00/runden/01/ajs/abzuege = []
+/turniere/00/runden/01/ajs/ausgefallen = []
+/turniere/00/runden/01/ajs/gruppen = [[9100,9102,9104,9106,9108],[9101,9103,9105,9107,9109]]
+/turniere/00/runden/01/ajs/regeln/abzug = "tanz"
+/turniere/00/runden/01/ajs/regeln/fassung = "3.0"
+/turniere/00/runden/01/ajs/regeln/fehlendeWertung = "ausgefallenMarkieren"
+/turniere/00/runden/01/ajs/regeln/fenster/grenzenEinschliessen = true
+/turniere/00/runden/01/ajs/regeln/fenster/rueckfall = "mittelAlle"
+/turniere/00/runden/01/ajs/regeln/finaleTanzfolge = []
+/turniere/00/runden/01/ajs/regeln/geltung/00/festlegung = "chairperson"
+/turniere/00/runden/01/ajs/regeln/geltung/00/formen = ["WDSF WM","WDSF KM","WDSF World Cup","WDSF Continental Cup","WDSF Invitational AJS","WDSF Open"]
+/turniere/00/runden/01/ajs/regeln/geltung/00/kommentar = "Keine schriftliche Vorgabe der Toleranz gefunden. Bei WM und EM 2022 bis 2025: erste Runde 1,5 (einmal 2,0), zweite Runde 1,2 (einmal 1,5), Finale 0,8 oder 1,0."
+/turniere/00/runden/01/ajs/regeln/geltung/00/runden = ["viertelfinale","halbfinale","finale"]
+/turniere/00/runden/01/ajs/regeln/gleichstand = "geteilt"
+/turniere/00/runden/01/ajs/regeln/gruppen = ["TQ+MM","TS+CP"]
+/turniere/00/runden/01/ajs/regeln/gruppenGleichGross = true
+/turniere/00/runden/01/ajs/regeln/immerZweiWerte = true
+/turniere/00/runden/01/ajs/regeln/komponenten/00/gewicht = 1000
+/turniere/00/runden/01/ajs/regeln/komponenten/00/gruppe = 0
+/turniere/00/runden/01/ajs/regeln/komponenten/00/kuerzel = "TQ"
+/turniere/00/runden/01/ajs/regeln/komponenten/00/name = "Technical Quality"
+/turniere/00/runden/01/ajs/regeln/komponenten/00/wert = 0
+/turniere/00/runden/01/ajs/regeln/komponenten/01/gewicht = 1000
+/turniere/00/runden/01/ajs/regeln/komponenten/01/gruppe = 0
+/turniere/00/runden/01/ajs/regeln/komponenten/01/kuerzel = "MM"
+/turniere/00/runden/01/ajs/regeln/komponenten/01/name = "Movement to Music"
+/turniere/00/runden/01/ajs/regeln/komponenten/01/wert = 1
+/turniere/00/runden/01/ajs/regeln/komponenten/02/gewicht = 1000
+/turniere/00/runden/01/ajs/regeln/komponenten/02/gruppe = 1
+/turniere/00/runden/01/ajs/regeln/komponenten/02/kuerzel = "TS"
+/turniere/00/runden/01/ajs/regeln/komponenten/02/name = "Team Skill"
+/turniere/00/runden/01/ajs/regeln/komponenten/02/wert = 0
+/turniere/00/runden/01/ajs/regeln/komponenten/03/gewicht = 1000
+/turniere/00/runden/01/ajs/regeln/komponenten/03/gruppe = 1
+/turniere/00/runden/01/ajs/regeln/komponenten/03/kuerzel = "CP"
+/turniere/00/runden/01/ajs/regeln/komponenten/03/name = "Choreography and Presentation"
+/turniere/00/runden/01/ajs/regeln/komponenten/03/wert = 1
+/turniere/00/runden/01/ajs/regeln/quelle = "Veröffentlichte Wertungen der Formations-WM und -EM 2022 bis 2025 (worlddancesport.org): 171 Vorträge mit 684 Komponentenwerten nachgerechnet, alle gleich. Chairperson's Reference Handbook 4.3 nennt den Aufbau Formation (anderer Name der Komponente 3), aber keine Zahlen."
+/turniere/00/runden/01/ajs/regeln/rundung/art = "halbVonNullWeg"
+/turniere/00/runden/01/ajs/regeln/rundung/nachkommastellen = 3
+/turniere/00/runden/01/ajs/regeln/rundung/stelle = "komponente"
+/turniere/00/runden/01/ajs/regeln/startgruppen = []
+/turniere/00/runden/01/ajs/regeln/toleranzVorgabe = 0
+/turniere/00/runden/01/ajs/regeln/toleranzen = [80,100,120,130,150,180,200]
+/turniere/00/runden/01/ajs/regeln/verfahren = "ajs-3"
+/turniere/00/runden/01/ajs/regeln/werte/max = 1000
+/turniere/00/runden/01/ajs/regeln/werte/min = 100
+/turniere/00/runden/01/ajs/regeln/werte/schritt = 25
+/turniere/00/runden/01/ajs/regeln/werteJeWr/gruppe = 1
+/turniere/00/runden/01/ajs/regeln/werteJeWr/solo = 2
+/turniere/00/runden/01/ajs/regeln/wertungsrichter = [8,10,12]
+/turniere/00/runden/01/ajs/regelwerk = "WDSF Competition Rules 2027"
+/turniere/00/runden/01/ajs/tanzarten = ["solo"]
+/turniere/00/runden/01/ajs/toleranz = 120
+/turniere/00/runden/01/ajs/wertungen = [[0,1,9100,925,900],[0,1,9101,950,925],[0,1,9102,975,950],[0,1,9103,925,900],[0,1,9104,950,925],[0,1,9105,975,950],[0,1,9106,925,900],[0,1,9107,950,925],[0,1,9108,975,950],[0,1,9109,925,900],[0,3,9100,875,850],[0,3,9101,900,875],[0,3,9102,925,900],[0,3,9103,875,850],[0,3,9104,900,875],[0,3,9105,925,900],[0,3,9106,875,850],[0,3,9107,900,875],[0,3,9108,925,900],[0,3,9109,875,850],[0,6,9100,800,775],[0,6,9101,825,800],[0,6,9102,850,825],[0,6,9103,800,775],[0,6,9104,825,800],[0,6,9105,850,825],[0,6,9106,800,775],[0,6,9107,825,800],[0,6,9108,850,825],[0,6,9109,800,775],[0,5,9100,825,800],[0,5,9101,850,825],[0,5,9102,875,850],[0,5,9103,825,800],[0,5,9104,850,825],[0,5,9105,875,850],[0,5,9106,825,800],[0,5,9107,850,825],[0,5,9108,875,850],[0,5,9109,825,800],[0,7,9100,775,750],[0,7,9101,800,775],[0,7,9102,825,800],[0,7,9103,775,750],[0,7,9104,800,775],[0,7,9105,825,800],[0,7,9106,775,750],[0,7,9107,800,775],[0,7,9108,825,800],[0,7,9109,775,750],[0,8,9100,750,725],[0,8,9101,775,750],[0,8,9102,800,775],[0,8,9103,750,725],[0,8,9104,775,750],[0,8,9105,800,775],[0,8,9106,750,725],[0,8,9107,775,750],[0,8,9108,800,775],[0,8,9109,750,725],[0,4,9100,850,825],[0,4,9101,875,850],[0,4,9102,900,875],[0,4,9103,850,825],[0,4,9104,875,850],[0,4,9105,900,875],[0,4,9106,850,825],[0,4,9107,875,850],[0,4,9108,900,875],[0,4,9109,850,825],[0,2,9100,900,875],[0,2,9101,925,900],[0,2,9102,950,925],[0,2,9103,900,875],[0,2,9104,925,900],[0,2,9105,950,925],[0,2,9106,900,875],[0,2,9107,925,900],[0,2,9108,950,925],[0,2,9109,900,875]]
+/turniere/00/runden/01/art = "zwischenrunde"
+/turniere/00/runden/01/auslosung/gruppen/00 = [[1],[3],[6],[5],[7],[8],[4],[2]]
+/turniere/00/runden/01/auslosung/herkunft = "ausgelost"
+/turniere/00/runden/01/auslosung/jeTanz = false
+/turniere/00/runden/01/auslosung/startwert = 4721
+/turniere/00/runden/01/auslosung/zeitpunkt = "2027-12-04T18:00:00"
+/turniere/00/runden/01/bezeichnung = "2. Runde"
+/turniere/00/runden/01/einzelvortrag = true
+/turniere/00/runden/01/feldAus/liste = "gewaehlte"
+/turniere/00/runden/01/feldAus/runde = 0
+/turniere/00/runden/01/phase = "zwischenrunde"
+/turniere/00/runden/01/phasentyp = "auswahl"
+/turniere/00/runden/01/schnappschuss/ablauf = "formation-ajs"
+/turniere/00/runden/01/schnappschuss/bausteine/00/baustein = "ajs-3"
+/turniere/00/runden/01/schnappschuss/bausteine/00/facette = "auswertung"
+/turniere/00/runden/01/schnappschuss/bausteine/01/baustein = "folge-gelost-je-runde@1"
+/turniere/00/runden/01/schnappschuss/bausteine/01/facette = "startfolge"
+/turniere/00/runden/01/schnappschuss/bausteine/02/baustein = "punkteschnitt@1"
+/turniere/00/runden/01/schnappschuss/bausteine/02/facette = "auswahl"
+/turniere/00/runden/01/schnappschuss/bausteine/02/parameter/alleBis = 6
+/turniere/00/runden/01/schnappschuss/bausteine/02/parameter/hoechstens = 6
+/turniere/00/runden/01/schnappschuss/bausteine/02/parameter/hoechstensBeiGleichstand = 7
+/turniere/00/runden/01/schnappschuss/bausteine/02/parameter/mindestAnteil = [1,2]
+/turniere/00/runden/01/schnappschuss/wertung = "formation-ajs"
+/turniere/00/runden/01/schnitt = 6
+/turniere/00/runden/01/startnummern = [1,2,3,4,5,6,7,8]
+/turniere/00/runden/01/verfahren = "ajs"
+/turniere/00/runden/01/wertungen/00 = [[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0]]
+/turniere/00/runden/02/ajs/abzuege = []
+/turniere/00/runden/02/ajs/ausgefallen = []
+/turniere/00/runden/02/ajs/gruppen = [[9100,9102,9104,9106,9108],[9101,9103,9105,9107,9109]]
+/turniere/00/runden/02/ajs/regeln/abzug = "tanz"
+/turniere/00/runden/02/ajs/regeln/fassung = "3.0"
+/turniere/00/runden/02/ajs/regeln/fehlendeWertung = "ausgefallenMarkieren"
+/turniere/00/runden/02/ajs/regeln/fenster/grenzenEinschliessen = true
+/turniere/00/runden/02/ajs/regeln/fenster/rueckfall = "mittelAlle"
+/turniere/00/runden/02/ajs/regeln/finaleTanzfolge = []
+/turniere/00/runden/02/ajs/regeln/geltung/00/festlegung = "chairperson"
+/turniere/00/runden/02/ajs/regeln/geltung/00/formen = ["WDSF WM","WDSF KM","WDSF World Cup","WDSF Continental Cup","WDSF Invitational AJS","WDSF Open"]
+/turniere/00/runden/02/ajs/regeln/geltung/00/kommentar = "Keine schriftliche Vorgabe der Toleranz gefunden. Bei WM und EM 2022 bis 2025: erste Runde 1,5 (einmal 2,0), zweite Runde 1,2 (einmal 1,5), Finale 0,8 oder 1,0."
+/turniere/00/runden/02/ajs/regeln/geltung/00/runden = ["viertelfinale","halbfinale","finale"]
+/turniere/00/runden/02/ajs/regeln/gleichstand = "geteilt"
+/turniere/00/runden/02/ajs/regeln/gruppen = ["TQ+MM","TS+CP"]
+/turniere/00/runden/02/ajs/regeln/gruppenGleichGross = true
+/turniere/00/runden/02/ajs/regeln/immerZweiWerte = true
+/turniere/00/runden/02/ajs/regeln/komponenten/00/gewicht = 1000
+/turniere/00/runden/02/ajs/regeln/komponenten/00/gruppe = 0
+/turniere/00/runden/02/ajs/regeln/komponenten/00/kuerzel = "TQ"
+/turniere/00/runden/02/ajs/regeln/komponenten/00/name = "Technical Quality"
+/turniere/00/runden/02/ajs/regeln/komponenten/00/wert = 0
+/turniere/00/runden/02/ajs/regeln/komponenten/01/gewicht = 1000
+/turniere/00/runden/02/ajs/regeln/komponenten/01/gruppe = 0
+/turniere/00/runden/02/ajs/regeln/komponenten/01/kuerzel = "MM"
+/turniere/00/runden/02/ajs/regeln/komponenten/01/name = "Movement to Music"
+/turniere/00/runden/02/ajs/regeln/komponenten/01/wert = 1
+/turniere/00/runden/02/ajs/regeln/komponenten/02/gewicht = 1000
+/turniere/00/runden/02/ajs/regeln/komponenten/02/gruppe = 1
+/turniere/00/runden/02/ajs/regeln/komponenten/02/kuerzel = "TS"
+/turniere/00/runden/02/ajs/regeln/komponenten/02/name = "Team Skill"
+/turniere/00/runden/02/ajs/regeln/komponenten/02/wert = 0
+/turniere/00/runden/02/ajs/regeln/komponenten/03/gewicht = 1000
+/turniere/00/runden/02/ajs/regeln/komponenten/03/gruppe = 1
+/turniere/00/runden/02/ajs/regeln/komponenten/03/kuerzel = "CP"
+/turniere/00/runden/02/ajs/regeln/komponenten/03/name = "Choreography and Presentation"
+/turniere/00/runden/02/ajs/regeln/komponenten/03/wert = 1
+/turniere/00/runden/02/ajs/regeln/quelle = "Veröffentlichte Wertungen der Formations-WM und -EM 2022 bis 2025 (worlddancesport.org): 171 Vorträge mit 684 Komponentenwerten nachgerechnet, alle gleich. Chairperson's Reference Handbook 4.3 nennt den Aufbau Formation (anderer Name der Komponente 3), aber keine Zahlen."
+/turniere/00/runden/02/ajs/regeln/rundung/art = "halbVonNullWeg"
+/turniere/00/runden/02/ajs/regeln/rundung/nachkommastellen = 3
+/turniere/00/runden/02/ajs/regeln/rundung/stelle = "komponente"
+/turniere/00/runden/02/ajs/regeln/startgruppen = []
+/turniere/00/runden/02/ajs/regeln/toleranzVorgabe = 0
+/turniere/00/runden/02/ajs/regeln/toleranzen = [80,100,120,130,150,180,200]
+/turniere/00/runden/02/ajs/regeln/verfahren = "ajs-3"
+/turniere/00/runden/02/ajs/regeln/werte/max = 1000
+/turniere/00/runden/02/ajs/regeln/werte/min = 100
+/turniere/00/runden/02/ajs/regeln/werte/schritt = 25
+/turniere/00/runden/02/ajs/regeln/werteJeWr/gruppe = 1
+/turniere/00/runden/02/ajs/regeln/werteJeWr/solo = 2
+/turniere/00/runden/02/ajs/regeln/wertungsrichter = [8,10,12]
+/turniere/00/runden/02/ajs/regelwerk = "WDSF Competition Rules 2027"
+/turniere/00/runden/02/ajs/tanzarten = ["solo"]
+/turniere/00/runden/02/ajs/toleranz = 80
+/turniere/00/runden/02/ajs/wertungen = [[0,4,9100,850,825],[0,4,9101,875,850],[0,4,9102,900,875],[0,4,9103,850,825],[0,4,9104,875,850],[0,4,9105,900,875],[0,4,9106,850,825],[0,4,9107,875,850],[0,4,9108,900,875],[0,4,9109,850,825],[0,5,9100,825,800],[0,5,9101,850,825],[0,5,9102,875,850],[0,5,9103,825,800],[0,5,9104,850,825],[0,5,9105,875,850],[0,5,9106,825,800],[0,5,9107,850,825],[0,5,9108,875,850],[0,5,9109,825,800],[0,6,9100,800,775],[0,6,9101,825,800],[0,6,9102,850,825],[0,6,9103,800,775],[0,6,9104,825,800],[0,6,9105,850,825],[0,6,9106,800,775],[0,6,9107,825,800],[0,6,9108,850,825],[0,6,9109,800,775]]
+/turniere/00/runden/02/art = "endrunde"
+/turniere/00/runden/02/auslosung/gruppen/00 = [[4],[5],[6],[1],[3],[2]]
+/turniere/00/runden/02/auslosung/herkunft = "ausgelost"
+/turniere/00/runden/02/auslosung/jeTanz = false
+/turniere/00/runden/02/auslosung/startwert = 4722
+/turniere/00/runden/02/auslosung/zeitpunkt = "2027-12-04T18:00:00"
+/turniere/00/runden/02/bezeichnung = "Finale"
+/turniere/00/runden/02/eingabe = "papier"
+/turniere/00/runden/02/einzelvortrag = true
+/turniere/00/runden/02/feldAus/liste = "gewaehlte"
+/turniere/00/runden/02/feldAus/runde = 1
+/turniere/00/runden/02/phase = "endrunde"
+/turniere/00/runden/02/phasentyp = "platzierung"
+/turniere/00/runden/02/plaetze/ab = 1
+/turniere/00/runden/02/schnappschuss/ablauf = "formation-ajs"
+/turniere/00/runden/02/schnappschuss/bausteine/00/baustein = "ajs-3"
+/turniere/00/runden/02/schnappschuss/bausteine/00/facette = "auswertung"
+/turniere/00/runden/02/schnappschuss/bausteine/01/baustein = "folge-gelost-je-runde@1"
+/turniere/00/runden/02/schnappschuss/bausteine/01/facette = "startfolge"
+/turniere/00/runden/02/schnappschuss/wertung = "formation-ajs"
+/turniere/00/runden/02/startnummern = [1,2,3,4,5,6]
+/turniere/00/runden/02/verfahren = "ajs"
+/turniere/00/runden/02/wertungen/00 = [[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0]]
+/turniere/00/runden/02/zuQualifizieren = 0
+/turniere/00/startgruppe = "Adult"
+/turniere/00/startklasse = ""
+/turniere/00/taenze = ["Vortrag"]
+/turniere/00/titel = "World Championship Formation Latin"
+/turniere/00/turnierart = "Latein"
+/turniere/00/turnierform = "WDSF WM"
+/turniere/00/wertungsrichter = [9100,9101,9102,9103,9104,9105,9106,9107,9108,9109]
+/turniere/00/wettbewerbsart = "Formation"
+/wertungsrichter/07/club/ltv = ""
+/wertungsrichter/07/club/name = ""
+/wertungsrichter/07/id = 9100
+/wertungsrichter/07/kennung = "A"
+/wertungsrichter/07/name = "Beispiel A"
+/wertungsrichter/07/verbandsId = ""
+/wertungsrichter/08/club/ltv = ""
+/wertungsrichter/08/club/name = ""
+/wertungsrichter/08/id = 9101
+/wertungsrichter/08/kennung = "B"
+/wertungsrichter/08/name = "Beispiel B"
+/wertungsrichter/08/verbandsId = ""
+/wertungsrichter/09/club/ltv = ""
+/wertungsrichter/09/club/name = ""
+/wertungsrichter/09/id = 9102
+/wertungsrichter/09/kennung = "C"
+/wertungsrichter/09/name = "Beispiel C"
+/wertungsrichter/09/verbandsId = ""
+/wertungsrichter/10/club/ltv = ""
+/wertungsrichter/10/club/name = ""
+/wertungsrichter/10/id = 9103
+/wertungsrichter/10/kennung = "D"
+/wertungsrichter/10/name = "Beispiel D"
+/wertungsrichter/10/verbandsId = ""
+/wertungsrichter/11/club/ltv = ""
+/wertungsrichter/11/club/name = ""
+/wertungsrichter/11/id = 9104
+/wertungsrichter/11/kennung = "E"
+/wertungsrichter/11/name = "Beispiel E"
+/wertungsrichter/11/verbandsId = ""
+/wertungsrichter/12/club/ltv = ""
+/wertungsrichter/12/club/name = ""
+/wertungsrichter/12/id = 9105
+/wertungsrichter/12/kennung = "F"
+/wertungsrichter/12/name = "Beispiel F"
+/wertungsrichter/12/verbandsId = ""
+/wertungsrichter/13/club/ltv = ""
+/wertungsrichter/13/club/name = ""
+/wertungsrichter/13/id = 9106
+/wertungsrichter/13/kennung = "G"
+/wertungsrichter/13/name = "Beispiel G"
+/wertungsrichter/13/verbandsId = ""
+/wertungsrichter/14/club/ltv = ""
+/wertungsrichter/14/club/name = ""
+/wertungsrichter/14/id = 9107
+/wertungsrichter/14/kennung = "H"
+/wertungsrichter/14/name = "Beispiel H"
+/wertungsrichter/14/verbandsId = ""
+/wertungsrichter/15/club/ltv = ""
+/wertungsrichter/15/club/name = ""
+/wertungsrichter/15/id = 9108
+/wertungsrichter/15/kennung = "I"
+/wertungsrichter/15/name = "Beispiel I"
+/wertungsrichter/15/verbandsId = ""
+/wertungsrichter/16/club/ltv = ""
+/wertungsrichter/16/club/name = ""
+/wertungsrichter/16/id = 9109
+/wertungsrichter/16/kennung = "J"
+/wertungsrichter/16/name = "Beispiel J"
+/wertungsrichter/16/verbandsId = ""
+/turniere/00/meldungen/08/anwesenheit entfällt
+/turniere/00/meldungen/08/gesetztFuerRunde entfällt
+/turniere/00/meldungen/08/starter entfällt
+/turniere/00/meldungen/08/startnummer entfällt
+/turniere/00/meldungen/08/status entfällt
+/turniere/00/runden/00/auslosung/gruppen/01 entfällt
+/turniere/00/runden/00/auslosung/gruppen/02 entfällt
+/turniere/00/runden/00/auslosung/gruppen/03 entfällt
+/turniere/00/runden/00/auslosung/gruppen/04 entfällt
+/turniere/00/runden/00/wertungen/01 entfällt
+/turniere/00/runden/00/wertungen/02 entfällt
+/turniere/00/runden/00/wertungen/03 entfällt
+/turniere/00/runden/00/wertungen/04 entfällt
+/turniere/00/runden/01/wertungen/01 entfällt
+/turniere/00/runden/01/wertungen/02 entfällt
+/turniere/00/runden/01/wertungen/03 entfällt
+/turniere/00/runden/01/wertungen/04 entfällt
+
+## WDSF-Formation → WDSF-Formation gewertet
+/turniere/00/runden/02/ajs/wertungen = [[0,4,9100,850,825],[0,4,9101,875,850],[0,4,9102,900,875],[0,4,9103,850,825],[0,4,9104,875,850],[0,4,9105,900,875],[0,4,9106,850,825],[0,4,9107,875,850],[0,4,9108,900,875],[0,4,9109,850,825],[0,5,9100,825,800],[0,5,9101,850,825],[0,5,9102,875,850],[0,5,9103,825,800],[0,5,9104,850,825],[0,5,9105,875,850],[0,5,9106,825,800],[0,5,9107,850,825],[0,5,9108,875,850],[0,5,9109,825,800],[0,6,9100,800,775],[0,6,9101,825,800],[0,6,9102,850,825],[0,6,9103,800,775],[0,6,9104,825,800],[0,6,9105,850,825],[0,6,9106,800,775],[0,6,9107,825,800],[0,6,9108,850,825],[0,6,9109,800,775],[0,1,9100,925,900],[0,1,9101,950,925],[0,1,9102,975,950],[0,1,9103,925,900],[0,1,9104,950,925],[0,1,9105,975,950],[0,1,9106,925,900],[0,1,9107,950,925],[0,1,9108,975,950],[0,1,9109,925,900],[0,3,9100,875,850],[0,3,9101,900,875],[0,3,9102,925,900],[0,3,9103,875,850],[0,3,9104,900,875],[0,3,9105,925,900],[0,3,9106,875,850],[0,3,9107,900,875],[0,3,9108,925,900],[0,3,9109,875,850],[0,2,9100,900,875],[0,2,9101,925,900],[0,2,9102,950,925],[0,2,9103,900,875],[0,2,9104,925,900],[0,2,9105,950,925],[0,2,9106,900,875],[0,2,9107,925,900],[0,2,9108,950,925],[0,2,9109,900,875]]
+
+## WDSF-Formation → WDSF-Formation gewertet → WDSF-Formation lange Namen
+/starter/12/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/12/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. A"
+/starter/13/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/13/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. B"
+/starter/14/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/14/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. C"
+/starter/15/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/15/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. D"
+/starter/16/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/16/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. E"
+/starter/17/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/17/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. F"
+/starter/18/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/18/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. G"
+/starter/19/club/name = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V."
+/starter/19/teamname = "Tanzsportgemeinschaft Blau-Weiß-Rot Beispielstadt-Nord e. V. H"
+
+## gibt es nicht
+abgelehnt: Unbekannte Lage „gibt es nicht“.

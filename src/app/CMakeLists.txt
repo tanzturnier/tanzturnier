@@ -56,6 +56,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     runden.cpp
     demo.h
     demo.cpp
+    demodaten.h
+    demodaten.cpp
     demoturnier.h
     demoturnier.cpp
     demoturnierselbsttest.cpp
@@ -241,6 +243,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videosignal.h
     videosignal.cpp
     videopruefstand.cpp
+    videolagen.h
+    videolagen.cpp
     zertifizierungspruefstand.h zertifizierungspruefstand.cpp
     messlauf.h messlauf.cpp
     videobedienprobe.cpp
@@ -467,6 +471,13 @@ if(BUILD_TESTING)
         TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_videoszenen COMMAND tst_videoszenen)
     set_tests_properties(tst_videoszenen PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # Lagen des Video-Prüfstands gegen tests/daten/videolagen.txt; neu schreiben mit TANZTURNIER_VIDEOLAGEN_NEU=1.
+    add_executable(tst_videolagen tst_videolagen.cpp videolagen.h videolagen.cpp demodaten.h demodaten.cpp)
+    target_include_directories(tst_videolagen PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_videolagen PRIVATE kern daten Qt6::Test)
+    target_compile_definitions(tst_videolagen PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten"
+        TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_videolagen COMMAND tst_videolagen)
     # Veranstaltungsordner: Unterordner je Veranstaltung, Einordnen alter Bestände.
     add_executable(tst_ordner tst_ordner.cpp ordner.h ordner.cpp)
     target_include_directories(tst_ordner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
