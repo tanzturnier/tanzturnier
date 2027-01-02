@@ -319,14 +319,16 @@ target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten esv netz Qt6::
 add_library(ablauflogik STATIC regelstandabgleich.h regelstandabgleich.cpp seitensperre.h seitensperre.cpp turnierfilter.h turnierfilter.cpp)
 target_include_directories(ablauflogik PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(ablauflogik PUBLIC kern daten texte sprache Qt6::Core)
-# Anteil der Ablaufseite; die Liste der Unterlagen fragt bei den Ausdrucken nach.
+# Anteil der Ablaufseite
 target_sources(ablauflogik PRIVATE namenstext.h namenstext.cpp papierstand.h papierstand.cpp zettelpruefung.h zettelpruefung.cpp
-    druckauswahl.h druckauswahl.cpp unterlagenliste.h unterlagenliste.cpp auslosungstext.h auslosungstext.cpp
-    gerichtstext.h gerichtstext.cpp statuszeile.h statuszeile.cpp stichrundentext.h stichrundentext.cpp
-    qualifikationstext.h qualifikationstext.cpp vermerktext.h vermerktext.cpp)
-target_link_libraries(ablauflogik PUBLIC druck)
+    auslosungstext.h auslosungstext.cpp gerichtstext.h gerichtstext.cpp statuszeile.h statuszeile.cpp
+    stichrundentext.h stichrundentext.cpp qualifikationstext.h qualifikationstext.cpp vermerktext.h vermerktext.cpp)
 
-target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand upload online wdsf lizenz updatespiegel esv esvnetz esvattrappe wdsfattrappe netzbetrieb ablauflogik sprache systemfarben videoszene Qt6::Widgets Qt6::PrintSupport http
+# Liste der Unterlagen: eigene Bibliothek, weil sie bei den Ausdrucken nachfragt (druck braucht Qt6::PrintSupport).
+add_library(unterlagen STATIC druckauswahl.h druckauswahl.cpp unterlagenliste.h unterlagenliste.cpp)
+target_link_libraries(unterlagen PUBLIC ablauflogik druck)
+
+target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand upload online wdsf lizenz updatespiegel esv esvnetz esvattrappe wdsfattrappe netzbetrieb ablauflogik unterlagen sprache systemfarben videoszene Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 if(TARGET Qt6::Multimedia)
     target_link_libraries(tanzturnier PRIVATE Qt6::Multimedia)
@@ -380,6 +382,7 @@ if(BUILD_TESTING)
         add_test(NAME ${t} COMMAND ${t})
         set_tests_properties(${t} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endforeach()
+    target_link_libraries(tst_unterlagenliste PRIVATE unterlagen)
     # Die Dialoge zum Turnierablauf einzeln, ohne Ablaufseite.
     add_executable(tst_ablaufdialoge tst_ablaufdialoge.cpp ablaufdialog.h ablaufdialog.cpp
         ausfalldialog.h ausfalldialog.cpp nichtangetretendialog.h nichtangetretendialog.cpp rueckzugdialog.h rueckzugdialog.cpp
