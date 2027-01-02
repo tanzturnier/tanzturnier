@@ -1,0 +1,1014 @@
+== kombination 0
+Senioren II S Latein mit Junioren I/II E Latein: 2  | Kombination Senioren II S Latein / Junioren I/II E Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Senioren II S Latein mit Senioren II D Latein: 2 Startklassen | Kombination Senioren II S Latein / Senioren II D Latein: nicht zulässig (Startklassen S und D nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5))
+  grund: Startklassen S und D nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 12905c55437f
+  gelöst Das Turnier ist nicht kombiniert. 615525020bd1
+== kombination 1
+Jugend BSW Standard mit Jugend BSW Standard: 2  | Kombination Jugend BSW Standard / Jugend BSW Standard: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Startnummer 12 in beiden Turnieren vergeben; Startnummer 13 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 107753d61021
+  gelöst Das Turnier ist nicht kombiniert. c016cb782a2e
+== kombination 2
+Senioren IV A/S Standard mit Senioren IV A Latein: 2 Startklassen | Kombination Senioren IV A/S Standard / Senioren IV A Latein: nicht zulässig
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Senioren IV A/S Standard / Senioren IV A Latein) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet; Starter von Nr. 25 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | e94f68db4cdd
+  gelöst Das Turnier ist nicht kombiniert. 5fc56f9080fe
+== kombination 3
+Junioren I D Standard mit Junioren I C Standard: 2 Startklassen | Kombination Junioren I D Standard / Junioren I C Standard: nicht zulässig (Startklassen D und C nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5))
+  grund: Startklassen D und C nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Junioren I D Standard mit Junioren I D Standard: 2  | Kombination Junioren I D Standard / Junioren I D Standard: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  zusatz: Turnierform verschieden (OT / RLT) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 28de8d1b35ae
+  gelöst Das Turnier ist nicht kombiniert. 969ae254f9fc
+== kombination 4
+Altersübergreifend Level 1 Discofox mit Hauptgruppe A/S Standard: 3  | Kombination Altersübergreifend Level 1 Discofox Jack & Jill Leader / Hauptgruppe A/S Standard: nicht prüfbar (Regelwerk TAF-Reglement 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.)
+  grund: Regelwerk TAF-Reglement 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Altersübergreifend Level 1 Discofox Jack & Jill Leader / Hauptgruppe A/S Standard) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Slow, Quick).
+  zusatz: Turnierform verschieden (ODM / GM) – es gilt die des führenden Turniers.
+  kombiniere Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.
+  hindernis  | 83614890979e
+  gelöst Das Turnier ist nicht kombiniert. 5400e156eb59
+== kombination 5
+Kinder S Kombination mit Junioren I/II B Kombination: 2  | Kombination Kinder S Kombination / Junioren I/II B Kombination: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 6bb9a5a04937
+  gelöst Das Turnier ist nicht kombiniert. b1e10f6bc43b
+== kombination 6
+Junioren II C Standard mit Senioren Diamond C Standard: 3 Startgruppen | Kombination Junioren II C Standard / Senioren Diamond C Standard: nicht prüfbar (Startgruppe „Senioren Diamond“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4))
+  grund: Startgruppe „Senioren Diamond“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4)
+  zusatz: Turnierform verschieden (OT / IT) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | d6aac5b2b028
+  gelöst Das Turnier ist nicht kombiniert. 3cfd221f43e4
+== kombination 7
+Senioren IV A Latein mit Hauptgruppe Regionalliga Standard: 2  | Kombination Senioren IV A Latein / Hauptgruppe Regionalliga Standard: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Senioren IV A Latein / Hauptgruppe Regionalliga Standard) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  zusatz: Turnierform verschieden (OT / LT1) – es gilt die des führenden Turniers.
+  kombiniere Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.
+Senioren IV A Latein mit Hauptgruppe A Kombination: 2 Startgruppen | Kombination Senioren IV A Latein / Hauptgruppe A Kombination: nicht zulässig
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Senioren IV A Latein / Hauptgruppe A Kombination) – kombiniert werden nur Turniere derselben Turnierart.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 4de36f50e135
+  gelöst Das Turnier ist nicht kombiniert. 0ae639b4a587
+== kombination 8
+Hauptgruppe S Standard mit Senioren III A/S Standard: 2  | Kombination Hauptgruppe S Standard / Senioren III A/S Standard: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Hauptgruppe S Standard mit Senioren V S Standard: 2 Startgruppen | Kombination Hauptgruppe S Standard / Senioren V S Standard: nicht zulässig (Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4))
+  grund: Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | d698f580f6c1
+  gelöst Das Turnier ist nicht kombiniert. f85954d58fea
+== kombination 9
+Hauptgruppe II A Jazz mit Hauptgruppe II A Jazz: 2 Startklassen | Kombination Hauptgruppe II A Jazz / Hauptgruppe II A Jazz: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO I 57))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO I 57)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Startnummer 12 in beiden Turnieren vergeben; Starter von Nr. 15 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 7af01628891a
+  gelöst Das Turnier ist nicht kombiniert. 5455ca19c368
+== kombination 10
+Unter 21 D Standard mit Unter 21 C Standard: 2 Startklassen | Kombination Unter 21 D Standard / Unter 21 C Standard: nicht zulässig (Startklassen D und C nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5))
+  grund: Startklassen D und C nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Unter 21 D Standard mit Senioren Diamond B Standard: 2  | Kombination Unter 21 D Standard / Senioren Diamond B Standard: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Slowfox, Quickstep).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | b9fae4748e2d
+  gelöst Das Turnier ist nicht kombiniert. 0b7ccc4a547c
+== kombination 11
+Junioren I/II E Standard mit Hauptgruppe II A Jazz: 2  | Kombination Junioren I/II E Standard / Hauptgruppe II A Jazz: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Junioren I/II E Standard / Hauptgruppe II A Jazz) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep).
+  zusatz: Turnierform verschieden (OT / QT) – es gilt die des führenden Turniers.
+  kombiniere Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.
+  hindernis  | 99c488649ff4
+  gelöst Das Turnier ist nicht kombiniert. 810b0492c56b
+== kombination 12
+Senior II  Standard mit Senior II  Standard: 3  | Kombination Senior II Standard / Senior II Standard: nicht prüfbar (Regelwerk WDSF Competition Rules 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.)
+  grund: Regelwerk WDSF Competition Rules 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Senior II  Standard mit Senior II  Standard: 3  | Kombination Senior II Standard / Senior II Standard: nicht prüfbar (Regelwerk WDSF Competition Rules 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.)
+  grund: Regelwerk WDSF Competition Rules 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 017f3b4a7fd9
+  gelöst Das Turnier ist nicht kombiniert. 54c7c7dae4d5
+== kombination 13
+Senioren V E Latein mit Senioren Gold E Latein: 3 Startgruppen | Kombination Senioren V E Latein / Senioren Gold E Latein: nicht prüfbar (Startgruppe „Senioren Gold“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4))
+  grund: Startgruppe „Senioren Gold“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Senioren V E Latein mit Hauptgruppe II E Latein: 2 Startgruppen | Kombination Senioren V E Latein / Hauptgruppe II E Latein: nicht zulässig (Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4))
+  grund: Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4)
+  zusatz: Turnierform verschieden (OT / SA) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Startnummer 12 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 13 in beiden Turnieren vergeben; Starter von Nr. 13 in beiden Turnieren gemeldet; Startnummer 14 in beiden Turnieren vergeben; Starter von Nr. 14 in beiden Turnieren gemeldet; Startnummer 15 in beiden Turnieren vergeben; Starter von Nr. 15 in beiden Turnieren gemeldet; Startnummer 16 in beiden Turnieren vergeben; Starter von Nr. 17 in beiden Turnieren gemeldet; Startnummer 17 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 15ca4460e255
+  gelöst Das Turnier ist nicht kombiniert. bd96e3c6b806
+== kombination 14
+Senioren I A/S Standard mit Senioren I BSW Standard: 2 Startklassen | Kombination Senioren I A/S Standard / Senioren I BSW Standard: nicht zulässig (Startklassen A/S und BSW nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5))
+  grund: Startklassen A/S und BSW nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 90de282fd78a
+  gelöst Das Turnier ist nicht kombiniert. bc7bf2cbbecc
+== kombination 15
+Kinder D Latein mit Senioren III D Standard: 2 Startgruppen | Kombination Kinder D Latein / Senioren III D Standard: nicht zulässig
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Kinder D Latein / Senioren III D Standard) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Startgruppen aus verschiedenen Altersbereichen (Kinder bis Jugend / Hauptgruppe und Senioren): Die ältere Startgruppe behält die Plätze laut Gesamtergebnis, die jüngere wird neu durchnummeriert und bekommt Punkte für geschlagene Paare beider Startgruppen (TSO F I 7.1.10.1; Annahme AP1.22).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 15 in beiden Turnieren gemeldet; Starter von Nr. 19 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 092e17fe5514
+  gelöst Das Turnier ist nicht kombiniert. 771c84578758
+== kombination 16
+Erwachsene 2  Ballett mit Erwachsene 2  Ballett: 3 Startgruppen | Kombination Erwachsene 2 Ballett Duo / Erwachsene 2 Ballett Duo: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Erwachsene 2  Ballett mit Junioren 1  Ballett: 3 Startgruppen | Kombination Erwachsene 2 Ballett Duo / Junioren 1 Ballett Duo: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 8690d1965bd0
+  gelöst Das Turnier ist nicht kombiniert. d9e8cab6b202
+== kombination 17
+Jugend Landesliga Jazz mit Jugend Landesliga JMC: 2 Startklassen | Kombination Jugend Landesliga Jazz / Jugend Landesliga JMC: nicht zulässig (Turnierart verschieden (Jazz / JMC); gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO I 12.1))
+  grund: Turnierart verschieden (Jazz / JMC)
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO I 12.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Jugend Landesliga Jazz mit Hauptgruppe 1. Bundesliga Latein: 2  | Kombination Jugend Landesliga Jazz / Hauptgruppe 1. Bundesliga Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Jugend Landesliga Jazz / Hauptgruppe 1. Bundesliga Latein) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Turnierform verschieden (RM / DM) – es gilt die des führenden Turniers.
+  kombiniere Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.
+  hindernis  | c55174742c69
+  gelöst Das Turnier ist nicht kombiniert. 975c78319e93
+== kombination 18
+Kinder II A/S Latein mit Kinder II BSW Latein: 2 Startklassen | Kombination Kinder II A/S Latein / Kinder II BSW Latein: nicht zulässig (Startklassen A/S und BSW nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5))
+  grund: Startklassen A/S und BSW nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Kinder II A/S Latein mit Kinder II D Latein: 2 Startklassen | Kombination Kinder II A/S Latein / Kinder II D Latein: nicht zulässig (Startklassen A/S und D nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5))
+  grund: Startklassen A/S und D nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5)
+  zusatz: Turnierform verschieden (OT / DM) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet; Starter von Nr. 11 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | e856756481d8
+  gelöst Das Turnier ist nicht kombiniert. 3bd78c37721b
+== kombination 19
+Kinder I D Latein mit Kinder I BSW Latein: 2 Startklassen | Kombination Kinder I D Latein / Kinder I BSW Latein: nicht zulässig (Startklassen D und BSW nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5))
+  grund: Startklassen D und BSW nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Starter von Nr. 15 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Kinder I D Latein mit Senioren I S Latein: 2  | Kombination Kinder I D Latein / Senioren I S Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 84f627842b91
+  gelöst Das Turnier ist nicht kombiniert. f1fd4d0c67fa
+== kombination 20
+Hauptgruppe A/S Standard mit Hauptgruppe B Standard: 0 Startklassen | Kombination Hauptgruppe A/S Standard / Hauptgruppe B Standard: zulässig (Startklassen A/S und B aufeinanderfolgend mit gleicher Tanzzahl (TSO F I 6.2.5))
+  grund: Startklassen A/S und B aufeinanderfolgend mit gleicher Tanzzahl (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Starter von Nr. 10 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | e3846acbab25
+  gelöst Das Turnier ist nicht kombiniert. a39bfdb4b94c
+== kombination 21
+Hauptgruppe A/S Standard mit Senioren V A/S Standard: 2 Startgruppen | Kombination Hauptgruppe A/S Standard / Senioren V A/S Standard: nicht zulässig (Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4))
+  grund: Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4)
+  zusatz: Turnierform verschieden (OT / RLT) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Startnummer 12 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 087b5c9d9914
+  gelöst Das Turnier ist nicht kombiniert. 7b629b9b2c1c
+== kombination 22
+Junioren II B/A/S Standard mit Junioren II B/A/S Latein: 2  | Kombination Synchro Duo Junioren II B/A/S Standard / Synchro Duo Junioren II B/A/S Latein: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F III 75.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F III 75.1)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Synchro Duo Junioren II B/A/S Standard / Synchro Duo Junioren II B/A/S Latein) – kombiniert werden nur Turniere derselben Turnierart.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Junioren II B/A/S Standard mit Jugend B/A Standard: 2  | Kombination Synchro Duo Junioren II B/A/S Standard / Synchro Duo Jugend B/A Standard: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F III 75.2.4) oder Startklassen derselben Startgruppe (TSO F III 75.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F III 75.2.4) oder Startklassen derselben Startgruppe (TSO F III 75.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 2dddf31ded1d
+  gelöst Das Turnier ist nicht kombiniert. 5a9444a3858b
+== kombination 23
+Erwachsene  Tribal Style mit Erwachsene  Tribal Style: 3 Startgruppen | Kombination Erwachsene Tribal Style Gruppe / Erwachsene Tribal Style Gruppe: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Erwachsene  Tribal Style mit Erwachsene  Tribal Style: 3 Startgruppen | Kombination Erwachsene Tribal Style Gruppe / Erwachsene Tribal Style Gruppe: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben; Startnummer 13 in beiden Turnieren vergeben; Starter von Nr. 16 in beiden Turnieren gemeldet; Starter von Nr. 21 in beiden Turnieren gemeldet; Starter von Nr. 26 in beiden Turnieren gemeldet; Starter von Nr. 29 in beiden Turnieren gemeldet; Starter von Nr. 30 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | cea6ce8b4063
+  gelöst Das Turnier ist nicht kombiniert. b87ecc1ce34a
+== kombination 24
+Junioren I/II A Standard mit Junioren I/II A Standard: 2  | Kombination Junioren I/II A Standard / Junioren I/II A Standard: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Junioren I/II A Standard mit Kinder I A Standard: 1 Startgruppen | Kombination Junioren I/II A Standard / Kinder I A Standard: nur mit Ausnahmegenehmigung (über eine Startgruppe hinweg nur in Ausnahmefällen mit Genehmigung (TSO F I 6.2.4))
+  grund: über eine Startgruppe hinweg nur in Ausnahmefällen mit Genehmigung (TSO F I 6.2.4)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | b1718ca82ba0
+  gelöst Das Turnier ist nicht kombiniert. 9639d5405556
+== kombination 25
+Kinder I A/S Latein mit Unter 21 BSW Latein: 2  | Kombination Kinder I A/S Latein / Unter 21 BSW Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Turnierform verschieden (OT / GM) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben; Startnummer 13 in beiden Turnieren vergeben; Starter von Nr. 16 in beiden Turnieren gemeldet; Starter von Nr. 17 in beiden Turnieren gemeldet; Starter von Nr. 19 in beiden Turnieren gemeldet; Starter von Nr. 20 in beiden Turnieren gemeldet; Starter von Nr. 21 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 6e9f0f0aa90f
+  gelöst Das Turnier ist nicht kombiniert. 2c657b97a7b6
+== kombination 26
+Junioren II C Latein mit Junioren II E Latein: 2 Startklassen | Kombination Junioren II C Latein / Junioren II E Latein: nicht zulässig (Startklassen C und E nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5))
+  grund: Startklassen C und E nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5)
+  zusatz: Turnierform verschieden (OT / GM) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Junioren II C Latein mit Hauptgruppe II A Jazz: 2  | Kombination Junioren II C Latein / Hauptgruppe II A Jazz: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Junioren II C Latein / Hauptgruppe II A Jazz) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  zusatz: Turnierform verschieden (OT / EL) – es gilt die des führenden Turniers.
+  kombiniere Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.
+  hindernis  | 9754fae0a425
+  gelöst Das Turnier ist nicht kombiniert. 6e232521b0d1
+== kombination 27
+Kinder II BSW Latein mit Senioren Gold A/S Latein: 2  | Kombination Kinder II BSW Latein / Senioren Gold A/S Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | ba50fbec419a
+  gelöst Das Turnier ist nicht kombiniert. 163fd87d0c8d
+== kombination 28
+Junioren I BSW Standard mit Junioren 2  Popping: 2  | Kombination Junioren I BSW Standard / Junioren 2 Popping Solo: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Junioren I BSW Standard / Junioren 2 Popping Solo) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep).
+  zusatz: Turnierform verschieden (OT / DC) – es gilt die des führenden Turniers.
+  kombiniere Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.
+  hindernis  | b93229941bc2
+  gelöst Das Turnier ist nicht kombiniert. 69f70a78d3f0
+== kombination 29
+Mini Kids  Ballett mit Erwachsene 2  Ballett: 3 Startgruppen | Kombination Mini Kids Ballett Solo Girl Open Classical / Erwachsene 2 Ballett Solo Girl Open Classical: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 4c31d4e6622c
+  gelöst Das Turnier ist nicht kombiniert. 4167d6413354
+== kombination 30
+Erwachsene  Latin Solo-Style mit Junioren  Latin Solo-Style: 3 Startgruppen | Kombination Erwachsene Latin Solo-Style Formation / Junioren Latin Solo-Style Formation: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 2d1c67193f3f
+  gelöst Das Turnier ist nicht kombiniert. 35e579c8e670
+== kombination 31
+Senioren Gold E Standard mit Senioren Gold D Standard: 2 Startklassen | Kombination Senioren Gold E Standard / Senioren Gold D Standard: nicht zulässig (Startklassen E und D nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5))
+  grund: Startklassen E und D nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 05b38c214320
+  gelöst Das Turnier ist nicht kombiniert. 01ee9a818b3a
+== kombination 32
+Junioren II A Latein mit Senioren Gold A Latein: 3 Startgruppen | Kombination Junioren II A Latein / Senioren Gold A Latein: nicht prüfbar (Startgruppe „Senioren Gold“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4))
+  grund: Startgruppe „Senioren Gold“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4)
+  zusatz: Turnierform verschieden (OT / DM) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 0716eace1709
+  gelöst Das Turnier ist nicht kombiniert. da747e185d7f
+== kombination 33
+Hauptgruppe II E Standard mit Kinder I A/S Standard: 2  | Kombination Hauptgruppe II E Standard / Kinder I A/S Standard: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | eb8f61409db9
+  gelöst Das Turnier ist nicht kombiniert. 5cdc68a76fdf
+== kombination 34
+Senioren Gold B Standard mit Senioren Gold C Standard: 0 Startklassen | Kombination Senioren Gold B Standard / Senioren Gold C Standard: zulässig (Startklassen B und C aufeinanderfolgend mit gleicher Tanzzahl (TSO F I 6.2.5))
+  grund: Startklassen B und C aufeinanderfolgend mit gleicher Tanzzahl (TSO F I 6.2.5)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 93ba9c0db242
+  gelöst Das Turnier ist nicht kombiniert. 6d185626df96
+== kombination 35
+Unter 21 S Latein mit Junioren I B Latein: 2  | Kombination Unter 21 S Latein / Junioren I B Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Starter von Nr. 12 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | de188fd9e663
+  gelöst Das Turnier ist nicht kombiniert. 2d2bb6fcd9f5
+== kombination 36
+Unter 21 B Latein mit Jugend B Latein: 3 Startgruppen | Kombination Unter 21 B Latein / Jugend B Latein: nicht prüfbar (Startgruppe „Unter 21“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4))
+  grund: Startgruppe „Unter 21“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 5ba7a8a53f24
+  gelöst Das Turnier ist nicht kombiniert. 1840aaee36de
+== kombination 37
+Kinder A JMC mit Hauptgruppe II A JMC: 0 Startgruppen | Kombination Kinder A JMC / Hauptgruppe II A JMC: zulässig (Plätze getrennt ermittelt; Zustimmung: DTV-Sportwart (TSO I 57))
+  grund: Plätze getrennt ermittelt; Zustimmung: DTV-Sportwart (TSO I 57)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 5d7d8bfef923
+  gelöst Das Turnier ist nicht kombiniert. 0548b1d3c94d
+== kombination 38
+Senioren III C Latein mit Senioren III C Latein: 2  | Kombination Senioren III C Latein / Senioren III C Latein: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  zusatz: Turnierform verschieden (OT / ET) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Startnummer 12 in beiden Turnieren vergeben; Startnummer 13 in beiden Turnieren vergeben; Starter von Nr. 16 in beiden Turnieren gemeldet; Starter von Nr. 18 in beiden Turnieren gemeldet; Starter von Nr. 19 in beiden Turnieren gemeldet; Starter von Nr. 20 in beiden Turnieren gemeldet; Starter von Nr. 21 in beiden Turnieren gemeldet; Starter von Nr. 30 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Senioren III C Latein mit Senioren III E Latein: 2 Startklassen | Kombination Senioren III C Latein / Senioren III E Latein: nicht zulässig (Startklassen C und E nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5))
+  grund: Startklassen C und E nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | ecd0ba763777
+  gelöst Das Turnier ist nicht kombiniert. 823fb4218059
+== kombination 39
+Unter 21 A Standard mit Unter 21 A Standard: 2  | Kombination Unter 21 A Standard / Unter 21 A Standard: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Unter 21 A Standard mit Unter 21 A Standard: 2  | Kombination Unter 21 A Standard / Unter 21 A Standard: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben; Starter von Nr. 13 in beiden Turnieren gemeldet; Startnummer 13 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 1aa2aae7bfcc
+  gelöst Das Turnier ist nicht kombiniert. 908764064994
+== kombination 40
+Senioren Diamond B Standard mit Senioren I A Standard: 2  | Kombination Senioren Diamond B Standard / Senioren I A Standard: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Turnierform verschieden (OT / GM) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 85ef051aadf4
+  gelöst Das Turnier ist nicht kombiniert. 66244a55db2c
+== kombination 41
+Hauptgruppe B Standard mit Hauptgruppe 2. Bundesliga Nord Standard: 2 Startklassen | Kombination Hauptgruppe B Standard / Hauptgruppe 2. Bundesliga Nord Standard: nicht zulässig
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Hauptgruppe B Standard / Hauptgruppe 2. Bundesliga Nord Standard) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep).
+  zusatz: Turnierform verschieden (OT / AT) – es gilt die des führenden Turniers.
+  kombiniere Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.
+  hindernis  | f1a961f8aa02
+  gelöst Das Turnier ist nicht kombiniert. 40984b161b15
+== kombination 42
+Kinder II BSW Latein mit Senioren Diamond BSW Latein: 3 Startgruppen | Kombination Kinder II BSW Latein / Senioren Diamond BSW Latein: nicht prüfbar (Startgruppe „Senioren Diamond“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4))
+  grund: Startgruppe „Senioren Diamond“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Kinder II BSW Latein mit Senioren I C Standard: 2  | Kombination Kinder II BSW Latein / Senioren I C Standard: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Kinder II BSW Latein / Senioren I C Standard) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | b5b4efd945a3
+  gelöst Das Turnier ist nicht kombiniert. 04d43742a368
+== kombination 43
+Junioren I C Latein mit Junioren I C Latein: 2  | Kombination Junioren I C Latein / Junioren I C Latein: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  zusatz: Turnierform verschieden (OT / GM) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Junioren I C Latein mit Senioren Diamond C Latein: 3 Startgruppen | Kombination Junioren I C Latein / Senioren Diamond C Latein: nicht prüfbar (Startgruppe „Senioren Diamond“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4))
+  grund: Startgruppe „Senioren Diamond“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | b58fc26bcb7c
+  gelöst Das Turnier ist nicht kombiniert. f641d0e593c4
+== kombination 44
+Kinder E Latein mit Kinder B Latein: 2 Startklassen | Kombination Kinder E Latein / Kinder B Latein: nicht zulässig (Startklassen E und B nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5))
+  grund: Startklassen E und B nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5)
+  zusatz: Turnierform verschieden (OT / DM) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Startnummer 12 in beiden Turnieren vergeben; Startnummer 13 in beiden Turnieren vergeben; Startnummer 14 in beiden Turnieren vergeben; Startnummer 15 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 3e412b0ee32d
+  gelöst Das Turnier ist nicht kombiniert. 64bfc2659dca
+== kombination 45
+Unter 21 B Standard mit Senioren V A/S Standard: 2  | Kombination Unter 21 B Standard / Senioren V A/S Standard: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 4e6f4effc557
+  gelöst Das Turnier ist nicht kombiniert. 428e4d83254b
+== kombination 46
+Senioren I S Latein mit Senioren I S Standard: 2  | Kombination Senioren I S Latein / Senioren I S Standard: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Senioren I S Latein / Senioren I S Standard) – kombiniert werden nur Turniere derselben Turnierart.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Startnummer 12 in beiden Turnieren vergeben; Startnummer 13 in beiden Turnieren vergeben; Starter von Nr. 15 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 515977364e8e
+  gelöst Das Turnier ist nicht kombiniert. 8f714a7717c0
+== kombination 47
+Senioren V A Latein mit Junioren II A/S Latein: 2  | Kombination Senioren V A Latein / Junioren II A/S Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Turnierform verschieden (RLT / SA) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Senioren V A Latein mit Jugend A Latein: 2 Startgruppen | Kombination Senioren V A Latein / Jugend A Latein: nicht zulässig (Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4))
+  grund: Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4)
+  zusatz: Startgruppen aus verschiedenen Altersbereichen (Hauptgruppe und Senioren / Kinder bis Jugend): Die ältere Startgruppe behält die Plätze laut Gesamtergebnis, die jüngere wird neu durchnummeriert und bekommt Punkte für geschlagene Paare beider Startgruppen (TSO F I 7.1.10.1; Annahme AP1.22).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Starter von Nr. 13 in beiden Turnieren gemeldet; Starter von Nr. 18 in beiden Turnieren gemeldet; Starter von Nr. 25 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | db1e779bbd0b
+  gelöst Das Turnier ist nicht kombiniert. ad47ace030ff
+== kombination 48
+Senioren Diamond E Latein mit Hauptgruppe II B Latein: 2  | Kombination Senioren Diamond E Latein / Hauptgruppe II B Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Senioren Diamond E Latein mit Hauptgruppe Landesliga Latein: 2  | Kombination Senioren Diamond E Latein / Hauptgruppe Landesliga Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Senioren Diamond E Latein / Hauptgruppe Landesliga Latein) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  zusatz: Turnierform verschieden (OT / AT) – es gilt die des führenden Turniers.
+  kombiniere Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.
+  hindernis  | 251b103f5a23
+  gelöst Das Turnier ist nicht kombiniert. 188d5ad46a64
+== kombination 49
+Senioren III A/S Kombination mit Senioren III A/S Kombination: 2  | Kombination Senioren III A/S Kombination / Senioren III A/S Kombination: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  zusatz: Turnierform verschieden (SQ / SA) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | e98577ceb98d
+  gelöst Das Turnier ist nicht kombiniert. 7a7ebc84f52b
+== kombination 50
+Junioren I/II A Standard mit Senioren III A Standard: 2 Startgruppen | Kombination Junioren I/II A Standard / Senioren III A Standard: nicht zulässig (Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4))
+  grund: Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4)
+  zusatz: Startgruppen aus verschiedenen Altersbereichen (Kinder bis Jugend / Hauptgruppe und Senioren): Die ältere Startgruppe behält die Plätze laut Gesamtergebnis, die jüngere wird neu durchnummeriert und bekommt Punkte für geschlagene Paare beider Startgruppen (TSO F I 7.1.10.1; Annahme AP1.22).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 126dfd90f6aa
+  gelöst Das Turnier ist nicht kombiniert. 74b7edf1bef1
+== kombination 51
+Junioren I A/S Standard mit Junioren I BSW Standard: 2 Startklassen | Kombination Junioren I A/S Standard / Junioren I BSW Standard: nicht zulässig (Startklassen A/S und BSW nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5))
+  grund: Startklassen A/S und BSW nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Junioren I A/S Standard mit Junioren I/II A/S Standard: 2 Startgruppen | Kombination Junioren I A/S Standard / Junioren I/II A/S Standard: nicht zulässig (Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4))
+  grund: Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 6055ef02b8dd
+  gelöst Das Turnier ist nicht kombiniert. f624dfaaf2e7
+== kombination 52
+Junioren I A JMC mit Junioren I A JMC: 2 Startklassen | Kombination Junioren I A JMC / Junioren I A JMC: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO I 57))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO I 57)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben; Startnummer 13 in beiden Turnieren vergeben; Starter von Nr. 14 in beiden Turnieren gemeldet; Startnummer 14 in beiden Turnieren vergeben; Starter von Nr. 15 in beiden Turnieren gemeldet; Startnummer 15 in beiden Turnieren vergeben; Starter von Nr. 16 in beiden Turnieren gemeldet; Startnummer 16 in beiden Turnieren vergeben; Starter von Nr. 17 in beiden Turnieren gemeldet; Startnummer 17 in beiden Turnieren vergeben; Startnummer 18 in beiden Turnieren vergeben; Startnummer 19 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 4534f1c13591
+  gelöst Das Turnier ist nicht kombiniert. 20f8b4698422
+== kombination 53
+Junior I  Caribbean Show Dance mit Junior I  Caribbean Show Dance: 3 Startgruppen | Kombination Junior I Caribbean Show Dance / Junior I Caribbean Show Dance: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 80732f68bf42
+  gelöst Das Turnier ist nicht kombiniert. e3f3517fc8ae
+== kombination 54
+Hauptgruppe II C Standard mit Junioren II B Standard: 2  | Kombination Hauptgruppe II C Standard / Junioren II B Standard: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Hauptgruppe II C Standard mit Hauptgruppe C Standard: 0 Startgruppen | Kombination Hauptgruppe II C Standard / Hauptgruppe C Standard: zulässig (Hgr II und Hgr aufeinanderfolgend, gleiche Startklasse (TSO F I 6.2.4))
+  grund: Hgr II und Hgr aufeinanderfolgend, gleiche Startklasse (TSO F I 6.2.4)
+  kombiniere Kombinieren nicht möglich: Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 0ddf926afe46
+  gelöst Das Turnier ist nicht kombiniert. a5e9b4ab43fd
+== kombination 55
+Junioren I/II B Latein mit Junioren I/II B Latein: 2  | Kombination Junioren I/II B Latein / Junioren I/II B Latein: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 9afec243c9dc
+  gelöst Das Turnier ist nicht kombiniert. 480d584d777d
+== kombination 56
+Junioren I A/S Latein mit Unter 21 A Standard: 2  | Kombination Junioren I A/S Latein / Unter 21 A Standard: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Junioren I A/S Latein / Unter 21 A Standard) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Turnierform verschieden (OT / SA) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 0aee4d6acf23
+  gelöst Das Turnier ist nicht kombiniert. 768d15a844b1
+== kombination 57
+Kinder I B Latein mit Kinder I B Latein: 2  | Kombination Kinder I B Latein / Kinder I B Latein: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  zusatz: Turnierform verschieden (OT / BSW) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | a4a69888ef70
+  gelöst Das Turnier ist nicht kombiniert. 46945ffab6b1
+== kombination 58
+Junioren I D Kombination mit Junioren I D Kombination: 2  | Kombination Junioren I D Kombination / Junioren I D Kombination: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 06988ae912e6
+  gelöst Das Turnier ist nicht kombiniert. ebab529f7e8f
+== kombination 59
+Kinder II A/S Latein mit Kinder II A/S Latein: 2  | Kombination Kinder II A/S Latein / Kinder II A/S Latein: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Startnummer 12 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Kinder II A/S Latein mit Kinder C Latein: 2  | Kombination Kinder II A/S Latein / Kinder C Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 90cc3cb11d86
+  gelöst Das Turnier ist nicht kombiniert. a20e5129b59d
+== kombination 60
+Under 21  Smooth mit Under 21  Smooth: 3  | Kombination Under 21 Smooth / Under 21 Smooth: nicht prüfbar (Regelwerk WDSF Competition Rules 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.)
+  grund: Regelwerk WDSF Competition Rules 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Under 21  Smooth mit Juvenile II  Smooth: 3  | Kombination Under 21 Smooth / Juvenile II Smooth: nicht prüfbar (Regelwerk WDSF Competition Rules 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.)
+  grund: Regelwerk WDSF Competition Rules 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Slowfox, Wiener Walzer).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | d8995867d632
+  gelöst Das Turnier ist nicht kombiniert. d4f8d8ff9a52
+== kombination 61
+Senioren II B Latein mit Senioren II BSW Latein: 2 Startklassen | Kombination Senioren II B Latein / Senioren II BSW Latein: nicht zulässig (Startklassen B und BSW nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5))
+  grund: Startklassen B und BSW nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | b224a4e7e492
+  gelöst Das Turnier ist nicht kombiniert. 2f60ec6ff0ec
+== kombination 62
+Unter 21 BSW Latein mit Unter 21 BSW Latein: 2  | Kombination Unter 21 BSW Latein / Unter 21 BSW Latein: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Unter 21 BSW Latein mit Senioren I BSW Latein: 3 Startgruppen | Kombination Unter 21 BSW Latein / Senioren I BSW Latein: nicht prüfbar (Startgruppe „Unter 21“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4))
+  grund: Startgruppe „Unter 21“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Starter von Nr. 11 in beiden Turnieren gemeldet; Starter von Nr. 13 in beiden Turnieren gemeldet; Starter von Nr. 14 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | dfb252131375
+  gelöst Das Turnier ist nicht kombiniert. ccaff55639f9
+== kombination 63
+Hauptgruppe S Standard mit Hauptgruppe S Standard: 2  | Kombination Hauptgruppe S Standard / Hauptgruppe S Standard: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Hauptgruppe S Standard mit Kinder II S Standard: 2 Startgruppen | Kombination Hauptgruppe S Standard / Kinder II S Standard: nicht zulässig (Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4))
+  grund: Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4)
+  zusatz: Turnierform verschieden (OT / GM) – es gilt die des führenden Turniers.
+  zusatz: Startgruppen aus verschiedenen Altersbereichen (Hauptgruppe und Senioren / Kinder bis Jugend): Die ältere Startgruppe behält die Plätze laut Gesamtergebnis, die jüngere wird neu durchnummeriert und bekommt Punkte für geschlagene Paare beider Startgruppen (TSO F I 7.1.10.1; Annahme AP1.22).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben; Startnummer 13 in beiden Turnieren vergeben; Starter von Nr. 17 in beiden Turnieren gemeldet; Starter von Nr. 22 in beiden Turnieren gemeldet; Starter von Nr. 23 in beiden Turnieren gemeldet; Starter von Nr. 24 in beiden Turnieren gemeldet; Starter von Nr. 25 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 6f3d4cd2e5f5
+  gelöst Das Turnier ist nicht kombiniert. 7b1df3390f38
+== kombination 64
+Hauptgruppe II D Standard mit Senioren II D Standard: 1 Startgruppen | Kombination Hauptgruppe II D Standard / Senioren II D Standard: nur mit Ausnahmegenehmigung (über eine Startgruppe hinweg nur in Ausnahmefällen mit Genehmigung (TSO F I 6.2.4))
+  grund: über eine Startgruppe hinweg nur in Ausnahmefällen mit Genehmigung (TSO F I 6.2.4)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Hauptgruppe II D Standard mit Kinder A JMC: 2  | Kombination Hauptgruppe II D Standard / Kinder A JMC: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Hauptgruppe II D Standard / Kinder A JMC) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Slowfox, Quickstep).
+  zusatz: Turnierform verschieden (OT / EL) – es gilt die des führenden Turniers.
+  kombiniere Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.
+  hindernis  | 8ba58caad032
+  gelöst Das Turnier ist nicht kombiniert. 972f1830610f
+== kombination 65
+Senioren Diamond C Latein mit Senior  Tap: 2  | Kombination Senioren Diamond C Latein / Senior Tap: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Senioren Diamond C Latein / Senior Tap) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  zusatz: Turnierform verschieden (OT / WDSF Open) – es gilt die des führenden Turniers.
+  kombiniere Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.
+  hindernis  | d3dd8b86f8ad
+  gelöst Das Turnier ist nicht kombiniert. a77ac6dd39cc
+== kombination 66
+Senioren I S Latein mit Hauptgruppe S Latein: 1 Startgruppen | Kombination Senioren I S Latein / Hauptgruppe S Latein: nur mit Ausnahmegenehmigung (über eine Startgruppe hinweg nur in Ausnahmefällen mit Genehmigung (TSO F I 6.2.4))
+  grund: über eine Startgruppe hinweg nur in Ausnahmefällen mit Genehmigung (TSO F I 6.2.4)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Senioren I S Latein mit Kinder Oberliga JMC: 2  | Kombination Senioren I S Latein / Kinder Oberliga JMC: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Senioren I S Latein / Kinder Oberliga JMC) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  zusatz: Turnierform verschieden (OT / RM) – es gilt die des führenden Turniers.
+  kombiniere Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.
+  hindernis  | b9d68a46ecf1
+  gelöst Das Turnier ist nicht kombiniert. d01b7882a11e
+== kombination 67
+Senioren I A Standard mit Senioren I A Standard: 2  | Kombination Senioren I A Standard / Senioren I A Standard: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | a3e1c87b7627
+  gelöst Das Turnier ist nicht kombiniert. 0f112033496f
+== kombination 68
+Junioren S Discofox mit Hauptgruppe 2. Bundesliga Latein: 3  | Kombination Junioren S Discofox / Hauptgruppe 2. Bundesliga Latein: nicht prüfbar (Regelwerk TAF-Reglement 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.)
+  grund: Regelwerk TAF-Reglement 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Junioren S Discofox / Hauptgruppe 2. Bundesliga Latein) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Slow, Quick).
+  zusatz: Turnierform verschieden (DC / AT1) – es gilt die des führenden Turniers.
+  kombiniere Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.
+Junioren S Discofox mit Erwachsene 3 A Discofox: 3 Startgruppen | Kombination Junioren S Discofox / Erwachsene 3 A Discofox: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Starter von Nr. 15 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | e5f6684b8bb5
+  gelöst Das Turnier ist nicht kombiniert. 229557876b6a
+== kombination 69
+Junioren II C Kombination mit Hauptgruppe E Kombination: 2  | Kombination Junioren II C Kombination / Hauptgruppe E Kombination: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 20fc8bcb4c30
+  gelöst Das Turnier ist nicht kombiniert. 781f90e718bf
+== kombination 70
+Kinder D Latein mit Senioren V D Latein: 2 Startgruppen | Kombination Kinder D Latein / Senioren V D Latein: nicht zulässig (Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4))
+  grund: Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Jive).
+  zusatz: Turnierform verschieden (OT / RLT) – es gilt die des führenden Turniers.
+  zusatz: Startgruppen aus verschiedenen Altersbereichen (Kinder bis Jugend / Hauptgruppe und Senioren): Die ältere Startgruppe behält die Plätze laut Gesamtergebnis, die jüngere wird neu durchnummeriert und bekommt Punkte für geschlagene Paare beider Startgruppen (TSO F I 7.1.10.1; Annahme AP1.22).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | faa4016a9dfe
+  gelöst Das Turnier ist nicht kombiniert. 5276dd0a9be9
+== kombination 71
+Hauptgruppe II E Standard mit Hauptgruppe II E Standard: 2  | Kombination Hauptgruppe II E Standard / Hauptgruppe II E Standard: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben; Startnummer 13 in beiden Turnieren vergeben; Starter von Nr. 14 in beiden Turnieren gemeldet; Startnummer 14 in beiden Turnieren vergeben; Startnummer 15 in beiden Turnieren vergeben; Starter von Nr. 15 in beiden Turnieren gemeldet; Starter von Nr. 16 in beiden Turnieren gemeldet; Startnummer 16 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | cdc400f542d1
+  gelöst Das Turnier ist nicht kombiniert. dd64752fd54a
+== kombination 72
+Senioren I E Standard mit PD Master Class II  Kombination: 2  | Kombination Senioren I E Standard / PD Master Class II Kombination: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Senioren I E Standard / PD Master Class II Kombination) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Turnierform verschieden (OT / WDSF KM) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | ed19a2d1c379
+  gelöst Das Turnier ist nicht kombiniert. 02581df89726
+== kombination 73
+Junioren C Langsamer Walzer mit Erwachsene C Langsamer Walzer: 3 Startgruppen | Kombination Junioren C Ballroom Solo-Style Solo Girl Langsamer Walzer / Erwachsene C Ballroom Solo-Style Solo Girl Langsamer Walzer: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Junioren C Langsamer Walzer mit Erwachsene 3 A Langsamer Walzer: 3 Startgruppen | Kombination Junioren C Ballroom Solo-Style Solo Girl Langsamer Walzer / Erwachsene 3 A Ballroom Solo-Style Solo Girl Langsamer Walzer: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 13 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 7cb3f01d4fe5
+  gelöst Das Turnier ist nicht kombiniert. 86e09224993b
+== kombination 74
+Junioren II D Standard mit Junioren II D Standard: 2  | Kombination Junioren II D Standard / Junioren II D Standard: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | dd3230311d87
+  gelöst Das Turnier ist nicht kombiniert. 2c66ea12a7ea
+== kombination 75
+Senioren Diamond BSW Standard mit Senioren Gold C Standard: 2  | Kombination Senioren Diamond BSW Standard / Senioren Gold C Standard: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Turnierform verschieden (OT / SA) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Senioren Diamond BSW Standard mit Senioren Diamond BSW Standard: 2  | Kombination Senioren Diamond BSW Standard / Senioren Diamond BSW Standard: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 93beb0c30987
+  gelöst Das Turnier ist nicht kombiniert. e03b1149e84c
+== kombination 76
+Jugend BSW Standard mit Jugend B Standard: 2 Startklassen | Kombination Jugend BSW Standard / Jugend B Standard: nicht zulässig (Startklassen BSW und B nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5))
+  grund: Startklassen BSW und B nicht kombinierbar, zulässig nur C/B, B/A, A/S (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben; Startnummer 13 in beiden Turnieren vergeben; Starter von Nr. 14 in beiden Turnieren gemeldet; Startnummer 14 in beiden Turnieren vergeben; Startnummer 15 in beiden Turnieren vergeben; Starter von Nr. 15 in beiden Turnieren gemeldet; Starter von Nr. 16 in beiden Turnieren gemeldet; Startnummer 16 in beiden Turnieren vergeben; Starter von Nr. 24 in beiden Turnieren gemeldet; Starter von Nr. 25 in beiden Turnieren gemeldet; Starter von Nr. 28 in beiden Turnieren gemeldet; Starter von Nr. 30 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 6aa91947a204
+  gelöst Das Turnier ist nicht kombiniert. a48a10f05775
+== kombination 77
+Senioren V BSW Standard mit Senior III  Latein: 2  | Kombination Senioren V BSW Standard / Senior III Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Senioren V BSW Standard / Senior III Latein) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep).
+  zusatz: Turnierform verschieden (OT / WDSF PD Continental Cup) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Starter von Nr. 13 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 0702c60b7624
+  gelöst Das Turnier ist nicht kombiniert. 69e86581f307
+== kombination 78
+Senioren Diamond E Standard mit Senioren Diamond E Standard: 2  | Kombination Senioren Diamond E Standard / Senioren Diamond E Standard: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 63038d6a37c6
+  gelöst Das Turnier ist nicht kombiniert. bf5ba2c7b434
+== kombination 79
+Hauptgruppe BSW Latein mit Hauptgruppe A Standard: 2 Startklassen | Kombination Hauptgruppe BSW Latein / Hauptgruppe A Standard: nicht zulässig
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Hauptgruppe BSW Latein / Hauptgruppe A Standard) – kombiniert werden nur Turniere derselben Turnierart.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Hauptgruppe BSW Latein mit Senioren V B Latein: 2  | Kombination Hauptgruppe BSW Latein / Senioren V B Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben; Starter von Nr. 15 in beiden Turnieren gemeldet; Starter von Nr. 18 in beiden Turnieren gemeldet; Starter von Nr. 20 in beiden Turnieren gemeldet; Starter von Nr. 26 in beiden Turnieren gemeldet; Starter von Nr. 28 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 434daea5779e
+  gelöst Das Turnier ist nicht kombiniert. aa654d8cf7e7
+== kombination 80
+Hauptgruppe BSW Latein mit Hauptgruppe BSW Latein: 2  | Kombination Hauptgruppe BSW Latein / Hauptgruppe BSW Latein: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Starter von Nr. 11 in beiden Turnieren gemeldet; Starter von Nr. 16 in beiden Turnieren gemeldet; Starter von Nr. 19 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 7bf85411879e
+  gelöst Das Turnier ist nicht kombiniert. 15f1f135b6fa
+== kombination 81
+Junioren II C Latein mit Hauptgruppe II  Jazz: 2  | Kombination Junioren II C Latein / Hauptgruppe II Jazz: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Junioren II C Latein / Hauptgruppe II Jazz) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  zusatz: Turnierform verschieden (OT / DM) – es gilt die des führenden Turniers.
+  kombiniere Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.
+  hindernis  | 3a70d08d3225
+  gelöst Das Turnier ist nicht kombiniert. 12669f1af1d6
+== kombination 82
+Senioren II C Standard mit Junioren C Rumba: 3 Startgruppen | Kombination Senioren II C Standard / Junioren C Latin Solo-Style Solo Boy Rumba: nicht prüfbar (Startgruppe „Junioren“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4))
+  grund: Startgruppe „Junioren“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Senioren II C Standard / Junioren C Latin Solo-Style Solo Boy Rumba) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep).
+  zusatz: Turnierform verschieden (OT / ODM) – es gilt die des führenden Turniers.
+  kombiniere Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.
+Senioren II C Standard mit Kinder I D Kombination: 2  | Kombination Senioren II C Standard / Kinder I D Kombination: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Senioren II C Standard / Kinder I D Kombination) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Turnierform verschieden (OT / RLT) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Starter von Nr. 10 in beiden Turnieren gemeldet; Starter von Nr. 15 in beiden Turnieren gemeldet; Starter von Nr. 18 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 02dd42497c94
+  gelöst Das Turnier ist nicht kombiniert. 48a1af08af4d
+== kombination 83
+Senioren IV B Kombination mit Unter 21 B Kombination: 3 Startgruppen | Kombination Senioren IV B Kombination / Unter 21 B Kombination: nicht prüfbar (Startgruppe „Unter 21“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4))
+  grund: Startgruppe „Unter 21“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Startnummer 12 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Senioren IV B Kombination mit Senioren IV B Kombination: 2  | Kombination Senioren IV B Kombination / Senioren IV B Kombination: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 37debee90243
+  gelöst Das Turnier ist nicht kombiniert. d94c82a5bf3b
+== kombination 84
+Kinder A JMC mit Kinder A JMC: 2 Startklassen | Kombination Kinder A JMC / Kinder A JMC: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO I 57))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO I 57)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet; Starter von Nr. 16 in beiden Turnieren gemeldet; Starter von Nr. 17 in beiden Turnieren gemeldet; Starter von Nr. 28 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | f88b56a544cc
+  gelöst Das Turnier ist nicht kombiniert. b8273beabafc
+== kombination 85
+Erwachsene 2  Contemporary Dance mit Erwachsene 2  Contemporary Dance: 3 Startgruppen | Kombination Erwachsene 2 Contemporary Dance Formation / Erwachsene 2 Contemporary Dance Formation: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | d7f6480ddf02
+  gelöst Das Turnier ist nicht kombiniert. f50b86446ee4
+== kombination 86
+Hauptgruppe II S Standard mit Hauptgruppe II A Standard: 0 Startklassen | Kombination Hauptgruppe II S Standard / Hauptgruppe II A Standard: zulässig (Startklassen S und A aufeinanderfolgend mit gleicher Tanzzahl (TSO F I 6.2.5))
+  grund: Startklassen S und A aufeinanderfolgend mit gleicher Tanzzahl (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Starter von Nr. 15 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Hauptgruppe II S Standard mit Senioren Gold D Latein: 2  | Kombination Hauptgruppe II S Standard / Senioren Gold D Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Hauptgruppe II S Standard / Senioren Gold D Latein) – kombiniert werden nur Turniere derselben Turnierart.
+  kombiniere Kombinieren nicht möglich: Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | b1b59d5fa812
+  gelöst Das Turnier ist nicht kombiniert. 3df06cb5da1a
+== kombination 87
+PD Master Class III  Kombination mit PD Master Class II  Kombination: 3  | Kombination PD Master Class III Kombination / PD Master Class II Kombination: nicht prüfbar (Regelwerk WDSF Competition Rules 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.)
+  grund: Regelwerk WDSF Competition Rules 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep, Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+PD Master Class III  Kombination mit Juvenile I  Kombination: 3  | Kombination PD Master Class III Kombination / Juvenile I Kombination: nicht prüfbar (Regelwerk WDSF Competition Rules 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.)
+  grund: Regelwerk WDSF Competition Rules 2027 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | de7de2df838c
+  gelöst Das Turnier ist nicht kombiniert. 107d72d5dd8f
+== kombination 88
+Kinder II S Standard mit Kinder II A Standard: 0 Startklassen | Kombination Kinder II S Standard / Kinder II A Standard: zulässig (Startklassen S und A aufeinanderfolgend mit gleicher Tanzzahl (TSO F I 6.2.5))
+  grund: Startklassen S und A aufeinanderfolgend mit gleicher Tanzzahl (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Starter von Nr. 11 in beiden Turnieren gemeldet; Starter von Nr. 17 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | c5a29e9cb93e
+  gelöst Das Turnier ist nicht kombiniert. d69e867f70bd
+== kombination 89
+Junioren I/II A Latein mit Senioren V A Latein: 2 Startgruppen | Kombination Junioren I/II A Latein / Senioren V A Latein: nicht zulässig (Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4))
+  grund: Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4)
+  zusatz: Startgruppen aus verschiedenen Altersbereichen (Kinder bis Jugend / Hauptgruppe und Senioren): Die ältere Startgruppe behält die Plätze laut Gesamtergebnis, die jüngere wird neu durchnummeriert und bekommt Punkte für geschlagene Paare beider Startgruppen (TSO F I 7.1.10.1; Annahme AP1.22).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Junioren I/II A Latein mit Senioren I A/S Latein: 2  | Kombination Junioren I/II A Latein / Senioren I A/S Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 250f5734c0e9
+  gelöst Das Turnier ist nicht kombiniert. ba3d008c39c6
+== kombination 90
+Senioren Diamond S Latein mit Senioren V D Latein: 2  | Kombination Senioren Diamond S Latein / Senioren V D Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Senioren Diamond S Latein mit Senioren Diamond S Latein: 2  | Kombination Senioren Diamond S Latein / Senioren Diamond S Latein: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Startnummer 12 in beiden Turnieren vergeben; Startnummer 13 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | a1ccc143346f
+  gelöst Das Turnier ist nicht kombiniert. 412ed7b978b5
+== kombination 91
+Senioren I S Kombination mit Senioren I S Kombination: 2  | Kombination Senioren I S Kombination / Senioren I S Kombination: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Starter von Nr. 4 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | aaaa3df54005
+  gelöst Das Turnier ist nicht kombiniert. 80128dbf399c
+== kombination 92
+Kinder A Jazz mit Junioren I A Jazz: 0 Startgruppen | Kombination Kinder A Jazz / Junioren I A Jazz: zulässig (Plätze getrennt ermittelt; Zustimmung: DTV-Sportwart (TSO I 57))
+  grund: Plätze getrennt ermittelt; Zustimmung: DTV-Sportwart (TSO I 57)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben; Startnummer 13 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Kinder A Jazz mit Junioren I A Jazz: 0 Startgruppen | Kombination Kinder A Jazz / Junioren I A Jazz: zulässig (Plätze getrennt ermittelt; Zustimmung: DTV-Sportwart (TSO I 57))
+  grund: Plätze getrennt ermittelt; Zustimmung: DTV-Sportwart (TSO I 57)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 11c38384cb4e
+  gelöst Das Turnier ist nicht kombiniert. e7a6c0bfa912
+== kombination 93
+Hauptgruppe II E Standard mit Kinder II E Standard: 2 Startgruppen | Kombination Hauptgruppe II E Standard / Kinder II E Vortrag: nicht zulässig (Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4))
+  grund: Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep).
+  zusatz: Startgruppen aus verschiedenen Altersbereichen (Hauptgruppe und Senioren / Kinder bis Jugend): Die ältere Startgruppe behält die Plätze laut Gesamtergebnis, die jüngere wird neu durchnummeriert und bekommt Punkte für geschlagene Paare beider Startgruppen (TSO F I 7.1.10.1; Annahme AP1.22).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Startnummer 12 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Hauptgruppe II E Standard mit Junioren II A Standard: 2  | Kombination Hauptgruppe II E Standard / Junioren II A Standard: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep).
+  zusatz: Turnierform verschieden (OT / GM) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Startnummer 12 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 50fea13b8a6a
+  gelöst Das Turnier ist nicht kombiniert. e66381a5cc91
+== kombination 94
+Senioren Gold A/S Kombination mit Senioren Gold A/S Kombination: 2  | Kombination Senioren Gold A/S Kombination / Senioren Gold A/S Kombination: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep, Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 47a487b0b7c8
+  gelöst Das Turnier ist nicht kombiniert. d91d6540a34d
+== kombination 95
+Jugend B Latein mit Jugend C Standard: 2 Startklassen | Kombination Jugend B Latein / Jugend C Standard: nicht zulässig
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Jugend B Latein / Jugend C Standard) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 9d088d992ed8
+  gelöst Das Turnier ist nicht kombiniert. ee0e2e091387
+== kombination 96
+Hauptgruppe Regionalliga Standard mit Hauptgruppe Regionalliga Standard: 3 Startgruppen | Kombination Hauptgruppe Regionalliga Standard / Hauptgruppe Regionalliga Standard: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 7417394c5fff
+  gelöst Das Turnier ist nicht kombiniert. 8086bbc41f67
+== kombination 97
+Junioren I/II A/S Latein mit Junioren I/II B Latein: 0 Startklassen | Kombination Junioren I/II A/S Latein / Junioren I/II B Latein: zulässig (Startklassen A/S und B aufeinanderfolgend mit gleicher Tanzzahl (TSO F I 6.2.5))
+  grund: Startklassen A/S und B aufeinanderfolgend mit gleicher Tanzzahl (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 16 in beiden Turnieren gemeldet; Starter von Nr. 20 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Junioren I/II A/S Latein mit Kinder II A/S Latein: 0 Startgruppen | Kombination Junioren I/II A/S Latein / Kinder II A/S Latein: zulässig (Jun I/II und Kin II aufeinanderfolgend, gleiche Startklasse (TSO F I 6.2.4))
+  grund: Jun I/II und Kin II aufeinanderfolgend, gleiche Startklasse (TSO F I 6.2.4)
+  zusatz: Turnierform verschieden (OT / RLT) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | f950ece28278
+  gelöst Das Turnier ist nicht kombiniert. d85043c07978
+== kombination 98
+Hauptgruppe II Oberliga Jazz mit Hauptgruppe II Oberliga Jazz: 2 Startklassen | Kombination Hauptgruppe II Oberliga Jazz / Hauptgruppe II Oberliga Jazz: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO I 12.1); nur in Landesliga, Verbandsliga vorgesehen (TSO I 12.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO I 12.1)
+  grund: nur in Landesliga, Verbandsliga vorgesehen (TSO I 12.1)
+  zusatz: Turnierform verschieden (QT / RM) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Hauptgruppe II Oberliga Jazz mit Hauptgruppe II Oberliga Jazz: 2 Startklassen | Kombination Hauptgruppe II Oberliga Jazz / Hauptgruppe II Oberliga Jazz: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO I 12.1); nur in Landesliga, Verbandsliga vorgesehen (TSO I 12.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO I 12.1)
+  grund: nur in Landesliga, Verbandsliga vorgesehen (TSO I 12.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 68ecfa486c4e
+  gelöst Das Turnier ist nicht kombiniert. d450b23a5f1b
+== kombination 99
+Hauptgruppe Regionalliga Standard mit Hauptgruppe BSW Standard: 3 Startgruppen | Kombination Hauptgruppe Regionalliga Standard / Hauptgruppe BSW Standard: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben; Startnummer 13 in beiden Turnieren vergeben; Startnummer 14 in beiden Turnieren vergeben; Starter von Nr. 14 in beiden Turnieren gemeldet; Startnummer 15 in beiden Turnieren vergeben; Starter von Nr. 15 in beiden Turnieren gemeldet; Startnummer 16 in beiden Turnieren vergeben; Starter von Nr. 17 in beiden Turnieren gemeldet; Startnummer 17 in beiden Turnieren vergeben; Starter von Nr. 18 in beiden Turnieren gemeldet; Startnummer 18 in beiden Turnieren vergeben; Starter von Nr. 19 in beiden Turnieren gemeldet; Startnummer 19 in beiden Turnieren vergeben; Startnummer 20 in beiden Turnieren vergeben; Startnummer 21 in beiden Turnieren vergeben; Starter von Nr. 22 in beiden Turnieren gemeldet; Startnummer 22 in beiden Turnieren vergeben; Starter von Nr. 23 in beiden Turnieren gemeldet; Startnummer 23 in beiden Turnieren vergeben; Starter von Nr. 24 in beiden Turnieren gemeldet; Startnummer 24 in beiden Turnieren vergeben; Startnummer 25 in beiden Turnieren vergeben; Starter von Nr. 26 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Hauptgruppe Regionalliga Standard mit Hauptgruppe Regionalliga Standard: 3 Startgruppen | Kombination Hauptgruppe Regionalliga Standard / Hauptgruppe Regionalliga Standard: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben; Startnummer 13 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 43d76457e0e8
+  gelöst Das Turnier ist nicht kombiniert. 672c8d1e4a58
+== kombination 100
+Kinder II A/S Latein mit Kinder II A/S Latein: 2  | Kombination Kinder II A/S Latein / Kinder II A/S Latein: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Kinder II A/S Latein mit Senioren V A/S Latein: 2 Startgruppen | Kombination Kinder II A/S Latein / Senioren V A/S Latein: nicht zulässig (Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4))
+  grund: Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4)
+  zusatz: Startgruppen aus verschiedenen Altersbereichen (Kinder bis Jugend / Hauptgruppe und Senioren): Die ältere Startgruppe behält die Plätze laut Gesamtergebnis, die jüngere wird neu durchnummeriert und bekommt Punkte für geschlagene Paare beider Startgruppen (TSO F I 7.1.10.1; Annahme AP1.22).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 2b4c8aedef8a
+  gelöst Das Turnier ist nicht kombiniert. 5708b91f353d
+== kombination 101
+Senioren Gold D Standard mit Senioren III D Standard: 3 Startgruppen | Kombination Senioren Gold D Standard / Senioren III D Standard: nicht prüfbar (Startgruppe „Senioren Gold“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4))
+  grund: Startgruppe „Senioren Gold“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Slowfox, Quickstep).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | b5f382f76e9c
+  gelöst Das Turnier ist nicht kombiniert. cc84eb007721
+== kombination 102
+Hauptgruppe II C Standard mit Kinder I C Standard: 2 Startgruppen | Kombination Hauptgruppe II C Standard / Kinder I C Standard: nicht zulässig (Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4))
+  grund: Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep).
+  zusatz: Turnierform verschieden (OT / DM) – es gilt die des führenden Turniers.
+  zusatz: Startgruppen aus verschiedenen Altersbereichen (Hauptgruppe und Senioren / Kinder bis Jugend): Die ältere Startgruppe behält die Plätze laut Gesamtergebnis, die jüngere wird neu durchnummeriert und bekommt Punkte für geschlagene Paare beider Startgruppen (TSO F I 7.1.10.1; Annahme AP1.22).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 21 in beiden Turnieren gemeldet; Starter von Nr. 27 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 811cc9aa62e3
+  gelöst Das Turnier ist nicht kombiniert. a3d631a82c62
+== kombination 103
+Senioren V S Latein mit Jugend S Latein: 2 Startgruppen | Kombination Senioren V S Latein / Jugend S Latein: nicht zulässig (Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4))
+  grund: Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4)
+  zusatz: Turnierform verschieden (OT / LM) – es gilt die des führenden Turniers.
+  zusatz: Startgruppen aus verschiedenen Altersbereichen (Hauptgruppe und Senioren / Kinder bis Jugend): Die ältere Startgruppe behält die Plätze laut Gesamtergebnis, die jüngere wird neu durchnummeriert und bekommt Punkte für geschlagene Paare beider Startgruppen (TSO F I 7.1.10.1; Annahme AP1.22).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Senioren V S Latein mit Junioren I A/S Latein: 2  | Kombination Senioren V S Latein / Junioren I A/S Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Turnierform verschieden (OT / GM) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Starter von Nr. 9 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 7448a04c74e1
+  gelöst Das Turnier ist nicht kombiniert. a70b4327797f
+== kombination 104
+Senioren IV A Latein mit Hauptgruppe II A Latein: 2 Startgruppen | Kombination Senioren IV A Latein / Hauptgruppe II A Latein: nicht zulässig (Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4))
+  grund: Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4)
+  zusatz: Turnierform verschieden (OT / RM) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet; Starter von Nr. 13 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 7191bafdbf5e
+  gelöst Das Turnier ist nicht kombiniert. b9671a36430a
+== kombination 105
+Kinder C Standard mit Kinder II C Latein: 2 Startgruppen | Kombination Kinder C Standard / Kinder II C Latein: nicht zulässig
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Kinder C Standard / Kinder II C Latein) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Wiener Walzer, Slowfox, Quickstep).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 5f710c08a1a1
+  gelöst Das Turnier ist nicht kombiniert. d2c24dc79676
+== kombination 106
+Unter 21 BSW Latein mit Junioren II BSW Latein: 3 Startgruppen | Kombination Unter 21 BSW Latein / Junioren II BSW Latein: nicht prüfbar (Startgruppe „Unter 21“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4))
+  grund: Startgruppe „Unter 21“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (TSO F I 6.2.4)
+  zusatz: Turnierform verschieden (OT / GM) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 597fa3564516
+  gelöst Das Turnier ist nicht kombiniert. f6e5202d4f7b
+== kombination 107
+Hauptgruppe  JMC mit Jugend  JMC: 3 Startgruppen | Kombination Hauptgruppe JMC / Jugend JMC: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Hauptgruppe  JMC mit Kinder  Jazz: 3 Startgruppen | Kombination Hauptgruppe JMC / Kinder Jazz: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Starter von Nr. 8 in beiden Turnieren gemeldet; Starter von Nr. 10 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 877bfcbdafcb
+  gelöst Das Turnier ist nicht kombiniert. 56d2fd6e27eb
+== kombination 108
+Senioren III C Latein mit Senioren IV C Latein: 0 Startgruppen | Kombination Senioren III C Latein / Senioren IV C Latein: zulässig (Sen III und Sen IV aufeinanderfolgend, gleiche Startklasse (TSO F I 6.2.4))
+  grund: Sen III und Sen IV aufeinanderfolgend, gleiche Startklasse (TSO F I 6.2.4)
+  zusatz: Turnierform verschieden (OT / BSW) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Senioren III C Latein mit Senioren III C Latein: 2  | Kombination Senioren III C Latein / Senioren III C Latein: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | c862b7527789
+  gelöst Das Turnier ist nicht kombiniert. 04b12988da23
+== kombination 109
+Jugend E Latein mit Jugend E Latein: 2  | Kombination Jugend E Latein / Jugend E Latein: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  zusatz: Turnierform verschieden (OT / RM) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Starter von Nr. 17 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Jugend E Latein mit Jugend E Latein: 2  | Kombination Jugend E Latein / Jugend E Salsa Shine: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  zusatz: Turnierform verschieden (OT / SA) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Starter von Nr. 10 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 643fac851536
+  gelöst Das Turnier ist nicht kombiniert. 9f59ac68ce5b
+== kombination 110
+Kinder I D Standard mit Altersübergreifend  Sichtung: 2  | Kombination Kinder I D Standard / Altersübergreifend DiscoDance All Black Sichtung Solo: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Kinder I D Standard / Altersübergreifend DiscoDance All Black Sichtung Solo) – kombiniert werden nur Turniere derselben Turnierart.
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Langsamer Walzer, Tango, Slowfox, Quickstep).
+  zusatz: Turnierform verschieden (OT / GM) – es gilt die des führenden Turniers.
+  kombiniere Verschiedene Wettbewerbsarten lassen sich nicht gemeinsam tanzen.
+  hindernis  | 0c7aa5d9f046
+  gelöst Das Turnier ist nicht kombiniert. 8462b475190c
+== kombination 111
+Erwachsene 3  Shuffle mit Erwachsene 3  Shuffle: 3 Startgruppen | Kombination Erwachsene 3 Shuffle Duo / Erwachsene 3 Shuffle Duo: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Starter von Nr. 13 in beiden Turnieren gemeldet; Starter von Nr. 17 in beiden Turnieren gemeldet; Starter von Nr. 19 in beiden Turnieren gemeldet; Starter von Nr. 21 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 73b510301924
+  gelöst Das Turnier ist nicht kombiniert. b779a180fcd7
+== kombination 112
+Altersübergreifend  Latin Show mit Altersübergreifend  Latin Show: 3 Startgruppen | Kombination Altersübergreifend Latin Show Sichtung Solo / Altersübergreifend Latin Show Sichtung Solo: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Starter von Nr. 13 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Altersübergreifend  Latin Show mit Altersübergreifend  Latin Show: 3 Startgruppen | Kombination Altersübergreifend Latin Show Sichtung Solo / Altersübergreifend Latin Show Sichtung Solo: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 99f4090d6a91
+  gelöst Das Turnier ist nicht kombiniert. c671b0000b54
+== kombination 113
+Jugend A/S Latein mit Jugend A/S Latein: 2  | Kombination Jugend A/S Latein / Jugend A/S Latein: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Startnummer 12 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 40c2e0fa47ee
+  gelöst Das Turnier ist nicht kombiniert. fdba1af0c9f4
+== kombination 114
+Senioren Diamond A/S Latein mit Senioren Diamond A/S Latein: 2  | Kombination Senioren Diamond A/S Latein / Senioren Diamond A/S Latein: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | fa378cee4586
+  gelöst Das Turnier ist nicht kombiniert. a8bf14ad9348
+== kombination 115
+Juvenile  Caribbean Show Dance mit Junior  Caribbean Show Dance: 3 Startgruppen | Kombination Juvenile Caribbean Show Dance / Junior Caribbean Show Dance: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Starter von Nr. 9 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Juvenile  Caribbean Show Dance mit Juvenile  Caribbean Show Dance: 3 Startgruppen | Kombination Juvenile Caribbean Show Dance / Juvenile Caribbean Show Dance: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Starter von Nr. 6 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | ac63ffd93b69
+  gelöst Das Turnier ist nicht kombiniert. 6dfece01176d
+== kombination 116
+Junioren I/II A Latein mit Kinder C Standard: 2  | Kombination Junioren I/II A Latein / Kinder C Standard: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Wettbewerbsart oder Turnierart verschieden (Junioren I/II A Latein / Kinder C Standard) – kombiniert werden nur Turniere derselben Turnierart.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Startnummer 12 in beiden Turnieren vergeben; Starter von Nr. 12 in beiden Turnieren gemeldet; Startnummer 13 in beiden Turnieren vergeben; Starter von Nr. 14 in beiden Turnieren gemeldet; Startnummer 14 in beiden Turnieren vergeben; Startnummer 15 in beiden Turnieren vergeben; Starter von Nr. 15 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Junioren I/II A Latein mit Junioren I/II A Latein: 2  | Kombination Junioren I/II A Latein / Junioren I/II A Latein: nicht zulässig (gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1))
+  grund: gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (TSO F I 6.1)
+  zusatz: Tänze verschieden – getanzt werden die des führenden Turniers (Samba, Cha-Cha-Cha, Rumba, Paso Doble, Jive).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Starter von Nr. 9 in beiden Turnieren gemeldet; Starter von Nr. 10 in beiden Turnieren gemeldet; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 46f6e8858b70
+  gelöst Das Turnier ist nicht kombiniert. 5316d46a0e26
+== kombination 117
+Junioren II A/S Latein mit Senioren I BSW Latein: 2  | Kombination Junioren II A/S Latein / Senioren I BSW Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Turnierform verschieden (OT / GM) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Junioren II A/S Latein mit Senioren I E Latein: 2  | Kombination Junioren II A/S Latein / Senioren I E Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  zusatz: Turnierform verschieden (OT / RLT) – es gilt die des führenden Turniers.
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 8 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Starter von Nr. 10 in beiden Turnieren gemeldet; Starter von Nr. 11 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 78d38f1f2ca0
+  gelöst Das Turnier ist nicht kombiniert. ae6101db99aa
+== kombination 118
+Senioren IV C Latein mit Junioren I/II C Latein: 2 Startgruppen | Kombination Senioren IV C Latein / Junioren I/II C Latein: nicht zulässig (Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4))
+  grund: Startgruppen nicht aufeinanderfolgend (TSO F I 6.2.4)
+  zusatz: Startgruppen aus verschiedenen Altersbereichen (Hauptgruppe und Senioren / Kinder bis Jugend): Die ältere Startgruppe behält die Plätze laut Gesamtergebnis, die jüngere wird neu durchnummeriert und bekommt Punkte für geschlagene Paare beider Startgruppen (TSO F I 7.1.10.1; Annahme AP1.22).
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Starter von Nr. 1 in beiden Turnieren gemeldet; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Startnummer 11 in beiden Turnieren vergeben. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+Senioren IV C Latein mit Kinder II B Latein: 2  | Kombination Senioren IV C Latein / Kinder II B Latein: nicht zulässig (Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5))
+  grund: Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen derselben Startklasse (TSO F I 6.2.4) oder Startklassen derselben Startgruppe (TSO F I 6.2.5)
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Starter von Nr. 2 in beiden Turnieren gemeldet; Startnummer 3 in beiden Turnieren vergeben; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 4 in beiden Turnieren gemeldet; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 12 in beiden Turnieren vergeben; Starter von Nr. 13 in beiden Turnieren gemeldet; Startnummer 13 in beiden Turnieren vergeben; Starter von Nr. 18 in beiden Turnieren gemeldet; Starter von Nr. 23 in beiden Turnieren gemeldet; Starter von Nr. 24 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 6d98e679ca29
+  gelöst Das Turnier ist nicht kombiniert. 1c4ff60aaa45
+== kombination 119
+Junioren Einsteiger DiscoDance mit Junioren Einsteiger DiscoDance: 3 Startgruppen | Kombination Junioren Einsteiger DiscoDance Einsteiger Solo Boy / Junioren Einsteiger DiscoDance Einsteiger Solo Boy: nicht prüfbar (die Plätze zählen je Turnier für sich, nicht nach Anhang 5)
+  grund: die Plätze zählen je Turnier für sich, nicht nach Anhang 5
+  kombiniere Kombinieren nicht möglich: Startnummer 1 in beiden Turnieren vergeben; Startnummer 2 in beiden Turnieren vergeben; Startnummer 3 in beiden Turnieren vergeben; Starter von Nr. 3 in beiden Turnieren gemeldet; Startnummer 4 in beiden Turnieren vergeben; Starter von Nr. 5 in beiden Turnieren gemeldet; Startnummer 5 in beiden Turnieren vergeben; Startnummer 6 in beiden Turnieren vergeben; Starter von Nr. 7 in beiden Turnieren gemeldet; Startnummer 7 in beiden Turnieren vergeben; Startnummer 8 in beiden Turnieren vergeben; Startnummer 9 in beiden Turnieren vergeben; Startnummer 10 in beiden Turnieren vergeben; Starter von Nr. 11 in beiden Turnieren gemeldet; Startnummer 11 in beiden Turnieren vergeben; Startnummer 12 in beiden Turnieren vergeben; Starter von Nr. 14 in beiden Turnieren gemeldet; Starter von Nr. 15 in beiden Turnieren gemeldet. Bitte vorher umnummerieren bzw. eine Meldung streichen.
+  hindernis  | 38e21663ac0c
+  gelöst Das Turnier ist nicht kombiniert. a4822f436edd

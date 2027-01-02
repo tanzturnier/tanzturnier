@@ -89,6 +89,10 @@ tz_test(tst_veranstaltungspruefung daten)
 # tests/daten/vergleichslauf; neu schreiben mit TANZTURNIER_VERGLEICHSLAUF_NEU=1.
 tz_test(tst_vergleichslauf druck htmlexport esv server)
 target_compile_definitions(tst_vergleichslauf PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
+# Abdruck der Rechen- und Prüffunktionen mit Zufallseingaben unter tests/daten/kernabdruck;
+# neu schreiben mit TANZTURNIER_KERNABDRUCK_NEU=1.
+tz_test(tst_kernabdruck daten kern Qt6::Core)
+target_compile_definitions(tst_kernabdruck PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
 # Prüfsummen der mitgelieferten Regeldateien festgenagelt (Änderung nur als neue Revision).
 tz_test(tst_regelpruefsummen daten)
 # Rechenbausteine mit Kennung@Version (Regel-Engine-Entwurf Schritt 1) und
