@@ -57,6 +57,7 @@ public:
     QCheckBox *ersetzenWahl() const { return m_ersetzen; }
     QPlainTextEdit *vorschau() const { return m_vorschau; }
     QLabel *meldung() const { return m_meldung; }
+    void zeigeTreffer(const QList<WdsfWettbewerb> &l, bool gruppePasst, const QString &ort, const QDate &tag);
     void sucheWettbewerbe(); // Wettbewerbe am Tag des Turniers in die Liste
 
     void reject() override;

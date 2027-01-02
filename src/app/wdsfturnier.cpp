@@ -258,6 +258,66 @@ void WdsfTurnierDialog::aktualisiere()
     m_uebernehmen->setEnabled(!m_laedt && m_geladen);
 }
 
+namespace {
+
+struct Treffer {
+    QList<WdsfWettbewerb> wettbewerbe;
+    bool gruppePasst;
+};
+
+// Gleiche Turnierart und Startgruppe; gibt es keine, dann nur gleiche Turnierart.
+Treffer passendeWettbewerbe(const QList<WdsfWettbewerb> &alle, const Regelwerk &regeln, const QString &wettbewerbsart, const QString &art, const QString &gruppe)
+{
+    QList<WdsfWettbewerb> l;
+    QList<WdsfWettbewerb> andereGruppe; // z. B. Startgruppe des DTV ohne Entsprechung bei der WDSF
+    for (const WdsfWettbewerb &w : alle)
+        if (const WdsfArt a = wdsfArtDesWettbewerbs(w, regeln);
+            a.wettbewerbsart.empty() ? wdsfWettbewerbsart(w.disziplin) == wettbewerbsart && wdsfTurnierart(w.disziplin) == art
+                                     : QString::fromStdString(a.wettbewerbsart) == wettbewerbsart && QString::fromStdString(a.turnierart) == art)
+            (wdsfStartgruppe(w.altersgruppe).compare(gruppe, Qt::CaseInsensitive) == 0 ? l : andereGruppe) << w;
+    const bool gruppePasst = !l.isEmpty();
+    if (!gruppePasst)
+        l = andereGruppe;
+    return {l, gruppePasst};
+}
+
+// Gleicher Ort zuerst.
+void nachOrt(QList<WdsfWettbewerb> &l, const QString &ort)
+{
+    std::stable_sort(l.begin(), l.end(), [&](const WdsfWettbewerb &a, const WdsfWettbewerb &b) {
+        const bool ao = a.ort.compare(ort, Qt::CaseInsensitive) == 0, bo = b.ort.compare(ort, Qt::CaseInsensitive) == 0;
+        return ao != bo ? ao : a.ort.compare(b.ort, Qt::CaseInsensitive) < 0;
+    });
+}
+
+} // namespace
+
+void WdsfTurnierDialog::zeigeTreffer(const QList<WdsfWettbewerb> &l, bool gruppePasst, const QString &ort, const QDate &tag)
+{
+    m_liste->addItem(l.isEmpty() ? tr("Kein passender Wettbewerb am %1 gefunden").arg(tag.toString(datumsmuster(QStringLiteral("dd.MM.yyyy"))))
+                                 : tr("%n passende(r) Wettbewerb(e) – bitte wählen", nullptr, static_cast<int>(l.size())),
+                     0);
+    for (const WdsfWettbewerb &w : l)
+        m_liste->addItem(QStringLiteral("%1 (%2) – %3 – %4").arg(w.ort, w.land, w.name).arg(w.id), w.id);
+    m_liste->setEnabled(!l.isEmpty());
+    // Eingetragene Nummer zeigen; ohne Nummer einen eindeutigen Treffer am Ort vorschlagen.
+    const int nummer = m_nummer->text().toInt();
+    int amOrt = 0, treffer = -1;
+    for (int i = 0; i < l.size(); ++i) {
+        if (l.at(i).id == nummer)
+            m_liste->setCurrentIndex(i + 1);
+        if (l.at(i).ort.compare(ort, Qt::CaseInsensitive) == 0) {
+            ++amOrt;
+            treffer = i;
+        }
+    }
+    if (nummer == 0 && gruppePasst && (amOrt == 1 || l.size() == 1)) {
+        const int i = amOrt == 1 ? treffer : 0;
+        m_liste->setCurrentIndex(i + 1);
+        m_nummer->setText(QString::number(l.at(i).id));
+    }
+}
+
 void WdsfTurnierDialog::sucheWettbewerbe()
 {
     const auto wdsfGruppe = [](const QString &g) {
@@ -289,43 +349,9 @@ void WdsfTurnierDialog::sucheWettbewerbe()
             zeige(e.fehler.text, true);
             return;
         }
-        // Passende zuerst: gleiche Turnierart und Startgruppe, dann gleicher Ort.
-        QList<WdsfWettbewerb> l;
-        QList<WdsfWettbewerb> andereGruppe; // z. B. Startgruppe des DTV ohne Entsprechung bei der WDSF
-        for (const WdsfWettbewerb &w : e.wert)
-            if (const WdsfArt a = wdsfArtDesWettbewerbs(w, regeln);
-                a.wettbewerbsart.empty() ? wdsfWettbewerbsart(w.disziplin) == wettbewerbsart && wdsfTurnierart(w.disziplin) == art
-                                         : QString::fromStdString(a.wettbewerbsart) == wettbewerbsart && QString::fromStdString(a.turnierart) == art)
-                (wdsfStartgruppe(w.altersgruppe).compare(gruppe, Qt::CaseInsensitive) == 0 ? l : andereGruppe) << w;
-        const bool gruppePasst = !l.isEmpty();
-        if (!gruppePasst)
-            l = andereGruppe;
-        std::stable_sort(l.begin(), l.end(), [&](const WdsfWettbewerb &a, const WdsfWettbewerb &b) {
-            const bool ao = a.ort.compare(ort, Qt::CaseInsensitive) == 0, bo = b.ort.compare(ort, Qt::CaseInsensitive) == 0;
-            return ao != bo ? ao : a.ort.compare(b.ort, Qt::CaseInsensitive) < 0;
-        });
-        m_liste->addItem(l.isEmpty() ? tr("Kein passender Wettbewerb am %1 gefunden").arg(tag.toString(datumsmuster(QStringLiteral("dd.MM.yyyy"))))
-                                     : tr("%n passende(r) Wettbewerb(e) – bitte wählen", nullptr, static_cast<int>(l.size())),
-                         0);
-        for (const WdsfWettbewerb &w : l)
-            m_liste->addItem(QStringLiteral("%1 (%2) – %3 – %4").arg(w.ort, w.land, w.name).arg(w.id), w.id);
-        m_liste->setEnabled(!l.isEmpty());
-        // Eingetragene Nummer zeigen; ohne Nummer einen eindeutigen Treffer am Ort vorschlagen.
-        const int nummer = m_nummer->text().toInt();
-        int amOrt = 0, treffer = -1;
-        for (int i = 0; i < l.size(); ++i) {
-            if (l.at(i).id == nummer)
-                m_liste->setCurrentIndex(i + 1);
-            if (l.at(i).ort.compare(ort, Qt::CaseInsensitive) == 0) {
-                ++amOrt;
-                treffer = i;
-            }
-        }
-        if (nummer == 0 && gruppePasst && (amOrt == 1 || l.size() == 1)) {
-            const int i = amOrt == 1 ? treffer : 0;
-            m_liste->setCurrentIndex(i + 1);
-            m_nummer->setText(QString::number(l.at(i).id));
-        }
+        auto [l, gruppePasst] = passendeWettbewerbe(e.wert, regeln, wettbewerbsart, art, gruppe);
+        nachOrt(l, ort);
+        zeigeTreffer(l, gruppePasst, ort, tag);
     });
 }
 
