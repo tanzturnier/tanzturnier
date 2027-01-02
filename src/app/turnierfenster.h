@@ -66,6 +66,8 @@ protected:
 
 private:
     void zeigeReiter();
+    void passeReiterzahlAn(size_t anzahl);
+    void beschrifteRundenreiter(const Turnier &t, size_t k, const QString &plan);
     void aktualisiereRundenreiter();
     void folgeRunde(int runde); // RundenSeite hat selbst gewechselt (z. B. nächste Runde angelegt)
     int rundenreiter() const;   // Runde des gewählten Reiters, -1 = kein Rundenreiter
@@ -98,6 +100,10 @@ private:
     void fordereAn();
     void zeigeNurAnsicht(const QString &text);
     bool amArbeitsplatz() const { return m_k.arbeitsplatz && m_k.arbeitsplatz(); }
+    void sperreBeantwortet(int id, bool erteilt, const QString &inhaber);
+    void sperrenGeaendert();
+    void sperreVerloren(int id, const QString &grund);
+    void netzGeaendert();
     void netzGeaendertAmArbeitsplatz();
     void zeigeVerbindung(); // „Ohne Verbindung …“, solange hier weitergewertet wird
     QLabel *m_ohneVerbindung;

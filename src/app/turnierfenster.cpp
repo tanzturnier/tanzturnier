@@ -51,6 +51,17 @@ QWidget *baueRundenreiter()
     return w;
 }
 
+QString stationsstand(Turnierzustand z)
+{
+    switch (z) {
+    case Turnierzustand::NichtBegonnen: return TurnierFenster::tr("noch offen");
+    case Turnierzustand::Laeuft: return TurnierFenster::tr("aktuelle Runde");
+    case Turnierzustand::Abgeschlossen: return TurnierFenster::tr("abgeschlossen");
+    case Turnierzustand::Ausgefallen: return TurnierFenster::tr("ausgefallen");
+    }
+    return {};
+}
+
 } // namespace
 
 TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *eltern)
@@ -173,34 +184,7 @@ void TurnierFenster::verbindeNetz()
         return;
     m_netzbetrieb = anbindung->betrieb();
     // Arbeitsquelle setzt NetzAnbindung (Modell des Hauptfensters, lebt länger als das Fenster).
-    connect(m_netzbetrieb, &Netzbetrieb::sperreErgebnis, this, [this](int id, bool erteilt, const QString &inhaber) {
-        if (id != m_id || m_schliesst)
-            return;
-        m_anfrageOffen = false;
-        if (erteilt && std::exchange(m_nurWeilAus, false)) {
-            // Vorher „Nur Ansicht“, frei nur, weil das Netz aus ist. Wird gleich neu bereitgestellt (neuer Kopplungscode),
-            // gehört das Turnier wieder dem anderen Rechner; bleibt es aus, wird hier weitergearbeitet.
-            QTimer::singleShot(10000, this, [this] {
-                m_hatte |= !m_schliesst && m_bearbeiten && m_netzbetrieb->modus() == Netzbetrieb::Modus::Aus;
-            });
-        } else {
-            m_hatte = erteilt;
-        }
-        setzeBearbeiten(erteilt, erteilt ? QString() : inhaber);
-        m_wartetAufNetz = !erteilt && inhaber.isEmpty() && amArbeitsplatz() && !m_netzbetrieb->kannBuchen();
-        const QString hindernis = m_netzbetrieb->hindernis(m_id);
-        if (erteilt) {
-            m_sperrHinweis->clear();
-            m_sperrHinweis->hide();
-            m_sperrErneut->hide();
-        } else {
-            zeigeNurAnsicht(inhaber.isEmpty() && !hindernis.isEmpty() ? tr("Nur Ansicht: %1").arg(hindernis)
-                            : inhaber.isEmpty() ? tr("Nur Ansicht: Der Hauptrechner hat das Bearbeiten an diesem Rechner nicht freigegeben.")
-                                              : tr("Nur Ansicht: Turnier wird an Rechner „%1“ bearbeitet.").arg(inhaber));
-        }
-        zeigeVerbindung();
-        aktualisiereStand();
-    });
+    connect(m_netzbetrieb, &Netzbetrieb::sperreErgebnis, this, &TurnierFenster::sperreBeantwortet);
     connect(m_netzbetrieb, &Netzbetrieb::freigabeWartet, this, [this](int id) {
         if (id != m_id || m_schliesst || !m_anfrageOffen)
             return;
@@ -208,68 +192,108 @@ void TurnierFenster::verbindeNetz()
         m_sperrErneut->setEnabled(false); // die Antwort kommt von selbst
     });
     connect(m_netzbetrieb, &Netzbetrieb::uebertragungGeaendert, this, &TurnierFenster::zeigeVerbindung);
-    connect(m_netzbetrieb, &Netzbetrieb::sperrenGeaendert, this, [this] {
-        if (m_schliesst || m_anfrageOffen || m_netzbetrieb->haeltSperre(m_id))
-            return;
-        const QString vorher = m_sperrInhaber, jetzt = m_netzbetrieb->sperreBei(m_id);
-        setzeBearbeiten(false, jetzt);
-        if (!jetzt.isEmpty())
-            zeigeNurAnsicht(tr("Nur Ansicht: Turnier wird an Rechner „%1“ bearbeitet.").arg(jetzt));
-        else if (!vorher.isEmpty() || !m_sperrHinweis->isVisibleTo(this))
-            zeigeNurAnsicht(tr("Nur Ansicht: Das Turnier ist jetzt frei und lässt sich hier übernehmen."));
-        else
-            m_sperrErneut->setEnabled(true);
-        aktualisiereStand();
-    });
-    connect(m_netzbetrieb, &Netzbetrieb::sperreVerloren, this, [this](int id, const QString &grund, const QString &) {
-        if (id != m_id || m_schliesst)
-            return;
-        // Nicht diese Sperre, sondern die ganze Teilnahme ist zu Ende: nach dem nächsten Verbinden neu anfordern.
-        m_wartetAufNetz |= amArbeitsplatz() && m_netzbetrieb->modus() != Netzbetrieb::Modus::Arbeitsplatz && (m_hatte || m_anfrageOffen);
-        m_anfrageOffen = m_hatte = false;
-        setzeBearbeiten(false, m_netzbetrieb->sperreBei(m_id));
-        zeigeNurAnsicht(tr("Nur Ansicht – Bearbeiten an diesem Rechner nicht mehr möglich. %1").arg(kernText(grund)));
-        m_sperrHinweis->setToolTip(grund);
-        m_stand->setToolTip(grund);
-        zeigeVerbindung();
-        aktualisiereStand();
-    });
-    // Mit dem Bereitstellen beginnen alle Sperren neu: Fenster, die bearbeiten durften, melden sich wieder an, sonst stünden
-    // sie auf „Nur Ansicht“. Wird nur ein fremd bearbeitetes Turnier frei, bleibt es beim Angebot „Bearbeiten übernehmen“:
-    // Der andere Rechner will es vielleicht gleich wieder. Ohne Netz gibt es keinen anderen.
-    connect(m_netzbetrieb, &Netzbetrieb::zustandGeaendert, this, [this] {
-        if (m_schliesst)
-            return;
-        if (amArbeitsplatz()) {
-            netzGeaendertAmArbeitsplatz();
-            return;
-        }
-        if (m_anfrageOffen)
-            return;
-        const auto modus = m_netzbetrieb->modus();
-        if (m_netzbetrieb->abgeloest()) { // nach „Bereitstellung beenden“ meldet sich das Fenster unten wieder an
-            if (m_bearbeiten)
-                fordereAn(); // nur Ansicht, mit Grund
-            m_hatte = false;
-            return;
-        }
-        if (modus == Netzbetrieb::Modus::Hauptrechner && m_bearbeiten && !m_hatte && !m_netzbetrieb->haeltSperre(m_id)) {
-            // War nur frei, weil das Netz kurz aus war: ohne Sperre wird am Hauptrechner nichts geändert.
-            const QString inhaber = m_netzbetrieb->sperreBei(m_id);
-            setzeBearbeiten(false, inhaber);
-            zeigeNurAnsicht(inhaber.isEmpty() ? tr("Nur Ansicht: Das Turnier ist jetzt frei und lässt sich hier übernehmen.")
-                                              : tr("Nur Ansicht: Turnier wird an Rechner „%1“ bearbeitet.").arg(inhaber));
-            aktualisiereStand();
-            return;
-        }
-        m_nurWeilAus = modus == Netzbetrieb::Modus::Aus && !m_bearbeiten && !m_hatte;
-        if ((modus == Netzbetrieb::Modus::Aus && !m_bearbeiten)
-            || (modus == Netzbetrieb::Modus::Hauptrechner && m_hatte && !m_netzbetrieb->haeltSperre(m_id)
-                && m_netzbetrieb->sperreBei(m_id).isEmpty()))
-            fordereAn();
-    });
+    connect(m_netzbetrieb, &Netzbetrieb::sperrenGeaendert, this, &TurnierFenster::sperrenGeaendert);
+    connect(m_netzbetrieb, &Netzbetrieb::sperreVerloren, this, &TurnierFenster::sperreVerloren);
+    connect(m_netzbetrieb, &Netzbetrieb::zustandGeaendert, this, &TurnierFenster::netzGeaendert);
     setzeBearbeiten(false);
     fordereAn();
+}
+
+void TurnierFenster::sperreBeantwortet(int id, bool erteilt, const QString &inhaber)
+{
+    if (id != m_id || m_schliesst)
+        return;
+    m_anfrageOffen = false;
+    if (erteilt && std::exchange(m_nurWeilAus, false)) {
+        // Vorher „Nur Ansicht“, frei nur, weil das Netz aus ist. Wird gleich neu bereitgestellt (neuer Kopplungscode),
+        // gehört das Turnier wieder dem anderen Rechner; bleibt es aus, wird hier weitergearbeitet.
+        QTimer::singleShot(10000, this, [this] {
+            m_hatte |= !m_schliesst && m_bearbeiten && m_netzbetrieb->modus() == Netzbetrieb::Modus::Aus;
+        });
+    } else {
+        m_hatte = erteilt;
+    }
+    setzeBearbeiten(erteilt, erteilt ? QString() : inhaber);
+    m_wartetAufNetz = !erteilt && inhaber.isEmpty() && amArbeitsplatz() && !m_netzbetrieb->kannBuchen();
+    const QString hindernis = m_netzbetrieb->hindernis(m_id);
+    if (erteilt) {
+        m_sperrHinweis->clear();
+        m_sperrHinweis->hide();
+        m_sperrErneut->hide();
+    } else if (!inhaber.isEmpty()) {
+        zeigeNurAnsicht(tr("Nur Ansicht: Turnier wird an Rechner „%1“ bearbeitet.").arg(inhaber));
+    } else {
+        zeigeNurAnsicht(hindernis.isEmpty() ? tr("Nur Ansicht: Der Hauptrechner hat das Bearbeiten an diesem Rechner nicht freigegeben.")
+                                            : tr("Nur Ansicht: %1").arg(hindernis));
+    }
+    zeigeVerbindung();
+    aktualisiereStand();
+}
+
+void TurnierFenster::sperrenGeaendert()
+{
+    if (m_schliesst || m_anfrageOffen || m_netzbetrieb->haeltSperre(m_id))
+        return;
+    const QString vorher = m_sperrInhaber, jetzt = m_netzbetrieb->sperreBei(m_id);
+    setzeBearbeiten(false, jetzt);
+    if (!jetzt.isEmpty())
+        zeigeNurAnsicht(tr("Nur Ansicht: Turnier wird an Rechner „%1“ bearbeitet.").arg(jetzt));
+    else if (!vorher.isEmpty() || !m_sperrHinweis->isVisibleTo(this))
+        zeigeNurAnsicht(tr("Nur Ansicht: Das Turnier ist jetzt frei und lässt sich hier übernehmen."));
+    else
+        m_sperrErneut->setEnabled(true);
+    aktualisiereStand();
+}
+
+void TurnierFenster::sperreVerloren(int id, const QString &grund)
+{
+    if (id != m_id || m_schliesst)
+        return;
+    // Nicht diese Sperre, sondern die ganze Teilnahme ist zu Ende: nach dem nächsten Verbinden neu anfordern.
+    m_wartetAufNetz |= amArbeitsplatz() && m_netzbetrieb->modus() != Netzbetrieb::Modus::Arbeitsplatz && (m_hatte || m_anfrageOffen);
+    m_anfrageOffen = m_hatte = false;
+    setzeBearbeiten(false, m_netzbetrieb->sperreBei(m_id));
+    zeigeNurAnsicht(tr("Nur Ansicht – Bearbeiten an diesem Rechner nicht mehr möglich. %1").arg(kernText(grund)));
+    m_sperrHinweis->setToolTip(grund);
+    m_stand->setToolTip(grund);
+    zeigeVerbindung();
+    aktualisiereStand();
+}
+
+// Mit dem Bereitstellen beginnen alle Sperren neu: Fenster, die bearbeiten durften, melden sich wieder an, sonst stünden
+// sie auf „Nur Ansicht“. Wird nur ein fremd bearbeitetes Turnier frei, bleibt es beim Angebot „Bearbeiten übernehmen“:
+// Der andere Rechner will es vielleicht gleich wieder. Ohne Netz gibt es keinen anderen.
+void TurnierFenster::netzGeaendert()
+{
+    if (m_schliesst)
+        return;
+    if (amArbeitsplatz()) {
+        netzGeaendertAmArbeitsplatz();
+        return;
+    }
+    if (m_anfrageOffen)
+        return;
+    const auto modus = m_netzbetrieb->modus();
+    if (m_netzbetrieb->abgeloest()) { // nach „Bereitstellung beenden“ meldet sich das Fenster unten wieder an
+        if (m_bearbeiten)
+            fordereAn(); // nur Ansicht, mit Grund
+        m_hatte = false;
+        return;
+    }
+    if (modus == Netzbetrieb::Modus::Hauptrechner && m_bearbeiten && !m_hatte && !m_netzbetrieb->haeltSperre(m_id)) {
+        // War nur frei, weil das Netz kurz aus war: ohne Sperre wird am Hauptrechner nichts geändert.
+        const QString inhaber = m_netzbetrieb->sperreBei(m_id);
+        setzeBearbeiten(false, inhaber);
+        zeigeNurAnsicht(inhaber.isEmpty() ? tr("Nur Ansicht: Das Turnier ist jetzt frei und lässt sich hier übernehmen.")
+                                          : tr("Nur Ansicht: Turnier wird an Rechner „%1“ bearbeitet.").arg(inhaber));
+        aktualisiereStand();
+        return;
+    }
+    m_nurWeilAus = modus == Netzbetrieb::Modus::Aus && !m_bearbeiten && !m_hatte;
+    const bool verloren = modus == Netzbetrieb::Modus::Hauptrechner && m_hatte && !m_netzbetrieb->haeltSperre(m_id)
+                          && m_netzbetrieb->sperreBei(m_id).isEmpty();
+    if (verloren || (modus == Netzbetrieb::Modus::Aus && !m_bearbeiten))
+        fordereAn();
 }
 
 // Eine gehaltene Sperre übersteht die Unterbrechung, dann wird weitergewertet. Ist die Teilnahme ganz
@@ -451,6 +475,47 @@ void TurnierFenster::legeEin(QWidget *reiter, Seite *seite)
     }
 }
 
+// Ein Reiter je Runde, mindestens einer; was auf einem wegfallenden Reiter liegt, zieht um.
+void TurnierFenster::passeReiterzahlAn(size_t anzahl)
+{
+    const QSignalBlocker b(m_reiter);
+    while (m_rundenreiter.size() < anzahl) {
+        m_rundenreiter.push_back(baueRundenreiter());
+        m_reiter->insertTab(kErsteRunde + static_cast<int>(m_rundenreiter.size()) - 1, m_rundenreiter.back(), QString());
+    }
+    while (m_rundenreiter.size() > anzahl) {
+        QWidget *w = m_rundenreiter.back();
+        if (m_ablauf->parentWidget() == w)
+            m_checkinreiter->layout()->addWidget(m_ablauf);
+        if (m_runden->parentWidget() == w) {
+            m_rundenreiter.front()->layout()->addWidget(m_runden);
+            m_runden->show();
+        }
+        m_rundenreiter.pop_back();
+        m_reiter->removeTab(kErsteRunde + static_cast<int>(m_rundenreiter.size()));
+        w->deleteLater();
+    }
+}
+
+void TurnierFenster::beschrifteRundenreiter(const Turnier &t, size_t k, const QString &plan)
+{
+    const Rundenstation &s = m_stationen[k];
+    const bool geplant = s.rundenIndex < 0;
+    const QString name = geplant ? anzeigePlanrunde(*m_k.v, t.id, s.kennung, s.generalLook) : anzeigeRunde(*m_k.v, t, s.rundenIndex);
+    const QString paare = starterText(*m_k.v, t, geplant ? tr("voraussichtlich %1 Paare") : tr("%1 Paare")).arg(s.paare);
+    const int stelle = kErsteRunde + static_cast<int>(k);
+    QString text = zustandsZeichen(s.zustand) + QLatin1Char(' ') + name;
+    if (!geplant)
+        text += QStringLiteral(" (%1)").arg(s.paare);
+    if (m_reiter->tabText(stelle) != text) // sonst rechnet die Leiste bei jeder Eingabe neu
+        m_reiter->setTabText(stelle, text);
+    m_reiter->setTabToolTip(stelle, QStringLiteral("%1 · %2 · %3").arg(name, paare, stationsstand(s.zustand)));
+    if (geplant)
+        m_rundenreiter[k]->findChild<QLabel *>(QStringLiteral("rundeGeplant"))
+            ->setText(tr("%1: noch nicht angelegt, %2.\n\nDie Runde entsteht, sobald die Runde davor ausgewertet ist.").arg(name, paare)
+                      + QStringLiteral("\n\n") + plan);
+}
+
 // Je Runde ein Reiter mit Zeichen (wie Turnierliste) und Paarzahl. Geändert wird an Ort und
 // Stelle: Der gewählte Reiter und die Eingabe darin bleiben stehen.
 void TurnierFenster::aktualisiereRundenreiter()
@@ -470,26 +535,10 @@ void TurnierFenster::aktualisiereRundenreiter()
                          && t.ablauf.schritt <= Ablaufschritt::Endrundenergebnis && t.ablauf.runde >= 0
                          && t.ablauf.runde < static_cast<int>(t.runden.size());
     m_ablaufrunde = inRunde ? t.ablauf.runde : -1;
-    {
+    passeReiterzahlAn(anzahl);
+    if (vorher >= static_cast<int>(anzahl)) { // gewählte Runde gibt es nicht mehr
         const QSignalBlocker b(m_reiter);
-        while (m_rundenreiter.size() < anzahl) {
-            m_rundenreiter.push_back(baueRundenreiter());
-            m_reiter->insertTab(kErsteRunde + static_cast<int>(m_rundenreiter.size()) - 1, m_rundenreiter.back(), QString());
-        }
-        while (m_rundenreiter.size() > anzahl) {
-            QWidget *w = m_rundenreiter.back();
-            if (m_ablauf->parentWidget() == w)
-                m_checkinreiter->layout()->addWidget(m_ablauf);
-            if (m_runden->parentWidget() == w) {
-                m_rundenreiter.front()->layout()->addWidget(m_runden);
-                m_runden->show();
-            }
-            m_rundenreiter.pop_back();
-            m_reiter->removeTab(kErsteRunde + static_cast<int>(m_rundenreiter.size()));
-            w->deleteLater();
-        }
-        if (vorher >= static_cast<int>(anzahl)) // gewählte Runde gibt es nicht mehr
-            m_reiter->setCurrentIndex(kErsteRunde + static_cast<int>(anzahl) - 1);
+        m_reiter->setCurrentIndex(kErsteRunde + static_cast<int>(anzahl) - 1);
     }
     if (m_stationen.empty()) {
         m_reiter->setTabText(kErsteRunde, tr("Runden"));
@@ -498,28 +547,7 @@ void TurnierFenster::aktualisiereRundenreiter()
     const bool etwasGeplant = !m_stationen.empty() && m_stationen.back().rundenIndex < 0;
     const QString plan = etwasGeplant ? m_runden->planText(t) : QString();
     for (size_t k = 0; k < m_stationen.size(); ++k) {
-        const Rundenstation &s = m_stationen[k];
-        const bool geplant = s.rundenIndex < 0;
-        const QString name = geplant ? anzeigePlanrunde(*m_k.v, t.id, s.kennung, s.generalLook) : anzeigeRunde(*m_k.v, t, s.rundenIndex);
-        const QString paare = starterText(*m_k.v, t, geplant ? tr("voraussichtlich %1 Paare") : tr("%1 Paare")).arg(s.paare);
-        QString stand;
-        switch (s.zustand) {
-        case Turnierzustand::NichtBegonnen: stand = tr("noch offen"); break;
-        case Turnierzustand::Laeuft: stand = tr("aktuelle Runde"); break;
-        case Turnierzustand::Abgeschlossen: stand = tr("abgeschlossen"); break;
-        case Turnierzustand::Ausgefallen: stand = tr("ausgefallen"); break;
-        }
-        const int stelle = kErsteRunde + static_cast<int>(k);
-        QString text = zustandsZeichen(s.zustand) + QLatin1Char(' ') + name;
-        if (!geplant)
-            text += QStringLiteral(" (%1)").arg(s.paare);
-        if (m_reiter->tabText(stelle) != text) // sonst rechnet die Leiste bei jeder Eingabe neu
-            m_reiter->setTabText(stelle, text);
-        m_reiter->setTabToolTip(stelle, QStringLiteral("%1 · %2 · %3").arg(name, paare, stand));
-        if (geplant)
-            m_rundenreiter[k]->findChild<QLabel *>(QStringLiteral("rundeGeplant"))
-                ->setText(tr("%1: noch nicht angelegt, %2.\n\nDie Runde entsteht, sobald die Runde davor ausgewertet ist.").arg(name, paare)
-                          + QStringLiteral("\n\n") + plan);
+        beschrifteRundenreiter(t, k, plan);
     }
     QWidget *ziel = ablaufreiter();
     const bool wandert = ablaufGezeigt && m_reiter->currentWidget() != ziel;
