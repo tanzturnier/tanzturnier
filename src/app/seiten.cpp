@@ -140,12 +140,6 @@ const Runde *endrunde(const Turnier &t)
     return endrunde(const_cast<Turnier &>(t));
 }
 
-QString tagFilterText(const std::string &iso)
-{
-    const QDate d = QDate::fromString(qs(iso), Qt::ISODate);
-    return d.isValid() ? anzeigeLocale().toString(d, datumsmuster(QStringLiteral("ddd dd.MM."))) : qs(iso);
-}
-
 QString flaechenFilterText(const Flaeche &f)
 {
     QString text = qs(f.kuerzel).trimmed();
@@ -2254,21 +2248,6 @@ void TurnierSeite::beginneNeu()
 {
     zeigeTurnierdaten();
     m_startgruppe->setFocus();
-}
-
-QString sonderstartName(Sonderstart s)
-{
-    switch (s) {
-    case Sonderstart::Keine: break;
-    case Sonderstart::MittanzenderSieger: return QObject::tr("mittanzender Sieger");
-    case Sonderstart::Aufsteiger: return QObject::tr("Aufsteiger");
-    }
-    return QObject::tr("ohne Besonderheit");
-}
-
-QString sonderstartZusatz(Sonderstart s)
-{
-    return s == Sonderstart::Keine ? QString() : QStringLiteral(" (") + sonderstartName(s) + u')';
 }
 
 bool leitungswechselBestaetigt(QWidget *eltern, const Veranstaltung &v, Turnier &t, const Rollen &neu,

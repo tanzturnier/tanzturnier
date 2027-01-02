@@ -138,16 +138,11 @@ Runde *endrunde(Turnier &t);
 const Runde *endrunde(const Turnier &t);
 // Unterscheidet Turniere, die gleich heißen: „ (So. 20.12., 14:30)“, nur mit dem, was verschieden ist. Sonst leer.
 QString titelzusatz(const Veranstaltung &v, int index);
-// Beschriftungen der Tag- und Flächenfilter: „So. 20.12.“, „Fläche A“.
-QString tagFilterText(const std::string &iso);
+// Beschriftung des Flächenfilters: „Fläche A“
 QString flaechenFilterText(const Flaeche &f);
 // "Anna Maria Schmidt" → Vorname "Anna Maria", Nachname "Schmidt".
 QPushButton *knopf(const QString &text, QWidget *eltern = nullptr);
 // Platz als Text: "3." bzw. "2.–3." bei geteilten Plätzen.
-// Sonderstart (F I 6.6, C 16.3.4): Name („ohne Besonderheit“, „mittanzender
-// Sieger“, „Aufsteiger“) und Zusatz für Paarnamen („ (Aufsteiger)“, sonst leer).
-QString sonderstartName(Sonderstart s);
-QString sonderstartZusatz(Sonderstart s);
 // TSO D 2.2: Turnierleiter/Beisitzer nach Turnierbeginn nur mit Begründung
 // wechseln. Fragt (über `abfrage` oder einen Eingabedialog) nach der
 // Begründung und schreibt den Vermerk für den Turnierbericht. false =

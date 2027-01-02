@@ -1,9 +1,12 @@
 #include "namenstext.h"
 
+#include "sprache.h"
+
 #include "kern/paarsperre.h"
 #include "kern/stammdaten.h"
 
 #include <QCoreApplication>
+#include <QDate>
 #include <QObject>
 
 #include <algorithm>
@@ -75,6 +78,27 @@ QString richterAnzeige(const Veranstaltung &v, const Turnier *t, const Runde *r,
 QString nameMitSperre(const Starter &s)
 {
     return istGesperrt(s) ? QCoreApplication::translate("tz::AblaufSeite", "%1 (gesperrt)").arg(paarName(s)) : paarName(s);
+}
+
+QString tagFilterText(const std::string &iso)
+{
+    const QDate d = QDate::fromString(QString::fromStdString(iso), Qt::ISODate);
+    return d.isValid() ? anzeigeLocale().toString(d, datumsmuster(QStringLiteral("ddd dd.MM."))) : QString::fromStdString(iso);
+}
+
+QString sonderstartName(Sonderstart s)
+{
+    switch (s) {
+    case Sonderstart::Keine: break;
+    case Sonderstart::MittanzenderSieger: return QObject::tr("mittanzender Sieger");
+    case Sonderstart::Aufsteiger: return QObject::tr("Aufsteiger");
+    }
+    return QObject::tr("ohne Besonderheit");
+}
+
+QString sonderstartZusatz(Sonderstart s)
+{
+    return s == Sonderstart::Keine ? QString() : QStringLiteral(" (") + sonderstartName(s) + u')';
 }
 
 } // namespace tz
