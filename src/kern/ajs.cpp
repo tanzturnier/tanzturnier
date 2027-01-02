@@ -1040,7 +1040,9 @@ void uebernehmeAjsWertungen(AjsRunde &ziel, const AjsRunde &beginn, const AjsRun
             setzeAjsWerte(ziel, std::get<0>(s), std::get<1>(s), std::get<2>(s), neu);
 }
 
-// Steht `q` in der Rangfolge vor `p`?
+// Steht `q` in der Rangfolge vor `p`? Höhere Gesamtpunkte (Kreuze) oder besserer Skatingplatz; Gleichstand =
+// geteilter Platz. Rückzug vor der Runde und Disqualifikation: hinter allen anderen, der letzte Platz wird
+// geteilt (Annahme bei mehreren, offene Frage 4).
 static bool stehtVor(const AjsAuswertung &e, const AjsPaarergebnis &q, const AjsPaarergebnis &p)
 {
     if (q.letzter != p.letzter)
@@ -1546,168 +1548,257 @@ bool ajsAlleGleichstehend(const Runde &r, const AjsAuswertung &e, bool zumFinale
     return w.gleichstandAnGrenze && w.mitAllen == static_cast<int>(r.startnummern.size());
 }
 
+namespace {
+
+// Legt die Runde(n) nach einer absolut gewerteten an. Erst prüft sie alles, dann ändert sie das Turnier.
+class AjsFolgerunde
+{
+public:
+    AjsFolgerunde(Turnier &t, int ri, int anzahl, Rundenart art, const Regelwerk &regeln, std::string *fehler)
+        : m_t(t), m_ri(ri), m_anzahl(anzahl), m_art(art), m_regeln(regeln), m_fehler(fehler)
+    {
+    }
+
+    bool lege(const std::string &option)
+    {
+        if (m_ri < 0 || m_ri >= static_cast<int>(m_t.runden.size()) || !istAjsRunde(alt()))
+            return nicht(satz("Keine AJS-Runde gewählt."));
+        m_e = werteAjsRunde(m_t, alt());
+        if (!m_e.auswertbar)
+            return nicht(satz("Die AJS-Runde ist noch nicht auswertbar."));
+        if (m_anzahl < 2)
+            return nicht(satz("Die nächste Runde braucht mindestens zwei Paare."));
+        if (!bestimmeZiele(option) || !pruefePunkteschnitt() || !pruefeAnzahl() || !pruefeSetzliste())
+            return false;
+        for (std::size_t i = 0; i < static_cast<std::size_t>(m_anzahl); ++i)
+            if (m_e.paare[m_e.rangfolge[i]].disqualifiziert)
+                return nicht(satz("Paar %1 ist disqualifiziert und kann nicht weiterkommen.", m_e.paare[m_e.rangfolge[i]].startnummer));
+        haengeAn(neueRunde());
+        if (m_parallel || (m_rang && zielphase().typ == Phasentyp::Auswahl)) {
+            if (!stelleAnderswertigeUm())
+                return false;
+            if (m_parallel || !istAjsRunde(m_t.runden.back()))
+                return true;
+        }
+        return schliesseAjsRundeAb();
+    }
+
+private:
+    bool nicht(const std::string &s)
+    {
+        if (m_fehler)
+            *m_fehler = s;
+        return false;
+    }
+
+    Runde &alt() { return m_t.runden[static_cast<std::size_t>(m_ri)]; }
+    const Schrittziel &zielphase() const { return m_ziele.back(); }
+    bool finale() const { return zielphase().typ == Phasentyp::Platzierung; }
+
+    // Zielphase aus dem Ablauf (Regel-Engine Schritt 5): die Rundenart des
+    // Aufrufers ist die Wahl der Chairperson, die Engine bildet sie auf die Phase ab.
+    bool bestimmeZiele(const std::string &option)
+    {
+        m_rang = punkteschnittphase(m_t, m_ri, m_regeln);
+        if (option.empty() && offeneEntscheidung(m_t, m_ri, m_anzahl, m_regeln).noetig)
+            return nicht(satz("Nach dieser Runde verlangt der Ablauf eine Entscheidung der Turnierleitung."));
+        Schrittanfrage anfrage;
+        anfrage.runde = m_ri;
+        anfrage.paare = m_anzahl;
+        if (!m_rang) // dort folgt die Phase allein aus dem Ablauf
+            anfrage.wunsch = phasentypDerArt(m_art);
+        anfrage.option = option;
+        const Engineschritt schritt = naechsterSchritt(m_t, m_regeln, anfrage);
+        if (schritt.art != Schrittart::Phase)
+            return nicht(schritt.fehler.empty() ? satz("Der Ablauf sieht nach dieser Runde keine weitere Runde vor.")
+                                                : schritt.fehler);
+        // Nur bei punkteschnitt@1: Battle um Platz 3 und um Platz 1 (TAF E.1.7.4), jedes mit seinem Feld aus dem Ablauf.
+        m_parallel = m_rang && schritt.ziele.size() > 1;
+        if (schritt.ziele.empty() || (schritt.ziele.size() != 1 && !m_parallel))
+            return nicht(satz("Der Ablauf sieht parallele Phasen vor; das kann der geführte Ablauf noch nicht."));
+        m_ziele = schritt.ziele; // hintere Plätze zuerst, die letzte Runde vergibt Platz 1
+        std::stable_sort(m_ziele.begin(), m_ziele.end(), [](const Schrittziel &a, const Schrittziel &b) { return a.platzVon > b.platzVon; });
+        return true;
+    }
+
+    bool pruefePunkteschnitt()
+    {
+        if (!m_rang)
+            return true;
+        const std::string h = punkteschnittHindernis(*m_rang, m_e, m_anzahl);
+        if (h.empty())
+            return true;
+        const Punkteschnittabwaegung x = punkteschnittAbwaegung(*m_rang, m_e);
+        if (!x.noetig())
+            return nicht(h);
+        if ((m_anzahl != x.zuWenige && m_anzahl != x.zuViele) || alt().schnittBegruendung.empty())
+            return nicht(x.grund);
+        m_begruendungBleibt = true; // die Chairperson wählt zwischen „weniger als die Hälfte“ und „mehr als die Höchstzahl“
+        return true;
+    }
+
+    bool pruefeAnzahl()
+    {
+        const AjsAuswahl w = ajsWeiterkommende(m_e, m_anzahl, finale());
+        if (m_anzahl != w.mitAllen && !(w.wahl && m_anzahl == w.ohne)) {
+            if (m_anzahl > w.mitAllen)
+                return nicht(satz("Höchstens %1 Paare können weiterkommen: Die übrigen sind zurückgezogen oder disqualifiziert.", w.mitAllen));
+            if (w.gleichstandAnGrenze && m_anzahl == w.ohne)
+                return nicht(satz("Bei Gleichstand an der Grenze kommen nach WDSF alle Gleichstehenden weiter (%1 Paare; "
+                                  "Chairperson's Handbook 3.11, Rules E.8.1.2).",
+                                  w.mitAllen));
+            return nicht(w.wahl ? satz("%1 Paare sind wegen Punktgleichheit an der Grenze nicht möglich: %2 oder %3.", m_anzahl, w.ohne,
+                                       w.mitAllen)
+                                : satz("%1 Paare sind wegen Punktgleichheit an der Grenze nicht möglich: %2.", m_anzahl, w.mitAllen));
+        }
+        if (!m_rang && m_anzahl >= static_cast<int>(alt().startnummern.size()) && !ajsAlleGleichstehend(alt(), m_e, finale()))
+            return nicht(alt().zuQualifizieren > 0 ? satz("Es müssen Paare ausscheiden. Alle kommen nur bei Gleichstand an der Grenze von %1 Paaren weiter.", alt().zuQualifizieren)
+                                                   : satz("Es müssen Paare ausscheiden."));
+        return true;
+    }
+
+    bool pruefeSetzliste() // der Battles: der Setzplatz bestimmt den Gegner
+    {
+        if (!m_rang)
+            return true;
+        int grenze = m_anzahl;
+        for (const auto &[name, wert] : m_rang->auswahl->parameter)
+            if (name == "uebrige") // Crew-Battle: Platz 3 und 4 tanzen auch noch
+                grenze += std::atoi(wert.c_str());
+        const std::string h = redanceOffen(m_t, m_ri, grenze, m_regeln);
+        if (h.empty())
+            return true;
+        if (alt().schnittBegruendung.empty())
+            return nicht(h);
+        m_begruendungBleibt = true; // Verzicht auf den Redance, steht im Turnierbericht
+        return true;
+    }
+
+    Runde neueRunde()
+    {
+        Runde neu;
+        neu.art = m_rang ? rundenartDesTyps(zielphase().typ, false) : m_art;
+        if (alt().taenze.size() == m_t.taenze.size()) // vier Tänze der großen Vorrunden gelten nur dort
+            neu.taenze = alt().taenze;
+        // Wertungsgericht des Turniers (leere Liste), nicht das der alten Runde: Ersatz
+        // und Ausfall gelten damit auch hier (setzeWertungsrichter).
+        for (std::size_t i = 0; i < static_cast<std::size_t>(m_anzahl); ++i)
+            neu.startnummern.push_back(m_e.paare[m_e.rangfolge[i]].startnummer);
+        if (ajsMitSkating(alt().ajs.regeln)) // Freilose; AJS 3.0 rechnet weiter wie bisher
+            for (int nr : wdsfGesetzteInFolgerunde(m_t, m_ri, m_regeln))
+                if (!enthaeltZahl(neu.startnummern, nr))
+                    neu.startnummern.push_back(nr);
+        std::sort(neu.startnummern.begin(), neu.startnummern.end());
+        uebernimmAjs(neu);
+        setzePhase(neu, zielphase(), m_ri);
+        setzeRundenangaben(neu, m_t, m_regeln);
+        if (finale())
+            belegeAjsFinaltaenzeVor(m_t, neu, m_regeln);
+        uebernimmRueckzuege(neu);
+        return neu;
+    }
+
+    void uebernimmAjs(Runde &neu)
+    {
+        neu.verfahren = Wertungsverfahren::Ajs;
+        const AjsRegeln &geladen = ajsRegelnDerFassung(m_regeln, m_t, -1, alt().ajs.regeln.fassung);
+        neu.ajs.regeln = geladen.vorhanden ? geladen : alt().ajs.regeln;
+        neu.ajs.regelwerk = alt().ajs.regelwerk;
+        neu.ajs.gruppen = ajsGruppenImGericht(alt().ajs.gruppen, effektiveWertungsrichter(m_t, alt()), m_t.wertungsrichterIds);
+        for (int id : m_t.ablauf.ajsAusgefallen)
+            if (ajsGruppeVon(neu.ajs, id) >= 0)
+                setzeAjsAusgefallen(neu.ajs, id, true);
+        neu.ajs.tanzarten = tanzartenFuer(neu.ajs.regeln, finale(), effektiveTaenze(m_t, neu).size());
+    }
+
+    // Rückzug (HB 1.22): wer sich trotz Rückzug qualifiziert, steht mit Rückzug
+    // vor der Runde in der neuen Runde – Letzter, niemand rückt nach.
+    void uebernimmRueckzuege(Runde &neu)
+    {
+        for (const Rundenausfall &x : alt().ausfaelle) {
+            if (x.art == Ausfallart::Disqualifikation || !enthaeltZahl(neu.startnummern, x.startnummer))
+                continue;
+            if (std::none_of(neu.ausfaelle.begin(), neu.ausfaelle.end(), [&x](const Rundenausfall &y) { return y.startnummer == x.startnummer; }))
+                neu.ausfaelle.push_back({x.startnummer, 0, x.art, x.entschuldigt, x.begruendung});
+        }
+    }
+
+    void haengeAn(const Runde &neu)
+    {
+        alt().schnitt = m_anzahl;
+        if (m_rang && !m_begruendungBleibt) // Begründung einer früheren Wahl
+            alt().schnittBegruendung.clear();
+        // Spätere Runden fallen weg: Runde `ri` ist wieder offen (Rücknahme, Schritt 6).
+        // Schema 2: eine vom Ablauf gesetzte Phase bleibt (Schritt 8, Kleinfund 5c).
+        if (m_ri + 1 < static_cast<int>(m_t.runden.size()) && !phaseVomAblaufGesetzt(m_t, m_ri, m_regeln))
+            gibPhaseFrei(alt());
+        m_t.runden.erase(m_t.runden.begin() + m_ri + 1, m_t.runden.end());
+        for (const Schrittziel &z : m_ziele) {
+            m_t.runden.push_back(neu);
+            if (m_parallel) {
+                m_t.runden.back().startnummern = z.starter;
+                setzePhase(m_t.runden.back(), z, m_ri);
+                setzeRundenangaben(m_t.runden.back(), m_t, m_regeln);
+            }
+        }
+        normalisiere(m_t);
+    }
+
+    // Neue Runden, die der Ablauf anders als absolut werten lässt.
+    bool stelleAnderswertigeUm()
+    {
+        for (int i = m_ri + 1; i < static_cast<int>(m_t.runden.size()); ++i) {
+            const std::vector<Wertungsangebot> w = zulaessigeWertungen(m_t, i, m_regeln);
+            if (!w.empty() && w.front().erfassung != "ajsWerte") {
+                halteSchnappschussFest(m_t, i, m_regeln);
+                if (!stelleRundeAufWertungUm(m_t, i, w.front().name, m_regeln, m_fehler))
+                    return false;
+            }
+            if (folgeStehtFest(m_t.runden[static_cast<std::size_t>(i)])) // Paarungen nach der Setzliste
+                loseStartfolge(m_t, i, 0, {});
+        }
+        return true;
+    }
+
+    bool schliesseAjsRundeAb()
+    {
+        // Toleranz nach der Vorgabe des neuen Rundentyps (HB 4.2); 0 = Pflichtauswahl.
+        const int ni = static_cast<int>(m_t.runden.size()) - 1;
+        Runde &neu = m_t.runden.back();
+        const AjsRegeln &g = neu.ajs.regeln;
+        neu.ajs.toleranz = ajsToleranzvorgabe(g, m_t.turnierform, ajsRundentypImTurnier(g, m_t, ni)).hundertstel;
+        neu.ajs.kriterien = ajsKriterienvorgabe(g, m_t.turnierform, ajsRundentypImTurnier(g, m_t, ni));
+        if (ajsMitSkating(g) && !finale()) // verlangte Kreuze wie nach einer Kreuzrunde
+            neu.zuQualifizieren = zielgroesseFolgerunde(m_t, m_ri, static_cast<int>(neu.startnummern.size()), m_regeln);
+        halteSchnappschussFest(m_t, ni, m_regeln);
+        // Die absolute Wertung geht nur weiter, wo die neue Phase sie zulässt; im
+        // eigenen Ablauf gilt immer die Vorgabe der Phase.
+        const std::vector<Wertungsangebot> angebot = zulaessigeWertungen(m_t, ni, m_regeln);
+        const bool erlaubt = std::any_of(angebot.begin(), angebot.end(), [](const Wertungsangebot &x) { return x.erfassung == "ajsWerte"; });
+        if (!angebot.empty() && (!erlaubt || m_rang) && angebot.front().erfassung != "ajsWerte")
+            return stelleRundeAufWertungUm(m_t, ni, angebot.front().name, m_regeln, m_fehler);
+        return true;
+    }
+
+    Turnier &m_t;
+    const int m_ri;
+    const int m_anzahl;
+    const Rundenart m_art;
+    const Regelwerk &m_regeln;
+    std::string *m_fehler;
+    AjsAuswertung m_e;
+    const Phase *m_rang = nullptr; // eigener Ablauf mit punkteschnitt@1
+    std::vector<Schrittziel> m_ziele;
+    bool m_parallel = false;
+    bool m_begruendungBleibt = false;
+};
+
+} // namespace
+
 bool legeFolgerundeNachAjsAn(Turnier &t, int ri, int anzahl, Rundenart art, const Regelwerk &regeln, std::string *fehler,
                              const std::string &option)
 {
-    auto nicht = [fehler](const std::string &s) {
-        if (fehler)
-            *fehler = s;
-        return false;
-    };
-    if (ri < 0 || ri >= static_cast<int>(t.runden.size()) || !istAjsRunde(t.runden[static_cast<std::size_t>(ri)]))
-        return nicht(satz("Keine AJS-Runde gewählt."));
-    const Runde &alt = t.runden[static_cast<std::size_t>(ri)];
-    const AjsAuswertung e = werteAjsRunde(t, alt);
-    if (!e.auswertbar)
-        return nicht(satz("Die AJS-Runde ist noch nicht auswertbar."));
-    if (anzahl < 2)
-        return nicht(satz("Die nächste Runde braucht mindestens zwei Paare."));
-    // Zielphase aus dem Ablauf (Regel-Engine Schritt 5): die Rundenart des
-    // Aufrufers ist die Wahl der Chairperson, die Engine bildet sie auf die Phase ab.
-    const Phase *rang = punkteschnittphase(t, ri, regeln); // eigener Ablauf mit punkteschnitt@1
-    if (option.empty() && offeneEntscheidung(t, ri, anzahl, regeln).noetig)
-        return nicht(satz("Nach dieser Runde verlangt der Ablauf eine Entscheidung der Turnierleitung."));
-    Schrittanfrage anfrage;
-    anfrage.runde = ri;
-    anfrage.paare = anzahl;
-    if (!rang) // dort folgt die Phase allein aus dem Ablauf
-        anfrage.wunsch = phasentypDerArt(art);
-    anfrage.option = option;
-    const Engineschritt schritt = naechsterSchritt(t, regeln, anfrage);
-    if (schritt.art != Schrittart::Phase)
-        return nicht(schritt.fehler.empty() ? satz("Der Ablauf sieht nach dieser Runde keine weitere Runde vor.")
-                                            : schritt.fehler);
-    // Nur bei punkteschnitt@1: Battle um Platz 3 und um Platz 1 (TAF E.1.7.4), jedes mit seinem Feld aus dem Ablauf.
-    const bool parallel = rang && schritt.ziele.size() > 1;
-    if (schritt.ziele.empty() || (schritt.ziele.size() != 1 && !parallel))
-        return nicht(satz("Der Ablauf sieht parallele Phasen vor; das kann der geführte Ablauf noch nicht."));
-    std::vector<Schrittziel> ziele = schritt.ziele; // hintere Plätze zuerst, die letzte Runde vergibt Platz 1
-    std::stable_sort(ziele.begin(), ziele.end(), [](const Schrittziel &a, const Schrittziel &b) { return a.platzVon > b.platzVon; });
-    const Schrittziel &zielphase = ziele.back();
-    const bool finale = zielphase.typ == Phasentyp::Platzierung;
-    bool abgewogen = false; // die Chairperson wählt zwischen „weniger als die Hälfte“ und „mehr als die Höchstzahl“
-    if (rang)
-        if (const std::string h = punkteschnittHindernis(*rang, e, anzahl); !h.empty()) {
-            const Punkteschnittabwaegung x = punkteschnittAbwaegung(*rang, e);
-            if (!x.noetig())
-                return nicht(h);
-            if ((anzahl != x.zuWenige && anzahl != x.zuViele) || alt.schnittBegruendung.empty())
-                return nicht(x.grund);
-            abgewogen = true;
-        }
-    const AjsAuswahl w = ajsWeiterkommende(e, anzahl, finale);
-    if (anzahl != w.mitAllen && !(w.wahl && anzahl == w.ohne)) {
-        if (anzahl > w.mitAllen)
-            return nicht(satz("Höchstens %1 Paare können weiterkommen: Die übrigen sind zurückgezogen oder disqualifiziert.", w.mitAllen));
-        if (w.gleichstandAnGrenze && anzahl == w.ohne)
-            return nicht(satz("Bei Gleichstand an der Grenze kommen nach WDSF alle Gleichstehenden weiter (%1 Paare; "
-                              "Chairperson's Handbook 3.11, Rules E.8.1.2).",
-                              w.mitAllen));
-        return nicht(w.wahl ? satz("%1 Paare sind wegen Punktgleichheit an der Grenze nicht möglich: %2 oder %3.", anzahl, w.ohne,
-                                   w.mitAllen)
-                            : satz("%1 Paare sind wegen Punktgleichheit an der Grenze nicht möglich: %2.", anzahl, w.mitAllen));
-    }
-    if (!rang && anzahl >= static_cast<int>(alt.startnummern.size()) && !ajsAlleGleichstehend(alt, e, finale))
-        return nicht(alt.zuQualifizieren > 0 ? satz("Es müssen Paare ausscheiden. Alle kommen nur bei Gleichstand an der Grenze von %1 Paaren weiter.", alt.zuQualifizieren)
-                                             : satz("Es müssen Paare ausscheiden."));
-    bool redanceVerzicht = false;
-    if (rang) { // Setzliste der Battles: der Setzplatz bestimmt den Gegner
-        int grenze = anzahl;
-        for (const auto &[name, wert] : rang->auswahl->parameter)
-            if (name == "uebrige") // Crew-Battle: Platz 3 und 4 tanzen auch noch
-                grenze += std::atoi(wert.c_str());
-        if (const std::string h = redanceOffen(t, ri, grenze, regeln); !h.empty()) {
-            if (alt.schnittBegruendung.empty())
-                return nicht(h);
-            redanceVerzicht = true; // mit Begründung, sie bleibt für den Turnierbericht stehen
-        }
-    }
-    for (std::size_t i = 0; i < static_cast<std::size_t>(anzahl); ++i)
-        if (e.paare[e.rangfolge[i]].disqualifiziert)
-            return nicht(satz("Paar %1 ist disqualifiziert und kann nicht weiterkommen.", e.paare[e.rangfolge[i]].startnummer));
-    Runde neu;
-    neu.art = rang ? rundenartDesTyps(zielphase.typ, false) : art;
-    if (alt.taenze.size() == t.taenze.size()) // vier Tänze der großen Vorrunden gelten nur dort
-        neu.taenze = alt.taenze;
-    // Wertungsgericht des Turniers (leere Liste), nicht das der alten Runde: Ersatz
-    // und Ausfall gelten damit auch hier (setzeWertungsrichter).
-    for (std::size_t i = 0; i < static_cast<std::size_t>(anzahl); ++i)
-        neu.startnummern.push_back(e.paare[e.rangfolge[i]].startnummer);
-    if (ajsMitSkating(alt.ajs.regeln)) // Freilose; AJS 3.0 rechnet weiter wie bisher
-        for (int nr : wdsfGesetzteInFolgerunde(t, ri, regeln))
-            if (!enthaeltZahl(neu.startnummern, nr))
-                neu.startnummern.push_back(nr);
-    std::sort(neu.startnummern.begin(), neu.startnummern.end());
-    neu.verfahren = Wertungsverfahren::Ajs;
-    const AjsRegeln &geladen = ajsRegelnDerFassung(regeln, t, -1, alt.ajs.regeln.fassung);
-    const AjsRegeln &g = geladen.vorhanden ? geladen : alt.ajs.regeln;
-    neu.ajs.regeln = g;
-    neu.ajs.regelwerk = alt.ajs.regelwerk;
-    neu.ajs.gruppen = ajsGruppenImGericht(alt.ajs.gruppen, effektiveWertungsrichter(t, alt), t.wertungsrichterIds);
-    for (int id : t.ablauf.ajsAusgefallen)
-        if (ajsGruppeVon(neu.ajs, id) >= 0)
-            setzeAjsAusgefallen(neu.ajs, id, true);
-    neu.ajs.tanzarten = tanzartenFuer(g, finale, effektiveTaenze(t, neu).size());
-    setzePhase(neu, zielphase, ri);
-    setzeRundenangaben(neu, t, regeln);
-    if (finale)
-        belegeAjsFinaltaenzeVor(t, neu, regeln);
-    // Rückzug (HB 1.22): wer sich trotz Rückzug qualifiziert, steht mit Rückzug
-    // vor der Runde in der neuen Runde – Letzter, niemand rückt nach.
-    for (const Rundenausfall &x : alt.ausfaelle)
-        if (x.art != Ausfallart::Disqualifikation && enthaeltZahl(neu.startnummern, x.startnummer)) {
-            bool schon = false;
-            for (const Rundenausfall &y : neu.ausfaelle)
-                schon = schon || y.startnummer == x.startnummer;
-            if (!schon)
-                neu.ausfaelle.push_back({x.startnummer, 0, x.art, x.entschuldigt, x.begruendung});
-        }
-    t.runden[static_cast<std::size_t>(ri)].schnitt = anzahl;
-    if (rang && !abgewogen && !redanceVerzicht) // Begründung einer früheren Wahl
-        t.runden[static_cast<std::size_t>(ri)].schnittBegruendung.clear();
-    // Spätere Runden fallen weg: Runde `ri` ist wieder offen (Rücknahme, Schritt 6).
-    // Schema 2: eine vom Ablauf gesetzte Phase bleibt (Schritt 8, Kleinfund 5c).
-    if (ri + 1 < static_cast<int>(t.runden.size()) && !phaseVomAblaufGesetzt(t, ri, regeln))
-        gibPhaseFrei(t.runden[static_cast<std::size_t>(ri)]);
-    t.runden.erase(t.runden.begin() + ri + 1, t.runden.end());
-    for (const Schrittziel &z : ziele) {
-        t.runden.push_back(neu);
-        if (parallel) {
-            t.runden.back().startnummern = z.starter;
-            setzePhase(t.runden.back(), z, ri);
-            setzeRundenangaben(t.runden.back(), t, regeln);
-        }
-    }
-    normalisiere(t);
-    if (parallel || (rang && zielphase.typ == Phasentyp::Auswahl)) {
-        for (int i = ri + 1; i < static_cast<int>(t.runden.size()); ++i) {
-            const std::vector<Wertungsangebot> w1 = zulaessigeWertungen(t, i, regeln);
-            if (!w1.empty() && w1.front().erfassung != "ajsWerte") {
-                halteSchnappschussFest(t, i, regeln);
-                if (!stelleRundeAufWertungUm(t, i, w1.front().name, regeln, fehler))
-                    return false;
-            }
-            if (folgeStehtFest(t.runden[static_cast<std::size_t>(i)])) // Paarungen nach der Setzliste
-                loseStartfolge(t, i, 0, {});
-        }
-        if (parallel || !istAjsRunde(t.runden.back()))
-            return true;
-    }
-    // Toleranz nach der Vorgabe des neuen Rundentyps (HB 4.2); 0 = Pflichtauswahl.
-    const int ni = static_cast<int>(t.runden.size()) - 1;
-    const AjsRegeln &gn = t.runden.back().ajs.regeln; // `g` kann nach push_back ungültig sein
-    t.runden.back().ajs.toleranz = ajsToleranzvorgabe(gn, t.turnierform, ajsRundentypImTurnier(gn, t, ni)).hundertstel;
-    t.runden.back().ajs.kriterien = ajsKriterienvorgabe(gn, t.turnierform, ajsRundentypImTurnier(gn, t, ni));
-    if (ajsMitSkating(gn) && !finale) // verlangte Kreuze wie nach einer Kreuzrunde
-        t.runden.back().zuQualifizieren = zielgroesseFolgerunde(t, ri, static_cast<int>(t.runden.back().startnummern.size()), regeln);
-    halteSchnappschussFest(t, ni, regeln);
-    // Die absolute Wertung geht nur weiter, wo die neue Phase sie zulässt; im
-    // eigenen Ablauf gilt immer die Vorgabe der Phase.
-    const std::vector<Wertungsangebot> angebot = zulaessigeWertungen(t, ni, regeln);
-    const bool erlaubt = std::any_of(angebot.begin(), angebot.end(), [](const Wertungsangebot &x) { return x.erfassung == "ajsWerte"; });
-    if (!angebot.empty() && (!erlaubt || rang) && angebot.front().erfassung != "ajsWerte")
-        return stelleRundeAufWertungUm(t, ni, angebot.front().name, regeln, fehler);
-    return true;
+    return AjsFolgerunde(t, ri, anzahl, art, regeln, fehler).lege(option);
 }
 
 namespace {
