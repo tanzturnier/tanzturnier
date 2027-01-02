@@ -688,6 +688,106 @@ Kombinationsturnier kombinationsturnier(const Veranstaltung &v, int id)
 
 } // namespace
 
+namespace {
+
+// Ergebnis, aus dem die Urkunden entstehen.
+struct Urkundenstand {
+    Turnierendstand stand;
+    bool errechnet = false; // errechnete Kombination: ohne Runden
+    int endrunde = -1;
+
+    bool endrundeGewertet() const
+    {
+        if (errechnet)
+            return true; // steht fest, sonst gäbe es kein Ergebnis
+        const auto &zeilen = stand.ergebnis.zeilen;
+        const Turnier &t = *stand.getanzt;
+        if (stand.kombiniert) // die Endrunde kann ganz dem anderen Turnier gehören
+            return !zeilen.empty() && endrunde >= 0 && werteRunde(t, t.runden[static_cast<std::size_t>(endrunde)]).auswertbar;
+        return std::any_of(zeilen.begin(), zeilen.end(),
+                           [&](const auto &z) { return z.letzteRunde == endrunde && endrunde >= 0 && !z.platz.ohnePlatz(); });
+    }
+};
+
+// Warum es (noch) keine Urkunden gibt; leer = es gibt welche.
+QString urkundenhindernis(const Veranstaltung &v, const Urkundenstand &u)
+{
+    const Turnier &t = *u.stand.getanzt;
+    if (!u.errechnet && istSichtung(t))
+        return QSATZ("Eine Sichtung vergibt keine Plätze, Urkunden mit Platz gibt es nicht. Die Klassen stehen in der Ergebnisliste.");
+    if (!u.endrundeGewertet())
+        return QStringLiteral("Urkunden gibt es erst mit dem Ergebnis der Endrunde.");
+    // Eine offene Stichrunde entscheidet Plätze mit: vorher keine Urkunde mit Platz.
+    return u.errechnet ? QString() : q(stichrundeHaeltErgebnisAuf(t, regelnDesTurniers(v, t)));
+}
+
+bool urkundeGewaehlt(const Urkundenauftrag &a, const Urkundenstand &u, const Ergebniszeile &z)
+{
+    if (z.platz.ohnePlatz() || z.status == Ergebnisstatus::Disqualifiziert)
+        return false;
+    switch (a.auswahl) {
+    case Urkundenauftrag::Auswahl::Alle: return true;
+    case Urkundenauftrag::Auswahl::Endrunde: return z.letzteRunde == u.endrunde || gehoertZurSiegerehrung(u.stand, z); // errechnete Kombination: ohne Runden, alle
+    case Urkundenauftrag::Auswahl::Plaetze: return z.platz.von >= a.von && z.platz.von <= a.bis;
+    case Urkundenauftrag::Auswahl::Einzeln: return z.startnummer == a.startnummer;
+    }
+    return true;
+}
+
+// Was auf jeder Urkunde eines Turniers gleich ist.
+struct Urkundentext {
+    QString veranstaltung, turnier, ortDatum, leiter;
+};
+
+Urkundentext urkundentext(const Veranstaltung &v, const Turnier &t)
+{
+    const Funktionaer *tl = turnierleiterVon(v, t);
+    QString ortDatum = q(v.turnierstaette.ort);
+    const QString tag = datum(t.datum.empty() ? v.datumVon : t.datum);
+    if (!tag.isEmpty())
+        ortDatum += (ortDatum.isEmpty() ? QString() : tx(", den ")) + tag;
+    return {q(v.titel), bezeichnung(turnierBezeichnung(t)), ortDatum,
+            tx(q(leiterbezeichnung(t))) + (tl ? QStringLiteral(": ") + q(tl->name) : QString())};
+}
+
+// Urkunde ohne eigenes Layout, auf weißem Papier oder auf einem Vordruck.
+FreieSeite schlichteUrkunde(const Urkundeneinstellung &e, const Urkundentext &text, const QString &name, const QString &verein, const QString &platz)
+{
+    FreieSeite s;
+    const double l = e.aufVordruck ? e.linksMm : 25, r = e.aufVordruck ? e.rechtsMm : 25;
+    const double b = kA4Breite - l - r;
+    double y = e.aufVordruck ? e.obenMm : 40;
+    if (!e.aufVordruck) {
+        FreiesFeld rahmen;
+        rahmen.x = 12;
+        rahmen.y = 12;
+        rahmen.b = kA4Breite - 24;
+        rahmen.h = kA4Hoehe - 24;
+        rahmen.rahmen = true;
+        s.felder << rahmen;
+        s.bildPfad = q(e.bildPfad);
+        s.felder << feld(l, y, b, 22, tx("Urkunde"), 40, true);
+        y += 34;
+    }
+    s.felder << feld(l, y, b, 10, text.veranstaltung, 16);
+    y += 13;
+    s.felder << feld(l, y, b, 10, text.turnier, 14);
+    y += 24;
+    s.felder << feld(l, y, b, 22, platz, 36, true);
+    y += 32;
+    s.felder << feld(l, y, b, 12, name, 20, true);
+    y += 15;
+    if (!verein.isEmpty())
+        s.felder << feld(l, y, b, 9, verein, 14);
+    y += 50;
+    s.felder << feld(l, y, b / 2 - 5, 8, text.ortDatum, 11, false, 0x0001 | 0x0080); // links, unten
+    s.felder << linie(l + b / 2 + 5, y + 8, b / 2 - 5);
+    s.felder << feld(l + b / 2 + 5, y + 9, b / 2 - 5, 6, text.leiter, 9);
+    return s;
+}
+
+} // namespace
+
 Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
 {
     Urkundenauftrag a = auftrag;
@@ -710,110 +810,39 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
     if (a.kombination > 0)
         d.turnier = bezeichnung(q(kombi.turnier.titel));
     const Turnier &t = a.kombination > 0 ? kombi.turnier : v.turniere[static_cast<std::size_t>(a.turnierIndex)];
-    const Urkundeneinstellung &e = a.eigeneDarstellung ? a.darstellung : v.urkunden;
     // Gemeinsam getanzte Turniere: jedes mit seinen Paaren und Plätzen (TSO F I 7.1.10).
-    const Turnierendstand stand = a.kombination > 0 ? Turnierendstand{&t, false, kombi.ergebnis} : endstandDesTurniers(v, t);
-    const Gesamtergebnis &g = stand.ergebnis;
-    const Turnier &getanzt = *stand.getanzt;
-    const int endrunde = indexDerPlatzierungsrunde(getanzt);
-    bool endrundeGewertet = a.kombination > 0; // steht fest, sonst gäbe es kein Ergebnis
-    for (const auto &z : g.zeilen)
-        endrundeGewertet = endrundeGewertet || (z.letzteRunde == endrunde && endrunde >= 0 && !z.platz.ohnePlatz());
-    if (stand.kombiniert) // die Endrunde kann ganz dem anderen Turnier gehören
-        endrundeGewertet = !g.zeilen.empty() && endrunde >= 0 && werteRunde(getanzt, getanzt.runden[static_cast<std::size_t>(endrunde)]).auswertbar;
-    if (a.kombination <= 0 && istSichtung(getanzt)) {
-        d.fehler = QSATZ("Eine Sichtung vergibt keine Plätze, Urkunden mit Platz gibt es nicht. Die Klassen stehen in der Ergebnisliste.");
+    Urkundenstand u{a.kombination > 0 ? Turnierendstand{&t, false, kombi.ergebnis} : endstandDesTurniers(v, t), a.kombination > 0};
+    const Turnier &getanzt = *u.stand.getanzt;
+    u.endrunde = indexDerPlatzierungsrunde(getanzt);
+    d.fehler = urkundenhindernis(v, u);
+    if (!d.fehler.isEmpty())
         return d;
-    }
-    if (!endrundeGewertet) {
-        d.fehler = QStringLiteral("Urkunden gibt es erst mit dem Ergebnis der Endrunde.");
-        return d;
-    }
-    // Eine offene Stichrunde entscheidet Plätze mit: vorher keine Urkunde mit Platz.
-    if (a.kombination <= 0)
-        if (const std::string f = stichrundeHaeltErgebnisAuf(getanzt, regelnDesTurniers(v, getanzt)); !f.empty()) {
-            d.fehler = q(f);
-            return d;
-        }
-    const Funktionaer *tl = turnierleiterVon(v, t);
-    QString ortDatum = q(v.turnierstaette.ort);
-    const QString tag = datum(t.datum.empty() ? v.datumVon : t.datum);
-    if (!tag.isEmpty())
-        ortDatum += (ortDatum.isEmpty() ? QString() : tx(", den ")) + tag;
+    const Urkundentext text = urkundentext(v, t);
     const Layout *layout = gewaehltesLayout(v, a.layout, v.urkundenLayout, LayoutArt::Urkunde);
     const QHash<QString, QString> grundwerte = urkundenGrundwerte(v, t);
     if (layout)
         setzeBlatt(d, *layout);
-    for (const auto &z : g.zeilen) {
-        if (z.platz.ohnePlatz() || z.status == Ergebnisstatus::Disqualifiziert)
+    for (const auto &z : u.stand.ergebnis.zeilen) {
+        if (!urkundeGewaehlt(a, u, z))
             continue;
-        switch (a.auswahl) {
-        case Urkundenauftrag::Auswahl::Alle: break;
-        case Urkundenauftrag::Auswahl::Endrunde:
-            if (z.letzteRunde != endrunde && !gehoertZurSiegerehrung(stand, z)) // errechnete Kombination: ohne Runden, alle
-                continue;
-            break;
-        case Urkundenauftrag::Auswahl::Plaetze:
-            if (z.platz.von < a.von || z.platz.von > a.bis)
-                continue;
-            break;
-        case Urkundenauftrag::Auswahl::Einzeln:
-            if (z.startnummer != a.startnummer)
-                continue;
-            break;
-        }
         const Starter *st = starterMitNummer(v, getanzt, z.startnummer);
-        // 2 je Paar (Nutzerentscheidung 2026-12-20): zweimal dasselbe Blatt mit beiden Namen,
-        // eines für jede Person des Paares. Einzelstarter und Teams bekommen eines.
-        const int stueck = a.jePaar == 2 && st && st->art == StarterArt::Paar ? 2 : 1;
+        FreieSeite seite;
         if (layout) {
             QHash<QString, QString> w = grundwerte;
             urkundenPaarwerte(w, st, z.startnummer, &z.platz, 0);
             w[QStringLiteral("verein")] = vereinOderNation(t, st);
-            const FreieSeite seite = layoutSeite(*layout, v.layoutBilder, w, a.sprache);
-            for (int i = 0; i < stueck; ++i)
-                d.freieSeiten << seite;
-            continue;
-        }
-        {
+            seite = layoutSeite(*layout, v.layoutBilder, w, a.sprache);
+        } else {
             const QString name = st ? q(anzeigename(*st)) : tx("Nr. %1").arg(z.startnummer); // ohne Kennzeichen
-            const QString verein = vereinOderNation(t, st);
             const QString platzZeile = englisch() ? tx("Platz %1").arg(platzAusgabe(platzText(z.platz)))
                                                   : q(platzText(z.platz)) + QStringLiteral(" Platz");
-            FreieSeite s;
-            const double l = e.aufVordruck ? e.linksMm : 25, r = e.aufVordruck ? e.rechtsMm : 25;
-            const double b = kA4Breite - l - r;
-            double y = e.aufVordruck ? e.obenMm : 40;
-            if (!e.aufVordruck) {
-                FreiesFeld rahmen;
-                rahmen.x = 12;
-                rahmen.y = 12;
-                rahmen.b = kA4Breite - 24;
-                rahmen.h = kA4Hoehe - 24;
-                rahmen.rahmen = true;
-                s.felder << rahmen;
-                s.bildPfad = q(e.bildPfad);
-                s.felder << feld(l, y, b, 22, tx("Urkunde"), 40, true);
-                y += 34;
-            }
-            s.felder << feld(l, y, b, 10, q(v.titel), 16);
-            y += 13;
-            s.felder << feld(l, y, b, 10, bezeichnung(turnierBezeichnung(t)), 14);
-            y += 24;
-            s.felder << feld(l, y, b, 22, platzZeile, 36, true);
-            y += 32;
-            s.felder << feld(l, y, b, 12, name, 20, true);
-            y += 15;
-            if (!verein.isEmpty())
-                s.felder << feld(l, y, b, 9, verein, 14);
-            y += 50;
-            s.felder << feld(l, y, b / 2 - 5, 8, ortDatum, 11, false, 0x0001 | 0x0080); // links, unten
-            s.felder << linie(l + b / 2 + 5, y + 8, b / 2 - 5);
-            s.felder << feld(l + b / 2 + 5, y + 9, b / 2 - 5, 6,
-                             tx(q(leiterbezeichnung(t))) + (tl ? QStringLiteral(": ") + q(tl->name) : QString()), 9);
-            for (int i = 0; i < stueck; ++i)
-                d.freieSeiten << s;
+            seite = schlichteUrkunde(a.eigeneDarstellung ? a.darstellung : v.urkunden, text, name, vereinOderNation(t, st), platzZeile);
         }
+        // 2 je Paar (Nutzerentscheidung 2026-12-20): zweimal dasselbe Blatt mit beiden Namen,
+        // eines für jede Person des Paares. Einzelstarter und Teams bekommen eines.
+        const int stueck = a.jePaar == 2 && st && st->art == StarterArt::Paar ? 2 : 1;
+        for (int i = 0; i < stueck; ++i)
+            d.freieSeiten << seite;
     }
     if (d.freieSeiten.isEmpty())
         d.fehler = mitBezeichnung(QStringLiteral("Keine Paare für diese Auswahl."));
