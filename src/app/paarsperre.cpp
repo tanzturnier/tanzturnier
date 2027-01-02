@@ -1,12 +1,8 @@
 #include "app/expertenmodus.h"
 #include "app/paarsperre.h"
 
-#include "app/anzeigenamen.h"
-#include "app/starterbezeichnung.h"
+#include "app/sperrtext.h"
 #include "app/systemmeldung.h"
-#include "kern/nachtrag.h"
-#include "kern/paarsperre.h"
-#include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
 
 #include <QCoreApplication>
@@ -18,12 +14,6 @@ namespace tz {
 
 namespace {
 QString tr(const char *text) { return QCoreApplication::translate("tz", text); }
-
-// Meldet das Programm das Ergebnis an ESV oder WDSF?
-bool gehtAnVerband(const Turnier &t)
-{
-    return verbandDesTurniers(t) != Verband::TAF && (t.ausEsv || !t.turnierNummer.empty() || !t.wdsfNummer.empty());
-}
 } // namespace
 
 bool stehtInRunde(const Turnier &t, int starterId)
@@ -71,38 +61,7 @@ bool schalteSperre(QWidget *eltern, Kontext &k, int starterId, const Sperrfragen
         melde(tr("Starter sperren und die Sperre aufheben geht nur am Hauptrechner."));
         return false;
     }
-    const QString name = paarName(*s);
-    QString text;
-    if (sperren) {
-        text = tr("„%1“ vorläufig sperren?\n\n"
-                  "Der Starter verschwindet sofort von Webseiten, Monitoren, Ergebnisdaten, TV-Export und Videoausgabe, in allen Turnieren. "
-                  "Zu Runden, die noch nicht begonnen haben, tritt er nicht an. Alle Wertungen bleiben erhalten; „Sperre aufheben“ stellt alles wieder her.\n\n"
-                  "Im Programm, auf den Geräten der Wertungsrichter und der Turnierleitung und in Ausdrucken steht er weiterhin.").arg(name);
-        if (std::any_of(k.v->turniere.begin(), k.v->turniere.end(), [&](const Turnier &t) { return meldungVon(t, starterId) && gehtAnVerband(t); }))
-            text += QLatin1Char(' ') + tr("Auch die Ergebnismeldung an den Verband nennt ihn mit Namen, sie ist Pflicht. Soll sein Name dort vorerst fehlen, bitte vor dem Hochladen mit dem Verband sprechen.");
-        QStringList laufend;
-        for (int i = 0; i < static_cast<int>(k.v->turniere.size()); ++i) {
-            const Turnier &t = k.v->turniere[static_cast<std::size_t>(i)];
-            const Meldung *m = meldungVon(t, starterId);
-            if (!m || t.ablauf.zustand != Ablaufzustand::Laeuft || t.ablauf.schritt != Ablaufschritt::Wertung || t.ablauf.runde < 0
-                || t.ablauf.runde >= static_cast<int>(t.runden.size()))
-                continue;
-            const auto &feld = t.runden[static_cast<std::size_t>(t.ablauf.runde)].startnummern;
-            if (std::find(feld.begin(), feld.end(), m->startnummer) != feld.end())
-                laufend << QStringLiteral("„%1“").arg(anzeigeTitel(t, i));
-        }
-        if (!laufend.isEmpty())
-            text += QStringLiteral("\n\n") + tr("In der laufenden Runde von %1 bleibt er im Feld. Tanzt er dort nicht weiter, bitte wie sonst als Ausfall eintragen.").arg(laufend.join(QStringLiteral(", ")));
-        QStringList andere;
-        for (int id : weitereStarterDerPersonen(*k.v, starterId))
-            if (const Starter *x = findeStarter(*k.v, id); x && !x->gesperrt)
-                andere << QStringLiteral("„%1“").arg(paarName(*x));
-        if (!andere.isEmpty())
-            text += QStringLiteral("\n\n") + tr("Dieselbe Person ist auch gemeldet als: %1. Das bleibt sichtbar, bis Sie es ebenfalls sperren.").arg(andere.join(QStringLiteral(", ")));
-    } else {
-        text = tr("Sperre von „%1“ aufheben?\n\n"
-                  "Der Starter ist mit allen Wertungen und Plätzen sofort wieder zu sehen und tritt zu Runden, die noch nicht begonnen haben, wieder an.").arg(name);
-    }
+    const QString text = sperrRueckfrage(*k.v, starterId, sperren);
     if (!(f.frage ? f.frage(titel, text)
                   : Systemmeldung::bestaetige(eltern, titel, text, sperren ? tr("Sperren") : tr("Sperre aufheben"),
                                               sperren ? QMessageBox::Warning : QMessageBox::Question)))
@@ -115,31 +74,9 @@ bool schalteSperre(QWidget *eltern, Kontext &k, int starterId, const Sperrfragen
     const std::string zeit = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
     QStringList hinweise;
     for (int i = 0; i < static_cast<int>(k.v->turniere.size()); ++i) {
-        Turnier &t = k.v->turniere[static_cast<std::size_t>(i)];
-        const Meldung *m = meldungVon(t, starterId);
-        if (!m)
-            continue;
-        if (const QString wer = k.turnierBearbeitetVon ? k.turnierBearbeitetVon(t.id) : QString(); !wer.isEmpty()) {
-            hinweise << tr("„%1“ wird an %2 bearbeitet: Im Turnierbericht fehlt dort der Vermerk mit der Uhrzeit, bitte unter „Vorkommnisse“ eintragen.").arg(anzeigeTitel(t, i), wer);
-            if (!t.runden.empty())
-                hinweise << tr("„%1“ wird an %2 bearbeitet. Das Feld der nächsten Runde passt dort „Weiter“ an.").arg(anzeigeTitel(t, i), wer);
-            continue;
-        }
-        const int nr = m->startnummer;
-        vermerkeSperre(t, nr, sperren, zeit);
-        gleicheSperrenAb(*k.v, t, zeit);
-        if (const std::string h = sperrHinweisErsteRunde(*k.v, t); sperren && !h.empty())
-            hinweise << QStringLiteral("„%1“: %2").arg(anzeigeTitel(t, i), regelText(*k.v, t, kernText(h)));
-        if (sperren)
-            continue;
-        // Während der Sperre angelegt: Er steht nicht in der ersten Runde.
-        if (const std::string h = checkinRundenhinweis(*k.v, t, starterId, anzeigeTitel(t, i).toStdString()); !h.empty())
-            hinweise << kernText(h);
-        // Während der Sperre wurde die Runde begonnen: Das entscheidet die Turnierleitung.
-        for (const Runde &r : t.runden)
-            for (const Rundenausfall &a : r.ausfaelle)
-                if (a.sperre && a.startnummer == nr)
-                    hinweise << tr("„%1“: Nr. %2 fehlt in einer Runde, die inzwischen begonnen hat. Soll es dort noch gewertet werden, bitte den Ausfall von Hand entfernen.").arg(anzeigeTitel(t, i)).arg(nr);
+        const Turnier &t = k.v->turniere[static_cast<std::size_t>(i)];
+        if (meldungVon(t, starterId))
+            hinweise << sperreImTurnier(*k.v, i, starterId, sperren, zeit, k.turnierBearbeitetVon ? k.turnierBearbeitetVon(t.id) : QString());
     }
     if (k.geaendert)
         k.geaendert();

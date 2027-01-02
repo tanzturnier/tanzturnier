@@ -1,7 +1,8 @@
 #include "hoffnungsrundedialog.h"
 
+#include "hoffnungsrundentext.h"
+
 #include "kern/engine.h"
-#include "kern/formation.h"
 #include "kern/rundenablauf.h"
 
 #include <QComboBox>
@@ -36,7 +37,6 @@ std::optional<Hoffnungsrundenwahl> frageHoffnungsrunde(QWidget *eltern, const Tu
     const Hoffnungsrundenangebot a = hoffnungsrundenangebot(t, ri, regeln);
     if (ersatz())
         return ersatz()(a);
-    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     QDialog d(eltern);
     d.setWindowTitle(QObject::tr("Hoffnungsrunde"));
     auto *l = new QVBoxLayout(&d);
@@ -46,21 +46,14 @@ std::optional<Hoffnungsrundenwahl> frageHoffnungsrunde(QWidget *eltern, const Tu
     l->addWidget(erklaerung);
 
     // Angeboten wird nur, was keine Paare mit gleich vielen Kreuzen trennt; die Kreuzzahl am Schnitt steht dabei.
-    std::vector<int> summen;
-    {
-        const std::vector<int> alle = kreuzsummenDerRunde(r), aktiv = aktiveStarter(t, r);
-        for (std::size_t i = 0; i < alle.size() && i < r.startnummern.size(); ++i)
-            if (std::find(aktiv.begin(), aktiv.end(), r.startnummern[i]) != aktiv.end())
-                summen.push_back(alle[i]);
-        std::sort(summen.rbegin(), summen.rend());
-    }
+    const std::vector<int> summen = kreuzsummenDerAktiven(t, t.runden[static_cast<std::size_t>(ri)]);
     auto *form = new QFormLayout;
     auto *direkt = new QComboBox(&d);
     direkt->setObjectName(QStringLiteral("direkt"));
     direkt->setPlaceholderText(QObject::tr("bitte wählen"));
     for (int k : a.direkt)
         direkt->addItem(starterwort(QObject::tr("%1 Paare (ab %2 Kreuzen)")).arg(k)
-                            .arg(static_cast<std::size_t>(k) <= summen.size() ? summen[static_cast<std::size_t>(k) - 1] : 0), k);
+                            .arg(kreuzeAmSchnitt(summen, k)), k);
     direkt->setCurrentIndex(bisher ? direkt->findData(bisher->direkt) : -1);
     form->addRow(QObject::tr("Direkt weiter"), direkt);
     auto *auf = new QSpinBox(&d);
@@ -85,26 +78,10 @@ std::optional<Hoffnungsrundenwahl> frageHoffnungsrunde(QWidget *eltern, const Tu
     const Phase *phase = bezug.ablauf ? bezug.ablauf->phase(a.phase) : nullptr;
     const auto pruefe = [&] {
         const int k = direkt->currentIndex() < 0 ? 0 : direkt->currentData().toInt();
-        const int uebrige = a.starter - k;
         if (k > 0)
-            auf->setMaximum(std::max(1, uebrige - 1)); // mindestens ein Paar scheidet aus
+            auf->setMaximum(std::max(1, a.starter - k - 1)); // mindestens ein Paar scheidet aus
         const int n = auf->value();
-        QString text;
-        if (a.direkt.empty())
-            text = starterwort(QObject::tr("Keine Hoffnungsrunde möglich: Es gibt keinen Schnitt ohne Kreuzgleichheit, der mindestens zwei Paare "
-                                           "direkt weiterbringt und mindestens zwei übrig lässt."));
-        else if (k == 0)
-            text = starterwort(QObject::tr("Zur Wahl stehen nur Zahlen, die keine Paare mit gleich vielen Kreuzen trennen."));
-        else {
-            text = starterwort(QObject::tr("%1 Paare tanzen die Hoffnungsrunde.")).arg(uebrige);
-            if (n > 0) {
-                text += u' ' + (n == 1 ? QObject::tr("Jeder Wertungsrichter gibt je Tanz ein Kreuz.") : QObject::tr("Jeder Wertungsrichter gibt je Tanz %1 Kreuze.").arg(n)) + u'\n';
-                const bool endrunde = phase && kreuzschnittZurEndrunde(*phase, k + n);
-                text += starterwort(endrunde ? QObject::tr("Danach: Endrunde mit %1 Paaren.") : QObject::tr("Danach: Zwischenrunde mit %1 Paaren.")).arg(k + n)
-                        + u' ' + QObject::tr("Bei Kreuzgleichheit in der Hoffnungsrunde können es mehr werden.");
-            }
-        }
-        folge->setText(text);
+        folge->setText(hoffnungsrundenfolge(a, phase, k, n, starterwort));
         ok->setEnabled(k > 0 && n > 0);
     };
     QObject::connect(direkt, &QComboBox::currentIndexChanged, &d, pruefe);

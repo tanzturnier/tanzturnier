@@ -2,9 +2,8 @@
 
 #include "ablaufseite.h"
 #include "anzeigenamen.h"
+#include "stichrundenzettel.h"
 
-#include "kern/formation.h"
-#include "kern/stammdaten.h"
 #include "kern/stichrunde.h"
 
 #include <QApplication>
@@ -34,10 +33,21 @@ StichrundenDialog::StichrundenDialog(const Veranstaltung &v, const Turnier &t, c
     , m_regeln(regeln)
     , m_s(s)
 {
-    setWindowTitle(s.zweck == Stichrundenzweck::PlatzEins ? tr("Stichrunde um Platz %1").arg(std::max(1, s.platzVon))
-                   : s.zweck == Stichrundenzweck::Qualifikation ? tr("Platzierungsrunde zur Qualifikation")
-                   : s.zweck == Stichrundenzweck::Relegation ? tr("Platzierungsrunde zur Relegation")
-                   : s.zweck == Stichrundenzweck::Schnitt ? tr("Redance am Schnitt") : tr("Stichrunde zur Meisterschaftsqualifikation"));
+    setWindowTitle(Stichrundenzettel::titel(s));
+    baueOberflaeche();
+    bereiteWertungenVor();
+    verbindeZettel();
+    for (int i = 0; i < m_wr->count(); ++i) // beim ersten offenen Zettel beginnen
+        if (!zettelStimmt(i)) {
+            m_wr->setCurrentIndex(i);
+            break;
+        }
+    fuelle();
+    m_tabelle->setzeAnfang();
+}
+
+void StichrundenDialog::baueOberflaeche()
+{
     auto *l = new QVBoxLayout(this);
     auto *kopf = new QHBoxLayout;
     m_wr = new QComboBox(this);
@@ -67,31 +77,21 @@ StichrundenDialog::StichrundenDialog(const Veranstaltung &v, const Turnier &t, c
     l->addWidget(bb);
     connect(bb, &QDialogButtonBox::accepted, this, &QDialog::accept);
     connect(bb, &QDialogButtonBox::rejected, this, &QDialog::reject);
+}
 
+void StichrundenDialog::bereiteWertungenVor()
+{
     const auto &ids = richterDerStichrunde(m_t, m_s);
-    const auto &taenze = taenzeDerStichrunde(m_t, m_s);
-    // Altbestand oder geänderte Besetzung: Wertungsfeld passend anlegen.
-    m_s.wertungen.resize(taenze.size());
-    for (auto &tanz : m_s.wertungen) {
-        tanz.resize(m_s.startnummern.size());
-        for (auto &zeile : tanz)
-            zeile.resize(ids.size(), 0);
-    }
-    for (std::size_t d = 0; d < m_s.wertungen.size(); ++d)
-        for (int i : ausgefallenImTanz(m_s, d)) // auch bei Wertungsrichtern, die dazukamen
-            m_s.wertungen[d][static_cast<std::size_t>(i)].assign(ids.size(), static_cast<int>(m_s.startnummern.size()));
+    passeWertungsfeldAn(m_s, taenzeDerStichrunde(m_t, m_s).size(), ids.size());
     m_eingabe = m_s.wertungen;
     for (std::size_t d = 0; d < m_s.wertungen.size(); ++d)
         m_eingabeGilt.emplace_back(ids.size(), ausgefallenImTanz(m_s, d).empty());
-    for (std::size_t i = 0; i < ids.size(); ++i) {
-        const Wertungsrichter *w = findeWertungsrichter(m_v, ids[i]);
-        const QString kennung = w && !w->kennung.empty() ? qs(w->kennung) : qs(wrKennung(static_cast<int>(i)));
-        QString gruppe; // Formation: wer unten, wer oben wertet
-        for (const Wrgruppe &g : m_s.wrGruppen)
-            if (std::find(g.wertungsrichterIds.begin(), g.wertungsrichterIds.end(), ids[i]) != g.wertungsrichterIds.end())
-                gruppe = QStringLiteral(" (%1)").arg(qs(gebieteText(g)));
-        m_wr->addItem(kennung + (w ? QStringLiteral(" ") + qs(w->name) : QString()) + gruppe, static_cast<int>(i));
-    }
+    for (std::size_t i = 0; i < ids.size(); ++i)
+        m_wr->addItem(Stichrundenzettel::richter(m_v, m_s, ids[i], static_cast<int>(i)), static_cast<int>(i));
+}
+
+void StichrundenDialog::verbindeZettel()
+{
     connect(m_wr, &QComboBox::currentIndexChanged, this, [this] { fuelle(); });
     connect(m_tabelle, &ZettelTabelle::wertGeaendert, this, [this](int zeile, int spalte, int wert) {
         m_geaendert = true;
@@ -116,13 +116,6 @@ StichrundenDialog::StichrundenDialog(const Veranstaltung &v, const Turnier &t, c
         m_tabelle->setzeAnfang();
     });
     connect(m_wr, &QComboBox::activated, this, [this] { m_tabelle->setzeAnfang(); });
-    for (int i = 0; i < m_wr->count(); ++i) // beim ersten offenen Zettel beginnen
-        if (!zettelStimmt(i)) {
-            m_wr->setCurrentIndex(i);
-            break;
-        }
-    fuelle();
-    m_tabelle->setzeAnfang();
 }
 
 bool StichrundenDialog::zettelStimmt(int richter, int *tanz) const

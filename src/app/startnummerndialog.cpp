@@ -2,6 +2,7 @@
 
 #include "anzeigenamen.h"
 #include "seiten.h"
+#include "startnummerntext.h"
 #include "systemmeldung.h"
 #include "kern/stammdaten.h"
 
@@ -110,44 +111,11 @@ void StartnummernvergabeDialog::zeige(Veranstaltung p)
         m_vorschau->setText(tr("Noch ist niemand gemeldet."));
         return;
     }
-    const auto bereich = [](const Nummernbereich &b) {
-        return b.von == 0      ? QString()
-               : b.von == b.bis ? tr(" (Nr. %1)").arg(b.von)
-                                : tr(" (Nr. %1)").arg(QStringLiteral("%1–%2").arg(b.von).arg(b.bis));
-    };
-    QStringList zeilen;
-    for (const Nummernkreisergebnis &k : e.kreise) {
-        QString kopf = k.turnier >= 0 ? anzeigeTitel(p.turniere[static_cast<size_t>(k.turnier)], k.turnier)
-                       : k.art == StarterArt::Paar   ? tr("Paare")
-                       : k.art == StarterArt::Einzel ? tr("Einzelstarter")
-                                                     : tr("Teams");
-        if (!k.tag.empty())
-            kopf = tagFilterText(k.tag) + QStringLiteral(", ") + kopf;
-        QStringList teile;
-        if (k.wdsf.anzahl > 0)
-            teile << tr("%1 mit WDSF-Turnier").arg(k.wdsf.anzahl) + bereich(k.wdsf);
-        if (k.uebrige.anzahl > 0)
-            teile << (k.wdsf.anzahl > 0 ? tr("%1 übrige") : tr("%1 Starter")).arg(k.uebrige.anzahl) + bereich(k.uebrige);
-        if (k.behalten > 0)
-            teile << tr("davon behalten %1 ihre Nummer").arg(k.behalten);
-        zeilen << kopf + QStringLiteral(": ") + teile.join(QStringLiteral(", "));
-    }
-    m_vorschau->setText(zeilen.join(QLatin1Char('\n')));
-    int verstoesse = 0;
-    for (const Turnier &t : p.turniere)
-        verstoesse += wdsfNummernHinweis(p, t).empty() ? 0 : 1;
-    if (verstoesse == 0)
+    m_vorschau->setText(Startnummerntext::vorschau(p, e));
+    const QString warnung = Startnummerntext::wdsfWarnung(p);
+    if (warnung.isEmpty())
         return;
-    QString text = tr("In %1 WDSF-Turnier(en) lägen Nummern außerhalb %2 bis %3; dort sind sie nicht zulässig.")
-                       .arg(verstoesse)
-                       .arg(kWdsfStartnummerVon)
-                       .arg(kWdsfStartnummerBis)
-                   + QLatin1Char(' ');
-    text += p.startnummernWdsfZuerst || p.startnummernModus == StartnummernModus::JeTurnier
-                ? tr("Das betrifft Starter, die ihre Nummer behalten. Ihre Nummern danach in der Startliste ändern.")
-                : tr("Abhilfe: Abbrechen und unter „Veranstaltung“ die Nummern bis %1 zuerst an die Starter der WDSF-Turniere vergeben.")
-                      .arg(kWdsfStartnummerBis);
-    m_warnung->setText(text);
+    m_warnung->setText(warnung);
     m_warnung->show();
 }
 

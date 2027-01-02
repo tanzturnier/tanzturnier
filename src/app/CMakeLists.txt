@@ -401,6 +401,11 @@ target_sources(ablauflogik PRIVATE kreuzrundenstand.h kreuzrundenstand.cpp auslo
 # Anteil der Eingabemaske „alle Wertungsrichter nebeneinander“
 target_sources(ablauflogik PRIVATE maskeninhalt.h maskeninhalt.cpp)
 
+# Anteil der Dialoge: Sperre eines Starters, Hoffnungsrunde, Stichrunde
+target_sources(ablauflogik PRIVATE sperrtext.h sperrtext.cpp hoffnungsrundentext.h hoffnungsrundentext.cpp
+    stichrundenzettel.h stichrundenzettel.cpp startnummerntext.h startnummerntext.cpp
+    ablaufuebersichttext.h ablaufuebersichttext.cpp)
+
 # Anteil der Personalplanung
 target_sources(ablauflogik PRIVATE personalplantexte.h personalplantexte.cpp)
 
@@ -462,7 +467,7 @@ if(BUILD_TESTING)
         add_test(NAME ${t} COMMAND ${t})
     endforeach()
     # Logik der Ablaufseite (ablauflogik), ohne Fenster.
-    foreach(t tst_zettelpruefung tst_unterlagenliste tst_auslosungstext tst_gerichtstext tst_seitentexte)
+    foreach(t tst_zettelpruefung tst_unterlagenliste tst_auslosungstext tst_gerichtstext tst_seitentexte tst_dialogtexte)
         add_executable(${t} ${t}.cpp)
         target_include_directories(${t} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
         target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)

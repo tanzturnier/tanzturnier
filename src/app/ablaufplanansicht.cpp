@@ -1,4 +1,5 @@
 #include "ablaufplanansicht.h"
+#include "ablaufuebersichttext.h"
 #include "systemfarben.h"
 #include "anzeigenamen.h"
 
@@ -35,15 +36,6 @@ constexpr double kPixelJeMm = 4.0; // Szenenmaß: 4 Pixel je mm des Plans
 
 // Zeile der Übersicht: Verband, Fassung, Art, Ablauf, Startgruppen (Kopfzeile der Fassung: leer).
 constexpr int kSchluessel = Qt::UserRole;
-
-QStringList wertungsnamen(const Uebersichtsrunde &r, const std::vector<std::string> &nur = {})
-{
-    QStringList l;
-    for (const Wertungsangebot &w : r.wertungen)
-        if (nur.empty() || std::find(nur.begin(), nur.end(), w.name) != nur.end())
-            l << anzeigeWertung(w.erfassung, w.auswertung);
-    return l;
-}
 
 // Startgruppen der Variante, zum Wiederfinden: Ein Cup kann denselben Ablauf haben wie die übrigen Turniere der Art.
 QString gruppenschluessel(const Ablaufvariante &a)
@@ -153,58 +145,8 @@ void AblaufplanAnsicht::baue(bool mitAuswahl)
     resize(1000, 760);
     auto *aussen = new QVBoxLayout(this);
     QVBoxLayout *l = aussen;
-    if (mitAuswahl) {
-        m_reiter = new QTabWidget(this);
-        auto *seite = new QWidget(this);
-        auto *sl = new QVBoxLayout(seite);
-        auto *hinweis = new QLabel(tr("Alle Abläufe aller Fassungen: Runden, zulässige Wertungen (Vorgabe zuerst) und was danach "
-                                      "folgt. Doppelklick oder Eingabetaste öffnet den Plan."), seite);
-        hinweis->setObjectName(QStringLiteral("hinweis"));
-        hinweis->setWordWrap(true);
-        sl->addWidget(hinweis);
-        m_uebersicht = new QTreeWidget(seite);
-        m_uebersicht->setAccessibleName(tr("Übersicht aller Abläufe"));
-        m_uebersicht->setHeaderLabels({tr("Wettbewerbsart / Runde"), tr("Turnierformen"), tr("Zulässige Wertungen"), tr("Danach")});
-        m_uebersicht->setAlternatingRowColors(true);
-        m_uebersicht->setExpandsOnDoubleClick(false);
-        m_uebersicht->setWordWrap(true);
-        m_uebersicht->setItemDelegate(new UmbruchDelegate(m_uebersicht));
-        // Neue Spaltenbreite, neuer Umbruch: erst nach dem Ziehen, sonst ruft sich die Anordnung selbst auf.
-        auto *anordnen = new QTimer(m_uebersicht);
-        anordnen->setSingleShot(true);
-        connect(anordnen, &QTimer::timeout, m_uebersicht, &QAbstractItemView::doItemsLayout);
-        connect(m_uebersicht->header(), &QHeaderView::sectionResized, anordnen, [anordnen] { anordnen->start(0); });
-        sl->addWidget(m_uebersicht, 1);
-        m_reiter->addTab(seite, tr("Übersicht"));
-        auto *planseite = new QWidget(this);
-        l = new QVBoxLayout(planseite);
-        m_reiter->addTab(planseite, tr("Ablaufplan"));
-        aussen->addWidget(m_reiter, 1);
-        connect(m_uebersicht, &QTreeWidget::itemActivated, this, &AblaufplanAnsicht::oeffnePlan);
-        connect(m_reiter, &QTabWidget::currentChanged, this, [this](int i) {
-            if (i == 1)
-                einpassen(); // erst jetzt hat die Zeichenfläche ihre Größe
-        });
-        auto *zeile = new QHBoxLayout;
-        m_fassung = new QComboBox(this);
-        m_fassung->setAccessibleName(tr("Regelwerksfassung"));
-        m_art = new QComboBox(this);
-        m_art->setAccessibleName(tr("Wettbewerbsart und Ablauf"));
-        for (QComboBox *box : {m_fassung, m_art}) { // die längsten Einträge machten das Fenster breiter als kleine Bildschirme
-            box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-            box->setMinimumContentsLength(16);
-        }
-        zeile->addWidget(new QLabel(tr("Fassung"), this));
-        zeile->addWidget(m_fassung, 1);
-        zeile->addWidget(new QLabel(tr("Wettbewerbsart"), this));
-        zeile->addWidget(m_art, 2);
-        l->addLayout(zeile);
-        connect(m_fassung, &QComboBox::activated, this, [this] {
-            fuelleArten();
-            zeigePlan();
-        });
-        connect(m_art, &QComboBox::activated, this, [this] { zeigePlan(); });
-    }
+    if (mitAuswahl)
+        l = baueAuswahl(aussen);
     m_kopf = new QLabel(this);
     m_kopf->setWordWrap(true);
     l->addWidget(m_kopf);
@@ -225,6 +167,68 @@ void AblaufplanAnsicht::baue(bool mitAuswahl)
     m_sicht->setToolTip(tr("Strg + Mausrad zoomt, Ziehen verschiebt"));
     l->addWidget(m_sicht, 1);
 
+    baueFuss(l, mitAuswahl ? aussen : nullptr);
+    new QShortcut(QKeySequence::ZoomIn, this, [this] { vergroessern(); });
+    new QShortcut(QKeySequence::ZoomOut, this, [this] { verkleinern(); });
+}
+
+QVBoxLayout *AblaufplanAnsicht::baueAuswahl(QVBoxLayout *aussen)
+{
+    m_reiter = new QTabWidget(this);
+    auto *seite = new QWidget(this);
+    auto *sl = new QVBoxLayout(seite);
+    auto *hinweis = new QLabel(tr("Alle Abläufe aller Fassungen: Runden, zulässige Wertungen (Vorgabe zuerst) und was danach "
+                                  "folgt. Doppelklick oder Eingabetaste öffnet den Plan."), seite);
+    hinweis->setObjectName(QStringLiteral("hinweis"));
+    hinweis->setWordWrap(true);
+    sl->addWidget(hinweis);
+    m_uebersicht = new QTreeWidget(seite);
+    m_uebersicht->setAccessibleName(tr("Übersicht aller Abläufe"));
+    m_uebersicht->setHeaderLabels({tr("Wettbewerbsart / Runde"), tr("Turnierformen"), tr("Zulässige Wertungen"), tr("Danach")});
+    m_uebersicht->setAlternatingRowColors(true);
+    m_uebersicht->setExpandsOnDoubleClick(false);
+    m_uebersicht->setWordWrap(true);
+    m_uebersicht->setItemDelegate(new UmbruchDelegate(m_uebersicht));
+    // Neue Spaltenbreite, neuer Umbruch: erst nach dem Ziehen, sonst ruft sich die Anordnung selbst auf.
+    auto *anordnen = new QTimer(m_uebersicht);
+    anordnen->setSingleShot(true);
+    connect(anordnen, &QTimer::timeout, m_uebersicht, &QAbstractItemView::doItemsLayout);
+    connect(m_uebersicht->header(), &QHeaderView::sectionResized, anordnen, [anordnen] { anordnen->start(0); });
+    sl->addWidget(m_uebersicht, 1);
+    m_reiter->addTab(seite, tr("Übersicht"));
+    auto *planseite = new QWidget(this);
+    auto *l = new QVBoxLayout(planseite);
+    m_reiter->addTab(planseite, tr("Ablaufplan"));
+    aussen->addWidget(m_reiter, 1);
+    connect(m_uebersicht, &QTreeWidget::itemActivated, this, &AblaufplanAnsicht::oeffnePlan);
+    connect(m_reiter, &QTabWidget::currentChanged, this, [this](int i) {
+        if (i == 1)
+            einpassen(); // erst jetzt hat die Zeichenfläche ihre Größe
+    });
+    auto *zeile = new QHBoxLayout;
+    m_fassung = new QComboBox(this);
+    m_fassung->setAccessibleName(tr("Regelwerksfassung"));
+    m_art = new QComboBox(this);
+    m_art->setAccessibleName(tr("Wettbewerbsart und Ablauf"));
+    for (QComboBox *box : {m_fassung, m_art}) { // die längsten Einträge machten das Fenster breiter als kleine Bildschirme
+        box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        box->setMinimumContentsLength(16);
+    }
+    zeile->addWidget(new QLabel(tr("Fassung"), this));
+    zeile->addWidget(m_fassung, 1);
+    zeile->addWidget(new QLabel(tr("Wettbewerbsart"), this));
+    zeile->addWidget(m_art, 2);
+    l->addLayout(zeile);
+    connect(m_fassung, &QComboBox::activated, this, [this] {
+        fuelleArten();
+        zeigePlan();
+    });
+    connect(m_art, &QComboBox::activated, this, [this] { zeigePlan(); });
+    return l;
+}
+
+void AblaufplanAnsicht::baueFuss(QVBoxLayout *l, QVBoxLayout *aussen)
+{
     auto *unten = new QHBoxLayout;
     auto *minus = new QPushButton(tr("−"), this);
     auto *plus = new QPushButton(tr("+"), this);
@@ -242,7 +246,7 @@ void AblaufplanAnsicht::baue(bool mitAuswahl)
     unten->addWidget(passen);
     unten->addStretch();
     unten->addWidget(drucken);
-    if (mitAuswahl) { // Schließen gilt für beide Reiter
+    if (aussen) { // Schließen gilt für beide Reiter
         l->addLayout(unten);
         auto *fuss = new QHBoxLayout;
         fuss->addStretch();
@@ -257,8 +261,6 @@ void AblaufplanAnsicht::baue(bool mitAuswahl)
     connect(passen, &QPushButton::clicked, this, &AblaufplanAnsicht::einpassen);
     connect(drucken, &QPushButton::clicked, this, &AblaufplanAnsicht::drucken);
     connect(schliessen, &QPushButton::clicked, this, &QDialog::close);
-    new QShortcut(QKeySequence::ZoomIn, this, [this] { vergroessern(); });
-    new QShortcut(QKeySequence::ZoomOut, this, [this] { verkleinern(); });
 }
 
 void AblaufplanAnsicht::fuelleFassungen(const std::string &verband, const std::string &fassung)
@@ -308,6 +310,24 @@ void AblaufplanAnsicht::fuelleArten()
     }
 }
 
+// Zeile eines Ablaufs mit seinen Runden darunter.
+void AblaufplanAnsicht::fuelleAblauf(QTreeWidgetItem *kopf, const std::vector<Ablaufuebersicht> &alle, const Ablaufuebersicht &a, const QStringList &fassung)
+{
+    using Text = Ablaufuebersichttext;
+    const QStringList schluessel = fassung + QStringList{QString::fromStdString(a.variante.art), QString::fromStdString(a.variante.ablauf), gruppenschluessel(a.variante)};
+    auto *zeile = new QTreeWidgetItem(kopf, {Text::name(a), Text::turnierformen(alle, a)});
+    if (const QString absolut = Text::absolut(a); !absolut.isEmpty())
+        zeile->setText(2, absolut);
+    if (Text::gewoehnlicheRunden(alle, a))
+        zeile->setText(3, tr("gewöhnliche Runden"));
+    zeile->setToolTip(0, tr("Ablauf %1").arg(QString::fromStdString(a.variante.ablauf)));
+    zeile->setData(0, kSchluessel, schluessel);
+    for (const Uebersichtsrunde &u : a.runden) {
+        auto *rz = new QTreeWidgetItem(zeile, {Text::runde(u), QString(), Text::wertungen(u), Text::danach(u)});
+        rz->setData(0, kSchluessel, schluessel);
+    }
+}
+
 void AblaufplanAnsicht::fuelleUebersicht()
 {
     m_uebersicht->clear();
@@ -317,65 +337,8 @@ void AblaufplanAnsicht::fuelleUebersicht()
         auto *kopf = new QTreeWidgetItem(m_uebersicht, {QStringLiteral("%1 – %2").arg(fassung[0], kernText(regelwerkAnzeige(*r)))});
         kopf->setFirstColumnSpanned(true);
         const std::vector<Ablaufuebersicht> ablaeufe = ablaufuebersicht(*r);
-        for (const Ablaufuebersicht &a : ablaeufe) {
-            const bool einziger = std::count_if(ablaeufe.begin(), ablaeufe.end(), [&](const Ablaufuebersicht &x) {
-                                      return x.variante.art == a.variante.art;
-                                  }) == 1;
-            QStringList formen;
-            for (const auto &x : a.variante.turnierformen)
-                formen << kernText(x);
-            QString name = anzeigeWettbewerbsart(a.variante.art);
-            for (const auto &x : a.variante.startgruppen)
-                name += QStringLiteral(" · %1").arg(a.variante.cup ? tr("%1 Cup").arg(kernText(x)) : kernText(x));
-            if (a.gesperrt)
-                name += tr(" (gesperrt)");
-            const QStringList schluessel = fassung + QStringList{QString::fromStdString(a.variante.art), QString::fromStdString(a.variante.ablauf), gruppenschluessel(a.variante)};
-            auto *zeile = new QTreeWidgetItem(kopf, {name, formen.isEmpty() ? (einziger ? tr("alle") : tr("alle übrigen")) : formen.join(QStringLiteral(", "))});
-            if (!a.ajsAb.empty()) {
-                QString absolut = tr("absolut ab %1").arg(anzeigeRundenname(QString::fromStdString(a.ajsAb)));
-                if (a.ajsSolotaenze > 0)
-                    absolut += tr(", %n Solotänze im Finale", nullptr, a.ajsSolotaenze);
-                QStringList gruppen;
-                for (const auto &x : a.ajsStartgruppen)
-                    gruppen << kernText(x);
-                zeile->setText(2, gruppen.isEmpty() ? absolut : QStringLiteral("%1: %2").arg(gruppen.join(QStringLiteral(", ")), absolut));
-            }
-            if (a.variante.cup && std::any_of(ablaeufe.begin(), ablaeufe.end(), [&](const Ablaufuebersicht &x) {
-                    return !x.variante.cup && x.variante.art == a.variante.art && x.variante.ablauf == a.variante.ablauf;
-                }))
-                zeile->setText(3, tr("gewöhnliche Runden"));
-            zeile->setToolTip(0, tr("Ablauf %1").arg(QString::fromStdString(a.variante.ablauf)));
-            zeile->setData(0, kSchluessel, schluessel);
-            for (const Uebersichtsrunde &u : a.runden) {
-                QString runde = anzeigeRundenname(QString::fromStdString(u.name));
-                if (u.wiederholbar)
-                    runde += tr(" (auch mehrmals)");
-                const QStringList w = wertungsnamen(u);
-                QStringList danach, unklar; // erst die nächsten Runden, dann der Sonderfall
-                for (const Uebersichtsfolge &f : u.danach) {
-                    QStringList ziele;
-                    for (const auto &z : f.ziele)
-                        ziele << anzeigeRundenname(QString::fromStdString(z));
-                    QString text;
-                    if (ziele.isEmpty())
-                        text = tr("Schnitt nicht eindeutig: Turnierleitung entscheidet");
-                    else if (!f.durch.empty())
-                        text = tr("%1 (%2 entscheidet)").arg(ziele.join(tr(" oder ")), f.durch == "chairperson"      ? tr("Chairperson")
-                                                                                    : f.durch == "turnierleiter" ? tr("Turnierleiter")
-                                                                                    : f.durch == "veranstalter"  ? tr("Veranstalter")
-                                                                                                                 : tr("Turnierleitung"));
-                    else
-                        text = ziele.join(tr(" oder "));
-                    if (!f.wertungen.empty())
-                        text = tr("%1: %2").arg(wertungsnamen(u, f.wertungen).join(tr(" oder ")), text);
-                    (ziele.isEmpty() ? unklar : danach) << text;
-                }
-                danach += unklar;
-                auto *rz = new QTreeWidgetItem(zeile, {runde, QString(), w.isEmpty() ? tr("ohne Wertung") : w.join(tr(" oder ")),
-                                                       danach.isEmpty() ? tr("Ende") : danach.join(u'\n')});
-                rz->setData(0, kSchluessel, schluessel);
-            }
-        }
+        for (const Ablaufuebersicht &a : ablaeufe)
+            fuelleAblauf(kopf, ablaeufe, a, fassung);
         if (fassung == gewaehlt) {
             m_uebersicht->expandRecursively(m_uebersicht->indexFromItem(kopf));
             m_uebersicht->setCurrentItem(kopf);
