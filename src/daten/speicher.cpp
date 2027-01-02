@@ -1895,296 +1895,297 @@ static bool mitNichtAngetretenen(const Veranstaltung &v)
     });
 }
 
-QJsonObject nachJson(const Veranstaltung &v)
+static QJsonObject json(const Aktiver &a)
 {
-    QJsonArray starter;
-    for (const auto &st : v.starter) {
-        QJsonObject o{{"id", st.id},
-                      {"art", kStarterArt[static_cast<int>(st.art)]},
-                      {"partner", json(st.partner)},
-                      {"partnerin", json(st.partnerin)},
-                      {"club", json(st.verein)},
-                      {"globaleNummer", st.globaleNummer}};
-        if (!st.teamname.empty())
-            o["teamname"] = q(st.teamname);
-        if (!st.kurzname.empty()) // additiv 2026-12-29
-            o["kurzname"] = q(st.kurzname);
-        if (st.gesperrt) // additiv 2026-12-29
-            o["gesperrt"] = true;
-        if (!st.trainer.empty())
-            o["trainer"] = q(st.trainer);
-        if (!st.musikthema.empty())
-            o["musikthema"] = q(st.musikthema);
-        if (!st.paarId.empty())
-            o["paarId"] = q(st.paarId);
-        if (!st.wdsfKennung.empty()) // additiv 2026-12-28
-            o["wdsfKennung"] = q(st.wdsfKennung);
-        if (st.zulassung == Startzulassung::DvetEquality) // Equality-Paar (additiv 2026-12-21)
-            o["zulassung"] = QStringLiteral("dvet-equality");
-        if (!st.startbuch.empty()) { // Startbuch wie geliefert (additiv 2026-12-20)
-            QJsonArray buch;
-            for (const Startbuchstand &b : st.startbuch)
-                buch.append(startbuchNachJson(b));
-            o["startbuch"] = buch;
-        }
-        if (st.ausEsv) // additiv 2026-12-26
-            o["ausEsv"] = true;
-        if (!st.aufstellung.empty()) { // Formation, Gruppe (additiv 2026-12-26)
-            QJsonArray aktive;
-            for (const Aktiver &a : st.aufstellung) {
-                QJsonObject x{{"person", json(a.person)},
-                              {"geschlecht", q(a.geschlecht)},
-                              {"nationalitaet", q(a.nationalitaet)},
-                              {"startet", a.startet}};
-                if (a.vonHand) // additiv 2026-12-28
-                    x["vonHand"] = true;
-                aktive.append(x);
-            }
-            o["aufstellung"] = QJsonObject{{"aktive", aktive},
-                                           {"min", st.aufstellungMin},
-                                           {"max", st.aufstellungMax},
-                                           {"ausland", st.aufstellungAusland}};
-        }
-        if (st.startkarte >= 0) // additiv 2026-12-28
-            o["startkarte"] = st.startkarte;
-        if (st.startkarteEsv >= 0)
-            o["startkarteEsv"] = st.startkarteEsv;
-        starter.append(o);
-    }
-    const auto lizenzstand = [](const EsvLizenzstand &l) {
-        QJsonArray a;
-        for (const std::string &x : l.lizenzen)
-            a.append(q(x));
-        QJsonObject o{{"lizenzen", a}, {"abgerufen", q(l.abgerufen)}, {"jahr", l.jahr}};
-        if (l.unbekannt)
-            o["unbekannt"] = true;
-        if (!l.quelle.empty())
-            o["quelle"] = q(l.quelle);
-        return o;
+    QJsonObject x{{"person", json(a.person)}, {"geschlecht", q(a.geschlecht)}, {"nationalitaet", q(a.nationalitaet)}, {"startet", a.startet}};
+    setzeWahr(x, "vonHand", a.vonHand); // additiv 2026-12-28
+    return x;
+}
+
+static QJsonObject json(const Starter &st)
+{
+    QJsonObject o{{"id", st.id},
+                  {"art", kStarterArt[static_cast<int>(st.art)]},
+                  {"partner", json(st.partner)},
+                  {"partnerin", json(st.partnerin)},
+                  {"club", json(st.verein)},
+                  {"globaleNummer", st.globaleNummer}};
+    setzeText(o, "teamname", st.teamname);
+    setzeText(o, "kurzname", st.kurzname); // additiv 2026-12-29
+    setzeWahr(o, "gesperrt", st.gesperrt); // additiv 2026-12-29
+    setzeText(o, "trainer", st.trainer);
+    setzeText(o, "musikthema", st.musikthema);
+    setzeText(o, "paarId", st.paarId);
+    setzeText(o, "wdsfKennung", st.wdsfKennung); // additiv 2026-12-28
+    if (st.zulassung == Startzulassung::DvetEquality) // Equality-Paar (additiv 2026-12-21)
+        o["zulassung"] = QStringLiteral("dvet-equality");
+    setzeListe(o, "startbuch", st.startbuch, startbuchNachJson); // Startbuch wie geliefert (additiv 2026-12-20)
+    setzeWahr(o, "ausEsv", st.ausEsv);                           // additiv 2026-12-26
+    if (!st.aufstellung.empty()) // Formation, Gruppe (additiv 2026-12-26)
+        o["aufstellung"] = QJsonObject{{"aktive", jsonListe(st.aufstellung, [](const Aktiver &a) { return json(a); })},
+                                       {"min", st.aufstellungMin},
+                                       {"max", st.aufstellungMax},
+                                       {"ausland", st.aufstellungAusland}};
+    if (st.startkarte >= 0) // additiv 2026-12-28
+        o["startkarte"] = st.startkarte;
+    if (st.startkarteEsv >= 0)
+        o["startkarteEsv"] = st.startkarteEsv;
+    return o;
+}
+
+static QJsonObject json(const EsvLizenzstand &l)
+{
+    QJsonObject o{{"lizenzen", json(l.lizenzen)}, {"abgerufen", q(l.abgerufen)}, {"jahr", l.jahr}};
+    setzeWahr(o, "unbekannt", l.unbekannt);
+    setzeText(o, "quelle", l.quelle);
+    return o;
+}
+
+static QJsonObject json(const WdsfLizenzstand &l)
+{
+    QJsonObject o{{"min", l.min}, {"abgerufen", q(l.abgerufen)}, {"lizenzen", jsonListe(l.lizenzen, [](const WdsfLizenzeintrag &x) {
+                       QJsonObject e{{"art", q(x.art)}};
+                       setzeText(e, "status", x.status);
+                       setzeText(e, "division", x.division);
+                       setzeText(e, "gueltigBis", x.gueltigBis);
+                       setzeText(e, "ranglisteGesperrtBis", x.ranglisteGesperrtBis);
+                       setzeText(e, "meisterschaftGesperrtBis", x.meisterschaftGesperrtBis);
+                       return e;
+                   })}};
+    setzeWahr(o, "unbekannt", l.unbekannt);
+    return o;
+}
+
+static QJsonObject json(const Verfuegbarkeit &x)
+{
+    QJsonObject o{{"tag", q(x.tag)}};
+    setzeWahr(o, "abwesend", x.abwesend);
+    setzeText(o, "von", x.von);
+    setzeText(o, "bis", x.bis);
+    return o;
+}
+
+// Was Wertungsrichter und Funktionäre gemeinsam haben.
+template <typename Person>
+static void offiziellenangabenInsJson(QJsonObject &o, const Person &p)
+{
+    setzeText(o, "wdsfId", p.wdsfId);
+    if (!p.esvLizenzen.abgerufen.empty())
+        o["esvLizenzen"] = json(p.esvLizenzen);
+    if (!p.wdsfLizenzen.abgerufen.empty())
+        o["wdsfLizenzen"] = json(p.wdsfLizenzen);
+    setzeWahr(o, "ausEsv", p.ausEsv);
+    setzeListe(o, "verfuegbar", p.verfuegbar, [](const Verfuegbarkeit &x) { return json(x); });
+}
+
+static QJsonObject json(const Wertungsrichter &w)
+{
+    QJsonObject o{{"id", w.id}, {"kennung", q(w.kennung)}, {"name", q(w.name)}, {"club", json(w.verein)}, {"verbandsId", q(w.verbandsId)}};
+    setzeText(o, "sprache", w.sprache);
+    offiziellenangabenInsJson(o, w);
+    return o;
+}
+
+static QJsonObject json(const Funktionaer &f)
+{
+    QJsonObject o{{"id", f.id}, {"funktion", q(f.funktion)}, {"name", q(f.name)}, {"club", json(f.verein)}, {"verbandsId", q(f.verbandsId)}};
+    offiziellenangabenInsJson(o, f);
+    return o;
+}
+
+static QJsonObject json(const Flaeche &f)
+{
+    QJsonObject x{{"id", f.id}, {"kuerzel", q(f.kuerzel)}, {"belag", q(f.belag)}, {"laenge", f.laenge}, {"breite", f.breite}, {"halle", q(f.halle)}};
+    if (f.maxPaare > 0) // Zeitplan (additiv 2026-12-24)
+        x["maxPaare"] = f.maxPaare;
+    return x;
+}
+
+template <typename Bedingung>
+static bool eineRunde(const Turnier &t, Bedingung bedingung)
+{
+    return std::any_of(t.runden.begin(), t.runden.end(), bedingung);
+}
+
+template <typename Bedingung>
+static bool eineMeldung(const Turnier &t, Bedingung bedingung)
+{
+    return std::any_of(t.meldungen.begin(), t.meldungen.end(), bedingung);
+}
+
+// Merker von ESV und WDSF: Ein älterer Stand löschte sie beim Speichern.
+static bool mitSchnittstellenmerkern(const Turnier &t)
+{
+    return !t.esvWettbewerbsart.empty() || t.ablauf.esvAngenommen || !t.ablauf.wdsfHochgeladen.empty()
+           || eineMeldung(t, [](const Meldung &m) { return m.abmeldungAusEsv; });
+}
+
+// Eigene Zielzahl oder Kreuze aus mehreren Runden (Diamond Cup): Ein älterer Stand ließe andere Paare weiter.
+static bool mitZielzahl(const Turnier &t)
+{
+    return eineRunde(t, [](const Runde &r) { return r.zielzahl != 0 || !r.kreuzeAusRunden.empty(); });
+}
+
+// Ausfall in der Stichrunde: Ein älterer Stand hielte die gemeinsamen letzten Plätze für Eingabefehler, ließe
+// die Stichrunde nicht gelten und löschte den Vermerk beim Speichern. Ebenso dqPlatzFrei: Ohne das Feld rückten die Paare wieder auf.
+static bool mitPlatzangaben(const Turnier &t)
+{
+    return dqPlatzFrei(t) || std::any_of(t.stichrunden.begin(), t.stichrunden.end(), [](const Stichrunde &x) { return !x.ausfaelle.empty(); });
+}
+
+// Offene Nachmeldung, digital unterschriebene Bögen oder Rangliste: Ein älterer Stand löschte die Felder beim Speichern.
+static bool mitNachmeldungOderUnterschrift(const Turnier &t)
+{
+    return !t.esvRanglistenId.empty() || eineMeldung(t, [](const Meldung &m) { return m.nachmeldungOffen; })
+           || eineRunde(t, [](const Runde &r) { return !r.digitalAbgegeben.empty(); });
+}
+
+// Sperre oder Duell-Finale: Ein älterer Stand zeigte das gesperrte Paar öffentlich und verlöre beide Felder.
+static bool mitSperreOderDuell(const Turnier &t)
+{
+    return eineRunde(t, [](const Runde &r) {
+        return r.duell || std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [](const Rundenausfall &x) { return x.sperre; });
+    });
+}
+
+// Eine höhere Nummer bekommt die Datei nur, wenn sie etwas enthält, das ein älterer
+// Stand falsch läse oder verlöre: Alle anderen Dateien liest er weiter.
+static int formatnummer(const Veranstaltung &v)
+{
+    const auto eines = [&v](auto bedingung) { return std::any_of(v.turniere.begin(), v.turniere.end(), bedingung); };
+    if (!v.netz.teams.empty() || eines(mitSchnittstellenmerkern)) // auch die übernommenen Aufstellungen im Netzstand
+        return kFormatSchnittstellen;
+    if (eines(mitZielzahl))
+        return kFormatZielzahl;
+    if (eines(mitPlatzangaben))
+        return kFormatStichrundenausfall;
+    if (eines(mitNachmeldungOderUnterschrift))
+        return kFormatNachmeldungUnterschrift;
+    if (eines(mitSperreOderDuell) || std::any_of(v.starter.begin(), v.starter.end(), [](const Starter &s) { return s.gesperrt; }))
+        return kFormatSperreDuell;
+    // TAF-Turnier: Ein älterer Stand hielte es für eines des DTV und böte das Senden an die ESV an.
+    if (eines([](const Turnier &t) { return !t.verband.empty(); }))
+        return kFormatTaf;
+    if (eines([](const Turnier &t) { return eineRunde(t, [](const Runde &r) { return !r.direktWeiter.empty(); }); }))
+        return kFormatHoffnungsrunde;
+    return kFormatVersion;
+}
+
+static QJsonObject checkinJson(const Veranstaltung &v)
+{
+    return {{"nachmeldung", static_cast<int>(v.checkin.nachmeldung)},
+            {"entschuldigteEinchecken", v.checkin.entschuldigteEinchecken},
+            {"codeSchluessel", q(v.checkin.codeSchluessel)}, // additiv 2026-12-28
+            {"wertungsrichter", jsonListe(v.wrCheckin, [](const WrCheckin &w) { // je Tag (additiv 2026-12-20)
+                 return QJsonObject{{"wertungsrichter", w.wertungsrichterId},
+                                    {"tag", q(w.tag)},
+                                    {"zustand", kWrAnwesenheit[static_cast<int>(w.zustand)]},
+                                    {"seit", q(w.seit)}};
+             })}};
+}
+
+// Mehrplatz (additiv 2026-12-30); die Amtszeit als Text wie im Netzprotokoll.
+static QJsonObject json(const Netzstand &n)
+{
+    const auto textfelder = [](const auto &texte) {
+        QJsonObject l;
+        for (const auto &[kennung, wert] : texte)
+            l[q(kennung)] = q(wert);
+        return l;
     };
-    const auto wdsfstand = [](const WdsfLizenzstand &l) {
-        QJsonArray a;
-        for (const WdsfLizenzeintrag &x : l.lizenzen) {
-            QJsonObject e{{"art", q(x.art)}};
-            const std::pair<const char *, const std::string *> felder[] = {{"status", &x.status},
-                                                                           {"division", &x.division},
-                                                                           {"gueltigBis", &x.gueltigBis},
-                                                                           {"ranglisteGesperrtBis", &x.ranglisteGesperrtBis},
-                                                                           {"meisterschaftGesperrtBis", &x.meisterschaftGesperrtBis}};
-            for (const auto &[name, wert] : felder)
-                if (!wert->empty())
-                    e[QLatin1String(name)] = q(*wert);
-            a.append(e);
-        }
-        QJsonObject o{{"min", l.min}, {"lizenzen", a}, {"abgerufen", q(l.abgerufen)}};
-        if (l.unbekannt)
-            o["unbekannt"] = true;
-        return o;
-    };
-    const auto verfuegbar = [](const std::vector<Verfuegbarkeit> &l) {
-        QJsonArray a;
-        for (const Verfuegbarkeit &x : l) {
-            QJsonObject o{{"tag", q(x.tag)}};
-            if (x.abwesend)
-                o["abwesend"] = true;
-            if (!x.von.empty())
-                o["von"] = q(x.von);
-            if (!x.bis.empty())
-                o["bis"] = q(x.bis);
-            a.append(o);
-        }
-        return a;
-    };
-    QJsonArray wertungsrichter;
-    for (const auto &w : v.wertungsrichter) {
-        QJsonObject o{{"id", w.id},
-                      {"kennung", q(w.kennung)},
-                      {"name", q(w.name)},
-                      {"club", json(w.verein)},
-                      {"verbandsId", q(w.verbandsId)}};
-        if (!w.sprache.empty())
-            o["sprache"] = q(w.sprache);
-        if (!w.wdsfId.empty())
-            o["wdsfId"] = q(w.wdsfId);
-        if (!w.esvLizenzen.abgerufen.empty())
-            o["esvLizenzen"] = lizenzstand(w.esvLizenzen);
-        if (!w.wdsfLizenzen.abgerufen.empty())
-            o["wdsfLizenzen"] = wdsfstand(w.wdsfLizenzen);
-        if (w.ausEsv)
-            o["ausEsv"] = true;
-        if (!w.verfuegbar.empty())
-            o["verfuegbar"] = verfuegbar(w.verfuegbar);
-        wertungsrichter.append(o);
-    }
-    QJsonArray funktionaere;
-    for (const auto &f : v.funktionaere) {
-        QJsonObject o{{"id", f.id}, {"funktion", q(f.funktion)}, {"name", q(f.name)}, {"club", json(f.verein)}, {"verbandsId", q(f.verbandsId)}};
-        if (!f.wdsfId.empty())
-            o["wdsfId"] = q(f.wdsfId);
-        if (!f.esvLizenzen.abgerufen.empty())
-            o["esvLizenzen"] = lizenzstand(f.esvLizenzen);
-        if (!f.wdsfLizenzen.abgerufen.empty())
-            o["wdsfLizenzen"] = wdsfstand(f.wdsfLizenzen);
-        if (f.ausEsv)
-            o["ausEsv"] = true;
-        if (!f.verfuegbar.empty())
-            o["verfuegbar"] = verfuegbar(f.verfuegbar);
-        funktionaere.append(o);
-    }
-    QJsonArray flaechen;
-    for (const auto &f : v.flaechen) {
-        QJsonObject x{{"id", f.id},
-                      {"kuerzel", q(f.kuerzel)},
-                      {"belag", q(f.belag)},
-                      {"laenge", f.laenge},
-                      {"breite", f.breite},
-                      {"halle", q(f.halle)}};
-        if (f.maxPaare > 0) // Zeitplan (additiv 2026-12-24)
-            x["maxPaare"] = f.maxPaare;
-        flaechen.append(x);
-    }
-    QJsonArray panels;
-    for (const auto &p : v.panels)
-        panels.append(QJsonObject{{"id", p.id}, {"name", q(p.name)}, {"wertungsrichter", json(p.wertungsrichterIds)}});
-    QJsonArray turniere;
-    for (const auto &t : v.turniere)
-        turniere.append(json(t));
-    // Nur mit einer angelegten Hoffnungsrunde die höhere Nummer: alle anderen Dateien liest ein älterer Stand weiter.
-    const bool hoffnung = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
-        return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return !r.direktWeiter.empty(); });
+    QJsonObject staende;
+    for (const auto &[turnier, rechner] : n.staende)
+        staende[QString::number(turnier)] = textfelder(rechner);
+    QJsonObject netz{{"amtszeit", QString::number(n.amtszeit)}, {"staende", staende}};
+    if (!n.checkins.empty())
+        netz["checkins"] = textfelder(n.checkins);
+    if (!n.teams.empty())
+        netz["teams"] = textfelder(n.teams);
+    return netz;
+}
+
+// Felder, die nur bei Abweichung von der Vorgabe in der Datei stehen.
+static void startnummernInsJson(QJsonObject &o, const Veranstaltung &v)
+{
+    setzeWahr(o, "startnummernWdsfZuerst", v.startnummernWdsfZuerst); // additiv 2026-12-25
+    if (v.startnummernUebrigeAb != 1000)
+        o["startnummernUebrigeAb"] = v.startnummernUebrigeAb;
+    setzeWahr(o, "startnummernDreistellig", v.startnummernDreistellig); // additiv 2026-12-29
+}
+
+static void videovorlagenInsJson(QJsonObject &o, const Veranstaltung &v)
+{
+    if (v.videovorlagen.empty() && v.videovorlage.empty())
+        return;
+    o["videovorlagen"] = jsonListe(v.videovorlagen, [](const Videovorlagedaten &x) { // additiv 2026-12-24
+        return QJsonObject{{"kennung", q(x.kennung)}, {"name", q(x.name)}, {"inhalt", QJsonDocument::fromJson(QByteArray::fromStdString(x.inhalt)).object()}};
     });
-    // Ebenso mit einem TAF-Turnier: Ein älterer Stand hielte es für eines des DTV und böte das Senden an die ESV an.
-    const bool taf = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) { return !t.verband.empty(); });
-    // Ebenso mit einer Sperre oder einem Duell-Finale: Ein älterer Stand zeigte das gesperrte Paar öffentlich und verlöre beide Felder.
-    const bool neu = std::any_of(v.starter.begin(), v.starter.end(), [](const Starter &s) { return s.gesperrt; })
-                     || std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
-                            return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) {
-                                return r.duell || std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [](const Rundenausfall &x) { return x.sperre; });
-                            });
-                        });
-    // Ebenso mit offener Nachmeldung, digital unterschriebenen Bögen oder Rangliste: Ein älterer Stand löschte die Felder beim Speichern.
-    const bool geschuetzt = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
-        return !t.esvRanglistenId.empty()
-               || std::any_of(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) { return m.nachmeldungOffen; })
-               || std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return !r.digitalAbgegeben.empty(); });
-    });
-    // Ebenso mit einem Ausfall in der Stichrunde: Ein älterer Stand hielte die gemeinsamen letzten Plätze für Eingabefehler, ließe
-    // die Stichrunde nicht gelten und löschte den Vermerk beim Speichern. Ebenso mit dqPlatzFrei: Ohne das Feld rückten die Paare wieder auf.
-    const bool platzangaben = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
-        return dqPlatzFrei(t) || std::any_of(t.stichrunden.begin(), t.stichrunden.end(), [](const Stichrunde &x) { return !x.ausfaelle.empty(); });
-    });
-    // Ebenso mit eigener Zielzahl oder Kreuzen aus mehreren Runden (Diamond Cup): Ein älterer Stand ließe andere Paare weiter.
-    const bool zielzahl = std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
-        return std::any_of(t.runden.begin(), t.runden.end(), [](const Runde &r) { return r.zielzahl != 0 || !r.kreuzeAusRunden.empty(); });
-    });
-    // Ebenso mit den Merkern von ESV und WDSF und den übernommenen Aufstellungen im Netzstand: Ein älterer Stand löschte sie beim Speichern.
-    const bool schnittstellen = !v.netz.teams.empty() || std::any_of(v.turniere.begin(), v.turniere.end(), [](const Turnier &t) {
-        return !t.esvWettbewerbsart.empty() || t.ablauf.esvAngenommen || !t.ablauf.wdsfHochgeladen.empty()
-               || std::any_of(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) { return m.abmeldungAusEsv; });
-    });
-    QJsonObject o{{"format", schnittstellen ? kFormatSchnittstellen : zielzahl ? kFormatZielzahl : platzangaben ? kFormatStichrundenausfall : geschuetzt ? kFormatNachmeldungUnterschrift : neu ? kFormatSperreDuell : taf ? kFormatTaf : hoffnung ? kFormatHoffnungsrunde : kFormatVersion},
-            {"kennung", q(v.kennung)}, // Mehrplatz: stabile Veranstaltungskennung (additiv)
-            {"titel", q(v.titel)},
-            {"datumVon", q(v.datumVon)},
-            {"datumBis", q(v.datumBis)},
-            {"turnierstaette", QJsonObject{{"name", q(v.turnierstaette.name)},
-                                           {"anschrift", q(v.turnierstaette.anschrift)},
-                                           {"plz", q(v.turnierstaette.plz)},
-                                           {"ort", q(v.turnierstaette.ort)}}},
-            {"veranstalter", json(v.veranstalter)},
-            {"ausrichter", json(v.ausrichter)},
-            {"startnummernModus", kModus[static_cast<int>(v.startnummernModus)]},
-            {"aufstiegBerechnen", v.aufstiegBerechnen},
-            // Regelwerksfassungen (ADR 2026-12-19); leer gespeichert wird nie, sondern
-            // die aus dem Datum abgeleitete Fassung.
-            {"regelwerk", regelwerkJson(v)},
-            {"checkin", QJsonObject{{"nachmeldung", static_cast<int>(v.checkin.nachmeldung)},
-                                    {"entschuldigteEinchecken", v.checkin.entschuldigteEinchecken},
-                                    {"codeSchluessel", q(v.checkin.codeSchluessel)}, // additiv 2026-12-28
-                                    {"wertungsrichter", [&] { // je Tag (additiv 2026-12-20)
-                                         QJsonArray a;
-                                         for (const WrCheckin &w : v.wrCheckin)
-                                             a.append(QJsonObject{{"wertungsrichter", w.wertungsrichterId},
-                                                                  {"tag", q(w.tag)},
-                                                                  {"zustand", kWrAnwesenheit[static_cast<int>(w.zustand)]},
-                                                                  {"seit", q(w.seit)}});
-                                         return a;
-                                     }()}}},
-            {"urkunden", QJsonObject{{"aufVordruck", v.urkunden.aufVordruck},
-                                     {"obenMm", v.urkunden.obenMm},
-                                     {"linksMm", v.urkunden.linksMm},
-                                     {"rechtsMm", v.urkunden.rechtsMm},
-                                     {"bild", q(v.urkunden.bildPfad)}}},
-            {"starter", starter},
-            {"wertungsrichter", wertungsrichter},
-            {"funktionaere", funktionaere},
-            {"flaechen", flaechen},
-            {"panels", panels},
-            {"turniere", turniere}};
+    o["videovorlage"] = q(v.videovorlage);
+}
+
+// Alles, was nur in der Datei steht, wenn es gesetzt ist.
+static void zusatzfelderInsJson(QJsonObject &o, const Veranstaltung &v)
+{
     if (!v.chairKennwort.wert.empty()) // Kennwort der Chairperson, gesalzen und gestreckt (additiv 2026-12-26)
         o["chairKennwort"] = QJsonObject{{"salz", q(v.chairKennwort.salz)}, {"wert", q(v.chairKennwort.wert)}, {"durchlaeufe", v.chairKennwort.durchlaeufe}};
-    if (!v.zahlungen.empty()) { // Startgeld-Buchungen (additiv 2026-12-20)
-        QJsonArray z;
-        for (const Zahlung &x : v.zahlungen)
-            z.append(zahlungNachJson(x));
-        o["zahlungen"] = z;
-    }
-    if (!v.errechneteKombinationen.empty()) { // additiv 2026-12-27, kern/errechnetekombination.h
-        QJsonArray l;
-        for (const ErrechneteKombination &k : v.errechneteKombinationen) {
-            QJsonObject x{{"id", k.id}, {"standard", k.standardId}, {"latein", k.lateinId}};
-            if (!k.titel.empty())
-                x["titel"] = q(k.titel);
-            l.append(x);
-        }
-        o["errechneteKombinationen"] = l;
-    }
+    setzeListe(o, "zahlungen", v.zahlungen, zahlungNachJson); // Startgeld-Buchungen (additiv 2026-12-20)
+    // additiv 2026-12-27, kern/errechnetekombination.h
+    setzeListe(o, "errechneteKombinationen", v.errechneteKombinationen, [](const ErrechneteKombination &k) {
+        QJsonObject x{{"id", k.id}, {"standard", k.standardId}, {"latein", k.lateinId}};
+        setzeText(x, "titel", k.titel);
+        return x;
+    });
     if (v.esv != EsvStand{}) // additiv 2026-12-26
         o["esv"] = QJsonObject{{"veranstaltung", v.esv.veranstaltung}, {"status", v.esv.status}, {"geladen", q(v.esv.geladen)}};
-    if (v.netz != Netzstand{}) { // Mehrplatz (additiv 2026-12-30); die Amtszeit als Text wie im Netzprotokoll
-        QJsonObject staende;
-        for (const auto &[turnier, rechner] : v.netz.staende) {
-            QJsonObject r;
-            for (const auto &[kennung, summe] : rechner)
-                r[q(kennung)] = q(summe);
-            staende[QString::number(turnier)] = r;
-        }
-        QJsonObject netz{{"amtszeit", QString::number(v.netz.amtszeit)}, {"staende", staende}};
-        for (const auto &[feld, liste] : {std::pair{"checkins", &v.netz.checkins}, std::pair{"teams", &v.netz.teams}}) {
-            QJsonObject l;
-            for (const auto &[kennung, auftrag] : *liste)
-                l[q(kennung)] = q(auftrag);
-            if (!l.isEmpty())
-                netz[QLatin1String(feld)] = l;
-        }
-        o["netz"] = netz;
-    }
+    if (v.netz != Netzstand{})
+        o["netz"] = json(v.netz);
     if (!v.alteZaehlung && mitNichtAngetretenen(v)) // additiv 2026-12-30: nicht Angetretene zählen hier schon nicht mehr mit
         o["zaehlung"] = 1;
     if (v.zeitplan != Zeitplan{}) // Zeitplan (additiv 2026-12-24, docs/zeitplan.md)
         o["zeitplan"] = json(v.zeitplan);
-    if (v.startnummernWdsfZuerst) // nur abweichend von der Vorgabe (additiv 2026-12-25)
-        o["startnummernWdsfZuerst"] = true;
-    if (v.startnummernUebrigeAb != 1000)
-        o["startnummernUebrigeAb"] = v.startnummernUebrigeAb;
-    if (v.startnummernDreistellig) // additiv 2026-12-29
-        o["startnummernDreistellig"] = true;
+    startnummernInsJson(o, v);
     layoutsInsJson(v, o); // Designer-Layouts (additiv 2026-12-20, daten/layoutdatei.h)
-    if (!v.videovorlagen.empty() || !v.videovorlage.empty()) { // Videovorlagen (additiv 2026-12-24)
-        QJsonArray vorlagen;
-        for (const Videovorlagedaten &x : v.videovorlagen)
-            vorlagen.append(QJsonObject{{"kennung", QString::fromStdString(x.kennung)},
-                                        {"name", QString::fromStdString(x.name)},
-                                        {"inhalt", QJsonDocument::fromJson(QByteArray::fromStdString(x.inhalt)).object()}});
-        o["videovorlagen"] = vorlagen;
-        o["videovorlage"] = QString::fromStdString(v.videovorlage);
-    }
-    if (!v.assistentProtokoll.empty()) { // KI-Assistent (additiv 2026-12-27, ADR-37)
-        QJsonArray a;
-        for (const Assistenteintrag &x : v.assistentProtokoll)
-            a.append(QJsonObject{{"zeitpunkt", q(x.zeitpunkt)}, {"bereich", q(x.bereich)}, {"aktion", q(x.aktion)}, {"text", q(x.text)}, {"durch", "Assistent"}});
-        o["assistentProtokoll"] = a;
-    }
+    videovorlagenInsJson(o, v);
+    // KI-Assistent (additiv 2026-12-27, ADR-37)
+    setzeListe(o, "assistentProtokoll", v.assistentProtokoll, [](const Assistenteintrag &x) {
+        return QJsonObject{{"zeitpunkt", q(x.zeitpunkt)}, {"bereich", q(x.bereich)}, {"aktion", q(x.aktion)}, {"text", q(x.text)}, {"durch", "Assistent"}};
+    });
+}
+
+QJsonObject nachJson(const Veranstaltung &v)
+{
+    const auto alsJson = [](const auto &x) { return json(x); };
+    QJsonObject o{{"format", formatnummer(v)},
+                  {"kennung", q(v.kennung)}, // Mehrplatz: stabile Veranstaltungskennung (additiv)
+                  {"titel", q(v.titel)},
+                  {"datumVon", q(v.datumVon)},
+                  {"datumBis", q(v.datumBis)},
+                  {"turnierstaette", QJsonObject{{"name", q(v.turnierstaette.name)},
+                                                 {"anschrift", q(v.turnierstaette.anschrift)},
+                                                 {"plz", q(v.turnierstaette.plz)},
+                                                 {"ort", q(v.turnierstaette.ort)}}},
+                  {"veranstalter", json(v.veranstalter)},
+                  {"ausrichter", json(v.ausrichter)},
+                  {"startnummernModus", kModus[static_cast<int>(v.startnummernModus)]},
+                  {"aufstiegBerechnen", v.aufstiegBerechnen},
+                  // Regelwerksfassungen (ADR 2026-12-19); leer gespeichert wird nie, sondern
+                  // die aus dem Datum abgeleitete Fassung.
+                  {"regelwerk", regelwerkJson(v)},
+                  {"checkin", checkinJson(v)},
+                  {"urkunden", QJsonObject{{"aufVordruck", v.urkunden.aufVordruck},
+                                           {"obenMm", v.urkunden.obenMm},
+                                           {"linksMm", v.urkunden.linksMm},
+                                           {"rechtsMm", v.urkunden.rechtsMm},
+                                           {"bild", q(v.urkunden.bildPfad)}}},
+                  {"starter", jsonListe(v.starter, alsJson)},
+                  {"wertungsrichter", jsonListe(v.wertungsrichter, alsJson)},
+                  {"funktionaere", jsonListe(v.funktionaere, alsJson)},
+                  {"flaechen", jsonListe(v.flaechen, alsJson)},
+                  {"panels", jsonListe(v.panels, [](const auto &p) {
+                       return QJsonObject{{"id", p.id}, {"name", q(p.name)}, {"wertungsrichter", json(p.wertungsrichterIds)}};
+                   })},
+                  {"turniere", jsonListe(v.turniere, alsJson)}};
+    zusatzfelderInsJson(o, v);
     return o;
 }
 
