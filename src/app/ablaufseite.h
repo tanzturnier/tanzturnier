@@ -491,7 +491,6 @@ private:
     void wertungGeaendert();
     void fokusErfassung(); // nach einem Dialog zurück auf den Zettel
     void meldeNurAnsicht();
-    std::string streicheInDieserRunde(int wrId); // streicht und liefert den Satz für den Vermerk; leer: nicht möglich
     void fokusAjs(); // „Wertungen erfassen …“, wenn alles da ist „Weiter“
     int schnittvorschlag() const; // Paare des Vorschlags, 0 = keiner
     // Nach dem Schrittwechsel: Fokus auf die nächste Hauptaktion; ein zweiter Druck im selben Zug gilt nicht.
@@ -506,8 +505,6 @@ private:
     void beschlussDialog(); // Aufstieg durch Beschluss (TSO D 5.5.6, F I 7.2.4)
     void aktualisiereSonderfaelle(); // Einträge im Menü „Sonderfall …“ nach Schritt und Runde
     void wrAusfallDialog();
-    bool gerichtswechselAbDieserRunde() const;
-    bool hatInDerRundeGewertet(int wrId) const; // von ihm ist in der laufenden Runde schon etwas erfasst
     bool letzteRunde() const; // nach der laufenden Runde folgt keine mehr
     QString wrWechselText() const; // letzter Ausfall oder Ersatz in Worten; leer = keiner
     void nachrueckDialog();

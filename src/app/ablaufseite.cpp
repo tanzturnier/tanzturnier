@@ -47,6 +47,7 @@
 #include "kern/nachtrag.h"
 #include "kern/stammdaten.h"
 #include "kern/formation.h"
+#include "kern/gerichtswechsel.h"
 #include "kern/fundstellen.h"
 #include "kern/regelfassung.h"
 #include "kern/sonderfaelle.h"
@@ -8018,40 +8019,6 @@ void AblaufSeite::beschlussDialog()
         meldung(titel, fehler.join(u'\n'));
 }
 
-bool AblaufSeite::gerichtswechselAbDieserRunde() const
-{
-    const Turnier *t = turnier();
-    return t && gerichtswechselAbRunde(*t) <= std::max(0, t->ablauf.runde);
-}
-
-bool AblaufSeite::hatInDerRundeGewertet(int wrId) const
-{
-    const Turnier *t = turnier();
-    const Runde *r = runde();
-    if (!t || !r)
-        return false;
-    const auto &ids = effektiveWertungsrichter(*t, *r);
-    if (istAjsRunde(*r)) {
-        for (int d = 0; d < static_cast<int>(effektiveTaenze(*t, *r).size()); ++d)
-            if (ajsZettelstand(*t, *r, wrId, d).ist > 0)
-                return true;
-        return false;
-    }
-    if (r->eingabeart == Eingabeart::Kreuzsumme && erfassungsart(*r) == Erfassungsart::Kreuze)
-        return r->maske == Eingabemaske::Summenzettel
-                   ? std::any_of(r->zettelsummen.begin(), r->zettelsummen.end(), [wrId](const Zettelsumme &z) { return z.wertungsrichterId == wrId; })
-                   : std::any_of(r->kreuzsummen.begin(), r->kreuzsummen.end(), [](int n) { return n >= 0; }); // seine Kreuze stecken in jeder Summe
-    const auto w = static_cast<std::size_t>(std::find(ids.begin(), ids.end(), wrId) - ids.begin());
-    if (w == ids.size())
-        return false;
-    for (const auto &tanz : r->wertungen)
-        for (const auto &zeile : tanz)
-            if (w < zeile.size() && zeile[w] != 0)
-                return true;
-    return std::find(r->erfassteZettel.begin(), r->erfassteZettel.end(), wrId) != r->erfassteZettel.end()
-           || std::any_of(r->lifts.begin(), r->lifts.end(), [wrId](const Liftwertung &l) { return l.wertungsrichterId == wrId; });
-}
-
 bool AblaufSeite::letzteRunde() const
 {
     const Turnier *t = turnier();
@@ -8066,7 +8033,7 @@ QString AblaufSeite::gerichtswechselText(bool auchLaufende) const
     if (!t || !r)
         return {};
     const QString name = kernText(rundenName(*t, t->ablauf.runde));
-    if (gerichtswechselAbDieserRunde())
+    if (gerichtswechselAbLaufenderRunde(*t))
         return tr("Der Wechsel gilt ab dieser Runde (%1).\n"
                   "Schon gedruckte Zettel neu drucken; Digis übernehmen den Wechsel von selbst.").arg(name);
     if (auchLaufende)
@@ -8140,7 +8107,7 @@ void AblaufSeite::wrAusfallDialog()
     if (!t || !r)
         return;
     // Wechsel nach einer inzwischen gelöschten Eingabe: Die wieder leere Runde folgt dem Turnier.
-    if (gerichtswechselAbDieserRunde() && effektiveWertungsrichter(*t, *r) != t->wertungsrichterIds) {
+    if (gerichtswechselAbLaufenderRunde(*t) && effektiveWertungsrichter(*t, *r) != t->wertungsrichterIds) {
         setzeWertungsrichter(*t, t->wertungsrichterIds);
         geaendert();
         aktualisiere();
@@ -8169,7 +8136,7 @@ void AblaufSeite::wrAusfallDialog()
         if (!dabei(t->ablauf.ajsAusgefallen, id))
             wr->addItem(wrName(id), id);
     // Schon ausgetauscht, wertet aber die laufende Runde noch zu Ende: Dort lässt er sich noch streichen.
-    const bool inDerRunde = !gerichtswechselAbDieserRunde();
+    const bool inDerRunde = !gerichtswechselAbLaufenderRunde(*t);
     const int inRunde = static_cast<int>(effektiveWertungsrichter(*t, *r).size()) - static_cast<int>(ajs ? r->ajs.ausgefallen.size() : 0);
     // Ist die Runde schon ausgewertet, liegen alle Zettel vor: Daran ändert ein späterer Ausfall nichts mehr.
     const bool streichbar = inDerRunde && inRunde > kMindestWertungsrichter && r->beendet.empty();
@@ -8244,7 +8211,7 @@ void AblaufSeite::wrAusfallDialog()
     streichen->setVisible(streichbar);
     const auto zeigeGeltung = [=, this] { // folgt dem Haken und dem gewählten Wertungsrichter
         const bool mit = streichbar && streichen->isEnabled() && streichen->isChecked();
-        const bool gewertet = wr->currentIndex() >= 0 && hatInDerRundeGewertet(wr->currentData().toInt());
+        const bool gewertet = wr->currentIndex() >= 0 && turnier() && runde() && hatGewertet(*turnier(), *runde(), wr->currentData().toInt());
         streichen->setText(gewertet ? tr("Auch in der laufenden Runde: dort schon erfasste Wertungen streichen")
                                     : tr("Auch in der laufenden Runde: ohne den Ausgefallenen zu Ende werten"));
         geltung->setText(gerichtswechselText(mit)
@@ -8566,7 +8533,7 @@ void AblaufSeite::wrAusfallDialog()
     }
     QString jetztSchon; // was in der laufenden Runde geschieht
     if (streichen->isVisibleTo(&d) && streichen->isChecked() && (nurLaufend() || !offen->isChecked())) {
-        jetztSchon = hatInDerRundeGewertet(wer)
+        jetztSchon = hatGewertet(*t, *r, wer)
                          ? tr("Seine Wertungen der laufenden Runde werden gestrichen, sie wird ohne ihn zu Ende gewertet. Digis der übrigen werten weiter.")
                          : tr("Die laufende Runde wird ohne ihn zu Ende gewertet; erfasst ist von ihm dort noch nichts. Digis der übrigen werten weiter.");
         if (r->eingabeart == Eingabeart::Kreuzsumme && r->maske != Eingabemaske::Summenzettel && erfassungsart(*r) == Erfassungsart::Kreuze)
@@ -8631,50 +8598,22 @@ bool AblaufSeite::bestaetigeGenehmigung(const QString &durch)
     return true;
 }
 
-std::string AblaufSeite::streicheInDieserRunde(int wrId)
-{
-    Turnier *t = turnier();
-    Runde *r = runde();
-    if (!t || !r)
-        return {};
-    const bool summen = r->eingabeart == Eingabeart::Kreuzsumme && r->maske != Eingabemaske::Summenzettel && erfassungsart(*r) == Erfassungsart::Kreuze;
-    if (!r->beendet.empty() || !streicheAusLaufenderRunde(*t, t->ablauf.runde, wrId))
-        return {};
-    unterlagenVeraltet(*t);
-    const int rest = static_cast<int>(effektiveWertungsrichter(*t, *r).size()) - static_cast<int>(istAjsRunde(*r) ? r->ajs.ausgefallen.size() : 0);
-    std::string text = satz(". Seine Wertungen in dieser Runde (%1) sind gestrichen; sie wird mit den verbliebenen %2 Wertungsrichtern zu Ende "
-                            "gewertet (Entscheidung der Turnierleitung).", rundenName(*t, t->ablauf.runde), rest);
-    if (summen)
-        text += satz(" Die Kreuzsummen dieser Runde wurden geleert und ohne seinen Zettel neu eingegeben.");
-    return text;
-}
-
 bool AblaufSeite::streicheWertungsrichter(int wrId, const QString &begruendung)
 {
     Turnier *t = turnier();
     if (!t)
         return false;
-    const Wertungsrichter *w = findeWertungsrichter(*m_k.v, wrId);
-    const std::string gestrichen = streicheInDieserRunde(wrId);
+    const std::string gestrichen = streicheInLaufenderRunde(*t, wrId);
     if (gestrichen.empty()) {
         meldung(tr("Wertungsrichter fällt aus"), tr("Weiterwerten mit den verbliebenen Wertungsrichtern ist nicht möglich: Es braucht "
                                                     "mindestens %1.").arg(kMindestWertungsrichter));
         return false;
     }
-    vermerke(*t, jetzt(), "Wertungsgericht", satz("Wertungsrichter %1 fällt auch in der laufenden Runde aus", w ? w->kennung + " " + w->name : std::to_string(wrId))
+    vermerke(*t, jetzt(), "Wertungsgericht", satz("Wertungsrichter %1 fällt auch in der laufenden Runde aus", richterImVermerk(*m_k.v, wrId))
                                                  + (begruendung.isEmpty() ? "" : ": " + begruendung.toStdString()) + gestrichen);
     geaendert();
     aktualisiere();
     return true;
-}
-
-// Für den Turnierbericht, vor dem Wechsel zu fragen.
-static std::string stichrundeOhneIhn(const Turnier &t, int wrId)
-{
-    const int i = stichrundeOhneWertungsrichter(t, wrId);
-    return i < 0 ? std::string()
-                 : satz(" Seine Wertungen in der laufenden Stichrunde sind gestrichen; sie wird mit den verbliebenen %1 Wertungsrichtern zu Ende gewertet.",
-                        richterDerStichrunde(t, t.stichrunden[static_cast<std::size_t>(i)]).size() - 1);
 }
 
 bool AblaufSeite::ersetzeWertungsrichter(int altId, int neuId, const QString &begruendung, bool chairpersonBestaetigt, bool auchLaufendeRunde,
@@ -8695,12 +8634,11 @@ bool AblaufSeite::ersetzeWertungsrichter(int altId, int neuId, const QString &be
         meldung(tr("Ersatzwertungsrichter"), regelsatz(e.text));
         return false;
     }
-    const Wertungsrichter *alt = findeWertungsrichter(*m_k.v, altId);
-    const Wertungsrichter *neu = findeWertungsrichter(*m_k.v, neuId);
+    const bool bekannt = findeWertungsrichter(*m_k.v, neuId) != nullptr;
     // Das künftige Wertungsgericht wie vor dem Start prüfen (D 8.3.3 u. a.): Einsetzen bleibt möglich, mit Vermerk.
     std::string verstoesse;
     QStringList zeilen;
-    if (neu)
+    if (bekannt)
         for (const std::string &x : verstoesseNachErsatz(*m_k.v, *t, kontext(), altId, neuId)) {
             verstoesse += (verstoesse.empty() ? "" : "; ") + x;
             zeilen << regelsatz(x);
@@ -8710,40 +8648,24 @@ bool AblaufSeite::ersetzeWertungsrichter(int altId, int neuId, const QString &be
                                                   "Trotzdem einsetzen? Der Verstoß wird im Turnierbericht vermerkt.")
                                                    .arg(zeilen.join(u'\n')), tr("Trotzdem einsetzen")))
         return false;
-    const bool begonnen = turnierHatBegonnen(*t);
-    const bool abDieser = gerichtswechselAbDieserRunde();
-    const std::string stichrunde = stichrundeOhneIhn(*t, altId);
-    if (!neu || !setzeErsatzwertungsrichter(*t, altId, neuId,
-                                            e.regel == Ersatzregel::NurDurchChairperson ? cp->name
-                                            : ohneChair                                 ? entschiedenVon.trimmed().toStdString()
-                                                                                        : std::string())) {
+    Ersatzvermerk vermerk;
+    vermerk.regel = e.regel;
+    vermerk.altId = altId;
+    vermerk.neuId = neuId;
+    vermerk.chairperson = e.regel == Ersatzregel::NurDurchChairperson ? cp->name : std::string();
+    vermerk.entschiedenVon = ohneChair ? entschiedenVon.trimmed().toStdString() : std::string();
+    vermerk.begruendung = begruendung.trimmed().toStdString();
+    vermerk.verstoesse = verstoesse;
+    vermerk.begonnen = turnierHatBegonnen(*t);
+    vermerk.abDieserRunde = gerichtswechselAbLaufenderRunde(*t);
+    const std::string stichrunde = stichrundenvermerk(*t, altId);
+    if (!bekannt || !setzeErsatzwertungsrichter(*t, altId, neuId, ohneChair ? vermerk.entschiedenVon : vermerk.chairperson)) {
         meldung(tr("Ersatzwertungsrichter"), tr("Dieser Ersatz ist nicht möglich (schon im Wertungsgericht?)."));
         return false;
     }
-    auto name = [](const Wertungsrichter *w, int id) { return w ? w->kennung + " " + w->name : std::to_string(id); };
-    std::string text = begonnen && abDieser
-                           ? satz("Ersatzwertungsrichter %1 für %2 ab dieser Runde (%3)", name(neu, neuId), name(alt, altId),
-                                  rundenName(*t, t->ablauf.runde))
-                       : begonnen
-                           ? satz("Ersatzwertungsrichter %1 für %2 ab der nächsten Runde", name(neu, neuId), name(alt, altId))
-                           : satz("Ersatzwertungsrichter %1 für %2 ab Turnierbeginn", name(neu, neuId), name(alt, altId));
-    if (e.regel == Ersatzregel::NurDurchChairperson)
-        text = regelGilt(fassung, Fundstelle::ErsatzDurchChairperson)
-                   ? satz("Entscheidung der Chairperson %1 (%2): %3", cp->name, tsoFundstelle(fassung, Fundstelle::ErsatzDurchChairperson), text)
-                   : satz("Entscheidung der Chairperson %1: %2", cp->name, text);
-    else if (ohneChair)
-        text = regelGilt(fassung, Fundstelle::ErsatzDurchChairperson)
-                   ? satz("Einsatz nach Turnierbeginn (%1), keine Chairperson benannt (%2). Ersatz entschieden von %3: %4", tsoFundstelle(fassung, Fundstelle::KeinAustauschWertungsrichter),
-                          fundstelle(fassung, Fundstelle::ErsatzDurchChairperson), entschiedenVon.trimmed().toStdString(), text)
-                   : satz("Keine Chairperson benannt. Ersatz entschieden von %1: %2", entschiedenVon.trimmed().toStdString(), text);
-    else if (regelGilt(fassung, Fundstelle::ErsatzBeiTurnierbeginn))
-        text += " (" + tsoFundstelle(fassung, Fundstelle::ErsatzBeiTurnierbeginn) + ")";
-    if (!begruendung.trimmed().isEmpty())
-        text += satz(". Begründung: %1", begruendung.trimmed().toStdString());
-    if (!verstoesse.empty())
-        text += satz(". Trotz Regelverstoß eingesetzt – %1", verstoesse);
-    if (auchLaufendeRunde && !abDieser)
-        text += streicheInDieserRunde(altId);
+    std::string text = ersatzvermerk(*m_k.v, *t, vermerk);
+    if (auchLaufendeRunde && !vermerk.abDieserRunde)
+        text += streicheInLaufenderRunde(*t, altId);
     if (!stichrunde.empty())
         text += "." + stichrunde;
     vermerke(*t, jetzt(), e.regel == Ersatzregel::NurDurchChairperson ? "Chairperson" : "Wertungsgericht", text);
@@ -8757,36 +8679,16 @@ bool AblaufSeite::wertungsrichterFaelltAus(int wrId, const QString &begruendung,
     Turnier *t = turnier();
     if (!t)
         return false;
-    const Wertungsrichter *w = findeWertungsrichter(*m_k.v, wrId);
-    std::string text = satz("Wertungsrichter %1 fällt aus (%2)", w ? w->kennung + " " + w->name : std::to_string(wrId),
-                            rundenName(*t, t->ablauf.runde));
-    if (!begruendung.isEmpty())
-        text += ": " + begruendung.toStdString();
+    std::string text = ausfallvermerk(*m_k.v, *t, wrId, begruendung.toStdString());
     if (weiterOhne) {
-        const bool abDieser = gerichtswechselAbDieserRunde();
-        const std::string stichrunde = stichrundeOhneIhn(*t, wrId);
-        if (!nimmWertungsrichterHeraus(*t, wrId)) { // gewertete Runden behalten ihres
+        const bool wdsf = regelnDesTurniers(*m_k.v, *t).verband == "WDSF" || wdsfWettbewerbsnummer(*t) > 0;
+        const auto rest = nimmOhneErsatzHeraus(*m_k.v, *t, wrId, auchLaufendeRunde, wdsf);
+        if (!rest) {
             meldung(tr("Wertungsrichter fällt aus"), tr("Weiterwerten mit den verbliebenen Wertungsrichtern ist nicht möglich: Es braucht "
                                                         "mindestens %1.").arg(kMindestWertungsrichter));
             return false;
         }
-        const int rest = aktiveWertungsrichter(*t);
-        const std::string fs = istBreitensportwettbewerb(*t) ? std::string()
-                                                             : tsoFundstelle(regelnDesTurniers(*m_k.v, *t), Fundstelle::KeinAustauschWertungsrichter);
-        const std::string gestrichen = auchLaufendeRunde && !abDieser ? streicheInDieserRunde(wrId) : std::string();
-        if (!gestrichen.empty())
-            text += gestrichen;
-        else if (fs.empty()) // WDSF, Breitensport: keine Vorschrift dazu
-            text += abDieser ? satz(". Ab dieser Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet.", rest)
-                             : satz(". Ab der nächsten Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet.", rest);
-        else
-            text += abDieser ? satz(". Ab dieser Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet "
-                                    "(kein Austausch während des Turniers, %2).", rest, fs)
-                             : satz(". Ab der nächsten Runde wird mit den verbliebenen %1 Wertungsrichtern weitergewertet "
-                                    "(kein Austausch während des Turniers, %2).", rest, fs);
-        text += stichrunde;
-        if (regelnDesTurniers(*m_k.v, *t).verband == "WDSF" || wdsfWettbewerbsnummer(*t) > 0)
-            text += satz(" Ohne Ersatz bleibt er bei der WDSF gemeldet, ohne Wertung.");
+        text += *rest;
     } else {
         text += satz(". Vorerst nur vermerkt.");
     }
