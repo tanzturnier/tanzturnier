@@ -789,7 +789,7 @@ void Netzbetrieb::pruefeBestaetigtes(const QString &jetzt)
     for (const Netzablage::Datei &d : dateien.bestaetigte()) {
         const int id = d.turnier;
         // Nur angefragt (Fenster während des Ausfalls geöffnet) schützt nicht: Mit der Sperre käme der alte Stand ins Fenster.
-        if (!d.bereich.isEmpty() || m_halte.value(id, Halt::Angefragt) == Halt::Gehalten || m_laufend.contains(id))
+        if (!d.bereich.isEmpty() || fuehrt(id))
             continue;
         const QJsonObject o = liesObjekt(d.pfad);
         const QJsonObject teil = o.value(QStringLiteral("stand")).toObject();
@@ -812,124 +812,10 @@ void Netzbetrieb::pruefeBestaetigtes(const QString &jetzt)
     pruefeBestaetigteTurnierliste();
 }
 
-// Wie weit ein Turnier ist: Runden, erfasste Zettel, Stichrunden, abgeschlossen.
-static std::array<qsizetype, 4> fortschritt(const QJsonObject &teil)
+// Was dieser Rechner selbst führt, sichert verliereTurnier() oder nimmLaufendAuf().
+bool Netzbetrieb::fuehrt(int turnierId) const
 {
-    const QJsonArray runden = teil.value(QStringLiteral("runden")).toArray();
-    qsizetype zettel = 0;
-    for (const QJsonValue &r : runden)
-        zettel += r.toObject().value(QStringLiteral("erfassteZettel")).toArray().size();
-    return {runden.size(), zettel, teil.value(QStringLiteral("stichrunden")).toArray().size(),
-            teil.value(QStringLiteral("ablauf")).toObject().value(QStringLiteral("zustand")).toString() == QLatin1String("abgeschlossen")};
-}
-
-static QString vergleichssumme(const QJsonObject &teil) { return kurzsumme(ohneAnwesenheit(teil)); }
-
-// Fehlt am Hauptrechner nur, was der Check-in einträgt (Anwesenheit, Nachmeldungen)?
-static bool nurCheckinFehlt(QJsonObject hier, const QJsonObject &dort)
-{
-    QSet<int> gemeldet;
-    for (const QJsonValue &m : dort.value(QStringLiteral("meldungen")).toArray())
-        gemeldet.insert(m.toObject().value(QStringLiteral("starter")).toInt());
-    QJsonArray l;
-    for (const QJsonValue &m : hier.value(QStringLiteral("meldungen")).toArray())
-        if (gemeldet.contains(m.toObject().value(QStringLiteral("starter")).toInt()))
-            l.append(m);
-    hier.insert(QStringLiteral("meldungen"), l);
-    return vergleichssumme(hier) == vergleichssumme(dort);
-}
-
-// Was am Hauptrechner oder an einem anderen Platz geführt wurde, merkt sich `bestaetigt/` nicht. Nach dem Wechsel auf eine alte
-// Kopie wüsste sonst niemand, dass dieser Arbeitsplatz schon weiter war. Was der Check-in einträgt, zählt nicht mit, das
-// meldet pruefeBestaetigteCheckins(). Verglichen wird mit m_kopf und m_teile.
-QList<Netzbetrieb::Aelter> Netzbetrieb::vergleicheVerlauf()
-{
-    QList<Aelter> aelter;
-    const auto starterMit = [this](const QSet<int> &ids) {
-        QJsonArray l;
-        for (const QJsonValue &w : std::as_const(m_verlaufStarter))
-            if (ids.contains(w.toObject().value(QStringLiteral("id")).toInt()))
-                l.append(w);
-        return l;
-    };
-    QList<int> bekannt = m_verlauf.keys();
-    std::sort(bekannt.begin(), bekannt.end());
-    for (int id : std::as_const(bekannt)) {
-        Empfangen &e = m_verlauf[id];
-        const QJsonObject heute = m_teile.value(id);
-        if (heute == e.teil)
-            continue;
-        const QString summe = heute.isEmpty() ? QString() : vergleichssumme(heute), zuletzt = vergleichssumme(e.teil);
-        if (summe == zuletzt || nurCheckinFehlt(e.teil, heute))
-            continue;
-        const qsizetype stelle = e.verlauf.indexOf(summe);
-        const auto bisher = fortschritt(e.teil), jetztDort = fortschritt(heute);
-        const bool zurueck = heute.isEmpty() ? bisher[0] > 0 : bisher > jetztDort || (stelle >= 0 && bisher == jetztDort);
-        // Was hier geführt wird, sichert verliereTurnier() oder nimmLaufendAuf().
-        if (zurueck && m_halte.value(id, Halt::Angefragt) != Halt::Gehalten && !m_laufend.contains(id)) {
-            QSet<int> gemeldet;
-            for (const QJsonValue &w : e.teil.value(QStringLiteral("meldungen")).toArray())
-                gemeldet.insert(w.toObject().value(QStringLiteral("starter")).toInt());
-            aelter.append({id, e.teil, starterMit(gemeldet), e.verlauf + QStringList{zuletzt}});
-        }
-        // Geht es danach zum neueren Stand zurück, ist nichts zu melden.
-        if (zurueck) {
-            e.verlauf = stelle >= 0 ? e.verlauf.first(stelle) : QStringList();
-            e.teil = heute;
-        }
-    }
-    // Zahlungen werden nie gelöscht, nur zurückgenommen. pruefeBestaetigteZahlungen() entscheidet, was davon fehlt.
-    const QJsonArray zahlungen = m_kopf.value(QStringLiteral("zahlungen")).toArray();
-    if (zahlungen != m_verlaufZahlungen) {
-        QSet<QString> da;
-        for (const QJsonValue &w : zahlungen)
-            da.insert(w.toObject().value(QStringLiteral("kennung")).toString());
-        for (const QJsonValue &w : std::as_const(m_verlaufZahlungen))
-            if (const QJsonObject z = w.toObject(); !da.contains(z.value(QStringLiteral("kennung")).toString()))
-                m_zahlungenVermisst.append({{QStringLiteral("zahlung"), z}, {QStringLiteral("starter"), starterMit({z.value(QStringLiteral("starter")).toInt()})}});
-    }
-    return aelter;
-}
-
-// Bei bestehender Bereitstellung ist jede Änderung gewollt, auch eine zurückgenommene Runde.
-QList<Netzbetrieb::Aelter> Netzbetrieb::merkeEmpfangene(const netz::Position &pos, const QList<int> &geaendert, bool voll)
-{
-    const QString jetzt = bereitstellung(pos.amtszeit, pos.ordner);
-    if (m_verlaufVeranstaltung != m_kennung) {
-        vergissVerlauf();
-        m_verlaufVeranstaltung = m_kennung;
-    }
-    QList<Aelter> aelter;
-    if (voll && !m_verlaufBereitstellung.isEmpty() && m_verlaufBereitstellung != jetzt)
-        aelter = vergleicheVerlauf();
-    m_verlaufBereitstellung = jetzt;
-    m_verlaufStarter = m_kopf.value(QStringLiteral("starter")).toArray();
-    m_verlaufZahlungen = m_kopf.value(QStringLiteral("zahlungen")).toArray();
-    m_verlauf.removeIf([this](const QHash<int, Empfangen>::iterator &x) { return !m_teile.contains(x.key()); });
-    const QList<int> ids = voll ? m_teile.keys() : geaendert;
-    for (int id : ids) {
-        const QJsonObject teil = m_teile.value(id);
-        Empfangen &e = m_verlauf[id];
-        if (teil.isEmpty() || teil == e.teil)
-            continue;
-        // Erst beim Ersetzen gerechnet: Der erste Stand einer großen Veranstaltung kommt so ohne Verzögerung an.
-        if (!e.teil.isEmpty())
-            e.verlauf.append(vergleichssumme(e.teil));
-        e.teil = teil;
-        if (e.verlauf.size() > 500) // davor hilft der Vergleich, wie weit das Turnier ist
-            e.verlauf.removeFirst();
-    }
-    return aelter;
-}
-
-void Netzbetrieb::vergissVerlauf()
-{
-    m_verlauf.clear();
-    m_verlaufStarter = {};
-    m_verlaufZahlungen = {};
-    m_verlaufVeranstaltung.clear();
-    m_verlaufBereitstellung.clear();
-    m_zahlungenVermisst.clear();
+    return m_halte.value(turnierId, Halt::Angefragt) == Halt::Gehalten || m_laufend.contains(turnierId);
 }
 
 // Stammdaten und Flächen: Anders als bei einem Turnier sagt der Inhalt nicht, welcher Stand weiter ist. Älter ist, was dieser
@@ -947,7 +833,7 @@ void Netzbetrieb::ladeKopfverlauf()
     const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object(), bereiche = o.value(QStringLiteral("bereiche")).toObject();
     m_kopfverlaufBei = o.value(QStringLiteral("bereitstellung")).toString();
     for (auto it = bereiche.begin(); it != bereiche.end(); ++it) {
-        Empfangen e{it.value().toObject().value(QStringLiteral("stand")).toObject(), {}};
+        Empfangsverlauf::Empfangen e{it.value().toObject().value(QStringLiteral("stand")).toObject(), {}};
         for (const QJsonValue &w : it.value().toObject().value(QStringLiteral("verlauf")).toArray())
             e.verlauf << w.toString();
         m_kopfverlauf.insert(it.key(), e);
@@ -972,7 +858,7 @@ void Netzbetrieb::schreibeKopfverlauf()
 
 void Netzbetrieb::merkeKopfteil(const QString &bereich, const QJsonObject &teil)
 {
-    Empfangen &e = m_kopfverlauf[bereich];
+    Empfangsverlauf::Empfangen &e = m_kopfverlauf[bereich];
     e.verlauf.append(kurzsumme(e.teil));
     e.teil = teil;
     if (e.verlauf.size() > 500)
@@ -1031,7 +917,7 @@ void Netzbetrieb::pruefeKopfverlauf(const QString &jetzt)
 void Netzbetrieb::pruefeEigenenStand()
 {
     const Veranstaltung *v = m_quelle ? m_quelle() : nullptr;
-    if (!v || m_verlaufVeranstaltung != m_kennung || m_verlaufBereitstellung.isEmpty())
+    if (!v || !m_verlauf.kennt(m_kennung))
         return;
     QJsonObject kopf;
     QMap<int, QJsonObject> teile;
@@ -1040,16 +926,16 @@ void Netzbetrieb::pruefeEigenenStand()
     const QScopedValueRollback kopfZurueck(m_kopf, kopf);
     const QScopedValueRollback teileZurueck(m_teile, teile);
     const QScopedValueRollback empfangenZurueck(m_empfangen, std::optional<Veranstaltung>(*v));
-    sichereAeltere(vergleicheVerlauf());
+    sichereAeltere(m_verlauf.vergleiche({m_kopf, m_teile}, [this](int id) { return fuehrt(id); }));
     pruefeKopfverlauf(bereitstellung(amtszeitJetzt(), m_e.rechnerKennung));
     pruefeBestaetigtes(bereitstellung(amtszeitJetzt(), m_e.rechnerKennung));
-    vergissVerlauf(); // wer hier später absichtlich eine Sicherung öffnet, wird nicht noch einmal gefragt
+    m_verlauf.vergiss(); // wer hier später absichtlich eine Sicherung öffnet, wird nicht noch einmal gefragt
     m_kopfverlauf.clear();
     schreibeKopfverlauf();
     m_kopfverlaufVeranstaltung.clear();
 }
 
-void Netzbetrieb::sichereAeltere(const QList<Aelter> &l)
+void Netzbetrieb::sichereAeltere(const QList<Empfangsverlauf::Aelter> &l)
 {
     // Ein fehlendes Turnier lässt sich nur über die Turnierliste wieder anlegen, und nur, wenn es seine Starter dort gibt.
     const auto starterDa = [this](const QJsonArray &starter) {
@@ -1067,7 +953,7 @@ void Netzbetrieb::sichereAeltere(const QList<Aelter> &l)
     QStringList titel, fehlende;
     QJsonArray reihe = m_kopf.value(QStringLiteral("turnierIds")).toArray();
     QJsonObject neu;
-    for (const Aelter &a : l) {
+    for (const Empfangsverlauf::Aelter &a : l) {
         // Hat dieser Rechner den letzten Stand selbst eingegeben, meldet ihn pruefeBestaetigte().
         const QJsonObject eigener = liesObjekt(ablage().bestaetigt(a.turnier)).value(QStringLiteral("stand")).toObject();
         const QString eigeneSumme = eigener.isEmpty() ? QString() : vergleichssumme(eigener);
@@ -1131,35 +1017,17 @@ QJsonArray Netzbetrieb::starterFuerMerkliste(int starterId) const
     return nachJson(nur).value(QStringLiteral("starter")).toArray();
 }
 
-// Vom jetzigen Hauptrechner bestätigt: Fehlt der Eintrag im gerade angewandten Stand, ist er nur noch nicht darin.
-bool Netzbetrieb::hierBestaetigt(const QJsonObject &gemerkt) const
+Vergleichsstand Netzbetrieb::vergleichsstand() const
 {
-    const QString b = gemerkt.value(QStringLiteral("bereitstellung")).toString();
-    return !b.isEmpty() && b == bereitstellungJetzt();
+    return {*m_empfangen, m_kopf.value(QLatin1String(kNetzstand)).toObject(), m_e.rechnerKennung, amtszeitJetzt(), bereitstellungJetzt()};
 }
 
-// Die Datei des Hauptrechners nennt je Rechner den letzten übernommenen Auftrag (Netzstand::checkins, ::teams): Bis dahin ist
-// alles darin angekommen, was danach geändert wurde, ist Absicht. „gesehen“: Bereitstellung, deren Stand den Eintrag schon
-// einmal enthielt. Stammt die Datei von dort oder später, ist er darin.
-bool Netzbetrieb::schonEnthalten(const QJsonObject &gemerkt, const char *liste) const
-{
-    using Nummer = std::pair<quint64, quint64>; // Amtszeit, Auftrag: Nach einem Neustart zählen die Aufträge wieder von vorn
-    const QJsonObject n = m_kopf.value(QLatin1String(kNetzstand)).toObject();
-    const auto zahl = [](const QJsonObject &o, const char *feld) { return o.value(QLatin1String(feld)).toString().toULongLong(); };
-    const QStringList l = n.value(QLatin1String(liste)).toObject().value(m_e.rechnerKennung).toString().split(u'/');
-    const Nummer hatte = l.size() == 2 ? Nummer(l[0].toULongLong(), l[1].toULongLong()) : Nummer(0, 0);
-    const Nummer nr(zahl(gemerkt, "amtszeit"), zahl(gemerkt, "auftrag"));
-    const quint64 gesehen = zahl(gemerkt, "gesehen");
-    return (nr.first > 0 && nr <= hatte) || (gesehen > 0 && (gesehen == amtszeitJetzt() || gesehen <= zahl(n, kNetzVorher)));
-}
-
-// Zahlungen werden nie gelöscht, nur zurückgenommen (eigene Buchung): Fehlt eine Kennung, fehlt die Buchung. Eigene stehen in
-// der Merkliste, die übrigen hatte dieser Rechner empfangen (vergleicheVerlauf).
 // Bestätigte Aufstellungen stehen am Starter, nicht im Turnier: `bestaetigt/` sieht sie nicht (G-V5).
 void Netzbetrieb::pruefeBestaetigteTeams()
 {
     if (!m_empfangen)
         return;
+    const Vergleichsstand stand = vergleichsstand();
     QList<QJsonObject> bleiben;
     // Je Team alles, was der Netzstand dort nicht nennt, zusammen: Einzeln sähe eine überholte Änderung aus, als fehlte sie.
     struct Offen {
@@ -1173,7 +1041,7 @@ void Netzbetrieb::pruefeBestaetigteTeams()
         if (l.isEmpty())
             continue;
         const int turnier = o.value(QStringLiteral("turnier")).toInt();
-        if (hierBestaetigt(o) || schonEnthalten(o, kNetzTeams)) {
+        if (stand.hierBestaetigt(o) || stand.schonEnthalten(o, kNetzTeams)) {
             bleiben << o;
             continue;
         }
@@ -1236,119 +1104,47 @@ void Netzbetrieb::pruefeBestaetigteZahlungen()
 {
     if (!m_empfangen)
         return;
-    struct Gemerkt {
-        QJsonObject o;
-        Zahlung z;
-        bool eigene;
-    };
-    QList<Gemerkt> fehlend;
-    QList<QJsonObject> bleiben;
-    QSet<QString> kennungen, inPruefliste, zurueckgenommen;
-    const auto pruefe = [&](const QJsonObject &o, bool eigene) {
-        Zahlung z;
-        if (!zahlungAusJson(o.value(QStringLiteral("zahlung")).toObject(), z) || kennungen.contains(QString::fromStdString(z.kennung)))
-            return;
-        kennungen.insert(QString::fromStdString(z.kennung));
-        if (!findeZahlung(*m_empfangen, z.kennung) && !(eigene && hierBestaetigt(o)))
-            fehlend.append({o, z, eigene});
-        else if (eigene)
-            bleiben << o;
-    };
-    for (const QJsonObject &o : ablage().merkliste(kPruefStartgeld).lies().value_or(QList<QJsonObject>()))
-        pruefe(o, true);
-    for (const QJsonObject &o : std::as_const(m_zahlungenVermisst))
-        pruefe(o, false);
-    if (!m_zahlungenVermisst.isEmpty())
+    QSet<QString> inPruefliste;
+    if (!m_verlauf.vermissteZahlungen().isEmpty())
         for (const GesicherteEingabe &e : gesicherteEingaben(m_e.datenOrdner))
             if (e.veranstaltung == m_kennung && e.bereich == kPruefStartgeld)
                 for (const QJsonValue &w : e.stand.value(QStringLiteral("zahlungen")).toArray())
                     inPruefliste.insert(w.toObject().value(QStringLiteral("kennung")).toString());
-    std::vector<Zahlung> ohne;
-    for (const Gemerkt &g : std::as_const(fehlend))
-        ohne.push_back(g.z);
-    for (const std::string &k : nichtNachzutragen(ohne, *m_empfangen))
-        zurueckgenommen << QString::fromStdString(k);
-    QJsonArray zahlungen, starter;
-    QSet<int> genannt;
-    int eigene = 0;
-    for (const Gemerkt &g : std::as_const(fehlend)) {
-        const QString kennung = QString::fromStdString(g.z.kennung);
-        if (zurueckgenommen.contains(kennung)) { // hebt sich auf oder ginge allein nicht zu buchen
-            if (g.eigene)
-                bleiben << g.o;
-            continue;
-        }
-        if (inPruefliste.contains(kennung))
-            continue;
-        eigene += g.eigene;
-        zahlungen.append(zahlungNachJson(g.z));
-        const QJsonArray s = g.o.value(QStringLiteral("starter")).toArray();
-        if (!s.isEmpty() && !genannt.contains(g.z.starterId)) {
-            genannt.insert(g.z.starterId);
-            starter.append(s.first());
-        }
-    }
-    if (zahlungen.isEmpty()) {
-        m_zahlungenVermisst.clear();
+    const Zahlungsvergleich erg = vergleicheZahlungen(ablage().merkliste(kPruefStartgeld).lies().value_or(QList<QJsonObject>()),
+                                                      m_verlauf.vermissteZahlungen(), inPruefliste, vergleichsstand());
+    if (erg.fehlend.isEmpty()) {
+        m_verlauf.vergissVermisste();
         return;
     }
-    if (sichereDatei(kPruefStartgeld, kPruefStartgeld, QJsonObject{{QStringLiteral("bereich"), kPruefStartgeld}, {QStringLiteral("starter"), starter}},
-                     QJsonObject{{QStringLiteral("zahlungen"), zahlungen}}, tr("War bestätigt, fehlt aber am Hauptrechner: Dort ist eine ältere Fassung geöffnet"))
+    if (sichereDatei(kPruefStartgeld, kPruefStartgeld, QJsonObject{{QStringLiteral("bereich"), kPruefStartgeld}, {QStringLiteral("starter"), erg.starter}},
+                     QJsonObject{{QStringLiteral("zahlungen"), erg.fehlend}}, tr("War bestätigt, fehlt aber am Hauptrechner: Dort ist eine ältere Fassung geöffnet"))
             .isEmpty())
         return; // Listen bleiben, das nächste Verbinden versucht es wieder
-    m_zahlungenVermisst.clear();
-    schreibeMerkliste(kPruefStartgeld, bleiben);
-    const int empfangene = static_cast<int>(zahlungen.size()) - eigene;
-    protokolliere(QStringLiteral("%1 bestätigte Zahlungen fehlen am Hauptrechner, liegen in der Prüfliste (%2 hier gebucht)").arg(zahlungen.size()).arg(eigene));
-    if (eigene > 0)
-        emit zahlungenFehlen(eigene);
+    m_verlauf.vergissVermisste();
+    schreibeMerkliste(kPruefStartgeld, erg.bleiben);
+    const int empfangene = static_cast<int>(erg.fehlend.size()) - erg.eigene;
+    protokolliere(QStringLiteral("%1 bestätigte Zahlungen fehlen am Hauptrechner, liegen in der Prüfliste (%2 hier gebucht)").arg(erg.fehlend.size()).arg(erg.eigene));
+    if (erg.eigene > 0)
+        emit zahlungenFehlen(erg.eigene);
     if (empfangene > 0)
         emit empfangeneZahlungenFehlen(empfangene);
 }
 
-// Der Netzstand der Datei nennt je Turnier, von welchen Rechnern es kam, auch wenn es dort später gelöscht wurde. Fehlt dieser
-// Rechner, ist die Fassung älter als das Anlegen. Hauptrechner mit älterem Programm vermerken das nicht: Dann zählt, ob es da ist.
 void Netzbetrieb::pruefeBestaetigteTurnierliste()
 {
     if (!m_empfangen)
         return;
-    const QJsonObject staende = m_kopf.value(QLatin1String(kNetzstand)).toObject().value(QStringLiteral("staende")).toObject();
-    QList<QJsonObject> bleiben;
-    QJsonObject neu;
-    QJsonArray ids;
-    QStringList titel;
-    for (const QJsonObject &o : ablage().merkliste(kSperreTurniere).lies().value_or(QList<QJsonObject>())) {
-        const QJsonObject t = o.value(QStringLiteral("turnier")).toObject();
-        const QString id = QString::number(t.value(QStringLiteral("id")).toInt());
-        const auto da = std::find_if(m_empfangen->turniere.begin(), m_empfangen->turniere.end(), [&](const Turnier &x) { return QString::number(x.id) == id; });
-        if (staende.value(id).toObject().contains(m_e.rechnerKennung) || hierBestaetigt(o)
-            || (da != m_empfangen->turniere.end() && QString::fromStdString(da->titel) == t.value(QStringLiteral("titel")).toString())) {
-            bleiben << o;
-            continue;
-        }
-        if (!neu.contains(id)) {
-            ids.append(id.toInt());
-            titel << t.value(QStringLiteral("titel")).toString();
-        }
-        neu.insert(id, t);
-    }
-    if (neu.isEmpty())
+    const Turnierlistenvergleich erg = vergleicheTurnierliste(ablage().merkliste(kSperreTurniere).lies().value_or(QList<QJsonObject>()), vergleichsstand());
+    if (erg.neu.isEmpty())
         return;
-    // Wie ein gesicherter Ausschnitt der Turnierliste: hinter die heutigen Turniere, gelöscht wird nichts.
-    QJsonArray reihe;
-    for (const Turnier &t : m_empfangen->turniere)
-        if (!neu.contains(QString::number(t.id)))
-            reihe.append(t.id);
-    for (const QJsonValue &w : ids)
-        reihe.append(w);
     if (sichereDatei(kSperreTurniere, kSperreTurniere, QJsonObject{{QStringLiteral("bereich"), kSperreTurniere}},
-                     QJsonObject{{QStringLiteral("turnierIds"), reihe}, {QStringLiteral("neu"), neu}},
+                     QJsonObject{{QStringLiteral("turnierIds"), erg.reihe}, {QStringLiteral("neu"), erg.neu}},
                      tr("War bestätigt, fehlt aber am Hauptrechner: Dort ist eine ältere Fassung geöffnet"))
             .isEmpty())
         return;
-    schreibeMerkliste(kSperreTurniere, bleiben);
-    protokolliere(QStringLiteral("%1 hier angelegte Turniere fehlen am Hauptrechner, liegen in der Prüfliste").arg(titel.size()));
-    emit angelegteTurniereFehlen(titel);
+    schreibeMerkliste(kSperreTurniere, erg.bleiben);
+    protokolliere(QStringLiteral("%1 hier angelegte Turniere fehlen am Hauptrechner, liegen in der Prüfliste").arg(erg.titel.size()));
+    emit angelegteTurniereFehlen(erg.titel);
 }
 
 void Netzbetrieb::merkeCheckin(const Checkinbuchung &b, quint64 auftragNr)
@@ -1370,115 +1166,29 @@ void Netzbetrieb::merkeCheckin(const Checkinbuchung &b, quint64 auftragNr)
         protokolliere(QStringLiteral("FEHLER bestätigter Check-in nicht auf diesem Rechner gemerkt: %1").arg(fehler));
 }
 
-// Wie pruefeBestaetigte, für Check-ins. Was schonEnthalten() nicht kennt, fehlt, außer der Stand enthält es trotzdem.
+// Wie pruefeBestaetigte, für Check-ins. Was Vergleichsstand::schonEnthalten() nicht kennt, fehlt, außer der Stand enthält es trotzdem.
 void Netzbetrieb::pruefeBestaetigteCheckins()
 {
     const Netzablage dateien = ablage();
     dateien.raeumeMerklistenAuf();
     const QJsonObject n = m_kopf.value(QLatin1String(kNetzstand)).toObject();
-    const quint64 jetzt = amtszeitJetzt();
-    if (!m_empfangen || !n.contains(QLatin1String(kNetzCheckins)) || n.value(QStringLiteral("amtszeit")).toString().toULongLong() != jetzt)
+    if (!m_empfangen || !n.contains(QLatin1String(kNetzCheckins)) || n.value(QStringLiteral("amtszeit")).toString().toULongLong() != amtszeitJetzt())
         return;
     const Merkliste liste = dateien.merkliste(kMerkeCheckins);
     const auto gemerkt = liste.lies();
     if (!gemerkt)
         return;
-    struct Gemerkt {
-        QJsonObject o;
-        Checkinbuchung b;
-        bool enthalten = false;
-    };
-    std::vector<Gemerkt> alle;
-    for (const QJsonObject &o : *gemerkt) {
-        Gemerkt g{o, {}, false};
-        if (!checkinbuchungAusJson(g.o.value(QStringLiteral("buchung")).toObject(), g.b))
-            continue;
-        g.enthalten = g.o.value(QStringLiteral("amtszeit")).toString().toULongLong() == jetzt || schonEnthalten(g.o, kNetzCheckins);
-        alle.push_back(std::move(g));
-    }
-    // Nur die letzte Buchung eines Starters je Turnier gilt; eine Nachmeldung bleibt daneben nötig. Nachmeldung und Rücknahme
-    // überholen einander, und mit der Rücknahme ist auch der Check-in davor hinfällig.
-    QHash<QString, std::size_t> letzte;
-    const auto stelle = [](const Checkinbuchung &b, const Checkinbuchung::Eintrag &e) {
-        return QStringLiteral("s%1|%2|%3").arg(b.starterId).arg(e.turnierId).arg(e.nachmeldung || e.ruecknahme ? 1 : 0);
-    };
-    const auto wrStelle = [](const Checkinbuchung &b) { return QStringLiteral("w%1|%2").arg(b.wertungsrichterId).arg(QString::fromStdString(b.tag)); };
-    const auto buchStelle = [](const Checkinbuchung &b, const Startbuchstand &x) {
-        return QStringLiteral("b%1|%2|%3").arg(b.starterId).arg(QString::fromStdString(x.turnierart), QString::fromStdString(x.startgruppe));
-    };
-    for (std::size_t i = 0; i < alle.size(); ++i) {
-        const Checkinbuchung &b = alle[i].b;
-        if (b.wertungsrichterId > 0)
-            letzte.insert(wrStelle(b), i);
-        for (const Checkinbuchung::Eintrag &e : b.eintraege) {
-            letzte.insert(stelle(b, e), i);
-            if (e.ruecknahme)
-                letzte.insert(stelle(b, {e.turnierId}), i);
-        }
-        for (const Startbuchstand &x : b.startbuch)
-            letzte.insert(buchStelle(b, x), i);
-    }
-    const Veranstaltung &v = *m_empfangen;
-    QJsonArray buchungen, starter;
-    QSet<int> genannt;
-    QList<QJsonObject> bleiben;
-    for (std::size_t i = 0; i < alle.size(); ++i) {
-        Gemerkt &g = alle[i];
-        if (g.enthalten) {
-            bleiben << g.o;
-            continue;
-        }
-        bool fehlt = false, ueberholt = false;
-        if (g.b.wertungsrichterId > 0) {
-            ueberholt = letzte.value(wrStelle(g.b)) != i;
-            fehlt = !ueberholt && wrAnwesenheit(v, g.b.wertungsrichterId, g.b.tag) != g.b.wrNeu;
-        } else {
-            std::vector<Checkinbuchung::Eintrag> gelten;
-            for (const Checkinbuchung::Eintrag &e : g.b.eintraege) {
-                if (letzte.value(stelle(g.b, e)) != i)
-                    continue;
-                gelten.push_back(e);
-                const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) { return x.id == e.turnierId; });
-                const Meldung *m = t == v.turniere.end() ? nullptr : meldungVon(*t, g.b.starterId);
-                if (!m && t != v.turniere.end()) // kombiniert: steht im führenden Turnier
-                    m = meldungZu(v, *t, g.b.starterId);
-                if (e.ruecknahme) {
-                    fehlt = fehlt || (m && m->status != Meldestatus::Abgemeldet);
-                    continue;
-                }
-                fehlt = fehlt || !m || m->status == Meldestatus::Abgemeldet || (!e.nachmeldung && m->anwesenheit != e.neu);
-            }
-            ueberholt = gelten.empty();
-            const Starter *s = findeStarter(v, g.b.starterId);
-            for (const Startbuchstand &x : g.b.startbuch)
-                if (letzte.value(buchStelle(g.b, x)) == i) {
-                    ueberholt = false;
-                    fehlt = fehlt || !s || !startbuchUnveraendert(*s, x, x);
-                }
-            if (fehlt && !gelten.empty())
-                g.b.eintraege = gelten;
-        }
-        if (fehlt) {
-            buchungen.append(checkinbuchungNachJson(g.b));
-            if (const QJsonValue s = g.o.value(QStringLiteral("starter")); s.isObject() && !genannt.contains(g.b.starterId)) {
-                genannt.insert(g.b.starterId);
-                starter.append(s);
-            }
-        } else if (!ueberholt) {
-            g.o.insert(QStringLiteral("gesehen"), QString::number(jetzt));
-            bleiben << g.o;
-        }
-    }
-    if (!buchungen.isEmpty()
-        && sichereDatei(kPruefCheckin, QStringLiteral("checkin"), QJsonObject{{QStringLiteral("bereich"), kPruefCheckin}, {QStringLiteral("starter"), starter}},
-                        QJsonObject{{QStringLiteral("buchungen"), buchungen}}, tr("War bestätigt, fehlt aber am Hauptrechner: Dort ist eine ältere Fassung geöffnet"))
+    const Checkinvergleich erg = vergleicheCheckins(*gemerkt, vergleichsstand());
+    if (!erg.fehlend.isEmpty()
+        && sichereDatei(kPruefCheckin, QStringLiteral("checkin"), QJsonObject{{QStringLiteral("bereich"), kPruefCheckin}, {QStringLiteral("starter"), erg.starter}},
+                        QJsonObject{{QStringLiteral("buchungen"), erg.fehlend}}, tr("War bestätigt, fehlt aber am Hauptrechner: Dort ist eine ältere Fassung geöffnet"))
                .isEmpty())
         return; // Liste bleibt, das nächste Verbinden versucht es wieder
-    if (QString fehler; !liste.schreibe(bleiben, &fehler))
+    if (QString fehler; !liste.schreibe(erg.bleiben, &fehler))
         protokolliere(QStringLiteral("FEHLER Liste der bestätigten Check-ins nicht geschrieben: %1").arg(fehler));
-    if (!buchungen.isEmpty()) {
-        protokolliere(QStringLiteral("%1 bestätigte Check-ins fehlen am Hauptrechner, liegen in der Prüfliste").arg(buchungen.size()));
-        emit checkinsFehlen(static_cast<int>(buchungen.size()));
+    if (!erg.fehlend.isEmpty()) {
+        protokolliere(QStringLiteral("%1 bestätigte Check-ins fehlen am Hauptrechner, liegen in der Prüfliste").arg(erg.fehlend.size()));
+        emit checkinsFehlen(static_cast<int>(erg.fehlend.size()));
     }
 }
 
@@ -2643,7 +2353,8 @@ void Netzbetrieb::anwenden()
                 *stelle = g.second;
         }
     }
-    const QList<Aelter> aelter = merkeEmpfangene(pos, neu + echo.values(), voll); // solange noch feststeht, was hier geführt wird
+    const QList<Empfangsverlauf::Aelter> aelter = m_verlauf.merke(m_kennung, bereitstellung(pos.amtszeit, pos.ordner), {m_kopf, m_teile}, neu + echo.values(), voll,
+                                                                   [this](int id) { return fuehrt(id); }); // solange noch feststeht, was hier geführt wird
     // Ein gehaltenes Turnier kommt geändert zurück: Der Hauptrechner hat es bearbeitet, nachdem
     // die Sperre dort gelöst war. Der Stand hier ist überholt; sonst überschriebe die nächste Eingabe
     // still, was dort inzwischen eingegeben wurde (z. B. neu vergebene Startnummern).

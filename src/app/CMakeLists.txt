@@ -304,7 +304,8 @@ endif()
 # Mehrplatz Stufe 2a: Kopplung Veranstaltung <-> Netzmodul, ohne Oberfläche
 # (eigene Bibliothek, damit tst_netzbetrieb sie ohne Fenster prüfen kann).
 add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp
-    netzablage.h netzablage.cpp netzeinstellungen.h netzeinstellungen.cpp netzstatus.h netzstatus.cpp netzteile.h netzteile.cpp pruefliste.h pruefliste.cpp)
+    netzablage.h netzablage.cpp netzeinstellungen.h netzeinstellungen.cpp netzstatus.h netzstatus.cpp
+    netzteile.h netzteile.cpp netzvergleich.h netzvergleich.cpp pruefliste.h pruefliste.cpp)
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten esv netz Qt6::Core Qt6::Network Qt6::WebSockets)
 

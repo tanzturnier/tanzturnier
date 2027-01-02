@@ -68,6 +68,7 @@
 #include "netzablage.h"
 #include "netzeinstellungen.h"
 #include "netzteile.h" // sperrbereichName, kopfteil, wendeKopfteilAn, kSperre…
+#include "netzvergleich.h"
 
 #include "kern/aufstellung.h"
 #include "kern/checkin.h"
@@ -551,19 +552,9 @@ private:
     void hebeBestaetigtAuf(int turnierId);
     void pruefeBestaetigte();
     void pruefeBestaetigtes(const QString &jetzt);
-    // Empfangene Stände vormerken. Liefert nach einem Wechsel der Bereitstellung die Turniere, deren neuer Stand älter ist als
-    // der zuletzt empfangene.
-    struct Aelter {
-        int turnier = 0;
-        QJsonObject teil; // zuletzt empfangen
-        QJsonArray starter;
-        QStringList frueher; // Prüfsummen, die letzte ist die von `teil`
-    };
-    QList<Aelter> vergleicheVerlauf();
-    void vergissVerlauf();
+    bool fuehrt(int turnierId) const; // Sperre gehalten oder Stand wartet auf seine Sperre
     void pruefeEigenenStand();
-    QList<Aelter> merkeEmpfangene(const netz::Position &pos, const QList<int> &geaendert, bool voll);
-    void sichereAeltere(const QList<Aelter> &l);
+    void sichereAeltere(const QList<Empfangsverlauf::Aelter> &l);
     // Ebenso für Stammdaten und Flächen, auf der Platte unter `<datenOrdner>/bestaetigt/…-kopf.json`.
     void ladeKopfverlauf();
     void schreibeKopfverlauf();
@@ -573,8 +564,7 @@ private:
     void pruefeBestaetigteZahlungen();
     void pruefeBestaetigteTeams();
     void pruefeBestaetigteTurnierliste();
-    bool hierBestaetigt(const QJsonObject &gemerkt) const;
-    bool schonEnthalten(const QJsonObject &gemerkt, const char *liste) const;
+    Vergleichsstand vergleichsstand() const; // nur mit m_empfangen
     void merke(const QString &art, const QJsonObject &eintrag);
     void schreibeMerkliste(const QString &art, const QList<QJsonObject> &eintraege);
     QJsonArray starterFuerMerkliste(int starterId) const;
@@ -675,18 +665,8 @@ private:
     QSet<int> m_hinweisGegeben;              // HR: fremd gesperrt, schon gemeldet
     QJsonObject m_kopf;                      // AP: empfangener Kopf
     QMap<int, QJsonObject> m_teile;          // AP: empfangene Turniere
-    // AP: je Turnier der zuletzt empfangene Stand und die Prüfsummen der früheren. Bleibt beim Trennen im Speicher: Zu einem
-    // Ersatzrechner verbindet man sich von Hand neu.
-    struct Empfangen {
-        QJsonObject teil;
-        QStringList verlauf; // ohne `teil`
-    };
-    QHash<int, Empfangen> m_verlauf;
-    QJsonArray m_verlaufStarter, m_verlaufZahlungen;
-    QList<QJsonObject> m_zahlungenVermisst; // nach einem Wechsel nicht mehr dabei, noch nicht in der Prüfliste
-    QString m_verlaufVeranstaltung;
-    QString m_verlaufBereitstellung;
-    QMap<QString, Empfangen> m_kopfverlauf; // je Kopf-Ausschnitt
+    Empfangsverlauf m_verlauf;               // AP
+    QMap<QString, Empfangsverlauf::Empfangen> m_kopfverlauf; // je Kopf-Ausschnitt
     QString m_kopfverlaufVeranstaltung, m_kopfverlaufBei;
     bool m_letzteKopf = false;
     QList<int> m_letzteTurniere;
