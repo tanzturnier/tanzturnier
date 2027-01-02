@@ -182,81 +182,8 @@ public:
     // nächsten noch offenen wechseln (Fokus aufs erste Feld); sind alle erfasst,
     // Fokus auf „Weiter“. Blättern: nächster (+1) / voriger (-1) Wertungsrichter.
     void zettelFertigUndWeiter();
-    bool legeKreuzzettelAb(); // falsch = bleibt liegen
-    void zeigePlatzluecke(const Turnier &t, const Runde &r);
     // Testmodus: offene Wertungen der Runde zufällig ausfüllen (kern/testmodus.h).
-    void zeigePaarfaelle(const Turnier &t, const Runde *r, bool wertung); // Ausfall, nicht angetreten, Kreuze umsetzen
-    void uebernimmAufstellungen(Turnier &t, const AufstellungsDialog &d);
-    int ersterOffenerZettel(const Turnier &t, const Runde &r) const; // Platz in der Leiste, dahinter: alle erfasst
-    bool nachmeldungenGeklaert();
-    std::optional<QList<Dokument>> dokumenteZu(Turnier &t, const Unterlage &u); // leer: abgebrochen
-    QString nachtragFrage(const Turnier &t, const std::vector<int> &fehlen, int kreuze) const;
-    void meldeNachtrag(const Turnier &t, const std::vector<int> &fehlen, bool digital); // nach der Aufnahme in eine ausgeloste Runde
-    void ordneStichrundeAn(const Stichrundenanlass &a, bool platzEins, const QString &titel); // mit Rückfrage
     void fuelleZufaellig();
-    struct Ajsstelle {
-        int tanz = 0, startnummer = 0, wertungsrichterId = 0; // Wertungsrichter < 0 = Abzug
-    };
-    void zeigeBeschluss(const Turnier &t); // Aufstieg durch Beschluss
-    void zeigeGerichtswechsel(const Turnier &t, bool moeglich);
-    void zeigeKombieintraege(const Turnier &t);
-    QString pruefinfo(const Turnier &t) const;
-    void zeigeGenehmigung(const Turnier &t);
-    void ordneRollen(const Turnier &t);
-    std::pair<QString, Farbrolle> ajsZelle(const Runde &r, int wertungsrichterId, const AjsZettelstand &s, bool unklar) const; // Stand eines Zettels
-    void fuelleKombipartner(const Turnier &t, const Turnier *fuehrend);
-    void ersterOffenerAjsZettel(const Turnier &t, const Runde &r, int &wertungsrichterId, int &tanz) const;
-    bool speichereAjsWert(AjsRunde &beginn, int turnierId, int ri, const AjsRunde &stand, const Ajsstelle &stelle); // sofort in die Veranstaltung
-    void vermerkeAjsKorrektur(Turnier &t, int ri, const AjsRunde &ziel, const AjsRunde &stand, const Ajsstelle &stelle);
-    static std::string ajsFeldtext(const AjsRunde &a, const Ajsstelle &stelle); // alle Werte dieses Felds
-    bool ajsEingabenFreigegeben(const AjsRunde &beginn, const AjsRunde &neu, int ri);
-    bool testRundenermittlung(); // falsch = angehalten
-    void baueKopf(QVBoxLayout *l);
-    void baueLaufzeile(QVBoxLayout *l);
-    void baueWarnkasten(QVBoxLayout *l);
-    void baueUnterlagenfeld();
-    QVBoxLayout *baueUnterlagenspalte();
-    void baueFusszeile(QVBoxLayout *l);
-    void baueSperreintraege(); // und das Löschen von Runden, im Menü „Sonderfall …“
-    void verbindeWeiter();
-    QHBoxLayout *bauePruefknoepfe(QWidget *w);
-    void baueGenehmigung(QWidget *w);
-    void baueKombination(QWidget *w);
-    void aendereAusfall(); // Turnier fällt aus oder doch nicht
-    void aendereTanzfolge();
-    void baueRundenform(QWidget *w);
-    void baueLosung(QWidget *w);
-    void baueSpaetereLosung(QWidget *w);
-    void waehleRueckzugZurueck();
-    void baueRueckzugzeile(QWidget *w, QVBoxLayout *l);
-    void verbindeRunde();
-    void baueTestleiste(QWidget *w, QVBoxLayout *seite);
-    void baueAnsichtleiste(QWidget *w, QVBoxLayout *seite);
-    void baueAjsWertung(QWidget *w, QVBoxLayout *seite);
-    QWidget *baueZettelseite(QWidget *w); // Zettel je Wertungsrichter
-    void maskensumme(int starter, int spalte, int summe);
-    void verbindeMaske();
-    void notiereVorkommnis();
-    void baueWertungseintraege(); // im Menü „Sonderfall …“
-    void bauePapierwahl(QWidget *w);
-    void holeZettel(QChar k); // Alt + Kennbuchstabe
-    void zettelHaken(bool an); // „Zettel vollständig“
-    void kreuzsummeGetippt(QTableWidgetItem *i);
-    void entferneVermerk(); // den gewählten
-    void verbindeZettel();
-    void entferneSonstigenVermerk(Runde &r, int z); // Schritt-, Trickvermerk oder Verwarnung
-    void entferneAusfall(Runde *r, int z);
-    void genehmigtHaken(bool an);
-    void frageTrotzdemAb();
-    void frageWiederOeffnen();
-    void verbindeEnde();
-    void fuelleWertungsverfahren(const Turnier &t, const Runde &r);
-    void zeigeRundeninfo(const Turnier &t, const Runde &r, const Regelwerk &regeln);
-    void fuelleEingabeart(const Turnier &t, const Runde &r, bool kreuz);
-    void zeigeLosung(const Turnier &t, const Runde &r);
-    void zeigeGruppenwahl(const Turnier &t, const Runde &r, bool gelost, bool partner);
-    QString losTitel(const Turnier &t, const Runde &r) const;
-    void zeigeNachruecken(const Turnier &t);
     QPushButton *zufallKnopf() const { return m_zufall; }
     // Testmodus: alle Schritte bis zur Wertung der Endrunde ausführen (Check-in,
     // Auslosung, Wertungen, Schnitt); die Endrunde selbst bleibt offen. Hält an,
@@ -393,6 +320,83 @@ public:
     static QString weiterText(Ablaufschritt schritt, bool trotzdem = false);
 
 private:
+    struct Ajsstelle {
+        int tanz = 0, startnummer = 0, wertungsrichterId = 0; // Wertungsrichter < 0 = Abzug
+    };
+    void zeigeBeschluss(const Turnier &t); // Aufstieg durch Beschluss
+    void zeigeGerichtswechsel(const Turnier &t, bool moeglich);
+    void zeigeKombieintraege(const Turnier &t);
+    QString pruefinfo(const Turnier &t) const;
+    void zeigeGenehmigung(const Turnier &t);
+    void ordneRollen(const Turnier &t);
+    std::pair<QString, Farbrolle> ajsZelle(const Runde &r, int wertungsrichterId, const AjsZettelstand &s, bool unklar) const; // Stand eines Zettels
+    void fuelleKombipartner(const Turnier &t, const Turnier *fuehrend);
+    void ersterOffenerAjsZettel(const Turnier &t, const Runde &r, int &wertungsrichterId, int &tanz) const;
+    bool speichereAjsWert(AjsRunde &beginn, int turnierId, int ri, const AjsRunde &stand, const Ajsstelle &stelle); // sofort in die Veranstaltung
+    void vermerkeAjsKorrektur(Turnier &t, int ri, const AjsRunde &ziel, const AjsRunde &stand, const Ajsstelle &stelle);
+    static std::string ajsFeldtext(const AjsRunde &a, const Ajsstelle &stelle); // alle Werte dieses Felds
+    bool ajsEingabenFreigegeben(const AjsRunde &beginn, const AjsRunde &neu, int ri);
+    bool testRundenermittlung(); // falsch = angehalten
+    void baueKopf(QVBoxLayout *l);
+    void baueLaufzeile(QVBoxLayout *l);
+    void baueWarnkasten(QVBoxLayout *l);
+    void baueUnterlagenfeld();
+    QVBoxLayout *baueUnterlagenspalte();
+    void baueFusszeile(QVBoxLayout *l);
+    void baueSperreintraege(); // und das Löschen von Runden, im Menü „Sonderfall …“
+    void verbindeWeiter();
+    QHBoxLayout *bauePruefknoepfe(QWidget *w);
+    void baueGenehmigung(QWidget *w);
+    void baueKombination(QWidget *w);
+    void aendereAusfall(); // Turnier fällt aus oder doch nicht
+    void aendereTanzfolge();
+    void baueRundenform(QWidget *w);
+    void baueLosung(QWidget *w);
+    void baueSpaetereLosung(QWidget *w);
+    void waehleRueckzugZurueck();
+    void baueRueckzugzeile(QWidget *w, QVBoxLayout *l);
+    void verbindeRunde();
+    void baueTestleiste(QWidget *w, QVBoxLayout *seite);
+    void baueAnsichtleiste(QWidget *w, QVBoxLayout *seite);
+    void baueAjsWertung(QWidget *w, QVBoxLayout *seite);
+    QWidget *baueZettelseite(QWidget *w); // Zettel je Wertungsrichter
+    void maskensumme(int starter, int spalte, int summe);
+    void verbindeMaske();
+    void notiereVorkommnis();
+    void baueWertungseintraege(); // im Menü „Sonderfall …“
+    void bauePapierwahl(QWidget *w);
+    void holeZettel(QChar k); // Alt + Kennbuchstabe
+    void zettelHaken(bool an); // „Zettel vollständig“
+    void kreuzsummeGetippt(QTableWidgetItem *i);
+    void entferneVermerk(); // den gewählten
+    void verbindeZettel();
+    void entferneSonstigenVermerk(Runde &r, int z); // Schritt-, Trickvermerk oder Verwarnung
+    void entferneAusfall(Runde *r, int z);
+    void genehmigtHaken(bool an);
+    void frageTrotzdemAb();
+    void frageWiederOeffnen();
+    void verbindeEnde();
+    void fuelleWertungsverfahren(const Turnier &t, const Runde &r);
+    void zeigeRundeninfo(const Turnier &t, const Runde &r, const Regelwerk &regeln);
+    void fuelleEingabeart(const Turnier &t, const Runde &r, bool kreuz);
+    void zeigeLosung(const Turnier &t, const Runde &r);
+    void zeigeGruppenwahl(const Turnier &t, const Runde &r, bool gelost, bool partner);
+    QString losTitel(const Turnier &t, const Runde &r) const;
+    void zeigeNachruecken(const Turnier &t);
+    void zeigePaarfaelle(const Turnier &t, const Runde *r, bool wertung); // Ausfall, nicht angetreten, Kreuze umsetzen
+    void uebernimmAufstellungen(Turnier &t, const AufstellungsDialog &d);
+    int ersterOffenerZettel(const Turnier &t, const Runde &r) const; // Platz in der Leiste, dahinter: alle erfasst
+    bool nachmeldungenGeklaert();
+    std::optional<QList<Dokument>> dokumenteZu(Turnier &t, const Unterlage &u); // leer: abgebrochen
+    QString nachtragFrage(const Turnier &t, const std::vector<int> &fehlen, int kreuze) const;
+    void meldeNachtrag(const Turnier &t, const std::vector<int> &fehlen, bool digital); // nach der Aufnahme in eine ausgeloste Runde
+    void ordneStichrundeAn(const Stichrundenanlass &a, bool platzEins, const QString &titel); // mit Rückfrage
+    Dokument erzeugeListe(Turnier &t, Liste liste, int ri); // merkt Bericht und Ergebnisliste als erstellt
+    void mahneNeuenUpload(Turnier &t, const Regelwerk &regeln);
+    std::map<int, Teamaenderung> uebernimmStammdaten(const Turnier &t, const AufstellungsDialog &d);
+    void zeigeSperreintraege(const Turnier &t);
+    bool legeKreuzzettelAb(); // falsch = bleibt liegen
+    void zeigePlatzluecke(const Turnier &t, const Runde &r);
     Ablaufkontext kontext() const;
     std::string jetzt() const;
     // verb = Beschriftung des bestätigenden Knopfs, z. B. „Neu auslosen“ (daneben „Abbrechen“);

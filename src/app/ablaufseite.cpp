@@ -1931,6 +1931,16 @@ static std::string ausfallSatz(const Turnier &x, Stichrunde s, const Rundenausfa
     return l.empty() ? std::string() : l.front();
 }
 
+void AblaufSeite::mahneNeuenUpload(Turnier &t, const Regelwerk &regeln)
+{
+    if (erneuterUploadNoetig(t, regeln)) {
+        t.ablauf.esvErstellt = false; // steht damit wieder unter „noch offen“
+        meldung(tr("Ergebnis noch einmal hochladen"),
+                tr("Das Endergebnis wurde vor dieser Stichrunde an die ESV gegeben. Es muss jetzt zwingend noch einmal hochgeladen werden. "
+                   "Die ESV nimmt es bis zu vier Stunden lang an, solange es dort nicht bestätigt ist."));
+    }
+}
+
 void AblaufSeite::erfasseStichrunde(int index, const QString &titel)
 {
     Turnier *t = turnier();
@@ -1973,12 +1983,7 @@ void AblaufSeite::erfasseStichrunde(int index, const QString &titel)
                 vermerke(*t, jetzt(), "Stichrunde", x);
             geaendert();
         }
-        if (erneuterUploadNoetig(*t, regeln)) {
-            t->ablauf.esvErstellt = false; // steht damit wieder unter „noch offen“
-            meldung(tr("Ergebnis noch einmal hochladen"),
-                    tr("Das Endergebnis wurde vor dieser Stichrunde an die ESV gegeben. Es muss jetzt zwingend noch einmal hochgeladen werden. "
-                       "Die ESV nimmt es bis zu vier Stunden lang an, solange es dort nicht bestätigt ist."));
-        }
+        mahneNeuenUpload(*t, regeln);
     }
     aktualisiere();
 }
@@ -2868,6 +2873,13 @@ void AblaufSeite::zeigePaarfaelle(const Turnier &t, const Runde *r, bool wertung
     m_kreuzeUmsetzen->setVisible(wertung && !m_nurAnsicht && std::ranges::any_of(effektiveWertungsrichter(t, *r), [&](int id) { return !umsetzbareKreuze(t, *r, id).empty(); }));
 }
 
+void AblaufSeite::zeigeSperreintraege(const Turnier &t)
+{
+    const auto gesperrt = [&](const Meldung &m) { return istGesperrt(*m_k.v, m.starterId); };
+    m_sperren->setVisible(expertenmodus() && !std::all_of(t.meldungen.begin(), t.meldungen.end(), gesperrt));
+    m_entsperren->setVisible(std::any_of(t.meldungen.begin(), t.meldungen.end(), gesperrt));
+}
+
 void AblaufSeite::aktualisiereSonderfaelle()
 {
     const Turnier *t = turnier();
@@ -2888,9 +2900,7 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_rueckzug->setVisible(ermittlung || (s == Ablaufschritt::Qualifikation && r && !ajs));
     m_nachmeldenSonder->setVisible(ermittlung && t->ablauf.runde == 0);
     m_nachmeldenSonder->setText(starterText(*m_k.v, *t, tr("Paar nachmelden …")));
-    const auto gesperrt = [&](const Meldung &m) { return istGesperrt(*m_k.v, m.starterId); };
-    m_sperren->setVisible(expertenmodus() && !std::all_of(t->meldungen.begin(), t->meldungen.end(), gesperrt));
-    m_entsperren->setVisible(std::any_of(t->meldungen.begin(), t->meldungen.end(), gesperrt));
+    zeigeSperreintraege(*t);
     const Runde *jetzige = runde(); // TAF-A49: In einem Battle rückt niemand nach
     m_nachruecken->setVisible(ermittlung && !ajs && t->ablauf.runde > 0 && verbandDesTurniers(*t) != Verband::DTV && !(jetzige && jetzige->begegnungen && verbandDesTurniers(*t) == Verband::TAF)); // erst ab der zweiten Runde, nicht bei absoluter Wertung und nicht beim DTV (F5)
     zeigePaarfaelle(*t, r, wertung);
@@ -3152,6 +3162,21 @@ void AblaufSeite::uebernimmAufstellungen(Turnier &t, const AufstellungsDialog &d
     }
 }
 
+std::map<int, Teamaenderung> AblaufSeite::uebernimmStammdaten(const Turnier &t, const AufstellungsDialog &d)
+{
+    std::map<int, Teamaenderung> teams; // steht am Starter, reist also nicht mit dem Turnier
+    if (t.runden.empty())
+        for (const AufstellungsDialog::Aenderung &a : d.geaendert())
+            if (const Starter *s = findeStarter(*m_k.v, a.starterId)) {
+                teams[a.starterId].startende = true;
+                teams[a.starterId].vorher = {aufgestellte(*s)}; // bevor hier etwas geändert ist
+            }
+    for (const Aktivenaenderung &a : d.stammaenderungen())
+        if (aendereAktive(*m_k.v, a) == Aktivenfehler::Keiner)
+            merkeAenderung(teams[a.starterId], a);
+    return teams;
+}
+
 void AblaufSeite::aufstellungen(bool online)
 {
     Turnier *t = turnier();
@@ -3167,16 +3192,7 @@ void AblaufSeite::aufstellungen(bool online)
     t = turnier();
     if (!t || t->id != id)
         return;
-    std::map<int, Teamaenderung> teams; // steht am Starter, reist also nicht mit dem Turnier
-    if (t->runden.empty())
-        for (const AufstellungsDialog::Aenderung &a : d.geaendert())
-            if (const Starter *s = findeStarter(*m_k.v, a.starterId)) {
-                teams[a.starterId].startende = true;
-                teams[a.starterId].vorher = {aufgestellte(*s)}; // bevor hier etwas geändert ist
-            }
-    for (const Aktivenaenderung &a : d.stammaenderungen())
-        if (aendereAktive(*m_k.v, a) == Aktivenfehler::Keiner)
-            merkeAenderung(teams[a.starterId], a);
+    const std::map<int, Teamaenderung> teams = uebernimmStammdaten(*t, d);
     const auto nummer = [&](int starterId) {
         const Meldung *m = meldungVon(*t, starterId);
         return m ? m->startnummer : 0;
@@ -7541,6 +7557,18 @@ void AblaufSeite::zeigeListe(Liste liste, int ri)
         fuelleEnde();
 }
 
+Dokument AblaufSeite::erzeugeListe(Turnier &t, Liste liste, int ri)
+{
+    Dokument d = erzeuge(*m_k.v, druckauftrag(liste, m_turnier, ri));
+    if (d.fehler.isEmpty() && ausdruckZaehlt(t)) {
+        if (liste == Liste::Turnierbericht)
+            t.ablauf.berichtErstellt = true;
+        if (liste == Liste::Ergebnisliste)
+            t.ablauf.ergebnislisteErstellt = true;
+    }
+    return d;
+}
+
 std::optional<QList<Dokument>> AblaufSeite::dokumenteZu(Turnier &t, const Unterlage &u)
 {
     const int code = u.code;
@@ -7574,13 +7602,7 @@ std::optional<QList<Dokument>> AblaufSeite::dokumenteZu(Turnier &t, const Unterl
                 docs << erzeuge(*m_k.v, druckauftrag(static_cast<Liste>(x.code), m_turnier, x.runde));
     } else {
         const auto liste = static_cast<Liste>(code);
-        docs << erzeuge(*m_k.v, druckauftrag(liste, m_turnier, ri));
-        if (docs.front().fehler.isEmpty() && ausdruckZaehlt(t)) {
-            if (liste == Liste::Turnierbericht)
-                t.ablauf.berichtErstellt = true;
-            if (liste == Liste::Ergebnisliste)
-                t.ablauf.ergebnislisteErstellt = true;
-        }
+        docs << erzeugeListe(t, liste, ri);
     }
     return docs;
 }
