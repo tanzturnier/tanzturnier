@@ -21,6 +21,25 @@ QString qs(const std::string &s) { return QString::fromStdString(s); }
 
 QString uhr(const std::string &iso) { return iso.size() >= 16 ? qs(iso.substr(11, 5)) : QString(); }
 
+// Ohne Zeitangabe zuletzt.
+bool frueher(const std::string &a, const std::string &b)
+{
+    return a.empty() != b.empty() ? !a.empty() : a < b;
+}
+
+QString beginnzeit(const std::string &von, bool mitTag)
+{
+    const QString vor = mitTag && von.size() >= 10 ? tagFilterText(von.substr(0, 10)) + QLatin1Char(' ') : QString();
+    return vor + uhr(von);
+}
+
+// „~“: noch nicht eingeplant, Dauer geschätzt
+QString endzeit(const Einsatzzeit &e)
+{
+    const std::string &bis = e.mitEhrung.back().bis;
+    return bis.empty() ? QString() : (e.geschaetzt ? QStringLiteral("~") : QString()) + uhr(bis);
+}
+
 // Aufgegangene Turniere tanzen im führenden mit, ausgefallene brauchen niemanden.
 bool brauchtPersonal(const Veranstaltung &v, const Turnier &t)
 {
@@ -198,16 +217,12 @@ Personalplantexte::Turnierliste Personalplantexte::turnierliste(const Veranstalt
         Zeile z{t.datum.substr(0, 10) + (t.uhrzeit.empty() ? std::string() : "T" + t.uhrzeit), turnierzeile(v, i, b)};
         if (const Einsatzzeit *e = plan.zeit(t.id); e && !e->mitEhrung.empty()) {
             z.von = e->mitEhrung.front().von;
-            const std::string &bis = e->mitEhrung.back().bis;
-            z.x.ende = bis.empty() ? QString() : (e->geschaetzt ? QStringLiteral("~") : QString()) + uhr(bis);
+            z.x.ende = endzeit(*e);
         }
-        const QString vor = tag.empty() && z.von.size() >= 10 ? tagFilterText(z.von.substr(0, 10)) + QLatin1Char(' ') : QString();
-        z.x.beginn = vor + uhr(z.von);
+        z.x.beginn = beginnzeit(z.von, tag.empty());
         zeilen.push_back(z);
     }
-    std::stable_sort(zeilen.begin(), zeilen.end(), [](const Zeile &a, const Zeile &b) {
-        return a.von.empty() != b.von.empty() ? !a.von.empty() : a.von < b.von;
-    });
+    std::stable_sort(zeilen.begin(), zeilen.end(), [](const Zeile &a, const Zeile &b) { return frueher(a.von, b.von); });
     Turnierliste l;
     for (Zeile &z : zeilen)
         l.zeilen.push_back(std::move(z.x));
