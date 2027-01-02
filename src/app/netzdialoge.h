@@ -89,7 +89,20 @@ public:
     QDialog *offenerBereitstellungsdialog() const { return m_bereit; }
 
 private:
+    void baueMenue();
+    void baueStatusleiste();
+    void verbindeFenster();
     void verknuepfen();
+    void verknuepfeStand();
+    void verknuepfeFehlendes();
+    void verknuepfeUnterbrochenes();
+    void verknuepfeSperren();
+    void verknuepfeUebernahme();
+    void verknuepfeStartgeld();
+    void verknuepfeCheckin();
+    void verknuepfeVerbindung();
+    // `was` nennt, was älter ist oder fehlt, falls dieser Rechner inzwischen selbst Hauptrechner ist.
+    void meldeAelter(const QString &text, const QString &was);
     void zustandAnzeigen();
     void empfangen(const Veranstaltung &v);
     void fehlerMelden(Netzbetrieb::Fehlerart art, const QString &text);

@@ -120,7 +120,29 @@ QString wert(const QStringList &args, const char *name)
 
 NetzAnbindung::NetzAnbindung(Hauptfenster *fenster) : QObject(fenster), m_fenster(fenster)
 {
-    QMenu *menue = fenster->menuBar()->addMenu(tr("&Netzwerk"));
+    baueMenue();
+    baueStatusleiste();
+    verbindeFenster();
+
+    // Von selbst bereitstellen: Takt prüft Öffnen, Speichern, Wechsel und
+    // Schließen der Veranstaltung (ohne weitere Eingriffe ins Hauptfenster).
+    const QStringList args = QCoreApplication::arguments();
+    m_automatik = !args.contains(QStringLiteral("--selbsttest")) && qEnvironmentVariableIntValue("TANZTURNIER_KEIN_NETZ") == 0;
+    // Netzsuche ist unabhängig davon, ob dieser Rechner eigene
+    // Veranstaltungen automatisch bereitstellt. Auf der Auswahlseite sollen
+    // laufende Veranstaltungen anderer Rechner immer sichtbar sein.
+    m_netzsuche = !args.contains(QStringLiteral("--selbsttest"))
+                  && qEnvironmentVariableIntValue("TANZTURNIER_KEIN_NETZ") == 0;
+    auto *takt = new QTimer(this);
+    takt->setInterval(500);
+    connect(takt, &QTimer::timeout, this, &NetzAnbindung::pruefeAutomatik);
+    connect(takt, &QTimer::timeout, this, &NetzAnbindung::pruefeNetzsuche);
+    takt->start();
+}
+
+void NetzAnbindung::baueMenue()
+{
+    QMenu *menue = m_fenster->menuBar()->addMenu(tr("&Netzwerk"));
     m_bereitstellen = menue->addAction(tr("&Bereitstellung im Netz …"), this, &NetzAnbindung::bereitstellenDialog);
     m_suchen = menue->addAction(tr("Veranstaltung im Netz &suchen …"), this, &NetzAnbindung::suchenDialog);
     menue->addSeparator();
@@ -155,7 +177,10 @@ NetzAnbindung::NetzAnbindung(Hauptfenster *fenster) : QObject(fenster), m_fenste
         betrieb()->setzeKopplungscodeVerlangen(an);
         zustandAnzeigen();
     });
+}
 
+void NetzAnbindung::baueStatusleiste()
+{
     m_anzeige = new QToolButton;
     m_anzeige->setAutoRaise(true);
     m_anzeige->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -169,15 +194,18 @@ NetzAnbindung::NetzAnbindung(Hauptfenster *fenster) : QObject(fenster), m_fenste
     m_anzeige->setToolTip(tr("Netzwerkstatus öffnen"));
     m_anzeige->hide();
     connect(m_anzeige, &QToolButton::clicked, this, &NetzAnbindung::statusDialog);
-    fenster->statusBar()->addPermanentWidget(m_anzeige);
+    m_fenster->statusBar()->addPermanentWidget(m_anzeige);
     m_sperrenStatus = new Kurztext;
     m_sperrenStatus->setObjectName(QStringLiteral("netzsperren"));
     setzeTextrolle(m_sperrenStatus, Farbrolle::Keine, true);
     m_sperrenStatus->setVisible(false);
-    fenster->statusBar()->addPermanentWidget(m_sperrenStatus);
+    m_fenster->statusBar()->addPermanentWidget(m_sperrenStatus);
+}
 
-    connect(fenster->auswahlSeite(), &AuswahlSeite::netzSuchen, this, &NetzAnbindung::suchenDialog);
-    connect(fenster->auswahlSeite(), &AuswahlSeite::netzOeffnen, this, [this](const QString &schluessel) {
+void NetzAnbindung::verbindeFenster()
+{
+    connect(m_fenster->auswahlSeite(), &AuswahlSeite::netzSuchen, this, &NetzAnbindung::suchenDialog);
+    connect(m_fenster->auswahlSeite(), &AuswahlSeite::netzOeffnen, this, [this](const QString &schluessel) {
         for (const Netzziel &z : betrieb()->gefunden())
             if (z.kennung + QLatin1Char('|') + z.hauptrechner == schluessel) {
                 verbindeMit(z);
@@ -187,30 +215,15 @@ NetzAnbindung::NetzAnbindung(Hauptfenster *fenster) : QObject(fenster), m_fenste
                                 "nicht erreichbar)."));
         pruefeNetzsuche();
     });
-    connect(fenster, &Hauptfenster::standErsetzt, this, [this] {
+    connect(m_fenster, &Hauptfenster::standErsetzt, this, [this] {
         if (m_betrieb)
             m_betrieb->standErsetzt();
     });
-    connect(fenster, &Hauptfenster::standGeaendert, this, [this] {
+    connect(m_fenster, &Hauptfenster::standGeaendert, this, [this] {
         if (m_betrieb)
             m_betrieb->standGeaendert();
         pruefeAutomatik();
     });
-
-    // Von selbst bereitstellen: Takt prüft Öffnen, Speichern, Wechsel und
-    // Schließen der Veranstaltung (ohne weitere Eingriffe ins Hauptfenster).
-    const QStringList args = QCoreApplication::arguments();
-    m_automatik = !args.contains(QStringLiteral("--selbsttest")) && qEnvironmentVariableIntValue("TANZTURNIER_KEIN_NETZ") == 0;
-    // Netzsuche ist unabhängig davon, ob dieser Rechner eigene
-    // Veranstaltungen automatisch bereitstellt. Auf der Auswahlseite sollen
-    // laufende Veranstaltungen anderer Rechner immer sichtbar sein.
-    m_netzsuche = !args.contains(QStringLiteral("--selbsttest"))
-                  && qEnvironmentVariableIntValue("TANZTURNIER_KEIN_NETZ") == 0;
-    auto *takt = new QTimer(this);
-    takt->setInterval(500);
-    connect(takt, &QTimer::timeout, this, &NetzAnbindung::pruefeAutomatik);
-    connect(takt, &QTimer::timeout, this, &NetzAnbindung::pruefeNetzsuche);
-    takt->start();
 }
 
 void NetzAnbindung::setzeNetzsuche(bool an)
@@ -383,6 +396,19 @@ void NetzAnbindung::verknuepfen()
 {
     if (!m_betrieb)
         return;
+    // Reihenfolge wesentlich: Die Empfänger desselben Signals laufen in der Reihenfolge der Verbindungen.
+    verknuepfeStand();
+    verknuepfeFehlendes();
+    verknuepfeUnterbrochenes();
+    verknuepfeSperren();
+    verknuepfeUebernahme();
+    verknuepfeStartgeld();
+    verknuepfeCheckin();
+    verknuepfeVerbindung();
+}
+
+void NetzAnbindung::verknuepfeStand()
+{
     m_betrieb->setzeFreigabePflicht(true);
     m_betrieb->setzeSpeicherpruefung([this] { return m_fenster->speicherfehler(); });
     connect(m_betrieb, &Netzbetrieb::freigabeErbeten, this, &NetzAnbindung::frageFreigabe, Qt::QueuedConnection);
@@ -421,20 +447,27 @@ void NetzAnbindung::verknuepfen()
                       false);
             },
             Qt::QueuedConnection);
-    // Fehlt etwas, das dieser Rechner schon hatte. `was` nennt es, wenn er inzwischen selbst Hauptrechner ist: Dann ist nicht
-    // „dort“, sondern hier die ältere Fassung geöffnet.
-    const auto meldeAelter = [this](const QString &text, const QString &was) {
-        melde(tr("Hauptrechner mit älterem Stand"),
-              m_betrieb->modus() == Netzbetrieb::Modus::Hauptrechner
-                  ? tr("Dieser Rechner ist jetzt selbst Hauptrechner. Die hier geöffnete Fassung der Veranstaltung ist älter als das, was er "
-                       "zuletzt hatte. Älter oder nicht vorhanden:\n%1\n\nBitte prüfen, ob es eine neuere Datei oder Sicherung gibt, bevor weitergewertet oder "
-                       "kassiert wird. Was fehlt, liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und "
-                       "übernehmen.").arg(was)
-                  : text,
-              false);
-    };
+}
+
+// Fehlt etwas, das dieser Rechner schon hatte. `was` nennt es, wenn er inzwischen selbst Hauptrechner ist: Dann ist nicht
+// „dort“, sondern hier die ältere Fassung geöffnet.
+void NetzAnbindung::meldeAelter(const QString &text, const QString &was)
+{
+    melde(tr("Hauptrechner mit älterem Stand"),
+          m_betrieb->modus() == Netzbetrieb::Modus::Hauptrechner
+              ? tr("Dieser Rechner ist jetzt selbst Hauptrechner. Die hier geöffnete Fassung der Veranstaltung ist älter als das, was er "
+                   "zuletzt hatte. Älter oder nicht vorhanden:\n%1\n\nBitte prüfen, ob es eine neuere Datei oder Sicherung gibt, bevor weitergewertet oder "
+                   "kassiert wird. Was fehlt, liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und "
+                   "übernehmen.").arg(was)
+              : text,
+          false);
+}
+
+// Der Hauptrechner hat weniger, als dieser Rechner schon hatte.
+void NetzAnbindung::verknuepfeFehlendes()
+{
     connect(m_betrieb, &Netzbetrieb::bestaetigtesFehlt, this,
-            [this, meldeAelter](const QList<int> &turniere) {
+            [this](const QList<int> &turniere) {
                 QStringList namen;
                 for (int id : turniere)
                     namen << turnierName(m_fenster->veranstaltung(), id);
@@ -446,7 +479,7 @@ void NetzAnbindung::verknuepfen()
             },
             Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::aeltererStandEmpfangen, this,
-            [this, meldeAelter](const QStringList &titel) {
+            [this](const QStringList &titel) {
                 meldeAelter(tr("Der Hauptrechner zeigt diese Turniere in einem älteren Stand, als dieser Rechner sie zuletzt empfangen hatte:\n%1\n\n"
                                "Vermutlich ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen, bevor weitergewertet wird. Der "
                                "neuere Stand liegt hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und "
@@ -456,7 +489,7 @@ void NetzAnbindung::verknuepfen()
             },
             Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::aeltereKopfteileEmpfangen, this,
-            [this, meldeAelter](const QStringList &bereiche) {
+            [this](const QStringList &bereiche) {
                 QStringList namen;
                 for (const QString &b : bereiche)
                     namen << sperrbereichName(m_fenster->veranstaltung(), b);
@@ -469,7 +502,7 @@ void NetzAnbindung::verknuepfen()
             },
             Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::checkinsFehlen, this,
-            [this, meldeAelter](int anzahl) {
+            [this](int anzahl) {
                 meldeAelter(tr("Am Hauptrechner fehlen %n Check-in(s), die an diesem Rechner gemacht und schon bestätigt waren.\n\nVermutlich ist dort "
                                "eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Die Buchungen liegen hier unter „Nicht "
                                "übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort nachtragen.", nullptr, anzahl),
@@ -477,7 +510,7 @@ void NetzAnbindung::verknuepfen()
             },
             Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::zahlungenFehlen, this,
-            [this, meldeAelter](int anzahl) {
+            [this](int anzahl) {
                 meldeAelter(tr("Am Hauptrechner fehlen %n Startgeldbuchung(en), die an diesem Rechner gemacht und schon bestätigt waren.\n\nVermutlich ist "
                                "dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen, bevor noch einmal kassiert wird. Die Buchungen liegen "
                                "hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lassen sich dort nachtragen.", nullptr, anzahl),
@@ -485,7 +518,7 @@ void NetzAnbindung::verknuepfen()
             },
             Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::empfangeneZahlungenFehlen, this,
-            [this, meldeAelter](int anzahl) {
+            [this](int anzahl) {
                 meldeAelter(tr("Am Hauptrechner fehlen %n Startgeldbuchung(en), die an einem anderen Rechner gebucht wurden und die dieser Rechner "
                                "schon empfangen hatte.\n\nVermutlich ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen, bevor "
                                "noch einmal kassiert wird. Die Buchungen liegen hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lassen "
@@ -494,13 +527,18 @@ void NetzAnbindung::verknuepfen()
             },
             Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::angelegteTurniereFehlen, this,
-            [this, meldeAelter](const QStringList &titel) {
+            [this](const QStringList &titel) {
                 meldeAelter(tr("Am Hauptrechner fehlen Turniere, die an diesem Rechner angelegt und schon bestätigt waren:\n%1\n\nVermutlich ist dort eine "
                                "ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Sie liegen hier unter „Nicht übertragene Eingaben“ "
                                "(Netzwerkstatus) und lassen sich dort wieder anlegen.").arg(titel.join(u'\n')),
                             titel.join(u'\n'));
             },
             Qt::QueuedConnection);
+}
+
+// Was vor einer Unterbrechung an diesem Rechner eingegeben war.
+void NetzAnbindung::verknuepfeUnterbrochenes()
+{
     connect(m_betrieb, &Netzbetrieb::kopfteileGesichert, this,
             [this](const QStringList &bereiche) {
                 QStringList namen;
@@ -535,6 +573,10 @@ void NetzAnbindung::verknuepfen()
                           false);
             },
             Qt::QueuedConnection);
+}
+
+void NetzAnbindung::verknuepfeSperren()
+{
     connect(m_betrieb, &Netzbetrieb::zustandGeaendert, this, [this] { m_fenster->gleicheDigiSperrenAb(); });
     connect(m_betrieb, &Netzbetrieb::zustandGeaendert, this, &NetzAnbindung::zustandAnzeigen);
     connect(m_betrieb, &Netzbetrieb::sperrenGeaendert, this, &NetzAnbindung::zustandAnzeigen);
@@ -592,6 +634,10 @@ void NetzAnbindung::verknuepfen()
                       false);
             },
             Qt::QueuedConnection);
+}
+
+void NetzAnbindung::verknuepfeUebernahme()
+{
     // Hauptrechner: Turnier eines Sperrinhabers (Turnierseite/Startliste am Arbeitsplatz).
     connect(m_betrieb, &Netzbetrieb::turnierEmpfangen, this, [this](const Turnier &t, const QString &von) {
         if (m_betrieb && m_betrieb->modus() == Netzbetrieb::Modus::Hauptrechner)
@@ -629,6 +675,10 @@ void NetzAnbindung::verknuepfen()
                       false);
             },
             Qt::QueuedConnection);
+}
+
+void NetzAnbindung::verknuepfeStartgeld()
+{
     // Startgeld (2026-12-20). Hauptrechner: Buchung eines Check-in-Arbeitsplatzes
     // ins Modell, sofort speichern, Kopf verteilen (Hauptfenster::bucheStartgeld,
     // Ergebnis im Netzprotokoll). Arbeitsplatz: Ablehnung melden.
@@ -661,6 +711,10 @@ void NetzAnbindung::verknuepfen()
             c->zahlungNichtGebucht(z.kennung, tr("Verbindung beendet, Buchung unbestätigt – am Hauptrechner prüfen"), true);
     }, Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::zahlungUngesichert, this, [this](const Zahlung &, const QString &grund) { meldeUngesichert(grund); }, Qt::QueuedConnection);
+}
+
+void NetzAnbindung::verknuepfeCheckin()
+{
     // Check-in (2026-12-28), Wege wie beim Startgeld.
     connect(m_betrieb, &Netzbetrieb::checkinEmpfangen, this, [this](const Checkinbuchung &b, const QString &von) {
         if (!m_betrieb || m_betrieb->modus() != Netzbetrieb::Modus::Hauptrechner)
@@ -685,6 +739,10 @@ void NetzAnbindung::verknuepfen()
                             : tr("Der Check-in von %1 wurde NICHT gespeichert. Bitte noch einmal suchen und den Stand prüfen.\n\n%2").arg(wer, kernText(grund)),
               false);
     }, Qt::QueuedConnection);
+}
+
+void NetzAnbindung::verknuepfeVerbindung()
+{
     // Verzögert: nicht mitten im Rückruf der Netzverbindung einen modalen Dialog öffnen.
     connect(m_betrieb, &Netzbetrieb::fehler, this, &NetzAnbindung::fehlerMelden, Qt::QueuedConnection);
     connect(m_betrieb, &Netzbetrieb::sondiert, this, &NetzAnbindung::sondiert);
