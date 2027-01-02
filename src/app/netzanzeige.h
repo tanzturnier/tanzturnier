@@ -8,6 +8,17 @@ namespace tz {
 
 struct Netzziel;
 
+// Von selbst bereitstellen: was der Takt als Nächstes tut.
+struct Netzschrittlage {
+    bool auswahl = false;     // keine Veranstaltung offen
+    bool vonSelbst = true;    // Einstellung
+    bool gespeichert = false; // Datei vorhanden
+    QString kennung;
+    QString nichtVonSelbst;   // von Hand beendet oder läuft schon woanders
+};
+enum class Netzschritt { Geschlossen, Abgeschaltet, ErstSpeichern, NichtVonSelbst, Bereitstellen };
+Netzschritt netzschritt(const Netzschrittlage &l);
+
 struct Handadresse {
     QString rechner;
     quint16 port = 0; // 0: unbrauchbar

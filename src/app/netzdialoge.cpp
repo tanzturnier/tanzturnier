@@ -243,6 +243,24 @@ void NetzAnbindung::setzeAutomatik(bool an)
     pruefeAutomatik();
 }
 
+void NetzAnbindung::setzeRuhetext(const QString &text)
+{
+    if (text == m_ruheText)
+        return;
+    m_ruheText = text;
+    zustandAnzeigen();
+}
+
+// Gespeicherte Datei aus der Zeit vor der Kennung: einmal speichern (vergibt die Kennung), dann bereitstellen.
+QString NetzAnbindung::gesicherteKennung()
+{
+    const QString kennung = QString::fromStdString(m_fenster->veranstaltung().kennung);
+    if (m_fenster->pfad().isEmpty() || !kennung.isEmpty() || m_kennungGesichert == m_fenster->pfad())
+        return kennung;
+    m_kennungGesichert = m_fenster->pfad();
+    return m_fenster->speichereJetzt() ? QString::fromStdString(m_fenster->veranstaltung().kennung) : kennung;
+}
+
 void NetzAnbindung::pruefeAutomatik()
 {
     // Während der Suche nicht selbst bereitstellen (sonst „nimmt schon teil“).
@@ -251,47 +269,47 @@ void NetzAnbindung::pruefeAutomatik()
     const Netzbetrieb::Modus modus = m_betrieb ? m_betrieb->modus() : Netzbetrieb::Modus::Aus;
     if (modus == Netzbetrieb::Modus::Arbeitsplatz)
         return;
-    QString ruhe;
-    auto fertig = [this, &ruhe] {
-        if (ruhe != m_ruheText) {
-            m_ruheText = ruhe;
-            zustandAnzeigen();
-        }
-    };
-    if (m_fenster->zeigtAuswahl()) {
+    const bool hauptrechner = modus == Netzbetrieb::Modus::Hauptrechner;
+    Netzschrittlage lage;
+    lage.auswahl = m_fenster->zeigtAuswahl();
+    lage.vonSelbst = !m_betrieb || m_betrieb->einstellungen().vonSelbstBereitstellen;
+    if (!lage.auswahl && lage.vonSelbst) {
+        lage.kennung = gesicherteKennung();
+        if (lage.kennung != m_nichtVonSelbst)
+            m_nichtVonSelbst.clear(); // andere Veranstaltung offen
+    }
+    lage.gespeichert = !m_fenster->pfad().isEmpty();
+    lage.nichtVonSelbst = m_nichtVonSelbst;
+    switch (netzschritt(lage)) {
+    case Netzschritt::Geschlossen:
         // Veranstaltung geschlossen: Bereitstellung endet; beim nächsten Öffnen wieder von selbst.
-        if (modus == Netzbetrieb::Modus::Hauptrechner)
+        if (hauptrechner)
             m_betrieb->beenden();
         m_nichtVonSelbst.clear();
-        return fertig();
-    }
-    const bool vonSelbst = !m_betrieb || m_betrieb->einstellungen().vonSelbstBereitstellen;
-    if (!vonSelbst)
-        return fertig();
-    QString kennung = QString::fromStdString(m_fenster->veranstaltung().kennung);
-    if (!m_fenster->pfad().isEmpty() && kennung.isEmpty() && m_kennungGesichert != m_fenster->pfad()) {
-        // Gespeicherte Datei aus der Zeit vor der Kennung: einmal speichern
-        // (vergibt die Kennung), dann bereitstellen.
-        m_kennungGesichert = m_fenster->pfad();
-        if (m_fenster->speichereJetzt())
-            kennung = QString::fromStdString(m_fenster->veranstaltung().kennung);
-    }
-    if (!m_nichtVonSelbst.isEmpty() && kennung != m_nichtVonSelbst)
-        m_nichtVonSelbst.clear(); // andere Veranstaltung offen
-    if (m_fenster->pfad().isEmpty() || kennung.isEmpty()) {
-        if (modus == Netzbetrieb::Modus::Hauptrechner)
+        return setzeRuhetext({});
+    case Netzschritt::Abgeschaltet:
+        return setzeRuhetext({});
+    case Netzschritt::ErstSpeichern:
+        if (hauptrechner)
             m_betrieb->beenden();
-        ruhe = tr("nicht im Netz – erst speichern");
-        return fertig();
+        return setzeRuhetext(tr("nicht im Netz – erst speichern"));
+    case Netzschritt::NichtVonSelbst:
+        return setzeRuhetext(hauptrechner ? QString() : ruhetextNichtVonSelbst(lage.kennung));
+    case Netzschritt::Bereitstellen:
+        return stelleVonSelbstBereit(lage.kennung);
     }
-    if (kennung == m_nichtVonSelbst) {
-        if (modus != Netzbetrieb::Modus::Hauptrechner)
-            ruhe = m_betrieb && !m_betrieb->laeuftSchonBei().hauptrechnerName.isEmpty()
-                       && m_betrieb->laeuftSchonBei().kennung == kennung
-                       ? tr("nicht im Netz – läuft auf „%1“").arg(m_betrieb->laeuftSchonBei().hauptrechnerName)
-                       : tr("nicht im Netz bereitgestellt");
-        return fertig();
-    }
+}
+
+QString NetzAnbindung::ruhetextNichtVonSelbst(const QString &kennung) const
+{
+    return m_betrieb && !m_betrieb->laeuftSchonBei().hauptrechnerName.isEmpty() && m_betrieb->laeuftSchonBei().kennung == kennung
+               ? tr("nicht im Netz – läuft auf „%1“").arg(m_betrieb->laeuftSchonBei().hauptrechnerName)
+               : tr("nicht im Netz bereitgestellt");
+}
+
+void NetzAnbindung::stelleVonSelbstBereit(const QString &kennung)
+{
+    QString ruhe;
     Hauptfenster *f = m_fenster;
     switch (betrieb()->automatischBereitstellen([f] { return &f->veranstaltung(); })) {
     case Netzbetrieb::Automatik::Bereitgestellt:
@@ -307,20 +325,10 @@ void NetzAnbindung::pruefeAutomatik()
         m_nichtVonSelbst = kennung;
         const Netzziel z = m_betrieb->laeuftSchonBei();
         ruhe = tr("nicht im Netz – läuft auf „%1“").arg(z.hauptrechnerName);
-        fertig();
+        setzeRuhetext(ruhe);
         if (z.adresse.isEmpty())
             return;
-        // Zwei Hauptrechner durch bloßes Öffnen einer Kopie verhindern.
-        QTimer::singleShot(0, this, [this, z] {
-            m_fragtGerade = true;
-            const bool ja = frage(tr("Veranstaltung läuft schon"),
-                                  tr("„%1“ läuft schon auf dem Rechner „%2“ (%3).\n\nDieser Rechner stellt sie deshalb "
-                                     "nicht selbst bereit. Als Arbeitsplatz verbinden (nur Ansicht)?")
-                                      .arg(z.name, z.hauptrechnerName, z.adresse));
-            m_fragtGerade = false;
-            if (ja)
-                verbindeMit(z);
-        });
+        frageStattdessenVerbinden(z);
         return;
     }
     case Netzbetrieb::Automatik::Fehler:
@@ -333,7 +341,22 @@ void NetzAnbindung::pruefeAutomatik()
               false);
         break;
     }
-    fertig();
+    setzeRuhetext(ruhe);
+}
+
+void NetzAnbindung::frageStattdessenVerbinden(const Netzziel &z)
+{
+    // Zwei Hauptrechner durch bloßes Öffnen einer Kopie verhindern.
+    QTimer::singleShot(0, this, [this, z] {
+        m_fragtGerade = true;
+        const bool ja = frage(tr("Veranstaltung läuft schon"),
+                              tr("„%1“ läuft schon auf dem Rechner „%2“ (%3).\n\nDieser Rechner stellt sie deshalb "
+                                 "nicht selbst bereit. Als Arbeitsplatz verbinden (nur Ansicht)?")
+                                  .arg(z.name, z.hauptrechnerName, z.adresse));
+        m_fragtGerade = false;
+        if (ja)
+            verbindeMit(z);
+    });
 }
 
 Netzbetrieb *NetzAnbindung::betrieb()
@@ -832,14 +855,8 @@ void NetzAnbindung::melde(const QString &titel, const QString &text, bool modal)
     box->show();
 }
 
-void NetzAnbindung::zustandAnzeigen()
+void NetzAnbindung::meldeAbloesung()
 {
-    const Netzbetrieb::Modus modus = m_betrieb ? m_betrieb->modus() : Netzbetrieb::Modus::Aus;
-    const QString sperren = sperrenText();
-    if (CheckinFenster *c = m_fenster->checkinFenster())
-        c->setzeVerbunden(!m_fenster->nurAnsicht() || (modus == Netzbetrieb::Modus::Arbeitsplatz && m_betrieb->checkinMoeglich()
-                                                       && m_betrieb->checkinVeraltet().isEmpty()),
-                          m_betrieb ? m_betrieb->checkinVeraltet() : QString());
     // Zwei Rechner mit derselben Veranstaltung: an beiden einmal deutlich sagen, nicht nur in der Statuszeile.
     const bool abgeloest = m_betrieb && m_betrieb->abgeloest(), loesteAb = m_betrieb && !m_betrieb->abgeloesteHauptrechner().isEmpty();
     if (std::exchange(m_abgeloest, abgeloest) != abgeloest) {
@@ -849,6 +866,37 @@ void NetzAnbindung::zustandAnzeigen()
     }
     if (!std::exchange(m_loesteAb, loesteAb) && loesteAb)
         melde(tr("Anderer Hauptrechner abgelöst"), m_betrieb->abloesungText(), false);
+}
+
+void NetzAnbindung::zeigeVerwaist()
+{
+    // Teilnahme beendet (z. B. Ablehnung nach neuem Kopplungscode): alte Kopie, nicht verbunden.
+    m_anzeige->setText(tr("Arbeitsplatz · nicht verbunden"));
+    setzeAmpel(m_anzeige, Farbrolle::Fehler, false, true);
+    m_fenster->setzeNetzHinweis(tr("Dieser Rechner zeigt nur an und ist NICHT mit dem Hauptrechner verbunden – "
+                                   "der Stand ist veraltet. Netzwerk → Verbindung trennen, dann neu suchen."));
+}
+
+void NetzAnbindung::zeigeRuhe()
+{
+    m_fenster->setzeNetzHinweis(QString());
+    m_anzeige->setVisible(!m_ruheText.isEmpty());
+    m_anzeige->setText(m_ruheText);
+    setzeAmpel(m_anzeige, Farbrolle::Gedaempft, true, false);
+    m_anzeige->setToolTip(tr("Gespeicherte Veranstaltungen werden von selbst im Netz bereitgestellt (abschaltbar im "
+                             "Menü Netzwerk). Beim ersten Mal fragt die Firewall – bitte zulassen, sonst finden "
+                             "die Arbeitsplätze nichts."));
+}
+
+void NetzAnbindung::zustandAnzeigen()
+{
+    const Netzbetrieb::Modus modus = m_betrieb ? m_betrieb->modus() : Netzbetrieb::Modus::Aus;
+    const QString sperren = sperrenText();
+    if (CheckinFenster *c = m_fenster->checkinFenster())
+        c->setzeVerbunden(!m_fenster->nurAnsicht() || (modus == Netzbetrieb::Modus::Arbeitsplatz && m_betrieb->checkinMoeglich()
+                                                       && m_betrieb->checkinVeraltet().isEmpty()),
+                          m_betrieb ? m_betrieb->checkinVeraltet() : QString());
+    meldeAbloesung();
     if (m_sperrenStatus) {
         m_sperrenStatus->setzeText(sperren, QString(sperren).replace(QStringLiteral(" · "), QStringLiteral("\n")));
         m_sperrenStatus->setVisible(!sperren.isEmpty());
@@ -860,24 +908,10 @@ void NetzAnbindung::zustandAnzeigen()
     m_beenden->setEnabled(modus != Netzbetrieb::Modus::Aus || verwaist);
     m_beenden->setText(modus == Netzbetrieb::Modus::Hauptrechner ? tr("Bereitstellung beenden")
                                                                   : tr("Verbindung trennen"));
-    if (verwaist) {
-        // Teilnahme beendet (z. B. Ablehnung nach neuem Kopplungscode): alte Kopie, nicht verbunden.
-        m_anzeige->setText(tr("Arbeitsplatz · nicht verbunden"));
-        setzeAmpel(m_anzeige, Farbrolle::Fehler, false, true);
-        m_fenster->setzeNetzHinweis(tr("Dieser Rechner zeigt nur an und ist NICHT mit dem Hauptrechner verbunden – "
-                                       "der Stand ist veraltet. Netzwerk → Verbindung trennen, dann neu suchen."));
-        return;
-    }
-    if (modus == Netzbetrieb::Modus::Aus) {
-        m_fenster->setzeNetzHinweis(QString());
-        m_anzeige->setVisible(!m_ruheText.isEmpty());
-        m_anzeige->setText(m_ruheText);
-        setzeAmpel(m_anzeige, Farbrolle::Gedaempft, true, false);
-        m_anzeige->setToolTip(tr("Gespeicherte Veranstaltungen werden von selbst im Netz bereitgestellt (abschaltbar im "
-                                 "Menü Netzwerk). Beim ersten Mal fragt die Firewall – bitte zulassen, sonst finden "
-                                 "die Arbeitsplätze nichts."));
-        return;
-    }
+    if (verwaist)
+        return zeigeVerwaist();
+    if (modus == Netzbetrieb::Modus::Aus)
+        return zeigeRuhe();
     const netz::Ampelfarbe a = m_betrieb->ampel();
     m_anzeige->setText(m_betrieb->statusText());
     m_anzeige->setToolTip(modus == Netzbetrieb::Modus::Hauptrechner

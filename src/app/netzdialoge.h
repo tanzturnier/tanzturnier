@@ -107,7 +107,15 @@ private:
     void verknuepfeVerbindung();
     // `was` nennt, was älter ist oder fehlt, falls dieser Rechner inzwischen selbst Hauptrechner ist.
     void meldeAelter(const QString &text, const QString &was);
+    void setzeRuhetext(const QString &text);
+    QString gesicherteKennung();
+    QString ruhetextNichtVonSelbst(const QString &kennung) const;
+    void stelleVonSelbstBereit(const QString &kennung);
+    void frageStattdessenVerbinden(const Netzziel &z);
     void zustandAnzeigen();
+    void meldeAbloesung();
+    void zeigeVerwaist();
+    void zeigeRuhe();
     void empfangen(const Veranstaltung &v);
     void fehlerMelden(Netzbetrieb::Fehlerart art, const QString &text);
     void sondiert(const Netzziel &z);

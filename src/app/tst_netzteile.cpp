@@ -1,6 +1,7 @@
 // Die Teile des Netzbetriebs ohne Netz und ohne Signale: Zerlegen und Ausschnitte (netzteile), Anzeige (netzstatus), Dateien
 // (netzablage) und der Vergleich nach einem Wechsel des Hauptrechners (netzvergleich). Das Zusammenspiel prüft tst_netzbetrieb.
 #include "netzablage.h"
+#include "netzanzeige.h"
 #include "netzauftrag.h"
 #include "netzkopfverlauf.h"
 #include "netzstatus.h"
@@ -159,6 +160,9 @@ private slots:
     void turnierauftragNachNeustart();
     void turnierauftragNummern();
     void kopfauftragLoeschen();
+    void adresseVonHand();
+    void vorwahlDerSuchliste();
+    void schrittDerAutomatik();
     void ampelUndStatusHauptrechner();
     void statusArbeitsplatz();
     void konflikttext();
@@ -410,6 +414,54 @@ void TestNetzteile::kopfauftragLoeschen()
     darf.darfFuehren = true;
     QCOMPARE(pruefeKopfauftrag(darf, a), QString());
     QCOMPARE(v.turniere.size(), size_t{3}); // nur geprüft
+}
+
+void TestNetzteile::adresseVonHand()
+{
+    const auto pruefe = [](const char *t) {
+        const Handadresse a = zerlegeAdresse(QString::fromLatin1(t), 4711);
+        return QStringLiteral("%1|%2").arg(a.rechner).arg(a.port);
+    };
+    QCOMPARE(pruefe("192.168.1.20"), QStringLiteral("192.168.1.20|4711"));
+    QCOMPARE(pruefe("192.168.1.20:5000"), QStringLiteral("192.168.1.20|5000"));
+    QCOMPARE(pruefe("rechner:abc"), QStringLiteral("rechner|0")); // ungültig
+    QCOMPARE(pruefe(":5000"), QStringLiteral(":5000|4711"));
+}
+
+void TestNetzteile::vorwahlDerSuchliste()
+{
+    const QString a = QStringLiteral("a"), b = QStringLiteral("b"), c = QStringLiteral("c");
+    QCOMPARE(suchvorwahl({a}, {}), 0);
+    QCOMPARE(suchvorwahl({a, b}, {}), -1);
+    QCOMPARE(suchvorwahl({a, b, c}, b), 1);
+    QCOMPARE(suchvorwahl({c}, b), -1); // gewählte ist verschwunden: nicht still eine andere
+    QCOMPARE(suchvorwahl({}, {}), -1);
+    Netzziel z;
+    z.kennung = a;
+    z.hauptrechner = b;
+    z.adresse = c;
+    z.port = 7;
+    const QString s = suchschluessel(z);
+    z.hauptrechner = c; // dieselbe Veranstaltung an einem zweiten Hauptrechner
+    QVERIFY(suchschluessel(z) != s);
+}
+
+void TestNetzteile::schrittDerAutomatik()
+{
+    Netzschrittlage l;
+    QCOMPARE(netzschritt(l), Netzschritt::ErstSpeichern);
+    l.gespeichert = true;
+    QCOMPARE(netzschritt(l), Netzschritt::ErstSpeichern); // ohne Kennung
+    l.kennung = QStringLiteral("v1");
+    QCOMPARE(netzschritt(l), Netzschritt::Bereitstellen);
+    l.nichtVonSelbst = QStringLiteral("v2");
+    QCOMPARE(netzschritt(l), Netzschritt::Bereitstellen);
+    l.nichtVonSelbst = l.kennung;
+    QCOMPARE(netzschritt(l), Netzschritt::NichtVonSelbst);
+    l.vonSelbst = false;
+    QCOMPARE(netzschritt(l), Netzschritt::Abgeschaltet);
+    l.auswahl = true; // geschlossen beendet auch eine Bereitstellung von Hand
+    QCOMPARE(netzschritt(l), Netzschritt::Geschlossen);
 }
 
 void TestNetzteile::ampelUndStatusHauptrechner()

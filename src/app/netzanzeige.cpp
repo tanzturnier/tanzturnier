@@ -4,6 +4,17 @@
 
 namespace tz {
 
+Netzschritt netzschritt(const Netzschrittlage &l)
+{
+    if (l.auswahl)
+        return Netzschritt::Geschlossen;
+    if (!l.vonSelbst)
+        return Netzschritt::Abgeschaltet;
+    if (!l.gespeichert || l.kennung.isEmpty())
+        return Netzschritt::ErstSpeichern;
+    return l.kennung == l.nichtVonSelbst ? Netzschritt::NichtVonSelbst : Netzschritt::Bereitstellen;
+}
+
 Handadresse zerlegeAdresse(const QString &eingabe, quint16 standardport)
 {
     if (const qsizetype d = eingabe.lastIndexOf(QLatin1Char(':')); d > 0)
