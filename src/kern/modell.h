@@ -1053,6 +1053,15 @@ struct EsvStand {
     bool operator==(const EsvStand &) const = default;
 };
 
+// Live-Dienst HeatDraw (additiv 2027-01-02, docs/heatdraw.md). `eventId` ist zufällig und vertraulich: Alle Installationen
+// teilen sich ein Token, wer sie kennt, könnte die Veranstaltung überschreiben. Sie steht deshalb in keiner Ausgabe.
+struct HeatdrawZuordnung {
+    std::string fuer;    // Veranstaltung::kennung, für die das gilt; eine Kopie hat eine neue und sendet erst nach neuem Einschalten
+    std::string eventId; // UUID
+    bool an = false;
+    bool operator==(const HeatdrawZuordnung &) const = default;
+};
+
 // Mehrplatzbetrieb: welche Stände der Hauptrechner von wem angenommen oder an wen vergeben hat (app/netzbetrieb.h).
 // Steht in der Datei, damit auch eine Kopie oder Sicherung davon weiß: Fehlt ein bestätigter Stand hier, ist die Datei älter.
 struct Netzstand {
@@ -1114,6 +1123,7 @@ struct Veranstaltung {
     std::vector<ErrechneteKombination> errechneteKombinationen; // additiv 2026-12-27
     std::vector<Zahlung> zahlungen; // Startgeld-Buchungen (additiv 2026-12-20)
     EsvStand esv;                   // additiv 2026-12-26
+    HeatdrawZuordnung heatdraw;     // additiv 2027-01-02
     // Kennwort der Chairperson, nur gesalzen und gestreckt (daten/chairkennwort.h; WDSF-Zertifizierung
     // 1.1 bis 1.3): Bei WDSF-Turnieren öffnet nur es abgeschlossene Wertungen. Additiv 2026-12-26.
     struct ChairKennwort {

@@ -821,6 +821,7 @@ void Hauptfenster::zeigeOnlineStand() { m_ausgaben->zeigeOnlineStand(); }
 void Hauptfenster::oeffneHtmlExport(int turnier) { m_ausgaben->oeffneHtmlExport(turnier); }
 LiveExport *Hauptfenster::liveExport() const { return m_ausgaben->liveExport(); }
 OnlineSender *Hauptfenster::onlineSender() const { return m_ausgaben->online(); }
+HeatdrawAusgabe *Hauptfenster::heatdraw() const { return m_ausgaben->heatdraw(); }
 
 CheckinFenster *Hauptfenster::oeffneCheckin(int turnier, const QString &tag) { return m_checkin->oeffne(turnier, tag); }
 CheckinFenster *Hauptfenster::checkinFenster() const { return m_checkin->fenster(); }
@@ -1004,7 +1005,7 @@ bool Hauptfenster::speichernUnter()
         hinweise << tr("Gespeichert. Die Webseiten werden aus dieser Kopie nicht automatisch aktualisiert; "
                        "bei Bedarf unter „Ergebnisse als Webseiten exportieren …“ einschalten.");
     if (warFeed)
-        hinweise << tr("Diese Kopie schreibt und sendet keine Ergebnisdaten für Grafik und Medien; bei Bedarf dort neu einschalten.");
+        hinweise << tr("Diese Kopie schreibt und sendet keine Ergebnisdaten für Grafik und Medien und nichts an HeatDraw; bei Bedarf dort neu einschalten.");
     if (ok && !hinweise.isEmpty())
         statusBar()->showMessage(hinweise.join(u' '), 15000);
     return ok;

@@ -3,8 +3,11 @@
 #include "exportdialoge.h"
 #include "feedausgabe.h"
 #include "feeddialog.h"
+#include "heatdrawausgabe.h"
+#include "heatdrawdialog.h"
 #include "liveexport.h"
 #include "onlinedialog.h"
+#include "seiten.h"
 #include "systemfarben.h"
 #include "systemmeldung.h"
 #include "tvliveexport.h"
@@ -39,7 +42,7 @@ struct Texte { // Übersetzungen stehen weiter unter dem Hauptfenster
 Ausgaben::Ausgaben(const Fensterzugang &fenster, std::function<QString()> pfad)
     : QObject(fenster.fenster), m_f(fenster), m_pfad(std::move(pfad)), m_liveExport(new LiveExport(m_f.v, m_f.fenster)), m_tvExport(new TvLiveExport(m_f.v, m_f.fenster)),
       m_feed(new FeedAusgabe(m_f.v, FeedZugang::Oeffentlich, m_f.fenster)), m_feedRegie(new FeedAusgabe(m_f.v, FeedZugang::Regie, m_f.fenster)),
-      m_online(new OnlineSender(m_f.v, m_f.fenster))
+      m_online(new OnlineSender(m_f.v, m_f.fenster)), m_heatdraw(new HeatdrawAusgabe(m_f.v, m_f.fenster))
 {
     const auto melde = [this](const QString &text, bool fehler) { m_f.melde(text, fehler ? 20000 : 6000); };
     const auto amHauptrechner = [nurAnsicht = m_f.nurAnsicht] { return !nurAnsicht(); };
@@ -51,6 +54,8 @@ Ausgaben::Ausgaben(const Fensterzugang &fenster, std::function<QString()> pfad)
         f->sender().setzeErlaubnis(amHauptrechner);
     }
     m_online->setzeErlaubnis(amHauptrechner);
+    m_heatdraw->setzeErlaubnis(amHauptrechner);
+    connect(m_heatdraw, &HeatdrawAusgabe::geaendert, this, [this] { m_f.kontext.geaendert(); });
 }
 
 void Ausgaben::standGeaendert(bool geladen)
@@ -70,6 +75,8 @@ void Ausgaben::standGeaendert(bool geladen)
     }
     zeigeWebStand();
     m_online->aenderung();
+    m_heatdraw->setzeDatei(m_pfad());
+    m_heatdraw->aenderung();
 }
 
 void Ausgaben::neueVeranstaltung()
@@ -79,6 +86,9 @@ void Ausgaben::neueVeranstaltung()
         f->setzeDatei(m_pfad());
         f->neueVeranstaltung(m_f.nurAnsicht());
     }
+    m_heatdraw->setzeDatei(m_pfad());
+    m_heatdraw->aenderung();
+    zeigeHeatdrawStand();
 }
 
 void Ausgaben::rundeAbgeschlossen(int turnierId)
@@ -133,12 +143,14 @@ bool Ausgaben::schliesseAb()
     m_tvExport->schliesseAb();
     m_feed->schliesseAb();
     m_feedRegie->schliesseAb();
+    m_heatdraw->schliesseAb();
     return true;
 }
 
 bool Ausgaben::schliesseFeedsAb()
 {
-    bool warAn = false;
+    m_heatdraw->schliesseAb();
+    bool warAn = m_heatdraw->schalter() == HeatdrawAusgabe::Schalter::An;
     for (FeedAusgabe *f : {m_feed, m_feedRegie}) {
         f->schliesseAb();
         const FeedEinstellung e = ladeFeedEinstellung(m_f.v, f == m_feed ? FeedZugang::Oeffentlich : FeedZugang::Regie);
@@ -156,6 +168,26 @@ void Ausgaben::baueOnlinestatus(QStatusBar *zeile)
     zeile->addPermanentWidget(m_onlineStatus);
     connect(m_online, &OnlineSender::standGeaendert, this, &Ausgaben::zeigeOnlineStand);
     zeigeOnlineStand();
+    m_heatdrawStatus = new QLabel;
+    m_heatdrawStatus->setObjectName(QStringLiteral("heatdrawstatus"));
+    zeile->addPermanentWidget(m_heatdrawStatus);
+    connect(m_heatdraw, &HeatdrawAusgabe::standGeaendert, this, &Ausgaben::zeigeHeatdrawStand);
+    zeigeHeatdrawStand();
+}
+
+void Ausgaben::zeigeHeatdrawStand()
+{
+    using Stand = HeatdrawSender::Stand;
+    const HeatdrawSender &s = m_heatdraw->sender();
+    const bool woanders = m_heatdraw->schalter() == HeatdrawAusgabe::Schalter::AndereStelle, fehler = s.stand() == Stand::Fehler;
+    m_heatdrawStatus->setVisible((s.stand() != Stand::Aus || woanders) && !m_f.nurAnsicht());
+    setzeTextrolle(m_heatdrawStatus, fehler ? Farbrolle::Fehler : Farbrolle::Keine, fehler);
+    m_heatdrawStatus->setText(woanders                          ? Texte::tr("HeatDraw: nicht von hier")
+                              : fehler                          ? Texte::tr("HeatDraw: Fehler!")
+                              : s.stand() == Stand::Aktuell     ? Texte::tr("HeatDraw: %1").arg(s.zuletzt().toString(QStringLiteral("HH:mm")))
+                              : s.stand() == Stand::Uebertraegt ? Texte::tr("HeatDraw: sendet")
+                                                                : Texte::tr("HeatDraw: wartet"));
+    m_heatdrawStatus->setToolTip(s.text());
 }
 
 // Statuszeile: nur, wenn die Übertragung eingeschaltet ist. Fehler halten nichts an.
@@ -280,6 +312,14 @@ void Ausgaben::zeigeErgebnisdaten()
     }
     FeedDialog dlg(m_f.v, m_pfad(), *m_feed, *m_feedRegie, m_f.fenster);
     dlg.exec();
+}
+
+void Ausgaben::zeigeHeatdraw()
+{
+    if (m_f.v.kennung.empty())
+        m_f.melde(Texte::tr("Bitte die Veranstaltung zuerst speichern."), 6000);
+    else
+        HeatdrawDialog(*m_heatdraw, m_f.fenster).exec();
 }
 
 } // namespace tz

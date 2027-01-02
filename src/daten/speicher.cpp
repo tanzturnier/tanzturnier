@@ -2137,6 +2137,8 @@ static void zusatzfelderInsJson(QJsonObject &o, const Veranstaltung &v)
     });
     if (v.esv != EsvStand{}) // additiv 2026-12-26
         o["esv"] = QJsonObject{{"veranstaltung", v.esv.veranstaltung}, {"status", v.esv.status}, {"geladen", q(v.esv.geladen)}};
+    if (v.heatdraw != HeatdrawZuordnung{}) // additiv 2027-01-02, docs/heatdraw.md
+        o["heatdraw"] = QJsonObject{{"veranstaltung", q(v.heatdraw.fuer)}, {"eventId", q(v.heatdraw.eventId)}, {"an", v.heatdraw.an}};
     if (v.netz != Netzstand{})
         o["netz"] = json(v.netz);
     if (!v.alteZaehlung && mitNichtAngetretenen(v)) // additiv 2026-12-30: nicht Angetretene zählen hier schon nicht mehr mit
@@ -2608,6 +2610,8 @@ static void einstellungenAusJson(const QJsonObject &o, Veranstaltung &v)
         v.chairKennwort = {s(k["salz"]), s(k["wert"]), k["durchlaeufe"].toInt()};
     if (const auto e = o["esv"].toObject(); !e.isEmpty()) // fehlt: nicht aus der ESV
         v.esv = {e["veranstaltung"].toInt(), e["status"].toInt(-1), s(e["geladen"])};
+    if (const auto h = o["heatdraw"].toObject(); !h.isEmpty()) // fehlt: nie eingeschaltet
+        v.heatdraw = {s(h["veranstaltung"]), s(h["eventId"]), h["an"].toBool(false)};
     if (const auto n = o["netz"].toObject(); !n.isEmpty()) // fehlt: nie bereitgestellt oder älterer Programmstand
         v.netz = netzstand(n);
     if (o.contains("checkin"))

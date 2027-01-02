@@ -82,6 +82,7 @@ class DiagnoseAnbindung;
 class Netzbetrieb;
 class Netzuebernahme;
 class LiveExport;
+class HeatdrawAusgabe;
 class OnlineSender;
 class Druckwege;
 class Veranstaltungsdatei;
@@ -212,6 +213,7 @@ public:
     void oeffneHtmlExport(int turnier = -1);
     LiveExport *liveExport() const;
     OnlineSender *onlineSender() const;
+    HeatdrawAusgabe *heatdraw() const;
     void oeffneEsvDatei(int turnier, bool ausfall);
     QTreeWidget *turnierNavigation() const;
 

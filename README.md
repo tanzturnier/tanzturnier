@@ -40,6 +40,7 @@ Entwickler und Inhaber des Projekts ist Johannes Rudolph (johannes.rudolph@gmx.c
 | `src/server` | Eingebetteter Webserver (`webserver`), Digi-Wertung für Tablets (`digidienst`), Testserver `digi_testserver` | kern, daten, http, Qt Network/WebSockets |
 | `src/lizenz` | Lizenzschlüssel prüfen (`docs/lizenzschluessel.md`); ausgestellt werden sie im Repository `lizenzgenerator` | Qt Core |
 | `src/online` | Zeitplan an das Online-Tool schicken (`docs/online-tool.md`), Testserver `online_testserver` | kern, server, Qt Network |
+| `src/heatdraw` | Veranstaltung an den Live-Dienst HeatDraw senden (`docs/heatdraw.md`), Nachbau `heatdrawattrappe` für Tests | kern, feed, Qt Network |
 | `src/wdsf` | WDSF-API v2, lesen und Ergebnisse hochladen (`docs/schnittstelle-wdsf.md` Abschnitt 7), Nachbau `wdsf_testserver`, Abfragen `wdsf_abfrage` | Qt Network |
 | `mobil` | Digi-App für Wertungsrichter, Android und iOS (`docs/digi-app.md`), eigener Bau ohne CMake | `src/server` (nur über HTTP) |
 | `src/app` | Fenster für Turnierbüro und Check-in | alle inneren Schichten, Qt Widgets |
