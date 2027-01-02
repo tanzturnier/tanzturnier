@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <set>
 
 namespace tz {
@@ -301,29 +302,39 @@ QString starterKurz(const EsvStarter &es)
 
 bool gestartet(const Turnier &t);
 
+bool enthaelt(const std::vector<Aktiver> &l, const std::string &schluessel)
+{
+    return std::ranges::any_of(l, [&](const Aktiver &a) { return aktivenschluessel(a) == schluessel; });
+}
+
+// Wer für das Team in begonnenen Turnieren schon getanzt hat; nichts, wenn keines begonnen hat.
+std::optional<std::set<std::string>> schonGetanzt(const Veranstaltung &v, int starterId)
+{
+    std::optional<std::set<std::string>> getanzt;
+    for (const Turnier &t : v.turniere) {
+        if (!meldungVon(t, starterId) || !gestartet(t))
+            continue;
+        if (!getanzt)
+            getanzt.emplace();
+        for (const Runde &r : t.runden)
+            for (const Rundenaufstellung &a : r.aufstellungen)
+                if (a.starterId == starterId)
+                    getanzt->insert(a.aktive.begin(), a.aktive.end());
+    }
+    return getanzt;
+}
+
 // Team: Wer hier aufgestellt ist, bleibt es, soweit die ESV ihn noch nennt; neue Startende der ESV rücken vor Beginn nur ein, wenn
 // das ihre Vorgabe ergibt (ein Tausch ohne eigene Wahl). Hat ein Turnier des Teams begonnen, bleibt auch in der Liste, wer getanzt hat.
 // false: Die Aufstellung weicht jetzt von der ESV ab.
 bool behalteAufstellung(const Veranstaltung &v, Starter &s, const Starter &vorher)
 {
-    const auto hat = [](const std::vector<Aktiver> &l, const std::string &schluessel) {
-        return std::ranges::any_of(l, [&](const Aktiver &a) { return aktivenschluessel(a) == schluessel; });
-    };
     const std::vector<std::string> bisher = aufgestellte(vorher);
     const std::set<std::string> gewaehlt(bisher.begin(), bisher.end());
-    bool begonnen = false;
-    std::set<std::string> getanzt = gewaehlt;
-    for (const Turnier &t : v.turniere)
-        if (meldungVon(t, s.id) && gestartet(t)) {
-            begonnen = true;
-            for (const Runde &r : t.runden)
-                for (const Rundenaufstellung &a : r.aufstellungen)
-                    if (a.starterId == s.id)
-                        getanzt.insert(a.aktive.begin(), a.aktive.end());
-        }
-    if (begonnen)
+    const std::optional<std::set<std::string>> getanzt = schonGetanzt(v, s.id);
+    if (getanzt)
         for (const Aktiver &a : vorher.aufstellung)
-            if (const std::string k = aktivenschluessel(a); getanzt.contains(k) && !hat(s.aufstellung, k)) {
+            if (const std::string k = aktivenschluessel(a); (gewaehlt.contains(k) || getanzt->contains(k)) && !enthaelt(s.aufstellung, k)) {
                 s.aufstellung.push_back(a);
                 s.aufstellung.back().startet = false; // laut ESV
             }
@@ -336,10 +347,10 @@ bool behalteAufstellung(const Veranstaltung &v, Starter &s, const Starter &vorhe
             esv.insert(k);
         if (gewaehlt.contains(k))
             bleibt.insert(k);
-        if (gewaehlt.contains(k) || (a.startet && !hat(vorher.aufstellung, k)))
+        if (gewaehlt.contains(k) || (a.startet && !enthaelt(vorher.aufstellung, k)))
             mitNeuen.insert(k);
     }
-    if (bleibt.empty() || bleibt == esv || (!begonnen && mitNeuen == esv))
+    if (bleibt.empty() || bleibt == esv || (!getanzt && mitNeuen == esv))
         return true;
     for (Aktiver &a : s.aufstellung)
         a.startet = bleibt.contains(aktivenschluessel(a));
