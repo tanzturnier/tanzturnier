@@ -216,6 +216,7 @@ Geprüft werden immer die geplanten Zeiten, nicht die Prognose.
 | Finale und Siegerehrung: Juvenile bis 21 Uhr, Junior I bis 22 Uhr, Junior II bis 23 Uhr | WDSF Rules E.9.2 | Verstoß |
 | Kinder, Junioren und Jugend: ein Turnier nicht auf zwei Tage geteilt | TSO C 17.2 | Verstoß |
 | Beginn nicht vor der angekündigten Zeit des Turniers | TSO C 17.1 | Hinweis |
+| Formationsturniere JMC nicht mit anderen geschachtelt | TSO I 16.2 | Hinweis |
 | Eingetragene Uhrzeit („nicht vor“) gehalten | Zeitplan | Hinweis |
 | Meisterschaften und Cups: nicht vor 9 Uhr, höchstens 4 Stunden zwischen zwei Runden | WDSF-Organisationshinweise | Hinweis |
 | Paare und Wertungsrichter nicht gleichzeitig auf zwei Flächen | – | Hinweis |
@@ -248,6 +249,8 @@ zeigt das Programm Ende und Leerlauf je Fläche, vorher und nachher. Ein Schritt
   sie noch nötig sind. Andere freie Blöcke bleiben hinter ihrem Vorgänger, am
   Tagesanfang bleiben sie dort.
 - Eine Siegerehrung direkt nach dem Finale bleibt dort.
+- Runden eines Formationsturniers JMC bleiben beieinander, außer der Plan
+  schachtelt sie schon.
 - Die Rückfrage nennt auch, vor welchen eingetragenen Uhrzeiten Leerlauf bleibt.
 - Kein Turnier beginnt vor seiner angekündigten Zeit. Turniere mit gemeinsamen
   Paaren oder Wertungsrichtern laufen nicht neu gleichzeitig; Paaren, die in
