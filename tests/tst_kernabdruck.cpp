@@ -147,7 +147,8 @@ Rundenteilnahme zufallsteilnahme(Zufall &z, const std::vector<int> &feld, int ri
     if (z.prozent(20))
         r.richtung = Rangrichtung::NiedrigerBesser;
     for (std::size_t i = 0; i < feld.size(); ++i) {
-        r.kreuze.push_back(z.bis(12) - (z.prozent(4) ? 12 : 0));
+        const int kreuze = z.bis(12);
+        r.kreuze.push_back(kreuze - (z.prozent(4) ? 12 : 0));
         r.endplaetze.push_back(z.prozent(4) ? 0 : 1 + z.bis(static_cast<int>(feld.size()) * 2) / 2.0);
     }
     if (z.prozent(20))
@@ -271,7 +272,8 @@ void endrundenausfaelle(Aus &o, Zufall &z)
     std::vector<Endrundenausfall> aus;
     for (int i = z.bis(4); i > 0; --i) {
         Endrundenausfall a;
-        a.starter = z.bis(paare + 1) - (z.prozent(3) ? 1 : 0);
+        a.starter = z.bis(paare + 1);
+        a.starter -= z.prozent(3) ? 1 : 0;
         a.abTanz = z.bis(taenze + 1);
         aus.push_back(a);
         if (a.starter >= 0 && a.starter < paare && z.prozent(70))
@@ -443,7 +445,9 @@ void absoluteWertung(Aus &o, Zufall &z)
     const int verlangt = z.prozent(30) ? -1 : r.zuQualifizieren;
     const AjsAuswertung e = werteAjs(r.ajs, r.startnummern, taenze, r.ausfaelle, verlangt);
     zeige(o, e);
-    const AjsAuswahl a = ajsWeiterkommende(e, 1 + z.bis(6), z.prozent(50));
+    const int anzahl = 1 + z.bis(6);
+    const bool zumFinale = z.prozent(50);
+    const AjsAuswahl a = ajsWeiterkommende(e, anzahl, zumFinale);
     o << "  auswahl " << liste(a.sicher) << " | " << liste(a.grenzGleich) << " " << a.gleichstandAnGrenze << a.wahl << " " << a.mitAllen << "/" << a.ohne << "/"
       << a.vorschlag << " " << a.hinweis << "\n";
 }
@@ -1148,8 +1152,11 @@ Veranstaltung zufallsveranstaltung(Zufall &z)
                     s.startbuch.push_back(b);
                 }
         }
-        if (z.prozent(70))
-            planeTurnierEin(v, i, z.prozent(85) ? "2027-03-06" : "2027-03-07", 1 + z.bis(2));
+        if (z.prozent(70)) {
+            const std::string tag = z.prozent(85) ? "2027-03-06" : "2027-03-07";
+            const int flaeche = 1 + z.bis(2);
+            planeTurnierEin(v, i, tag, flaeche);
+        }
     }
     for (Zeitplantag &tag : v.zeitplan.tage)
         tag.beginn = z.prozent(90) ? uhrzeit(z) : "";
@@ -1212,7 +1219,9 @@ void zeigePersonal(Aus &o, Zufall &z, const Veranstaltung &v, const std::string 
             o << "\n";
         }
     }
-    for (const Ersatzzeile &e : planeSammelersatz(v, "2027-03-06", 1 + z.bis(12), 1 + z.bis(12), {}, {}, jetzt)) {
+    const int weg = 1 + z.bis(12);
+    const int ersatz = 1 + z.bis(12);
+    for (const Ersatzzeile &e : planeSammelersatz(v, "2027-03-06", weg, ersatz, {}, {}, jetzt)) {
         o << "  ersatz T" << e.turnierId << " " << static_cast<int>(e.stand) << "\n";
         saetze(o, "bedenken", e.bedenken);
     }
