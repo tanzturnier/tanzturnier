@@ -41,6 +41,33 @@ Veranstaltung testturnier()
     v.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft;
     v.turniere[0].runden = {r};
     schliesseTurnierAb(v.turniere[0], heute + "T08:50");
+    // Zweites Turnier: Einzel, Team mit Kennungen und Team, von dem keine bekannt sind.
+    Turnier andere;
+    andere.id = 8;
+    andere.titel = "TEST Einzel und Teams";
+    andere.turnierart = "Standard";
+    andere.datum = heute;
+    for (int i = 0; i < 3; ++i) {
+        Starter s;
+        s.id = 201 + i;
+        s.art = i == 0 ? StarterArt::Einzel : StarterArt::Team;
+        s.verein = {"TSC Beispiel", "TBW", "GER"};
+        if (i == 0)
+            s.partner = {"Kim", "Probe", "00000091", "00000091"};
+        else
+            s.teamname = "TEST Team " + std::to_string(i);
+        if (i == 1) {
+            s.aufstellung.resize(2);
+            s.aufstellung[0].person = {"Max", "Muster", "00000092", "00000092"};
+            s.aufstellung[1].person = {"Alex", "Muster", "00000093", ""};
+        }
+        v.starter.push_back(s);
+        Meldung m;
+        m.starterId = s.id;
+        m.startnummer = 11 + i;
+        andere.meldungen.push_back(m);
+    }
+    v.turniere.push_back(andere);
     Zeitplanposition pause;
     pause.art = Positionsart::FreierBlock;
     pause.titel = "Pause";
@@ -173,7 +200,7 @@ private slots:
             s.setzeSicherung([&](const HeatdrawStand &x) { gemerkt = x; });
             s.starte(HeatdrawStand(m_event));
             const HeatdrawSatz soll = satz(v, false);
-            QCOMPARE(soll.dokumente.size(), std::size_t(3));
+            QCOMPARE(soll.dokumente.size(), std::size_t(4));
             QCOMPARE(sendeAlles(s, soll), QString());
             QCOMPARE(vergleiche(soll), QString());
             v.turniere[0].titel = "TEST geändert";
@@ -198,7 +225,7 @@ private slots:
                 QSKIP("Der Server kann Runden und Endergebnis noch nicht.");
         }
         const HeatdrawSatz soll = satz(testturnier(), true);
-        QCOMPARE(soll.dokumente.size(), std::size_t(5));
+        QCOMPARE(soll.dokumente.size(), std::size_t(6));
         HeatdrawSender s(m_zugang);
         s.starte(HeatdrawStand(m_event));
         QCOMPARE(sendeAlles(s, soll), QString());

@@ -149,6 +149,7 @@ class TestNetzteile : public QObject {
     Q_OBJECT
 private slots:
     void zerlegenUndZusammensetzen();
+    void heatdrawZuordnungReistMit();
     void unbekannteBausteine();
     void stammdatenAusschnitt();
     void flaechenAusschnitt();
@@ -197,6 +198,23 @@ void TestNetzteile::zerlegenUndZusammensetzen()
     kopf.insert(QStringLiteral("turnierIds"), QJsonArray{2});
     QCOMPARE(zusammensetzen(kopf, teile).value(QStringLiteral("turniere")).toArray().size(), 1);
     QCOMPARE(objektAus(qCompress(kompakt(doc))), doc);
+}
+
+// Ein neuer Hauptrechner muss unter derselben Kennung weitersenden. Fehlte sie in seiner Kopie, stünde
+// die Veranstaltung doppelt bei HeatDraw.
+void TestNetzteile::heatdrawZuordnungReistMit()
+{
+    Veranstaltung v = probe();
+    v.kennung = "probe";
+    v.heatdraw = {"probe", "0f0e0d0c-1111-4222-8333-444455556666", true};
+    QJsonObject kopf;
+    QMap<int, QJsonObject> teile;
+    zerlegen(nachJson(v), kopf, teile);
+    QVERIFY(kopf.contains(QStringLiteral("heatdraw")));
+    Veranstaltung kopie;
+    QString fehler;
+    QVERIFY2(ausJson(zusammensetzen(objektAus(qCompress(kompakt(kopf))), teile), kopie, &fehler), qPrintable(fehler));
+    QCOMPARE(kopie.heatdraw, v.heatdraw);
 }
 
 void TestNetzteile::unbekannteBausteine()

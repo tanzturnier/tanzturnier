@@ -11,7 +11,7 @@ Stand: 2027-01-02. Tanzturnier sendet eine Veranstaltung auf Wunsch an den Live-
 - Ohne Netz läuft das Turnier weiter. Ist das Netz wieder da oder das Programm neu gestartet, geht der neueste Stand hinaus.
 - Ausschalten beendet das Senden. Was schon beim Dienst steht, bleibt dort bis zum Ende der Aufbewahrungsfrist, sieben Tage nach dem letzten Veranstaltungstag.
 
-Gesendet wird von einer Stelle: vom Hauptrechner, und nur aus der Datei, in der eingeschaltet wurde. Eine Kopie derselben Datei oder ein anderer Rechner zeigt „HeatDraw: nicht von hier“ und sendet erst, wenn dort ausdrücklich eingeschaltet wird. Wechselt der Hauptrechner, muss man am neuen also einmal einschalten. „Speichern unter“ ergibt eine neue Veranstaltung, die nicht sendet.
+Gesendet wird von einer Stelle: vom Hauptrechner, und nur aus der Datei, in der eingeschaltet wurde. Eine Kopie derselben Datei oder ein anderer Rechner zeigt „HeatDraw: nicht von hier“ und sendet erst, wenn dort ausdrücklich eingeschaltet wird. Wechselt der Hauptrechner, muss man am neuen also einmal einschalten. Er sendet dann unter derselben Kennung weiter, die Veranstaltung steht nicht doppelt bei HeatDraw. „Speichern unter“ ergibt eine neue Veranstaltung, die nicht sendet.
 
 ## Zugang
 
