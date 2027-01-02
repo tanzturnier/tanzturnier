@@ -653,6 +653,33 @@ HttpAntwort Webserver::bucheAnwesenheit(const HttpAnfrage &a)
                            : antwortFuer(a, QJsonObject{{"grund", grund}}, HttpStatus::Conflict);
 }
 
+HttpAntwort Webserver::leitungTurnierantwort(int id, const HttpAnfrage &a)
+{
+    if (!m_leitung.pruefe(sitzungAus(a)))
+        return HttpAntwort(HttpStatus::Unauthorized);
+    for (const Turnier &t : m_veranstaltung.turniere)
+        if (t.id == id) {
+            QJsonObject o = leitungTurnier(m_veranstaltung, t);
+            if (const QJsonObject b = leitungBlock(m_veranstaltung, t, jetzt()); !b.isEmpty() && starteBlock)
+                o["block"] = b;
+            return antwortFuer(a, o);
+        }
+    return HttpAntwort(HttpStatus::NotFound);
+}
+
+HttpAntwort Webserver::leitungTeilantwort(int id, const QString &teil, const HttpAnfrage &a)
+{
+    if (!m_leitung.pruefe(sitzungAus(a)))
+        return HttpAntwort(HttpStatus::Unauthorized);
+    bool ok = false;
+    const int runde = a.query().queryItemValue(QStringLiteral("runde")).toInt(&ok);
+    for (const Turnier &t : m_veranstaltung.turniere)
+        if (t.id == id)
+            return antwortFuer(a, leitungTeil(m_veranstaltung, t, teil.left(20), ok ? runde : -1,
+                                              m_tabletAnwesenheit && bucheCheckin));
+    return HttpAntwort(HttpStatus::NotFound);
+}
+
 void Webserver::routenLeitung()
 {
     using Methode = HttpMethode;
@@ -678,30 +705,9 @@ void Webserver::routenLeitung()
             return HttpAntwort(Status::Unauthorized);
         return antwortFuer(a, leitungBesetzung(m_veranstaltung));
     });
-    m_http.route(QStringLiteral("/api/leitung/turnier/<arg>"), Methode::Get, [this](int id, const HttpAnfrage &a) {
-        if (!m_leitung.pruefe(sitzungAus(a)))
-            return HttpAntwort(Status::Unauthorized);
-        for (const Turnier &t : m_veranstaltung.turniere)
-            if (t.id == id) {
-                QJsonObject o = leitungTurnier(m_veranstaltung, t);
-                if (const QJsonObject b = leitungBlock(m_veranstaltung, t, jetzt()); !b.isEmpty() && starteBlock)
-                    o["block"] = b;
-                return antwortFuer(a, o);
-            }
-        return HttpAntwort(Status::NotFound);
-    });
+    m_http.route(QStringLiteral("/api/leitung/turnier/<arg>"), Methode::Get, [this](int id, const HttpAnfrage &a) { return leitungTurnierantwort(id, a); });
     m_http.route(QStringLiteral("/api/leitung/turnier/<arg>/<arg>"), Methode::Get,
-                 [this](int id, const QString &teil, const HttpAnfrage &a) {
-                     if (!m_leitung.pruefe(sitzungAus(a)))
-                         return HttpAntwort(Status::Unauthorized);
-                     bool ok = false;
-                     const int runde = a.query().queryItemValue(QStringLiteral("runde")).toInt(&ok);
-                     for (const Turnier &t : m_veranstaltung.turniere)
-                         if (t.id == id)
-                             return antwortFuer(a, leitungTeil(m_veranstaltung, t, teil.left(20), ok ? runde : -1,
-                                                               m_tabletAnwesenheit && bucheCheckin));
-                     return HttpAntwort(Status::NotFound);
-                 });
+                 [this](int id, const QString &teil, const HttpAnfrage &a) { return leitungTeilantwort(id, teil, a); });
     m_http.route(QStringLiteral("/api/leitung/anwesenheit"), Methode::Post, [this](const HttpAnfrage &a) { return bucheAnwesenheit(a); });
 }
 

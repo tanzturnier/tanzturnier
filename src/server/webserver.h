@@ -134,6 +134,8 @@ private:
     HttpAntwort digiPins(const HttpAnfrage &a);
     HttpAntwort digiFreigabe(const HttpAnfrage &a);
     HttpAntwort digiEntsperren(const HttpAnfrage &a);
+    HttpAntwort leitungTurnierantwort(int id, const HttpAnfrage &a);
+    HttpAntwort leitungTeilantwort(int id, const QString &teil, const HttpAnfrage &a);
     HttpAntwort bucheAnwesenheit(const HttpAnfrage &a);
     HttpAntwort terminalSuchen(const HttpAnfrage &a);
     HttpAntwort terminalEinchecken(const HttpAnfrage &a);

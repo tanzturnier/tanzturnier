@@ -784,6 +784,29 @@ private slots:
         QCOMPARE(leitungTeil(v, v.turniere[1], QStringLiteral("auslosung"), 0)["zeitpunkt"].toString(), QString("2026-12-20T14:03:00"));
     }
 
+    // Gemeinsam getanzte Turniere: Das führende nennt öffentlich alle Paare, das andere nur seine eigenen; Abgemeldete fehlen.
+    void oeffentlicheStarterJeTurnier()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &fuehrend = v.turniere[3], &partner = v.turniere[0];
+        fuehrend.kombination.mitTurnierIds = {partner.id};
+        fuehrend.meldungen[2].ursprungTurnierId = partner.id;
+        fuehrend.meldungen[1].status = Meldestatus::Abgemeldet;
+        for (Starter &s : v.starter)
+            if (s.id == fuehrend.meldungen[0].starterId)
+                s.teamname = "Team Eins";
+        const QJsonArray turniere = oeffentlicheVeranstaltung(v)["turniere"].toArray();
+        const QJsonArray alle = turniere[3].toObject()["starter"].toArray(), andere = turniere[0].toObject()["starter"].toArray();
+        QJsonArray nummern;
+        for (const QJsonValue &x : alle)
+            nummern.append(x["startnummer"]);
+        QCOMPARE(nummern, (QJsonArray{401, 403}));
+        QCOMPARE(alle[0].toObject()["teamname"].toString(), QString("Team Eins"));
+        QCOMPARE(andere.size(), 1);
+        QCOMPARE(andere[0].toObject()["startnummer"].toInt(), 403);
+        QVERIFY(!andere[0].toObject().contains("teamname"));
+    }
+
     // R4-DTV-2: Vor dem Start einer Meisterschaft gibt auch die offene Schnittstelle keine Startnummer her, auch nicht über die Reihenfolge.
     void startnummernVorDemStartVerdeckt()
     {

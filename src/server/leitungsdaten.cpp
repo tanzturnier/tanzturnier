@@ -1072,60 +1072,82 @@ std::string leitungAnwesenheit(const Veranstaltung &v, int turnierId, int starte
     return {};
 }
 
+namespace {
+
+// Angetretene Startnummern des Turniers `t`; `x` ist das führende, wenn es gemeinsam getanzt wird.
+std::vector<int> oeffentlicheNummern(const Turnier &t, const Turnier &x)
+{
+    std::vector<int> nummern;
+    for (const Meldung &m : x.meldungen)
+        if (m.status != Meldestatus::Abgemeldet && m.startnummer > 0 && (&x == &t || ursprungDerMeldung(x, m) == t.id))
+            nummern.push_back(m.startnummer);
+    std::sort(nummern.begin(), nummern.end());
+    return nummern;
+}
+
+void sortiereNachNamen(std::vector<int> &nummern, const Veranstaltung &v, const Turnier &t)
+{
+    const auto schluessel = [&](int nr) {
+        const Starter *s = starterMitNummer(v, t, nr);
+        return s ? std::tuple(din5007(s->teamname.empty() ? s->partner.nachname : s->teamname), din5007(s->partner.vorname)) : std::tuple<std::string, std::string>();
+    };
+    std::stable_sort(nummern.begin(), nummern.end(), [&](int a, int b) { return schluessel(a) < schluessel(b); });
+}
+
+QJsonObject oeffentlicherStarter(const Veranstaltung &v, const Turnier &t, int nr, bool verdeckt)
+{
+    QJsonObject s{{"startnummer", verdeckt ? 0 : nr}};
+    if (const Starter *st = starterMitNummer(v, t, nr)) {
+        s["partner"] = QJsonObject{{"vorname", q(st->partner.vorname)}, {"nachname", q(st->partner.nachname)}};
+        s["partnerin"] = QJsonObject{{"vorname", q(st->partnerin.vorname)}, {"nachname", q(st->partnerin.nachname)}};
+        if (!st->teamname.empty())
+            s["teamname"] = q(st->teamname);
+        s["club"] = QJsonObject{{"name", q(st->verein.name)}};
+    }
+    return s;
+}
+
+QJsonObject oeffentlichesTurnier(const Veranstaltung &v, const Turnier &t)
+{
+    // Partner eines kombinierten Turniers: Stand und Starter stehen im führenden.
+    const Turnier *f = fuehrendesTurnier(v, t);
+    const Turnier &x = f ? *f : t;
+    std::vector<int> nummern = oeffentlicheNummern(t, x);
+    // R4-DTV-2: Vor dem Start einer Meisterschaft ohne Startnummer und nach Namen, sonst verriete sie die Reihenfolge.
+    // Im führenden Turnier stehen auch die Paare der Partner.
+    const auto partner = f ? std::vector<const Turnier *>{} : partnerturniere(v, t);
+    const bool verdeckt = startnummernVerdeckt(v, t)
+                          || std::any_of(partner.begin(), partner.end(), [&](const Turnier *p) { return startnummernVerdeckt(v, *p); });
+    if (verdeckt)
+        sortiereNachNamen(nummern, v, x);
+    QJsonArray starter;
+    for (int nr : nummern)
+        starter.append(oeffentlicherStarter(v, x, nr, verdeckt));
+    QJsonObject o{{"id", t.id},
+                  {"titel", q(turnierTitel(v, t))},
+                  {"startgruppe", q(t.startgruppe)},
+                  {"startklasse", q(t.startklasse)},
+                  {"turnierart", q(t.turnierart)},
+                  {"datum", q(t.datum)},
+                  {"uhrzeit", q(t.uhrzeit)},
+                  {"flaeche", t.flaecheId},
+                  {"zustand", QString::fromUtf8(zustandText(turnierstand(x).zustand))},
+                  {"starter", starter}};
+    setzeKombination(o, v, t);
+    return o;
+}
+
+} // namespace
+
 QJsonObject oeffentlicheVeranstaltung(const Veranstaltung &alle)
 {
     const OeffentlicheFassung fassung(alle);
     const Veranstaltung &v = fassung.v();
-    QJsonArray flaechen;
+    QJsonArray flaechen, turniere;
     for (const Flaeche &f : v.flaechen)
         flaechen.append(QJsonObject{{"id", f.id}, {"kuerzel", q(f.kuerzel)}});
-    QJsonArray turniere;
-    for (const Turnier &t : v.turniere) {
-        // Partner eines kombinierten Turniers: Stand und Starter stehen im führenden.
-        const Turnier *f = fuehrendesTurnier(v, t);
-        const Turnier &x = f ? *f : t;
-        std::vector<int> nummern;
-        for (const Meldung &m : x.meldungen)
-            if (m.status != Meldestatus::Abgemeldet && m.startnummer > 0 && (!f || ursprungDerMeldung(x, m) == t.id))
-                nummern.push_back(m.startnummer);
-        std::sort(nummern.begin(), nummern.end());
-        // R4-DTV-2: Vor dem Start einer Meisterschaft ohne Startnummer und nach Namen, sonst verriete sie die Reihenfolge.
-        // Im führenden Turnier stehen auch die Paare der Partner.
-        const auto partner = f ? std::vector<const Turnier *>{} : partnerturniere(v, t);
-        const bool verdeckt = startnummernVerdeckt(v, t)
-                              || std::any_of(partner.begin(), partner.end(), [&](const Turnier *p) { return startnummernVerdeckt(v, *p); });
-        if (verdeckt) {
-            const auto schluessel = [&](int nr) {
-                const Starter *s = starterMitNummer(v, x, nr);
-                return s ? std::tuple(din5007(s->teamname.empty() ? s->partner.nachname : s->teamname), din5007(s->partner.vorname)) : std::tuple<std::string, std::string>();
-            };
-            std::stable_sort(nummern.begin(), nummern.end(), [&](int a, int b) { return schluessel(a) < schluessel(b); });
-        }
-        QJsonArray starter;
-        for (int nr : nummern) {
-            QJsonObject s{{"startnummer", verdeckt ? 0 : nr}};
-            if (const Starter *st = starterMitNummer(v, x, nr)) {
-                s["partner"] = QJsonObject{{"vorname", q(st->partner.vorname)}, {"nachname", q(st->partner.nachname)}};
-                s["partnerin"] = QJsonObject{{"vorname", q(st->partnerin.vorname)}, {"nachname", q(st->partnerin.nachname)}};
-                if (!st->teamname.empty())
-                    s["teamname"] = q(st->teamname);
-                s["club"] = QJsonObject{{"name", q(st->verein.name)}};
-            }
-            starter.append(s);
-        }
-        QJsonObject o{{"id", t.id},
-                                    {"titel", q(turnierTitel(v, t))},
-                                    {"startgruppe", q(t.startgruppe)},
-                                    {"startklasse", q(t.startklasse)},
-                                    {"turnierart", q(t.turnierart)},
-                                    {"datum", q(t.datum)},
-                                    {"uhrzeit", q(t.uhrzeit)},
-                                    {"flaeche", t.flaecheId},
-                                    {"zustand", QString::fromUtf8(zustandText(turnierstand(x).zustand))},
-                                    {"starter", starter}};
-        setzeKombination(o, v, t);
-        turniere.append(o);
-    }
+    for (const Turnier &t : v.turniere)
+        turniere.append(oeffentlichesTurnier(v, t));
     return QJsonObject{{"titel", q(v.titel)},
                        {"datumVon", q(v.datumVon)},
                        {"datumBis", q(v.datumBis)},
