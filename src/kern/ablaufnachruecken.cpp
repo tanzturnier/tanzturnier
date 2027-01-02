@@ -612,6 +612,52 @@ bool streicheAusLaufenderRunde(Turnier &t, int ri, int id)
     return true;
 }
 
+// Das Gericht der Runde mit `id` an seiner Stelle. Nur er kommt dazu: Wer vor oder nach ihm gestrichen wurde, folgt seiner
+// eigenen Rücknahme.
+static std::vector<int> gerichtMit(const Turnier &t, std::vector<int> gericht, const Gerichtswechsel::Gestrichen &g, int id)
+{
+    const auto stelle = [](const std::vector<int> &l, int wr) { return std::find(l.begin(), l.end(), wr) - l.begin(); };
+    const std::vector<int> &folge = std::find(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), id) != t.wertungsrichterIds.end()
+                                        ? t.wertungsrichterIds : g.wertungsrichterIds;
+    if (std::find(gericht.begin(), gericht.end(), id) == gericht.end())
+        gericht.insert(std::find_if(gericht.begin(), gericht.end(), [&](int wr) {
+            const auto p = stelle(folge, wr);
+            return p < static_cast<std::ptrdiff_t>(folge.size()) && p > stelle(folge, id);
+        }), id);
+    return gericht;
+}
+
+// Nach Kennung, nicht nach Stelle: Jeder behält seine eigenen Wertungen, gleich wie viele inzwischen wechselten.
+static void setzeWertungenWiederEin(Runde &r, const Gerichtswechsel::Gestrichen &g, const std::vector<int> &jetzige,
+                                    const std::vector<int> &gericht, int id)
+{
+    for (std::size_t d = 0; d < r.wertungen.size(); ++d)
+        for (std::size_t s = 0; s < r.wertungen[d].size() && s < r.startnummern.size(); ++s) {
+            const auto paar = static_cast<std::size_t>(std::find(g.startnummern.begin(), g.startnummern.end(), r.startnummern[s]) - g.startnummern.begin());
+            const std::vector<int> alt = r.wertungen[d][s];
+            std::vector<int> neu;
+            for (const int wr : gericht) {
+                const auto k = static_cast<std::size_t>(std::find(jetzige.begin(), jetzige.end(), wr) - jetzige.begin());
+                neu.push_back(wr == id ? (d < g.werte.size() && paar < g.werte[d].size() ? g.werte[d][paar] : 0) : k < alt.size() ? alt[k] : 0);
+            }
+            r.wertungen[d][s] = std::move(neu);
+        }
+}
+
+static void nimmInWrGruppenAuf(Runde &r, const Gerichtswechsel::Gestrichen &g, int id)
+{
+    for (int k : g.wrGruppen)
+        if (k >= 0 && k < static_cast<int>(r.wrGruppen.size()))
+            if (auto &ids = r.wrGruppen[static_cast<std::size_t>(k)].wertungsrichterIds; std::find(ids.begin(), ids.end(), id) == ids.end())
+                ids.push_back(id);
+    // Nach seinem Ausfall neu gelost: in die kleinste Gruppe.
+    if (g.wrGruppen.empty() && !r.wrGruppen.empty() && !wrGruppe(r, id)
+        && std::none_of(r.wrGruppen.begin(), r.wrGruppen.end(), [](const Wrgruppe &x) { return x.wertungsrichterIds.empty(); }))
+        std::min_element(r.wrGruppen.begin(), r.wrGruppen.end(), [](const Wrgruppe &a, const Wrgruppe &b) {
+            return a.wertungsrichterIds.size() < b.wertungsrichterIds.size();
+        })->wertungsrichterIds.push_back(id);
+}
+
 // Gegenstück zu streicheAusLaufenderRunde: Was die übrigen inzwischen abgegeben haben, bleibt.
 void ablauf_intern::stelleGestrichenesWiederHer(Turnier &t, const Gerichtswechsel::Gestrichen &g, int id)
 {
@@ -628,29 +674,8 @@ void ablauf_intern::stelleGestrichenesWiederHer(Turnier &t, const Gerichtswechse
         }
         return;
     }
-    // Nach Kennung, nicht nach Stelle: Jeder behält seine eigenen Wertungen, gleich wie viele inzwischen wechselten.
-    const std::vector<int> jetzige = effektiveWertungsrichter(t, r);
-    // Nur er kommt dazu. Wer vor oder nach ihm gestrichen wurde, folgt seiner eigenen Rücknahme.
-    const auto stelle = [](const std::vector<int> &l, int wr) { return std::find(l.begin(), l.end(), wr) - l.begin(); };
-    const std::vector<int> &folge = std::find(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), id) != t.wertungsrichterIds.end()
-                                        ? t.wertungsrichterIds : g.wertungsrichterIds;
-    std::vector<int> gericht = jetzige;
-    if (std::find(gericht.begin(), gericht.end(), id) == gericht.end())
-        gericht.insert(std::find_if(gericht.begin(), gericht.end(), [&](int wr) {
-            const auto p = stelle(folge, wr);
-            return p < static_cast<std::ptrdiff_t>(folge.size()) && p > stelle(folge, id);
-        }), id);
-    for (std::size_t d = 0; d < r.wertungen.size(); ++d)
-        for (std::size_t s = 0; s < r.wertungen[d].size() && s < r.startnummern.size(); ++s) {
-            const auto paar = static_cast<std::size_t>(std::find(g.startnummern.begin(), g.startnummern.end(), r.startnummern[s]) - g.startnummern.begin());
-            const std::vector<int> alt = r.wertungen[d][s];
-            std::vector<int> neu;
-            for (const int wr : gericht) {
-                const auto k = static_cast<std::size_t>(std::find(jetzige.begin(), jetzige.end(), wr) - jetzige.begin());
-                neu.push_back(wr == id ? (d < g.werte.size() && paar < g.werte[d].size() ? g.werte[d][paar] : 0) : k < alt.size() ? alt[k] : 0);
-            }
-            r.wertungen[d][s] = std::move(neu);
-        }
+    const std::vector<int> jetzige = effektiveWertungsrichter(t, r), gericht = gerichtMit(t, jetzige, g, id);
+    setzeWertungenWiederEin(r, g, jetzige, gericht, id);
     r.wertungsrichterIds = gericht;
     // Kreuzsummen gehören zum ganzen Gericht: Die alten gelten nur, wenn wieder dieselben werten, sonst neu eingeben.
     if (g.kreuzsummen.size() == r.kreuzsummen.size() && !g.kreuzsummen.empty()) {
@@ -663,16 +688,7 @@ void ablauf_intern::stelleGestrichenesWiederHer(Turnier &t, const Gerichtswechse
         r.erfassteZettel.push_back(id);
     for (std::size_t i = 0; i < g.liftTanz.size() && i < g.liftPaar.size(); ++i)
         r.lifts.push_back({g.liftPaar[i], g.liftTanz[i], id});
-    for (int k : g.wrGruppen)
-        if (k >= 0 && k < static_cast<int>(r.wrGruppen.size()))
-            if (auto &ids = r.wrGruppen[static_cast<std::size_t>(k)].wertungsrichterIds; std::find(ids.begin(), ids.end(), id) == ids.end())
-                ids.push_back(id);
-    // Nach seinem Ausfall neu gelost: in die kleinste Gruppe.
-    if (g.wrGruppen.empty() && !r.wrGruppen.empty() && !wrGruppe(r, id)
-        && std::none_of(r.wrGruppen.begin(), r.wrGruppen.end(), [](const Wrgruppe &x) { return x.wertungsrichterIds.empty(); }))
-        std::min_element(r.wrGruppen.begin(), r.wrGruppen.end(), [](const Wrgruppe &a, const Wrgruppe &b) {
-            return a.wertungsrichterIds.size() < b.wertungsrichterIds.size();
-        })->wertungsrichterIds.push_back(id);
+    nimmInWrGruppenAuf(r, g, id);
     normalisiere(t);
 }
 
