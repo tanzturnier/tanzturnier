@@ -149,6 +149,40 @@ private slots:
                                       + QStringLiteral("</tr><tr>") + spalte("Quickstep", {12, 11}) + QStringLiteral("</tr></table>"));
     }
 
+    // Was die Rundenseite zeigt: Gruppen, Startfolge oder Tanzfolge, und was nicht mehr passt.
+    void ganzeRunde()
+    {
+        Veranstaltung v = veranstaltung();
+        Turnier &t = v.turniere[0];
+        Runde &r = t.runden[0];
+        r.phasentyp = Phasentyp::Auswahl;
+        t.ablauf.runde = 0;
+        const Auslosungstext a(v, t, kStil);
+        const auto name = [](int id) { return QStringLiteral("WR%1").arg(id); };
+        const QString veraltet = QStringLiteral("<p style='color:#f00'><b>Passt nicht mehr zum Starterfeld – bitte neu auslosen oder unter „Sonderfall …“ eingeben.</b></p>");
+        const QString folge = QStringLiteral("<p style='color:#f00'><b>Die Startfolge passt nicht mehr zum Starterfeld – bitte neu auslosen oder festlegen.</b></p>");
+        QCOMPARE(a.runde(1, name), QString());
+        r.auslosung.herkunft = Losherkunft::Extern;
+        r.auslosung.jeTanz = true;
+        r.auslosung.gruppen = {{{12}, {11}}, {{11}, {12}}};
+        QCOMPARE(a.runde(1, name), a.auslosung(r));
+        r.startnummern = {11, 12, 13};
+        QCOMPARE(a.runde(1, name), veraltet + a.auslosung(r));
+        r.einzelvortrag = true;
+        QCOMPARE(a.runde(1, name), a.vortraege(r, name));
+        r.einzelvortrag = false;
+        r.startnummern = {11, 12};
+        // Finale: die Tänze in ihrer Folge, erst mit Solotänzen auch die Startfolge.
+        r.phasentyp = Phasentyp::Platzierung;
+        QCOMPARE(a.runde(1, name), QStringLiteral("<div style='font-size:17pt'>1. Langsamer Walzer<br>2. Tango</div>"));
+        r.solotaenze = {"Tango"};
+        const QString solo = a.runde(1, name);
+        QVERIFY2(solo.startsWith(QStringLiteral("<div style='font-size:17pt'>1. Langsamer Walzer (Gruppe)<br>2. Tango (solo)<br>3. Tango (Gruppe)</div>")), qPrintable(solo));
+        QVERIFY2(solo.endsWith(a.solofolgen(r)) && solo.contains(QStringLiteral("Tango (solo)</b>")), qPrintable(solo));
+        r.startnummern = {11, 12, 13};
+        QVERIFY(a.runde(1, name).endsWith(folge));
+    }
+
     void gemischtePaare()
     {
         Veranstaltung v = veranstaltung();

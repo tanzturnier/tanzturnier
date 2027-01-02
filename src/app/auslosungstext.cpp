@@ -6,9 +6,12 @@
 #include "kern/ajs.h"
 #include "kern/auslosung.h"
 #include "kern/formation.h"
+#include "kern/partnerlosung.h"
+#include "kern/regelfassung.h"
 #include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
+#include "kern/zeitplan.h"
 
 #include <algorithm>
 #include <map>
@@ -122,9 +125,7 @@ QString Auslosungstext::vortraege(const Runde &r, const std::function<QString(in
 {
     const std::vector<int> folge = tz::startfolge(m_t, r);
     QString los = !hatAuslosung(r) ? QString()
-          : folge.empty() ? QStringLiteral("<p style='color:%1'><b>%2</b></p>")
-                                .arg(m_stil.fehler,
-                                     tr("Die Startfolge passt nicht mehr zum Starterfeld – bitte neu auslosen oder festlegen.").toHtmlEscaped())
+          : folge.empty() ? fehler(tr("Die Startfolge passt nicht mehr zum Starterfeld – bitte neu auslosen oder festlegen."))
                           : startfolge(folge);
     QStringList gruppen;
     for (const Wrgruppe &g : r.wrGruppen) {
@@ -183,6 +184,91 @@ QString Auslosungstext::solofolgen(const Runde &r) const
     if (!reihe.isEmpty())
         zeilen += QStringLiteral("<tr>%1</tr>").arg(reihe);
     return QStringLiteral("<table cellspacing='0'>%1</table>").arg(zeilen);
+}
+
+QString Auslosungstext::fehler(const QString &text) const
+{
+    return QStringLiteral("<p style='color:%1'><b>%2</b></p>").arg(m_stil.fehler, text.toHtmlEscaped());
+}
+
+QString Auslosungstext::runde(int gruppen, const std::function<QString(int)> &richter) const
+{
+    const int ri = m_t.ablauf.runde;
+    const Runde &r = m_t.runden[static_cast<std::size_t>(ri)];
+    QString los;
+    if (r.einzelvortrag) {
+        los = vortraege(r, richter);
+    } else if (!istAuswahlrunde(r)) {
+        los = finale(r);
+    } else if (!hatAuslosung(r)) {
+        // Dass die Auslosung fehlt, steht neben „Weiter“.
+        if (const std::string h = heathinweis(m_v, m_t, ri, gruppen); !h.empty())
+            los = QStringLiteral("<p>%1</p>").arg(kernText(h).toHtmlEscaped());
+    } else {
+        if (!auslosungPasst(m_t, r))
+            los = fehler(tr("Passt nicht mehr zum Starterfeld – bitte neu auslosen oder unter „Sonderfall …“ eingeben."));
+        los += auslosung(r);
+    }
+    return mitPartnerlosung(m_t, regelnDesTurniers(m_v, m_t)) ? mitPartnern(los, r) : los;
+}
+
+QString Auslosungstext::finale(const Runde &r) const
+{
+    const bool ajs = istAjsRunde(r), duell = istDuellfinale(r), solo = hatSolotaenze(m_t, r);
+    const auto auftritte = auftritteDerRunde(m_t, r);
+    const bool beides = std::any_of(auftritte.begin(), auftritte.end(), [](const auto &x) { return x.second; }) && !ajs;
+    QStringList zeilen;
+    for (const auto &[tanz, allein] : auftritte)
+        zeilen << QStringLiteral("%1. ").arg(zeilen.size() + 1)
+                      + (allein ? tr("%1 (solo)") : beides ? tr("%1 (Gruppe)") : QStringLiteral("%1")).arg(anzeigeTanz(tanz)).toHtmlEscaped();
+    QString los = gross(zeilen.join(QStringLiteral("<br>")));
+    if (duell)
+        los += QStringLiteral("<p>%1</p>").arg(tr("Duell-Finale: Je Tanz tanzen dreimal zwei Paare, jedes Paar trifft einmal auf jedes andere.").toHtmlEscaped());
+    else
+        los += solotaenzeVorbelegt(r);
+    if (!(solo || duell) || !hatAuslosung(r))
+        return los;
+    if (duell)
+        return los + (duelleGelost(m_t, r) ? QString() : fehler(tr("Passt nicht mehr zum Starterfeld – bitte neu auslosen oder unter „Sonderfall …“ eingeben.")))
+               + auslosung(r);
+    return los + (solofolgenGelost(m_t, r) ? solofolgen(r)
+                                           : fehler(tr("Die Startfolge passt nicht mehr zum Starterfeld – bitte neu auslosen oder festlegen.")));
+}
+
+QString Auslosungstext::solotaenzeVorbelegt(const Runde &r) const
+{
+    const Regelwerk &regeln = regelnDesTurniers(m_v, m_t);
+    const bool ajs = istAjsRunde(r), solo = hatSolotaenze(m_t, r);
+    const auto folgen = solofolgenDerOrte(m_t, regeln);
+    const int hier = ajs ? solofolgeFuerOrt(folgen, m_v.turnierstaette.ort) : -1;
+    if (hier >= 0 && folgen[static_cast<std::size_t>(hier)].duell)
+        return fehler(tr("Der Grand Slam in %1 endet mit einem Duell-Finale: bitte unter „Solotänze …“ wählen.").arg(QString::fromStdString(m_v.turnierstaette.ort)));
+    // Für diese Turnierformen liegt keine Liste der Solotänze vor (Handbook 4.2: Grand Slam eigene Liste).
+    if (solo && ajs && (m_t.turnierform.find("Grand Slam") != std::string::npos || m_t.turnierform.find("Grand Prix") != std::string::npos))
+        return QStringLiteral("<p>%1</p>").arg((folgen.empty()
+                                                    ? tr("Vorbelegt sind die Solotänze der World Open und der Meisterschaften. "
+                                                         "Bitte mit den Vorgaben dieses Turniers vergleichen, zu ändern unter „Solotänze …“.")
+                                                    : tr("Vorbelegt sind die Solotänze der World Open und der Meisterschaften. Grand Slams haben je Ort "
+                                                         "eine eigene Tanzfolge: unter „Solotänze …“ den Ort wählen.")).toHtmlEscaped());
+    if (const int jahr = solo ? solotaenzeAusJahr(regeln, m_t.datum.empty() ? m_v.datumVon : m_t.datum) : 0)
+        return QStringLiteral("<p>%1</p>").arg(tr("Vorbelegt sind die Solotänze des Jahres %1. Die WDSF legt sie jedes Jahr neu fest: "
+                                                  "bitte vergleichen, zu ändern unter „Solotänze …“.").arg(jahr).toHtmlEscaped());
+    return {};
+}
+
+QString Auslosungstext::mitPartnern(const QString &los, const Runde &r) const
+{
+    const Regelwerk &regeln = regelnDesTurniers(m_v, m_t);
+    const int ti = m_v.turniere.empty() ? -1 : static_cast<int>(&m_t - m_v.turniere.data()), ri = m_t.ablauf.runde;
+    if (const std::string h = partnerlosungHindernis(m_v, ti, ri, regeln); !h.empty())
+        return QStringLiteral("<p>%1</p>").arg(kernText(h).toHtmlEscaped()) + los;
+    if (r.partner.empty())
+        return QStringLiteral("<p>%1</p>").arg(tr("Die Partner sind noch nicht gelost.").toHtmlEscaped()) + los;
+    // Die Paarungen stehen hier: für Ansage, Kontrolle und Rückfragen am Pult.
+    const QString tabelle = partner(m_v.turniere[static_cast<std::size_t>(partnerturnier(m_v, ti, regeln))], r);
+    if (!partnerlosungPasst(m_v, ti, ri, regeln))
+        return fehler(tr("Die Partner passen nicht mehr zu den Antretenden, bitte neu losen.")) + tabelle;
+    return istAuswahlrunde(r) ? tabelle : tabelle + los; // die Gruppen stehen mit den Partnern darin
 }
 
 } // namespace tz

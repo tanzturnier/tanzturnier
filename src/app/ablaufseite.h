@@ -12,6 +12,7 @@
 #include "eingabetabelle.h"
 #include "kern/personalplan.h"
 #include "kern/ablauf.h"
+#include "auslosungstext.h"
 #include "papierstand.h"
 #include "unterlagenliste.h"
 #include "zettelpruefung.h"
@@ -429,9 +430,6 @@ private:
     void fuellePruefung();
     void fuelleCheckin();
     void fuelleRundenermittlung();
-    QString auslosungHtml(const Turnier &t, const Runde &r) const;
-    QString startfolgeHtml(const Turnier &t, const std::vector<int> &folge) const;
-    QString solofolgenHtml(const Turnier &t, const Runde &r) const;
     void waehleWertungsverfahren();
     // Erfassung ab dem Zettel des Wertungsrichters im Tanz; 0 = erster offener Zettel.
     bool ajsDialog(AjsDialogSeite seite, int wertungsrichterId = 0, int tanz = 0);
@@ -448,8 +446,6 @@ private:
     QString nameMitSperre(const Starter &s) const; // Paarname, bei vorläufiger Sperre mit Zusatz
     QLabel *m_sperrHinweis = nullptr;
     QLabel *m_paarungen = nullptr; // K.-o.: wer gegen wen, über der Erfassung
-    QStringList begegnungsZeilen(const Runde &r) const;
-    QString partnerHtml(const Turnier &t, const Turnier &anderes, const Runde &r) const;
     QAction *m_nachmeldenSonder = nullptr;
     void passeOffeneAn(); // Zeilenhöhen der offenen Abschlusspunkte
     void fuelleEnde();
@@ -513,7 +509,7 @@ private:
     void direktHinweis(QFormLayout *form, QDialog &d);
     void startfolgeDialog(int ri);
     void solofolgenDialog();
-    QString vortragLosHtml(const Turnier &t, const Runde &r) const; // Startfolge und WR-Gruppen einer Runde
+    Auslosungstext auslosungstext(const Turnier &t) const; // mit Schrift und Farben der Seite
     void fuelleSpaetereLosung();
     void wrGruppenDialog();            // WR-Gruppen von Hand (Formation, TSO G I 18.1)
     QString wrName(int id) const;      // "A Nachname" im Wertungsgericht der Runde

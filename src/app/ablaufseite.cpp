@@ -4136,147 +4136,15 @@ void AblaufSeite::nachmeldeDialog()
     aktualisiere();
 }
 
-namespace {
-QString nummernText(const std::vector<int> &nummern, const QString &trenner)
-{
-    QStringList l;
-    for (int n : nummern)
-        l << QString::number(n);
-    return l.join(trenner);
-}
-
-// Was angesagt wird, etwas größer als die übrige Seite.
-QString grossesHtml(const QString &html)
-{
-    return QStringLiteral("<div style='font-size:%1'>%2</div>").arg(schriftmass(Schriftstufe::Titel), html);
-}
-
-int gruppenzahl(const Auslosung &a)
-{
-    std::size_t n = 0;
-    for (const auto &tanz : a)
-        n = std::max(n, tanz.size());
-    return static_cast<int>(n);
-}
-} // namespace
-
-// Gruppen je Tanz: bis vier nebeneinander, mehr untereinander (sonst wird es zu schmal).
-QStringList AblaufSeite::begegnungsZeilen(const Runde &r) const
-{
-    QStringList l;
-    if (r.auslosung.gruppen.empty())
-        return l;
-    int i = 0;
-    for (const std::vector<int> &p : r.auslosung.gruppen.front()) {
-        ++i;
-        l << (p.size() == 2 ? tr("Battle %1: %2 gegen %3").arg(i).arg(p[0]).arg(p[1])
-                            : tr("Battle %1: %2 (Freilos)").arg(i).arg(p.empty() ? 0 : p[0]));
-    }
-    return l;
-}
-
-QString AblaufSeite::partnerHtml(const Turnier &t, const Turnier &anderes, const Runde &r) const
-{
-    const auto zelle = [](const QString &x) { return QStringLiteral("<td style='padding:3px 20px 3px 0; vertical-align:top'>%1</td>").arg(x.toHtmlEscaped()); };
-    const auto &taenze = effektiveTaenze(t, r);
-    QString zeilen = QStringLiteral("<tr>") + zelle(tr("Tanz")) + zelle(istPlatzierungsrunde(r) ? tr("Durchgang") : tr("Gruppe"))
-                     + zelle(tr("Nr. %1 + Nr. %2").arg(anzeigeWettbewerbsart(t.wettbewerbsart), anzeigeWettbewerbsart(anderes.wettbewerbsart)))
-                     + QStringLiteral("</tr>");
-    for (std::size_t d = 0; d < r.partner.size(); ++d) {
-        std::map<int, QStringList> gruppen;
-        for (const Partnerzuteilung &p : r.partner[d])
-            gruppen[p.gruppe] << QStringLiteral("%1 + %2%3").arg(p.startnummer).arg(p.partner).arg(p.gewertet ? QString() : QStringLiteral("*"));
-        bool erste = true;
-        for (const auto &[g, paare] : gruppen) {
-            zeilen += QStringLiteral("<tr>") + zelle(erste && d < taenze.size() ? anzeigeTanz(taenze[d]) : QString()) + zelle(QString::number(g))
-                      + zelle(paare.join(QStringLiteral(",   "))) + QStringLiteral("</tr>");
-            erste = false;
-        }
-    }
-    QString html = QStringLiteral("<table cellspacing='0'>%1</table>").arg(zeilen);
-    const bool weitere = std::any_of(r.partner.begin(), r.partner.end(), [](const auto &tanz) {
-        return std::any_of(tanz.begin(), tanz.end(), [](const Partnerzuteilung &p) { return !p.gewertet; });
-    });
-    if (weitere)
-        html += QStringLiteral("<p>%1</p>").arg(tr("* weiterer Durchgang, wird nicht gewertet").toHtmlEscaped());
-    return html;
-}
-
-QString AblaufSeite::auslosungHtml(const Turnier &t, const Runde &r) const
-{
-    if (r.begegnungen) // K.-o.: die Gruppen sind Paarungen, für alle Tänze dieselben
-        return grossesHtml(begegnungsZeilen(r).join(QStringLiteral("<br>")));
-    const Auslosung &los = r.auslosung.gruppen;
-    const auto &taenze = effektiveTaenze(t, r);
-    auto tanz = [&](std::size_t d) {
-        return QStringLiteral("<b>%1</b>")
-            .arg((d < taenze.size() ? anzeigeTanz(taenze[d]) : tr("Tanz %1").arg(d + 1)).toHtmlEscaped());
-    };
-    auto nummern = [](std::vector<int> g) {
-        std::sort(g.begin(), g.end());
-        return nummernText(g, QStringLiteral("&nbsp; "));
-    };
-    auto zelle = [](const QString &x) { return QStringLiteral("<td style='padding:3px 24px 3px 0'>%1</td>").arg(x); };
-    auto grau = [](const QString &x) {
-        return QStringLiteral("<span style='color:%1'>%2</span>").arg(htmlFarbe(Farbrolle::Gedaempft), x);
-    };
-    const int anzahl = gruppenzahl(los);
-    const bool breit = anzahl <= 4;
-    QString zeilen;
-    if (breit) {
-        zeilen = QStringLiteral("<tr>") + zelle(QString());
-        for (int g = 0; g < anzahl; ++g)
-            zeilen += zelle(grau(tr("Gruppe %1").arg(g + 1)));
-        zeilen += QStringLiteral("</tr>");
-    }
-    for (std::size_t d = 0; d < los.size(); ++d) {
-        if (breit)
-            zeilen += QStringLiteral("<tr>") + zelle(tanz(d));
-        for (std::size_t g = 0; g < los[d].size(); ++g)
-            zeilen += breit ? zelle(nummern(los[d][g]))
-                            : QStringLiteral("<tr>") + zelle(g == 0 ? tanz(d) : QString())
-                                  + zelle(grau(tr("Gruppe %1").arg(g + 1))) + zelle(nummern(los[d][g]))
-                                  + QStringLiteral("</tr>");
-        if (breit)
-            zeilen += QStringLiteral("</tr>");
-    }
-    return grossesHtml(QStringLiteral("<table cellspacing='0'>%1</table>").arg(zeilen));
-}
-
-QString AblaufSeite::vortragLosHtml(const Turnier &t, const Runde &r) const
-{
-    const std::vector<int> folge = startfolge(t, r);
-    QString los = !hatAuslosung(r) ? QString()
-          : folge.empty() ? QStringLiteral("<p style='color:%1'><b>%2</b></p>")
-                                .arg(htmlFarbe(Farbrolle::Fehler),
-                                     tr("Die Startfolge passt nicht mehr zum Starterfeld – bitte neu auslosen oder festlegen.").toHtmlEscaped())
-                          : startfolgeHtml(t, folge);
-    QStringList gruppen;
-    for (const Wrgruppe &g : r.wrGruppen) {
-        QStringList wr;
-        for (int id : g.wertungsrichterIds)
-            wr << wrName(id);
-        const QString gebiete = qs(gebieteText(g));
-        gruppen << tr("WR-Gruppe „%1“%2: %3")
-                       .arg(qs(g.name), gebiete.isEmpty() ? QString() : QStringLiteral(" (") + gebiete + QLatin1Char(')'),
-                            wr.isEmpty() ? tr("noch nicht gelost") : wr.join(QStringLiteral(", ")));
-    }
-    if (istAjsRunde(r) && !ajsMitSkating(r.ajs.regeln)) // AJS 24: alle werten alles
-        for (std::size_t i = 0; i < r.ajs.gruppen.size() && i < r.ajs.regeln.gruppen.size(); ++i) {
-            QStringList wr;
-            for (int id : r.ajs.gruppen[i])
-                wr << wrName(id);
-            gruppen << tr("Gruppe %1: %2").arg(qs(r.ajs.regeln.gruppen[i]), wr.join(QStringLiteral(", ")));
-        }
-    if (!gruppen.isEmpty())
-        los += QStringLiteral("<p>%1</p>").arg(gruppen.join(QLatin1Char('\n')).toHtmlEscaped().replace(QLatin1Char('\n'), QStringLiteral("<br>")));
-    return los;
-}
-
 int AblaufSeite::spaetereVortragsrunde() const
 {
     const Turnier *t = turnier();
     return t ? tz::spaetereVortragsrunde(*t) : -1;
+}
+
+Auslosungstext AblaufSeite::auslosungstext(const Turnier &t) const
+{
+    return {*m_k.v, t, {schriftmass(Schriftstufe::Titel), htmlFarbe(Farbrolle::Gedaempft), htmlFarbe(Farbrolle::Fehler)}};
 }
 
 void AblaufSeite::fuelleSpaetereLosung()
@@ -4290,49 +4158,10 @@ void AblaufSeite::fuelleSpaetereLosung()
     m_losGruppe->setTitle(tr("Startfolge: %1").arg(anzeigeRunde(*m_k.v, t, t.ablauf.runde)));
     m_losSpaeter->setTitle(tr("Startfolge: %1").arg(anzeigeRunde(*m_k.v, t, ri)));
     m_losenSpaeter->setText(r.folgeNachNummer ? tr("Startfolge neu bilden") : hatAuslosung(r) ? tr("Neu auslosen …") : tr("Auslosen"));
-    m_losTextSpaeter->setText(hatAuslosung(r) ? vortragLosHtml(t, r)
+    m_losTextSpaeter->setText(hatAuslosung(r) ? auslosungstext(t).vortraege(r, [this](int id) { return wrName(id); })
                                               : QStringLiteral("<p style='color:%1'>%2</p>")
                                                     .arg(htmlFarbe(Farbrolle::Gedaempft),
                                                          tr("Kann schon jetzt gelost werden, spätestens vor dieser Runde.").toHtmlEscaped()));
-}
-
-// Startfolge als Liste: Folge, Startnummer, Name.
-QString AblaufSeite::startfolgeHtml(const Turnier &t, const std::vector<int> &folge) const
-{
-    const auto zelle = [](const QString &x, bool rechts) {
-        return QStringLiteral("<td%1 style='padding:2px 16px 2px 0'>%2</td>").arg(rechts ? QStringLiteral(" align='right'") : QString(), x);
-    };
-    QString zeilen;
-    for (std::size_t i = 0; i < folge.size(); ++i) {
-        const Starter *s = starterMitNummer(*m_k.v, t, folge[i]);
-        zeilen += QStringLiteral("<tr>")
-                  + zelle(QStringLiteral("<span style='color:%1'>%2.</span>").arg(htmlFarbe(Farbrolle::Gedaempft)).arg(i + 1), true)
-                  + zelle(QStringLiteral("<b>%1</b>").arg(folge[i]), true) + zelle(s ? paarName(*s).toHtmlEscaped() : QString(), false)
-                  + QStringLiteral("</tr>");
-    }
-    return grossesHtml(QStringLiteral("<table cellspacing='0'>%1</table>").arg(zeilen));
-}
-
-// Je Solotanz eine Spalte: Folge, Startnummer, Name; mehr als zwei Tänze laufen untereinander weiter.
-QString AblaufSeite::solofolgenHtml(const Turnier &t, const Runde &r) const
-{
-    const auto &taenze = effektiveTaenze(t, r);
-    QString zeilen, reihe;
-    int spalte = 0;
-    for (std::size_t d = 0; d < taenze.size(); ++d) {
-        const std::vector<int> folge = solofolge(t, r, static_cast<int>(d));
-        if (folge.empty())
-            continue;
-        reihe += QStringLiteral("<td valign='top' style='padding:6px 32px 0 0'><b>%1</b>%2</td>")
-                     .arg(tr("%1 (solo)").arg(anzeigeTanz(taenze[d])).toHtmlEscaped(), startfolgeHtml(t, folge));
-        if (++spalte % 2 == 0) {
-            zeilen += QStringLiteral("<tr>%1</tr>").arg(reihe);
-            reihe.clear();
-        }
-    }
-    if (!reihe.isEmpty())
-        zeilen += QStringLiteral("<tr>%1</tr>").arg(reihe);
-    return QStringLiteral("<table cellspacing='0'>%1</table>").arg(zeilen);
 }
 
 void AblaufSeite::waehleWeggelassenenTanz()
@@ -4679,70 +4508,7 @@ void AblaufSeite::fuelleRundenermittlung()
                           : !vortrag                     ? tr("Auslosung der Gruppen")
                           : r->wrGruppen.empty() && !ajs ? tr("Startfolge")
                                                          : tr("Startfolge und Wertungsrichter-Gruppen"));
-    auto fehlerText = [](const QString &x) {
-        return QStringLiteral("<p style='color:%1'><b>%2</b></p>").arg(htmlFarbe(Farbrolle::Fehler), x.toHtmlEscaped());
-    };
-    QString los;
-    if (vortrag) {
-        los = vortragLosHtml(*t, *r);
-    } else if (!vorrunde) {
-        const auto auftritte = auftritteDerRunde(*t, *r);
-        const bool beides = std::any_of(auftritte.begin(), auftritte.end(), [](const auto &x) { return x.second; }) && !ajs;
-        QStringList zeilen;
-        for (const auto &[tanz, allein] : auftritte)
-            zeilen << QStringLiteral("%1. ").arg(zeilen.size() + 1)
-                          + (allein ? tr("%1 (solo)") : beides ? tr("%1 (Gruppe)") : QStringLiteral("%1")).arg(anzeigeTanz(tanz)).toHtmlEscaped();
-        los = grossesHtml(zeilen.join(QStringLiteral("<br>")));
-        const auto folgen = solofolgenDerOrte(*t, regeln);
-        const int hier = ajs ? solofolgeFuerOrt(folgen, m_k.v->turnierstaette.ort) : -1;
-        if (duell)
-            los += QStringLiteral("<p>%1</p>").arg(tr("Duell-Finale: Je Tanz tanzen dreimal zwei Paare, jedes Paar trifft einmal auf jedes andere.").toHtmlEscaped());
-        else if (hier >= 0 && folgen[static_cast<std::size_t>(hier)].duell)
-            los += fehlerText(tr("Der Grand Slam in %1 endet mit einem Duell-Finale: bitte unter „Solotänze …“ wählen.").arg(qs(m_k.v->turnierstaette.ort)));
-        // Für diese Turnierformen liegt keine Liste der Solotänze vor (Handbook 4.2: Grand Slam eigene Liste).
-        else if (solo && ajs && (t->turnierform.find("Grand Slam") != std::string::npos || t->turnierform.find("Grand Prix") != std::string::npos))
-            los += QStringLiteral("<p>%1</p>").arg((folgen.empty()
-                                                        ? tr("Vorbelegt sind die Solotänze der World Open und der Meisterschaften. "
-                                                             "Bitte mit den Vorgaben dieses Turniers vergleichen, zu ändern unter „Solotänze …“.")
-                                                        : tr("Vorbelegt sind die Solotänze der World Open und der Meisterschaften. Grand Slams haben je Ort "
-                                                             "eine eigene Tanzfolge: unter „Solotänze …“ den Ort wählen.")).toHtmlEscaped());
-        else if (const int jahr = solo ? solotaenzeAusJahr(regeln, t->datum.empty() ? m_k.v->datumVon : t->datum) : 0)
-            los += QStringLiteral("<p>%1</p>").arg(tr("Vorbelegt sind die Solotänze des Jahres %1. Die WDSF legt sie jedes Jahr neu fest: "
-                                                      "bitte vergleichen, zu ändern unter „Solotänze …“.").arg(jahr).toHtmlEscaped());
-        if (gelost && duell)
-            los += (duelleGelost(*t, *r) ? QString() : fehlerText(tr("Passt nicht mehr zum Starterfeld – bitte neu auslosen oder unter „Sonderfall …“ eingeben.")))
-                   + auslosungHtml(*t, *r);
-        else if (gelost)
-            los += solofolgenGelost(*t, *r) ? solofolgenHtml(*t, *r)
-                                            : fehlerText(tr("Die Startfolge passt nicht mehr zum Starterfeld – bitte neu auslosen oder festlegen."));
-    } else if (!gelost) {
-        // Dass die Auslosung fehlt, steht neben „Weiter“.
-        if (const std::string h = heathinweis(*m_k.v, *t, t->ablauf.runde, m_gruppen->value()); !h.empty())
-            los = QStringLiteral("<p>%1</p>").arg(kernText(h).toHtmlEscaped());
-    } else {
-        if (!auslosungPasst(*t, *r))
-            los = fehlerText(tr("Passt nicht mehr zum Starterfeld – bitte neu auslosen oder unter „Sonderfall …“ eingeben."));
-        los += auslosungHtml(*t, *r);
-    }
-    if (partner) {
-        const int ti = m_k.v->turniere.empty() ? -1 : static_cast<int>(t - m_k.v->turniere.data());
-        const std::string h = partnerlosungHindernis(*m_k.v, ti, t->ablauf.runde, regeln);
-        if (!h.empty())
-            los.prepend(QStringLiteral("<p>%1</p>").arg(kernText(h).toHtmlEscaped()));
-        else if (r->partner.empty())
-            los.prepend(QStringLiteral("<p>%1</p>").arg(tr("Die Partner sind noch nicht gelost.").toHtmlEscaped()));
-        else {
-            // Die Paarungen stehen hier: für Ansage, Kontrolle und Rückfragen am Pult.
-            const int pi = partnerturnier(*m_k.v, ti, regeln);
-            const QString tabelle = partnerHtml(*t, m_k.v->turniere[static_cast<std::size_t>(pi)], *r);
-            if (!partnerlosungPasst(*m_k.v, ti, t->ablauf.runde, regeln))
-                los = fehlerText(tr("Die Partner passen nicht mehr zu den Antretenden, bitte neu losen.")) + tabelle;
-            else if (vorrunde)
-                los = tabelle; // die Gruppen stehen mit den Partnern darin
-            else
-                los.prepend(tabelle);
-        }
-    }
+    const QString los = auslosungstext(*t).runde(m_gruppen->value(), [this](int id) { return wrName(id); });
     m_losText->setText(los);
     m_losText->setVisible(!los.isEmpty());
     fuelleSpaetereLosung();
@@ -5210,17 +4976,7 @@ void AblaufSeite::startfolgeDialog(int ri)
 
 QString AblaufSeite::wrName(int id) const
 {
-    const Turnier *t = turnier();
-    const Runde *r = runde(); // keine, wenn die erste Runde storniert ist
-    const std::vector<int> wr = r ? effektiveWertungsrichter(*t, *r) : std::vector<int>{};
-    const auto it = std::find(wr.begin(), wr.end(), id);
-    if (it == wr.end()) { // gehört nicht (mehr) zu dieser Runde, etwa Ersatz ab der nächsten
-        const Wertungsrichter *w = findeWertungsrichter(*m_k.v, id);
-        return w ? qs(w->kennung + " " + w->name) : QStringLiteral("?");
-    }
-    const auto richter = richterDerRunde(*m_k.v, *t, *r);
-    const int i = static_cast<int>(it - wr.begin());
-    return kennungText(richter, i) + QLatin1Char(' ') + richterName(richter, i);
+    return richterAnzeige(*m_k.v, turnier(), runde(), id);
 }
 
 void AblaufSeite::wrGruppenDialog()
@@ -5689,7 +5445,7 @@ void AblaufSeite::fuelleWertung()
     m_sperrHinweis->setText(tr("Vorläufig gesperrt, in dieser Runde noch dabei: Nr. %1. Öffentlich nicht nennen.").arg(gesperrte.join(QStringLiteral(", "))));
     m_sperrHinweis->setVisible(!gesperrte.isEmpty());
     // K.-o.: beim Werten sehen, wer gegen wen tanzt (die Erfassung ordnet nach Startnummern).
-    m_paarungen->setText(r->begegnungen ? begegnungsZeilen(*r).join(QStringLiteral("  ·  ")) : QString());
+    m_paarungen->setText(r->begegnungen ? Auslosungstext::begegnungen(*r).join(QStringLiteral("  ·  ")) : QString());
     m_paarungen->setVisible(r->begegnungen && !m_paarungen->text().isEmpty());
     const bool summe = erfassungsart(*r) == Erfassungsart::Kreuze && r->eingabeart == Eingabeart::Kreuzsumme; // AJS oben
     const bool maske = r->maske != Eingabemaske::Zettel;

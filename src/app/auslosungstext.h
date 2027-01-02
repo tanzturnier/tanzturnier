@@ -29,6 +29,9 @@ public:
     static QStringList begegnungen(const Runde &r); // K.-o.: „Battle 1: 101 gegen 102“
     // Gruppen je Tanz: bis vier nebeneinander, mehr untereinander (sonst wird es zu schmal).
     QString auslosung(const Runde &r) const;
+    // Alles zur laufenden Runde: Gruppen, Startfolge oder Tanzfolge, dazu was fehlt oder nicht mehr passt. `gruppen`: gewählte
+    // Gruppenzahl, solange nicht gelost ist.
+    QString runde(int gruppen, const std::function<QString(int)> &richter) const;
     // Gemischte Paare mit dem Partnerturnier (Partnerlosung).
     QString partner(const Turnier &anderes, const Runde &r) const;
     // Startfolge und WR-Gruppen einer Runde mit Einzelvorträgen.
@@ -39,6 +42,10 @@ public:
     QString solofolgen(const Runde &r) const;
 
 private:
+    QString fehler(const QString &text) const;
+    QString finale(const Runde &r) const;                          // Tänze in ihrer Folge, Solotänze und Duelle
+    QString solotaenzeVorbelegt(const Runde &r) const;             // wonach sie vorbelegt sind, mit Bitte zu vergleichen
+    QString mitPartnern(const QString &los, const Runde &r) const; // Partnerlosung davor oder statt der Gruppen
     const Veranstaltung &m_v;
     const Turnier &m_t;
     Stil m_stil;
