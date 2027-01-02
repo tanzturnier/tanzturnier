@@ -566,7 +566,7 @@ void TestNetzteile::kopfverlaufAeltererStand()
     QVERIFY(k.vergleiche(QStringLiteral("4/d"), {ausschnitt("A")}, s.ruf()));
     QCOMPARE(s.l, (QStringList{QStringLiteral("veranstaltung:D"), QStringLiteral("veranstaltung:D")}));
     // Danach gilt A. Geht es wieder zu einem neueren Stand, ist nichts zu melden.
-    QVERIFY(k.vergleiche(QStringLiteral("5/e"), {ausschnitt("D")}, s.ruf()));
+    QVERIFY(k.vergleiche(QStringLiteral("5/e"), {ausschnitt("C")}, s.ruf()));
     QCOMPARE(s.l.size(), 2);
 }
 
