@@ -20513,6 +20513,10 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <translation>Web server: http://%1:%2/</translation>
     </message>
     <message>
+        <source>Seite im Browser öffnen</source>
+        <translation>Open page in browser</translation>
+    </message>
+    <message>
         <source>Webserver: kein freier Port</source>
         <translation>Web server: no free port</translation>
     </message>
