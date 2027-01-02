@@ -268,130 +268,163 @@ QJsonObject kopfteil(const Veranstaltung &v, const QString &bereich, const QSet<
     return t;
 }
 
+static bool fehlschlag(QString &fehler, const QString &text)
+{
+    fehler = text;
+    return false;
+}
+
+// Gelöscht wird nichts, woran gerade ein anderer Rechner arbeitet.
+static bool pruefeLoeschen(const Veranstaltung &v, const Turnier &t, const QSet<int> &gesperrt, QString &fehler)
+{
+    if (gesperrt.contains(t.id))
+        return fehlschlag(fehler, Netzbetrieb::tr("„%1“ wird gerade an einem anderen Rechner bearbeitet und kann nicht "
+                                          "gelöscht werden.")
+                              .arg(QString::fromStdString(t.titel)));
+    // Gemeinsam getanzt: Das Löschen ändert auch das führende Turnier bzw. die Partner.
+    std::vector<const Turnier *> mit = partnerturniere(v, t);
+    if (const Turnier *f = fuehrendesTurnier(v, t))
+        mit.push_back(f);
+    for (const Turnier *p : mit)
+        if (gesperrt.contains(p->id))
+            return fehlschlag(fehler, Netzbetrieb::tr("„%1“ tanzt gemeinsam mit „%2“, und das wird gerade an einem anderen Rechner "
+                                              "bearbeitet. Gelöscht werden kann es erst danach.")
+                                  .arg(QString::fromStdString(t.titel), QString::fromStdString(p->titel)));
+    return true;
+}
+
+static void haengeUnbekannteAn(const Veranstaltung &v, const QJsonObject &teil, QList<int> &reihe, QSet<int> &drin)
+{
+    // Nur Reihenfolge und neue IDs übernehmen: Turniere, die der Absender
+    // nicht kannte (inzwischen am Hauptrechner angelegt), bleiben, hinten.
+    QSet<int> bekannt;
+    const bool mitBekannt = teil.contains(QStringLiteral("bekannt"));
+    for (const QJsonValue &w : teil.value(QStringLiteral("bekannt")).toArray())
+        bekannt.insert(w.toInt());
+    for (const Turnier &t : v.turniere)
+        if (!drin.contains(t.id) && mitBekannt && !bekannt.contains(t.id)) {
+            reihe.append(t.id);
+            drin.insert(t.id);
+        }
+}
+
+static bool wendeTurnierlisteAn(Veranstaltung &v, const QJsonObject &teil, const QSet<int> &gesperrt, QString &fehler)
+{
+    const QJsonArray ids = teil.value(QStringLiteral("turnierIds")).toArray();
+    const QJsonObject neu = teil.value(QStringLiteral("neu")).toObject();
+    const auto finde = [&v](int id) {
+        const auto it = std::find_if(v.turniere.begin(), v.turniere.end(), [id](const Turnier &t) { return t.id == id; });
+        return it == v.turniere.end() ? nullptr : &*it;
+    };
+    QList<int> reihe;
+    std::vector<Turnier> neue;
+    QSet<int> drin;
+    for (const QJsonValue &w : ids) {
+        const int id = w.toInt();
+        if (id <= 0 || drin.contains(id))
+            return fehlschlag(fehler, Netzbetrieb::tr("Turnierliste ungültig (Turnier %1)").arg(id));
+        drin.insert(id);
+        reihe.append(id);
+        if (finde(id))
+            continue;
+        QString f;
+        const auto t = turnierAus(neu.value(QString::number(id)).toObject(), &f);
+        if (!t || t->id != id)
+            return fehlschlag(fehler, Netzbetrieb::tr("Neues Turnier %1 nicht lesbar%2").arg(id).arg(f.isEmpty() ? QString() : QStringLiteral(": ") + f));
+        neue.push_back(*t);
+    }
+    haengeUnbekannteAn(v, teil, reihe, drin);
+    QList<int> weg;
+    for (const Turnier &t : v.turniere) {
+        if (drin.contains(t.id))
+            continue;
+        weg.append(t.id);
+        if (!pruefeLoeschen(v, t, gesperrt, fehler))
+            return false;
+    }
+    // Wie am eigenen Rechner löschen: Die Paare der Partner gehen zurück, keine Kombination nennt das Turnier weiter.
+    for (int id : weg)
+        entferneTurnier(v, static_cast<int>(finde(id) - v.turniere.data()));
+    std::vector<Turnier> liste;
+    for (int id : reihe) {
+        if (Turnier *t = finde(id))
+            liste.push_back(std::move(*t));
+        else
+            liste.push_back(std::move(*std::find_if(neue.begin(), neue.end(), [id](const Turnier &x) { return x.id == id; })));
+    }
+    v.turniere = std::move(liste);
+    raeumeErrechneteKombinationen(v);
+    return true;
+}
+
+static void uebernimmFlaechen(Veranstaltung &v, const std::vector<Flaeche> &neu, const QSet<int> &gesperrt)
+{
+    QSet<int> bleibt;
+    for (const Flaeche &fl : neu)
+        bleibt.insert(fl.id);
+    for (Turnier &t : v.turniere)
+        if (t.flaecheId != 0 && !bleibt.contains(t.flaecheId) && !gesperrt.contains(t.id))
+            t.flaecheId = 0; // wie entferneFlaeche
+    for (const Flaeche &fl : v.flaechen)
+        if (!bleibt.contains(fl.id))
+            entferneFlaecheAusZeitplan(v, fl.id);
+    v.flaechen = neu;
+}
+
+static bool wendeStammdatenAn(Veranstaltung &v, const QString &bereich, const QJsonObject &teil, const QSet<int> &gesperrt, QString &fehler)
+{
+    // Nur die Felder des Ausschnitts über den Dateileser lesen, dann einzeln
+    // übernehmen: alles andere (Starter, Zahlungen, Check-in, Turniere)
+    // bleibt wie im Modell des Hauptrechners.
+    QJsonObject doc{{QStringLiteral("format"), kFormatVersion}, {QStringLiteral("turniere"), QJsonArray()}};
+    for (const QString &f : kopfFelder(bereich))
+        if (teil.contains(f))
+            doc.insert(f, teil.value(f));
+    Veranstaltung x;
+    QString f;
+    if (!ausJson(doc, x, &f))
+        return fehlschlag(fehler, f.isEmpty() ? Netzbetrieb::tr("Ausschnitt nicht lesbar") : f);
+    if (bereich == kSperreFlaechen) {
+        uebernimmFlaechen(v, x.flaechen, gesperrt);
+        return true;
+    }
+    const bool wirdEinheitlich = x.startnummernModus == StartnummernModus::Einheitlich
+                                 && v.startnummernModus != StartnummernModus::Einheitlich;
+    v.titel = x.titel;
+    v.datumVon = x.datumVon;
+    v.datumBis = x.datumBis;
+    v.turnierstaette = x.turnierstaette;
+    v.veranstalter = x.veranstalter;
+    v.ausrichter = x.ausrichter;
+    v.startnummernModus = x.startnummernModus;
+    v.startnummernWdsfZuerst = x.startnummernWdsfZuerst;
+    v.startnummernUebrigeAb = x.startnummernUebrigeAb;
+    v.startnummernDreistellig = x.startnummernDreistellig;
+    v.aufstiegBerechnen = x.aufstiegBerechnen;
+    if (teil.contains(QStringLiteral("regelwerk")))
+        v.regelwerk = x.regelwerk;
+    if (wirdEinheitlich) // wie VeranstaltungSeite::modusGewaehlt
+        for (const Turnier &t : v.turniere)
+            for (const Meldung &m : t.meldungen)
+                if (Starter *s = findeStarter(v, m.starterId); s && m.startnummer > 0)
+                    s->globaleNummer = m.startnummer;
+    return true;
+}
+
 bool wendeKopfteilAn(Veranstaltung &v, const QString &bereich, const QJsonObject &teil, const QSet<int> &gesperrt,
                      QString *fehler)
 {
-    auto fehlschlag = [fehler](const QString &text) {
-        if (fehler)
-            *fehler = text;
-        return false;
-    };
-    if (bereich == kSperreVeranstaltung || bereich == kSperreFlaechen) {
-        // Nur die Felder des Ausschnitts über den Dateileser lesen, dann einzeln
-        // übernehmen: alles andere (Starter, Zahlungen, Check-in, Turniere)
-        // bleibt wie im Modell des Hauptrechners.
-        QJsonObject doc{{QStringLiteral("format"), kFormatVersion}, {QStringLiteral("turniere"), QJsonArray()}};
-        for (const QString &f : kopfFelder(bereich))
-            if (teil.contains(f))
-                doc.insert(f, teil.value(f));
-        Veranstaltung x;
-        QString f;
-        if (!ausJson(doc, x, &f))
-            return fehlschlag(f.isEmpty() ? Netzbetrieb::tr("Ausschnitt nicht lesbar") : f);
-        if (bereich == kSperreFlaechen) {
-            QSet<int> bleibt;
-            for (const Flaeche &fl : x.flaechen)
-                bleibt.insert(fl.id);
-            for (Turnier &t : v.turniere)
-                if (t.flaecheId != 0 && !bleibt.contains(t.flaecheId) && !gesperrt.contains(t.id))
-                    t.flaecheId = 0; // wie entferneFlaeche
-            for (const Flaeche &fl : v.flaechen)
-                if (!bleibt.contains(fl.id))
-                    entferneFlaecheAusZeitplan(v, fl.id);
-            v.flaechen = x.flaechen;
-            return true;
-        }
-        const bool wirdEinheitlich = x.startnummernModus == StartnummernModus::Einheitlich
-                                     && v.startnummernModus != StartnummernModus::Einheitlich;
-        v.titel = x.titel;
-        v.datumVon = x.datumVon;
-        v.datumBis = x.datumBis;
-        v.turnierstaette = x.turnierstaette;
-        v.veranstalter = x.veranstalter;
-        v.ausrichter = x.ausrichter;
-        v.startnummernModus = x.startnummernModus;
-        v.startnummernWdsfZuerst = x.startnummernWdsfZuerst;
-        v.startnummernUebrigeAb = x.startnummernUebrigeAb;
-        v.startnummernDreistellig = x.startnummernDreistellig;
-        v.aufstiegBerechnen = x.aufstiegBerechnen;
-        if (teil.contains(QStringLiteral("regelwerk")))
-            v.regelwerk = x.regelwerk;
-        if (wirdEinheitlich) // wie VeranstaltungSeite::modusGewaehlt
-            for (const Turnier &t : v.turniere)
-                for (const Meldung &m : t.meldungen)
-                    if (Starter *s = findeStarter(v, m.starterId); s && m.startnummer > 0)
-                        s->globaleNummer = m.startnummer;
-        return true;
-    }
-    if (bereich == kSperreTurniere) {
-        const QJsonArray ids = teil.value(QStringLiteral("turnierIds")).toArray();
-        const QJsonObject neu = teil.value(QStringLiteral("neu")).toObject();
-        const auto finde = [&v](int id) {
-            const auto it = std::find_if(v.turniere.begin(), v.turniere.end(), [id](const Turnier &t) { return t.id == id; });
-            return it == v.turniere.end() ? nullptr : &*it;
-        };
-        QList<int> reihe;
-        std::vector<Turnier> neue;
-        QSet<int> drin;
-        for (const QJsonValue &w : ids) {
-            const int id = w.toInt();
-            if (id <= 0 || drin.contains(id))
-                return fehlschlag(Netzbetrieb::tr("Turnierliste ungültig (Turnier %1)").arg(id));
-            drin.insert(id);
-            reihe.append(id);
-            if (finde(id))
-                continue;
-            QString f;
-            const auto t = turnierAus(neu.value(QString::number(id)).toObject(), &f);
-            if (!t || t->id != id)
-                return fehlschlag(Netzbetrieb::tr("Neues Turnier %1 nicht lesbar%2").arg(id).arg(f.isEmpty() ? QString() : QStringLiteral(": ") + f));
-            neue.push_back(*t);
-        }
-        // Nur Reihenfolge und neue IDs übernehmen: Turniere, die der Absender
-        // nicht kannte (inzwischen am Hauptrechner angelegt), bleiben, hinten.
-        QSet<int> bekannt;
-        const bool mitBekannt = teil.contains(QStringLiteral("bekannt"));
-        for (const QJsonValue &w : teil.value(QStringLiteral("bekannt")).toArray())
-            bekannt.insert(w.toInt());
-        for (const Turnier &t : v.turniere)
-            if (!drin.contains(t.id) && mitBekannt && !bekannt.contains(t.id)) {
-                reihe.append(t.id);
-                drin.insert(t.id);
-            }
-        QList<int> weg;
-        for (const Turnier &t : v.turniere) {
-            if (drin.contains(t.id))
-                continue;
-            weg.append(t.id);
-            if (gesperrt.contains(t.id))
-                return fehlschlag(Netzbetrieb::tr("„%1“ wird gerade an einem anderen Rechner bearbeitet und kann nicht "
-                                                  "gelöscht werden.")
-                                      .arg(QString::fromStdString(t.titel)));
-            // Gemeinsam getanzt: Das Löschen ändert auch das führende Turnier bzw. die Partner.
-            std::vector<const Turnier *> mit = partnerturniere(v, t);
-            if (const Turnier *f = fuehrendesTurnier(v, t))
-                mit.push_back(f);
-            for (const Turnier *p : mit)
-                if (gesperrt.contains(p->id))
-                    return fehlschlag(Netzbetrieb::tr("„%1“ tanzt gemeinsam mit „%2“, und das wird gerade an einem anderen Rechner "
-                                                      "bearbeitet. Gelöscht werden kann es erst danach.")
-                                          .arg(QString::fromStdString(t.titel), QString::fromStdString(p->titel)));
-        }
-        // Wie am eigenen Rechner löschen: Die Paare der Partner gehen zurück, keine Kombination nennt das Turnier weiter.
-        for (int id : weg)
-            entferneTurnier(v, static_cast<int>(finde(id) - v.turniere.data()));
-        std::vector<Turnier> liste;
-        for (int id : reihe) {
-            if (Turnier *t = finde(id))
-                liste.push_back(std::move(*t));
-            else
-                liste.push_back(std::move(*std::find_if(neue.begin(), neue.end(), [id](const Turnier &x) { return x.id == id; })));
-        }
-        v.turniere = std::move(liste);
-        raeumeErrechneteKombinationen(v);
-        return true;
-    }
-    return fehlschlag(Netzbetrieb::tr("Unbekannter Bereich „%1“").arg(bereich));
+    QString f;
+    bool ok = false;
+    if (bereich == kSperreVeranstaltung || bereich == kSperreFlaechen)
+        ok = wendeStammdatenAn(v, bereich, teil, gesperrt, f);
+    else if (bereich == kSperreTurniere)
+        ok = wendeTurnierlisteAn(v, teil, gesperrt, f);
+    else
+        f = Netzbetrieb::tr("Unbekannter Bereich „%1“").arg(bereich);
+    if (!ok && fehler)
+        *fehler = f;
+    return ok;
 }
 
 } // namespace tz
