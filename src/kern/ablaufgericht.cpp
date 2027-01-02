@@ -152,6 +152,19 @@ static const Gerichtswechsel *letzterAusfall(const Turnier &t, int id)
     return w == l.rend() ? nullptr : &*w;
 }
 
+// WR-Gruppen des ausgefallenen Wertungsrichters: vor seinem Ausfall gemerkt, sonst aus der letzten Runde vor `ab`.
+static std::vector<std::vector<int>> wrGruppenVorAusfall(const Turnier &t, const Gerichtswechsel &ausfall, int ab)
+{
+    std::vector<std::vector<int>> gruppen;
+    for (const Gerichtswechsel::Gruppen &g : ausfall.gruppen)
+        if (!g.wr.empty())
+            gruppen = g.wr;
+    for (int i = std::min(ab, static_cast<int>(t.runden.size())) - 1; i >= 0 && gruppen.empty(); --i)
+        for (const Wrgruppe &g : t.runden[static_cast<std::size_t>(i)].wrGruppen)
+            gruppen.push_back(g.wertungsrichterIds);
+    return gruppen;
+}
+
 bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId, const std::string &entschiedenVon)
 {
     const auto &ids = t.wertungsrichterIds;
@@ -159,24 +172,14 @@ bool setzeErsatzwertungsrichter(Turnier &t, int altId, int neuId, const std::str
     const Gerichtswechsel *ausfall = letzterAusfall(t, altId);
     if (neuId <= 0 || neuId == altId || drin(ids, neuId) || (!drin(ids, altId) && !ausfall))
         return false;
-    std::vector<int> neu = ids;
-    if (const auto alt = std::find(neu.begin(), neu.end(), altId); alt != neu.end()) {
-        *alt = neuId;
-    } else { // schon aus dem Gericht: an seiner früheren Stelle einrücken
-        neu = wiederEingefuegt(neu, ausfall->vorher, altId);
-        *std::find(neu.begin(), neu.end(), altId) = neuId;
-    }
     const int ab = gerichtswechselAbRunde(t);
-    // WR-Gruppen des Ausgefallenen: vor seinem Ausfall gemerkt, sonst aus der letzten Runde mit ihm.
+    std::vector<int> neu = ids;
     std::vector<std::vector<int>> gruppen;
-    if (ausfall && !drin(ids, altId)) {
-        for (const Gerichtswechsel::Gruppen &g : ausfall->gruppen)
-            if (!g.wr.empty())
-                gruppen = g.wr;
-        for (int i = std::min(ab, static_cast<int>(t.runden.size())) - 1; i >= 0 && gruppen.empty(); --i)
-            for (const Wrgruppe &g : t.runden[static_cast<std::size_t>(i)].wrGruppen)
-                gruppen.push_back(g.wertungsrichterIds);
+    if (!drin(ids, altId)) { // schon aus dem Gericht: an seiner früheren Stelle einrücken
+        neu = wiederEingefuegt(neu, ausfall->vorher, altId);
+        gruppen = wrGruppenVorAusfall(t, *ausfall, ab);
     }
+    *std::find(neu.begin(), neu.end(), altId) = neuId;
     wechsleGericht(t, altId, neuId, neu, entschiedenVon);
     std::erase(t.ablauf.ajsAusgefallen, altId);
     for (auto i = static_cast<std::size_t>(ab); i < t.runden.size(); ++i) {
