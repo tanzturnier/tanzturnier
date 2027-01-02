@@ -6,6 +6,7 @@
 #include "digihilfen.h"
 #include "digiregeln.h"
 #include "digitexte.h"
+#include "digiuebersicht.h"
 #include "monitorfolge.h"
 
 #include "kern/qsatz.h"
@@ -192,7 +193,7 @@ void DigiDienst::zuruecksetzen()
     m_pinFragen.clear();
     m_scheine.clear();
     m_digis.clear();
-    m_pinTurniere.clear();
+    m_stand.pinTurniere.clear();
     m_stand.freigaben.clear();
     m_stand.boegen.clear();
     m_handstand.clear();
@@ -474,7 +475,7 @@ QString DigiDienst::gibTanzFrei(int turnierId, int rundenIndex, int tanz, QStrin
         ++it;
     }
     m_stand.freigaben.append(neu);
-    m_pinTurniere.insert(turnierId); // wer werten soll, muss sich anmelden können
+    m_stand.pinTurniere.insert(turnierId); // wer werten soll, muss sich anmelden können
     QJsonObject d = rundenDaten(turnierId, rundenIndex, neu.id);
     d["startnummern"] = alsJson(neu.startnummern);
     QJsonArray taenze;
@@ -547,7 +548,7 @@ bool DigiDienst::entsperreBogen(int turnierId, int rundenIndex, int wertungsrich
             bogen.wdsfPruefsumme = -1;
     it->second.uebernommen = false;
     it->second.zeitpunkt = jetzt();
-    m_pinTurniere.insert(turnierId); // das Digi ist zurückgegeben, der Wertungsrichter meldet sich neu an
+    m_stand.pinTurniere.insert(turnierId); // das Digi ist zurückgegeben, der Wertungsrichter meldet sich neu an
     if (tanz >= 0)
         if (Turnier *t = findeTurnier(m_stand.veranstaltung, turnierId);
             t && rundenIndex >= 0 && rundenIndex < static_cast<int>(t->runden.size()))
@@ -606,9 +607,9 @@ bool DigiDienst::setzePinFreigabe(int turnierId, bool frei, const QString &wer)
     if (!t || pinsFrei(turnierId) == frei)
         return false;
     if (frei) {
-        m_pinTurniere.insert(turnierId);
+        m_stand.pinTurniere.insert(turnierId);
     } else {
-        m_pinTurniere.remove(turnierId);
+        m_stand.pinTurniere.remove(turnierId);
         m_scheine.clear();
     }
     protokolliere(frei ? QStringLiteral("pins_frei") : QStringLiteral("pins_gesperrt"),
@@ -626,39 +627,6 @@ bool DigiDienst::setzePinFreigabe(int turnierId, bool frei, const QString &wer)
     return true;
 }
 
-std::vector<const Turnier *> DigiDienst::pinfreieTurniere(int wertungsrichterId) const
-{
-    std::vector<const Turnier *> liste;
-    for (const Turnier &t : m_stand.veranstaltung.turniere) {
-        if (!pinsFrei(t.id))
-            continue;
-        const Turnierzustand z = turnierstand(t).zustand;
-        if (z == Turnierzustand::Abgeschlossen || z == Turnierzustand::Ausgefallen)
-            continue;
-        // Runden können ein eigenes Wertungsgericht haben.
-        const bool dabei = !wertungsrichterId || spalte(t.wertungsrichterIds, wertungsrichterId) >= 0
-                           || std::any_of(t.runden.begin(), t.runden.end(), [&](const Runde &r) {
-                                  return spalte(effektiveWertungsrichter(t, r), wertungsrichterId) >= 0;
-                              });
-        if (dabei)
-            liste.push_back(&t);
-    }
-    return liste;
-}
-
-QJsonArray DigiDienst::offeneTurniere() const
-{
-    QJsonArray a;
-    for (const Turnier *t : pinfreieTurniere()) {
-        QString flaeche;
-        for (const Flaeche &f : m_stand.veranstaltung.flaechen)
-            if (f.id == t->flaecheId)
-                flaeche = q(f.halle.empty() ? f.kuerzel : f.kuerzel.empty() ? f.halle : f.halle + " · " + f.kuerzel);
-        a.append(QJsonObject{{"id", t->id}, {"name", q(turnierTitel(*t))}, {"flaeche", flaeche}});
-    }
-    return a;
-}
-
 // --- Digi-App -----------------------------------------------------------------
 
 QJsonObject DigiDienst::stelleScheinAus(int wertungsrichterId, const QString &geraet)
@@ -668,7 +636,7 @@ QJsonObject DigiDienst::stelleScheinAus(int wertungsrichterId, const QString &ge
     const QString schein = zufallsToken(24);
     m_scheine.insert(schein, {wertungsrichterId, geraet, nun + 120000});
     QJsonArray turniere;
-    for (const Turnier *t : pinfreieTurniere(wertungsrichterId))
+    for (const Turnier *t : pinfreieTurniere(m_stand, wertungsrichterId))
         turniere.append(q(t->titel));
     const QJsonObject wr = wrJson(m_stand.veranstaltung, wertungsrichterId);
     return {{"gefunden", true}, {"schein", schein}, {"turniere", turniere},
@@ -697,7 +665,7 @@ QJsonObject DigiDienst::fragePin(const QString &pin, const QString &geraet, cons
         return {{"gefunden", false}, {"sekunden", int((bremse.gesperrtBis - nun + 999) / 1000)}};
     const QString p = pin.trimmed();
     const int wrId = p.isEmpty() || geraet.isEmpty() ? 0 : m_pins.key(p, 0);
-    if (wrId && findeWertungsrichter(m_stand.veranstaltung, wrId) && !pinfreieTurniere(wrId).empty()) {
+    if (wrId && findeWertungsrichter(m_stand.veranstaltung, wrId) && !pinfreieTurniere(m_stand, wrId).empty()) {
         bremse.gueltig.insert(wrId, nun);
         return stelleScheinAus(wrId, geraet);
     }
@@ -711,24 +679,6 @@ QJsonObject DigiDienst::werteOhnePin(const QString &geraet)
 {
     const int wrId = digiWertungsrichter(geraet);
     return wrId && digiFest(geraet) && bereit(wrId) ? stelleScheinAus(wrId, geraet) : QJsonObject{{"gefunden", false}};
-}
-
-bool DigiDienst::bereit(int wertungsrichterId) const
-{
-    for (const Turnier *t : pinfreieTurniere(wertungsrichterId)) {
-        bool freigegeben = false;
-        for (const DigiFreigabe &f : m_stand.freigaben) {
-            if (f.turnierId != t->id)
-                continue;
-            freigegeben = true;
-            if (f.passt && spalte(f.wertungsrichterIds, wertungsrichterId) >= 0 && !wertetNicht(findeRunde(m_stand.veranstaltung, f), wertungsrichterId)
-                && !rundeFertig(f.turnierId, f.rundenIndex, wertungsrichterId))
-                return true;
-        }
-        if (!freigegeben)
-            return true;
-    }
-    return false;
 }
 
 int DigiDienst::digiWertungsrichter(const QString &geraet) const
@@ -1076,131 +1026,29 @@ QJsonObject DigiDienst::status() const
 
     QJsonArray freigaben;
     for (const DigiFreigabe &f : m_stand.freigaben) {
-        const Turnier *t = nullptr;
-        findeRunde(m_stand.veranstaltung, f.turnierId, f.rundenIndex, &t);
         QJsonArray wrs;
         for (int id : f.wertungsrichterIds) {
             if (wertetNicht(findeRunde(m_stand.veranstaltung, f), id))
                 continue;
             QJsonObject o = geraetJson(id);
-            const DigiBogen *b = bogen(f.turnierId, f.rundenIndex, id, f.tanz);
-            if (istAjs(f)) {
-                o["fertig"] = b && fehlendeAjsWerte(m_stand.veranstaltung, f, *b) == 0;
-                o["fehlend"] = b ? fehlendeAjsWerte(m_stand.veranstaltung, f, *b) : static_cast<int>(f.startnummern.size()) * ajsVorgabe(m_stand.veranstaltung, f, id).werte;
-                o["pruefsumme"] = b ? b->pruefsumme : QString();
-                o["kurz"] = b ? kurzePruefsumme(b->pruefsumme) : QString();
-            } else {
-                o["fertig"] = b ? fertigeTaenze(m_stand.veranstaltung, f, b->werte, b->lifts) : 0;
-                o["taenze"] = static_cast<int>(f.taenze.size());
-            }
-            o["abgesendet"] = b && b->abgesendet;
-            o["uebernommen"] = b && b->uebernommen;
-            o["wdsf"] = b ? b->wdsfPruefsumme : -1;
-            o["unterschrieben"] = b && !b->unterschrift.empty();
-            o["verworfen"] = b ? b->verworfen : 0;
-            o["gebunden"] = m_bindungen.contains(id);
-            o["geraetename"] = m_bindungen.value(id).name;
-            o["warnungBestaetigt"] = b && b->abgesendet && b->warnungBestaetigt;
+            ergaenzeBogenstatus(o, m_stand, f, id);
+            o["gebunden"] = gebunden(id);
+            o["geraetename"] = geraetename(id);
             wrs.append(o);
         }
-        freigaben.append(QJsonObject{{"id", f.id},
-                                     {"turnierId", f.turnierId},
-                                     {"turnier", t ? q(turnierTitel(*t)) : QString()},
-                                     {"runde", f.rundenIndex},
-                                     {"rundenName", t && f.passt ? q(rundenName(*t, f.rundenIndex)) : QString()},
-                                     {"art", istAjs(f) ? "ajs" : (istEndrunde(m_stand.veranstaltung, f) ? "plaetze" : "kreuze")},
-                                     {"tanz", f.tanz},
-                                     {"tanzName", istAjs(f) && f.tanz < static_cast<int>(f.taenze.size()) ? q(f.taenze[static_cast<std::size_t>(f.tanz)]) : QString()},
-                                     {"dauer", istAjs(f) && findeRunde(m_stand.veranstaltung, f) && f.passt ? ajsMusikdauer(*findeRunde(m_stand.veranstaltung, f), f.tanz) : 0},
-                                     {"uhrRestMs", [&] { const auto u = uhrRest(f.turnierId, f.rundenIndex, f.tanz); return u ? QJsonValue(double(*u)) : QJsonValue(); }()},
-                                     {"passt", f.passt},
-                                     {"wertungsrichter", wrs}});
+        QJsonObject o = freigabestatus(m_stand.veranstaltung, f);
+        const auto rest = uhrRest(f.turnierId, f.rundenIndex, f.tanz);
+        o["uhrRestMs"] = rest ? QJsonValue(double(*rest)) : QJsonValue();
+        o["wertungsrichter"] = wrs;
+        freigaben.append(o);
     }
     QJsonArray alle;
-    for (const QJsonValue &w : pinListe()) {
-        QJsonObject o = geraetJson(w.toObject()["id"].toInt());
-        alle.append(o);
-    }
+    for (const QJsonValue &w : pinListe())
+        alle.append(geraetJson(w.toObject()["id"].toInt()));
     return QJsonObject{{"version", kDigiSchnittstelle},
                        {"zeit", double(nun)},
                        {"freigaben", freigaben},
                        {"wertungsrichter", alle}};
-}
-
-DigiRundenstand DigiDienst::rundenstand(int turnierId, int rundenIndex) const
-{
-    DigiRundenstand stand;
-    const Runde *r = findeRunde(m_stand.veranstaltung, turnierId, rundenIndex);
-    if (!r)
-        return stand;
-
-    QList<const DigiFreigabe *> relevante;
-    for (const DigiFreigabe &f : m_stand.freigaben)
-        if (f.turnierId == turnierId && f.rundenIndex == rundenIndex && f.passt)
-            relevante.append(&f);
-
-    const Turnier *turnier = findeTurnier(m_stand.veranstaltung, turnierId);
-    if (!turnier)
-        return stand;
-    const int erwarteteTaenze = istAjsRunde(*r) ? static_cast<int>(effektiveTaenze(*turnier, *r).size()) : 1;
-    int passendeFreigaben = 0;
-    for (const DigiFreigabe *f : relevante) {
-        if (istAjs(*f)) {
-            ++passendeFreigaben;
-            for (int wr : f->wertungsrichterIds)
-                if (ajsGruppeVon(r->ajs, wr) >= 0 && !wertetNicht(r, wr)) {
-                    ++stand.eingeteilt;
-                    const DigiBogen *b = bogen(turnierId, rundenIndex, wr, f->tanz);
-                    if (b && b->abgesendet && b->uebernommen)
-                        ++stand.da;
-                    if (b && b->korrektur)
-                        stand.befunde << QSATZ("%1: Bogen von %2 ist zur Korrektur geöffnet.")
-                                           .arg(q(f->taenze[static_cast<std::size_t>(f->tanz)]), wrText(wr));
-                }
-        } else {
-            ++passendeFreigaben;
-            for (int wr : f->wertungsrichterIds) {
-                ++stand.eingeteilt;
-                const DigiBogen *b = bogen(turnierId, rundenIndex, wr);
-                if (b && b->abgesendet && b->uebernommen)
-                    ++stand.da;
-                if (b && b->warnungBestaetigt)
-                    stand.befunde << QSATZ("%1: %2 statt Vorgabe (bestätigt).")
-                                       .arg(wrText(wr), rundenText(turnierId, rundenIndex));
-                if (b && b->korrektur)
-                    stand.befunde << QSATZ("%1: Bogen ist zur Korrektur geöffnet.").arg(wrText(wr));
-                if (b && b->abgesendet && !b->werte.empty())
-                    if (const auto g = gebieteVon(m_stand.veranstaltung, *f, wr); !g.empty())
-                        for (const QString &s : punktBefunde(m_stand.veranstaltung, *f, g, b->gebiete == g ? b->punkte : std::vector<std::vector<int>>{}, b->werte[0]))
-                            stand.befunde << QSATZ("%1: %2").arg(wrText(wr), s);
-            }
-            // Lift (F I 6.7.2), auch vom Papier: ab der Mehrheit der Wertungsrichter muss disqualifiziert werden.
-            for (const std::string &tanz : f->taenze)
-                for (int nr : f->startnummern) {
-                    const auto k = std::count_if(r->lifts.begin(), r->lifts.end(), [&](const Liftwertung &l) { return l.startnummer == nr && l.tanz == tanz; });
-                    if (!k || r->einzelvortrag)
-                        continue;
-                    stand.befunde << (2 * k > static_cast<int>(f->wertungsrichterIds.size())
-                                          ? QSATZ("%1, Nr. %2: %3 von %4 Wertungsrichtern werten Lift. Disqualifikation Pflicht (TSO F I 6.7.2).")
-                                          : QSATZ("%1, Nr. %2: %3 von %4 Wertungsrichtern werten Lift."))
-                                         .arg(q(tanz)).arg(nr).arg(k).arg(f->wertungsrichterIds.size());
-                }
-            // Lift-Verstoß (G I 17.6): die Mehrzahl der Wertungsrichter einer Gruppe gibt 0 Punkte in TQ.
-            for (const Wrgruppe &g : r->wrGruppen)
-                for (std::size_t s = 0; s < f->startnummern.size(); ++s) {
-                    int null = 0;
-                    for (int wr : g.wertungsrichterIds)
-                        if (const DigiBogen *b = bogen(turnierId, rundenIndex, wr); b && b->abgesendet && b->gebiete == g.gebiete)
-                            null += std::any_of(b->punkte.begin(), b->punkte.end(), [&](const auto &z) { return s < z.size() && z[s] == 0; });
-                    if (2 * null > static_cast<int>(g.wertungsrichterIds.size()))
-                        stand.befunde << QSATZ("Nr. %1: %2 von %3 Wertungsrichtern geben 0 Punkte in TQ (Lift). Disqualifikation prüfen (TSO G 17.6).")
-                                             .arg(f->startnummern[s]).arg(null).arg(g.wertungsrichterIds.size());
-                }
-        }
-    }
-    stand.freigegeben = passendeFreigaben == erwarteteTaenze && passendeFreigaben > 0;
-    stand.alleDa = stand.freigegeben && stand.eingeteilt > 0 && stand.da == stand.eingeteilt;
-    return stand;
 }
 
 void DigiDienst::meldeAlleBoegenDa(int turnierId, int rundenIndex, bool weitergeleitet, const QString &grund)
@@ -1215,40 +1063,6 @@ void DigiDienst::meldeAlleBoegenDa(int turnierId, int rundenIndex, bool weiterge
                   QSATZ("%1: Alle Bögen da (%2/%3), %4")
                       .arg(rundenText(turnierId, rundenIndex)).arg(s.da).arg(s.eingeteilt)
                       .arg(weitergeleitet ? QSATZ("zur Auswertung weitergeleitet") : grund), d);
-}
-
-QJsonArray DigiDienst::rundenUebersicht() const
-{
-    QJsonArray a;
-    for (const Turnier &t : m_stand.veranstaltung.turniere)
-        for (int i = 0; i < static_cast<int>(t.runden.size()); ++i) {
-            const Runde &r = t.runden[static_cast<std::size_t>(i)];
-            QString freigabeId;
-            bool passt = true;
-            for (const DigiFreigabe &f : m_stand.freigaben)
-                if (f.turnierId == t.id && f.rundenIndex == i) {
-                    freigabeId = f.id;
-                    passt = f.passt;
-                }
-            QJsonObject o{{"turnierId", t.id},
-                          {"turnier", q(turnierTitel(t))},
-                          {"runde", i},
-                          {"rundenName", q(rundenName(t, i))},
-                          {"art", erfassungsartKennung(erfassungsart(r))},
-                          {"paare", static_cast<int>(r.startnummern.size())},
-                          {"digital", r.eingabe == Eingabeweg::Digital},
-                          {"freigabe", freigabeId.isEmpty() ? QJsonValue() : QJsonValue(freigabeId)},
-                          {"passt", passt},
-                          {"pins", pinsFrei(t.id)}};
-            // Starterbezeichnung (Schritt 8) nur, wenn sie von „Paare“ abweicht:
-            // die Nutzlast für Einzel bleibt unverändert. Die Seite setzt den
-            // Text über textContent ein (stammt aus einer Regeldatei).
-            const Starterbezeichnung b = starterbezeichnung(t, regelnDesTurniers(m_stand.veranstaltung, t));
-            if (!b.standard())
-                o["starter"] = q(b.mehrzahl);
-            a.append(o);
-        }
-    return a;
 }
 
 void DigiDienst::pruefeVerbindungen()

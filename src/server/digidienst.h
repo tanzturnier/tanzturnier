@@ -28,6 +28,7 @@
 #include "server/digiprotokoll.h"
 #include "server/digiregeln.h"
 #include "server/digitexte.h"
+#include "server/digiuebersicht.h"
 
 #include <QHash>
 #include <QHostAddress>
@@ -172,7 +173,7 @@ public:
     // Stand der Runde für „Alle Bögen da“ (Kreuz/Platz: Bögen der eingeteilten
     // Wertungsrichter; AJS: je Tanz und Wertungsrichter einer Gruppe, ohne
     // ausgefallene) samt Plausibilitätsbefunden.
-    DigiRundenstand rundenstand(int turnierId, int rundenIndex) const;
+    DigiRundenstand rundenstand(int turnierId, int rundenIndex) const { return digi::rundenstand(m_stand, turnierId, rundenIndex); }
     // Protokolliert, dass alle Bögen da sind und ob der Ablauf von selbst zur
     // Auswertung gewechselt ist (sonst warum nicht).
     void meldeAlleBoegenDa(int turnierId, int rundenIndex, bool weitergeleitet, const QString &grund);
@@ -217,9 +218,9 @@ public:
     // erfassen“ steht, von selbst (AJS: der erste Tanz, die weiteren mit gibTanzFrei).
     // Zurückgenommen schließen sich die Runden des Turniers, Bögen bleiben erhalten.
     bool setzePinFreigabe(int turnierId, bool frei, const QString &wer);
-    bool pinsFrei(int turnierId) const { return m_pinTurniere.contains(turnierId); }
+    bool pinsFrei(int turnierId) const { return m_stand.pinTurniere.contains(turnierId); }
     // [{id, name, flaeche}] ohne abgeschlossene und ausgefallene Turniere.
-    QJsonArray offeneTurniere() const;
+    QJsonArray offeneTurniere() const { return digi::offeneTurniere(m_stand); }
     // --- Digi-App (docs/digitale-wertung.md, „Suche und Verbindung“) --------
     // `geraet` ist die vom Rechner abgeleitete Kennung (digiKennung in
     // digiverbindungen.h), nicht das Geheimnis der App: Sie steht im Protokoll
@@ -233,7 +234,7 @@ public:
     // Hat der Wertungsrichter hier gerade etwas zu werten? Ja, wenn die PINs
     // eines seiner Turniere frei sind und dort entweder noch keine Runde
     // freigegeben oder eine seiner freigegebenen Runden nicht fertig ist.
-    bool bereit(int wertungsrichterId) const;
+    bool bereit(int wertungsrichterId) const { return digi::bereit(m_stand, wertungsrichterId); }
     // Alle Bögen des Wertungsrichters abgesendet? AJS: für jeden Tanz der Runde.
     bool rundeFertig(int turnierId, int rundenIndex, int wertungsrichterId) const
     {
@@ -273,7 +274,7 @@ public:
     // Gerätestatus für den Turnierrechner (auch per WebSocket verteilt).
     QJsonObject status() const;
     // Kreuz- und Endrunden aller Turniere mit Freigabestand (Verwaltungsseite).
-    QJsonArray rundenUebersicht() const;
+    QJsonArray rundenUebersicht() const { return digi::rundenUebersicht(m_stand); }
 
     // --- Geräte (vom Webserver aufgerufen) ----------------------------------
     Antwort anmelden(const QJsonObject &anfrage, const QHostAddress &von);
@@ -332,9 +333,6 @@ private:
         QString geraet;
         qint64 bis = 0;
     };
-    // Turniere mit freigegebenen PINs, die noch nicht abgeschlossen oder
-    // ausgefallen sind; `wertungsrichterId` 0 = alle.
-    std::vector<const Turnier *> pinfreieTurniere(int wertungsrichterId = 0) const;
     QJsonObject stelleScheinAus(int wertungsrichterId, const QString &geraet);
     QString digiText(const QString &geraet) const;
 
@@ -396,7 +394,6 @@ private:
     QHash<QString, Pinbremse> m_pinFragen;                 // ebenso für fragePin
     QHash<QString, Schein> m_scheine;                      // nur im Speicher
     QHash<QString, Digi> m_digis;
-    QSet<int> m_pinTurniere;                               // Turniere mit freigegebenen PINs
     Uhr m_uhr;
     qint64 m_frist = 10000;
     QTimer *m_takt = nullptr;

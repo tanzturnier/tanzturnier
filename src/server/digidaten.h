@@ -6,6 +6,7 @@
 
 #include <QJsonObject>
 #include <QList>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 
@@ -110,6 +111,7 @@ struct DigiStand {
     Veranstaltung veranstaltung;
     QList<DigiFreigabe> freigaben;
     std::map<DigiSchluessel, DigiBogen> boegen;
+    QSet<int> pinTurniere; // Turniere mit freigegebenen PINs
 
     const DigiBogen *bogen(int turnierId, int rundenIndex, int wertungsrichterId, int tanz = -1) const
     {
