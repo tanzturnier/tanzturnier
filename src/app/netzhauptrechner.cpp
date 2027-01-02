@@ -79,13 +79,8 @@ void Hauptrechnerseite::zaehleKopfausschnitte(const QJsonObject &kopf)
             continue;
         if (m_kopfVonAuftrag.take(b) == jetzt)
             continue;
-        // Nur nötig, solange ein anderer Rechner den Ausschnitt hält (nur er
-        // kann einen Auftrag auf veraltetem Stand senden).
-        const auto liste = m_n.m_knoten->sperren();
-        if (std::none_of(liste.begin(), liste.end(), [&](const netz::Sperre &sp) {
-                return sp.bereich == b && sp.inhaber != m_n.m_e.rechnerKennung;
-            }))
-            continue;
+        // Auch ohne fremde Sperre: Sie kann bei einer Unterbrechung verfallen sein, und der Arbeitsplatz
+        // bekommt sie beim Wiederverbinden zurück (R5-NP-1).
         m_n.m_knoten->auftrag(QLatin1String(kKopfAuftrag) + b, QByteArray());
     }
 }
@@ -126,9 +121,9 @@ void Hauptrechnerseite::verteileTeile(const QJsonObject &doc, bool erzwingen)
     qint64 bytes = 0;
     const QByteArray k = kompakt(kopf);
     if (std::exchange(m_kopfErneut, false) || k != m_verteilt.value(QStringLiteral("kopf"))) {
-        zaehleKopfausschnitte(kopf);
         const QByteArray n = qCompress(k, 6);
         m_n.m_knoten->auftrag(QString::fromLatin1(kBereichKopf), n);
+        zaehleKopfausschnitte(kopf); // danach: Wer den neuen Stand eines Ausschnitts sieht, hat auch dessen Inhalt
         m_verteilt.insert(QStringLiteral("kopf"), k);
         bytes += n.size();
         gesendet << QStringLiteral("Kopf");

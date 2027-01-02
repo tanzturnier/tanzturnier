@@ -717,6 +717,7 @@ Einzel/RM/Senioren I, 11 Meldungen, 3 Plätze
   meisterschaft 0 zweck 0 nach -1  0-0 frei 0 w00 Der Gleichstand über den letzten berechtigten Platz liegt in der Endrunde: dort gilt der geteilte Platz, eine Stichrunde ist nur für Vor- und Zwischenrunden vorgesehen (TSO F I 6.5.6.1).
   keine Stichrunde: 
   offen 1. Zwischenrunde: Wertungen unvollständig
+  offen Nr. 1: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
   offen Ergebnisliste nicht erstellt (TSO D 5.5.5)
   offen Turnierbericht fehlt (TSO C 16.3.2)
   offen Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.3.2)
@@ -2781,6 +2782,7 @@ Einzel/GM/Hauptgruppe, 12 Meldungen, 0 Plätze
   offen Wertungsgericht: Zwei Wertungsrichter aus TSC Erfunden, obwohl ein Paar dieses Vereins startet (TSO D 8.3.3)
   offen 1. Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden (TSO C 16.3.2)
   offen 1 Ausfall-Vermerk(e) unvollständig
+  offen Nr. 10: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
   offen Ergebnisliste nicht erstellt (TSO D 5.5.5)
   offen Turnierbericht fehlt (TSO C 16.3.2)
   offen Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.3.2)

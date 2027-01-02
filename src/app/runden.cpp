@@ -783,7 +783,7 @@ void RundenSeite::zeigeKreuzrunde(const Turnier &t, const Runde &r)
         m_entsperrt = {-1, -1}; // nach einem Wechsel gilt die Sperre wieder
     m_korrigieren->setVisible(beendetGesperrt() && !abgeschlossen(false));
     m_vorgabe->setEnabled(!abgeschlossen(false) && !beendetGesperrt());
-    m_losen->setEnabled(!abgeschlossen(false) && !beendetGesperrt());
+    m_losen->setEnabled(!abgeschlossen(false) && !beendetGesperrt() && !auslosungSteht(r));
     zeigeLosfelder(t, r);
     m_fuellt = false;
     baueKreuzTabellen();
@@ -1041,7 +1041,7 @@ bool RundenSeite::lose()
     Runde *r = runde();
     if (!t || !r || r->startnummern.empty())
         return false;
-    if (abgeschlossen() || beendetGesperrt()) // UX3-3: eine getanzte Runde wird nicht neu ausgelost
+    if (abgeschlossen() || beendetGesperrt() || auslosungSteht(*r)) // UX3-3: eine getanzte Runde wird nicht neu ausgelost
         return false;
     if (hatAuslosung(*r)
         && !(m_frage && m_frage(tr("Neu auslosen"),

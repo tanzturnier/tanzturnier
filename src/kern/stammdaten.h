@@ -290,6 +290,8 @@ void normalisiere(Turnier &t);
 void normalisiere(Veranstaltung &v);
 // true, wenn keine Wertung von 0 verschieden ist (auch: leer).
 bool ohneWertungen(const Runde &r);
+// Getanzt und gewertet: Die Auslosung bleibt. Bei Formationen entscheiden die gelosten WR-Gruppen über Plätze (R5-TL-1).
+bool auslosungSteht(const Runde &r);
 // Zahl der erfassten Einzelwertungen der Runde: Kreuze/Plätze ungleich 0,
 // eingetragene Kreuzsummen und AJS-Einträge (für Rückfragen vor dem Löschen).
 int erfassteWertungen(const Runde &r);

@@ -630,8 +630,19 @@ void wertungshinweise(Texte &h, const Veranstaltung &v, const Turnier &t, const 
         h.push_back(p.text);
 }
 
+// Vor dem Anlegen der nächsten Runde: Danach tanzt das Paar weiter. Befund R5-BC-1.
+void liftHinweise(Texte &h, const Turnier &t, const Runde &r)
+{
+    const std::vector<Ausfall> ausfaelle = alleAusfaelle(t);
+    for (const Liftmehrheit &x : liftMehrheitInKreuzrunde(t, r))
+        if (std::none_of(ausfaelle.begin(), ausfaelle.end(),
+                         [&](const Ausfall &a) { return a.startnummer == x.startnummer && a.art == Ausfallart::Disqualifikation; }))
+            h.push_back(satz("Nr. %1, %2: Mehrheit der Wertungsrichter erkennt Lift – Disqualifikation Pflicht (TSO F I 6.7.2)", x.startnummer, x.tanz));
+}
+
 void qualifikationshinweise(Texte &h, const Turnier &t, const Runde &r, int ri, const Regelwerk &regeln)
 {
+    liftHinweise(h, t, r);
     const Schnittanalyse a = schnittanalyse(t, ri, regeln);
     const bool wdsfOpen = nachWdsfPlan(t, regeln);
     // Schreibt das Regelwerk den gewählten Schnitt vor, gibt es nichts zu entscheiden.

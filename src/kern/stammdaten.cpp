@@ -15,6 +15,7 @@
 #include "kern/verfahren.h"
 #include "kern/engine.h"
 #include "kern/zeitplan.h"
+#include "kern/auslosung.h"
 
 #include <algorithm>
 #include <map>
@@ -1267,6 +1268,11 @@ bool ohneWertungen(const Runde &r)
                 if (w != 0)
                     return false;
     return true;
+}
+
+bool auslosungSteht(const Runde &r)
+{
+    return hatAuslosung(r) && (!r.beendet.empty() || !r.lifts.empty() || !ohneWertungen(r) || erfassteWertungen(r) > 0);
 }
 
 int erfassteWertungen(const Runde &r)

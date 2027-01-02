@@ -873,6 +873,35 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
                    .arg(gemeldet.join(u' '), QString::fromStdString(weiterGesperrt(v, t, AblaufSeite::kontextFuer(v, &t, k.regelwerk)))));
     }
 
+    // R5-TL-1: Auch nach „Zurück“ wird eine gewertete Runde im Ablauf nicht neu ausgelost
+    for (const bool gewertet : {false, true}) {
+        neu();
+        waehle(0);
+        Turnier &t = v.turniere[0];
+        t.runden.resize(1);
+        Runde &r = t.runden[0];
+        r.beendet.clear();
+        r.erfassteZettel.clear();
+        r.kreuzsummen.clear();
+        r.lifts.clear();
+        for (auto &tanz : r.wertungen)
+            for (auto &zeile : tanz)
+                std::fill(zeile.begin(), zeile.end(), 0);
+        loseRunde(t, r, losartDerRunde(t, r, regelnDesTurniers(v, t)), 2, 1, "2027-01-02T12:00:00");
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.runde = 0;
+        if (gewertet)
+            r.wertungen[0][0][0] = 1;
+        const auto vorher = r.auslosung.gruppen;
+        AblaufSeite s(k, nullptr);
+        haken(s, true);
+        s.zeige(0);
+        const bool gelost = s.lose(3);
+        pruefe(hatAuslosung(r) && gelost == !gewertet && (r.auslosung.gruppen == vorher) == gewertet,
+               QStringLiteral("R5-TL-1: Runde %1 gewertet, neu gelost: %2").arg(gewertet ? QStringLiteral("schon") : QStringLiteral("noch nicht")).arg(gelost));
+    }
+
     // R2-TQ-7: Der Startgeldhinweis steht auf der Turnierseite
     {
         neu();

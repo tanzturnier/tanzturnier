@@ -672,6 +672,132 @@ private slots:
         QVERIFY(a1.b->statusText().contains(QStringLiteral("Hauptrechner „HR“")));
     }
 
+    // Sperre einer Seite bei einer Unterbrechung verfallen, der Hauptrechner ändert dieselben Daten und gibt sie frei: Der
+    // Arbeitsplatz bekommt die Sperre nicht still zurück, seine nächste Eingabe überschriebe das sonst. Befund R5-NP-1.
+    void rueckkehrNachGeaendertenFlaechen_data()
+    {
+        QTest::addColumn<bool>("geaendert");
+        QTest::addColumn<bool>("mitEingabe");
+        QTest::newRow("geaendert") << true << false;
+        QTest::newRow("geaendert, Eingabe ohne Netz") << true << true;
+        QTest::newRow("unveraendert") << false << false;
+        QTest::newRow("unveraendert, Eingabe ohne Netz") << false << true;
+    }
+    void rueckkehrNachGeaendertenFlaechen()
+    {
+        QFETCH(bool, geaendert);
+        QFETCH(bool, mitEingabe);
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-r5np1")));
+        QVERIFY(a1.bereich(kSperreFlaechen));
+        const auto setze = [](Platz &p, std::vector<std::string> namen) {
+            p.v.flaechen.clear();
+            for (const std::string &n : namen)
+                p.v.flaechen.push_back({static_cast<int>(p.v.flaechen.size()) + 1, n, "Parkett", 20, 14, "Halle"});
+        };
+        setze(a1, {"AP"});
+        a1.b->kopfBearbeitet(kSperreFlaechen);
+        QTRY_VERIFY_WITH_TIMEOUT(hr.v.flaechen.size() == 1 && a1.b->nichtUebertragen() == 0, 5000);
+        QSignalSpy verloren(a1.b, &Netzbetrieb::bereichVerloren);
+        a1.b->knoten()->setzeNetzUnterbrochen(true);
+        QTRY_VERIFY_WITH_TIMEOUT(!a1.b->kannBuchen(), 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(hr.b->sperren().isEmpty(), 5000); // verfallen
+        QVERIFY(hr.bereich(kSperreFlaechen));
+        if (geaendert)
+            setze(hr, {"HR-berichtigt", "HR-neu"});
+        hr.b->kopfBearbeitet(kSperreFlaechen);
+        hr.b->bereichFreigeben(kSperreFlaechen);
+        QVERIFY(hr.b->sperren().isEmpty());
+        if (mitEingabe) {
+            setze(a1, {"AP-weiter"});
+            a1.b->kopfBearbeitet(kSperreFlaechen);
+        }
+        a1.b->knoten()->setzeNetzUnterbrochen(false);
+        QTRY_VERIFY_WITH_TIMEOUT(a1.b->kannBuchen(), 5000);
+        if (geaendert)
+            QTRY_COMPARE_WITH_TIMEOUT(verloren.size(), 1, 5000);
+        QTest::qWait(500);
+        setze(a1, {"AP-weiter"}); // die Seite zeigt weiter den eigenen Stand
+        a1.b->kopfBearbeitet(kSperreFlaechen);
+        a1.b->standJetztSenden();
+        if (!geaendert) {
+            QTRY_VERIFY_WITH_TIMEOUT(hr.v.flaechen.size() == 1 && hr.v.flaechen[0].kuerzel == "AP-weiter", 5000);
+            QVERIFY(a1.b->haeltBereich(kSperreFlaechen));
+            QCOMPARE(verloren.size(), 0);
+            return;
+        }
+        QTest::qWait(500);
+        QCOMPARE(hr.v.flaechen.size(), size_t(2));
+        QCOMPARE(hr.v.flaechen[1].kuerzel, std::string("HR-neu"));
+        QVERIFY(!a1.b->haeltBereich(kSperreFlaechen));
+        QCOMPARE(verloren.size(), 1);
+        QCOMPARE(QFile::exists(verloren[0][2].toString()), mitEingabe); // die eigene Eingabe liegt in der Prüfliste
+    }
+
+    // Ohne Verbindung und ohne beschreibbare Platte: Die Warnung kommt beim Arbeiten, und beim Beenden heißt es nicht
+    // „gesichert“. Befund R5-NP-2.
+    void eingabeLaesstSichNichtSichern()
+    {
+        for (const bool gesperrt : {false, true}) {
+            Feld f;
+            Platz hr, a1, a2;
+            QVERIFY(aufbau(f, hr, a1, a2, probe2b(gesperrt ? "kennung-r5np2" : "kennung-r5np2b")));
+            QVERIFY(a1.sperre(1));
+            QVERIFY(a1.bereich(kSperreFlaechen));
+            a1.b->knoten()->setzeNetzUnterbrochen(true);
+            QTRY_VERIFY_WITH_TIMEOUT(!a1.b->kannBuchen(), 5000);
+            // Gewöhnliche Dateien an der Stelle der Ordner: Schreiben scheitert auf jedem System, auch als root.
+            const QDir ordner(f.dir.filePath(QStringLiteral("AP1")));
+            if (gesperrt)
+                for (const char *name : {"laufend", "nicht-uebertragen"}) {
+                    QDir(ordner.filePath(QLatin1String(name))).removeRecursively();
+                    QFile sperre(ordner.filePath(QLatin1String(name)));
+                    QVERIFY(sperre.open(QIODevice::WriteOnly));
+                }
+            a1.turnier(1)->titel = "ohne Netz";
+            a1.b->turnierBearbeitet(1);
+            a1.v.flaechen.push_back({1, "A", "Parkett", 20, 14, "ohne Netz"});
+            a1.b->kopfBearbeitet(kSperreFlaechen);
+            a1.b->standJetztSenden();
+            QCOMPARE(a1.b->ungesichert(1), gesperrt);
+            QCOMPARE(a1.b->ungesichertes(), gesperrt);
+            QSignalSpy verloren(a1.b, &Netzbetrieb::sperreVerloren);
+            QSignalSpy flaechen(a1.b, &Netzbetrieb::bereichVerloren);
+            a1.b->beenden(QString());
+            QVERIFY(std::any_of(flaechen.cbegin(), flaechen.cend(), [&](const QList<QVariant> &x) {
+                return x[0].toString() == kSperreFlaechen && x[1].toString().contains(QStringLiteral("ist verloren")) == gesperrt
+                       && x[2].toString().isEmpty() == gesperrt;
+            }));
+            QCOMPARE(verloren.size(), 1);
+            const QString text = verloren[0][1].toString();
+            QCOMPARE(text.contains(QStringLiteral("nicht speichern und ist verloren")), gesperrt);
+            QCOMPARE(text.contains(QStringLiteral("Rechner gesichert")), !gesperrt);
+        }
+    }
+
+    // Bleibt das Programm offen, kommt die Eingabe nach der Rückkehr des Netzes an, und die Warnung verschwindet.
+    void ungesicherteEingabeKommtSpaeterAn()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, probe2b("kennung-r5np2c")));
+        QVERIFY(a1.sperre(1));
+        a1.b->knoten()->setzeNetzUnterbrochen(true);
+        QTRY_VERIFY_WITH_TIMEOUT(!a1.b->kannBuchen(), 5000);
+        const QDir ordner(f.dir.filePath(QStringLiteral("AP1")));
+        QDir(ordner.filePath(QStringLiteral("laufend"))).removeRecursively();
+        QFile sperre(ordner.filePath(QStringLiteral("laufend")));
+        QVERIFY(sperre.open(QIODevice::WriteOnly));
+        a1.turnier(1)->titel = "ohne Netz";
+        a1.b->turnierBearbeitet(1);
+        a1.b->standJetztSenden();
+        QVERIFY(a1.b->ungesichert(1));
+        a1.b->knoten()->setzeNetzUnterbrochen(false);
+        QTRY_COMPARE_WITH_TIMEOUT(hr.turnier(1)->titel, std::string("ohne Netz"), 8000);
+        QTRY_VERIFY_WITH_TIMEOUT(!a1.b->ungesichertes(), 5000);
+    }
+
     // Sperre von Hand gelöst, am Hauptrechner Startnummern neu vergeben, Arbeitsplatz kommt zurück und
     // bearbeitet weiter: Die neuen Nummern bleiben, eine offene Eingabe ist gesichert.
     void rueckkehrNachNummernvergabe()
@@ -4714,8 +4840,10 @@ private slots:
         QVERIFY(ap->empfangen()->starter.front().zulassung == Startzulassung::Regulaer);
         // Stufe 2b: nur der geänderte Teil (Kopf) geht hinaus; verdichtet wird
         // erst ab setzeVerdichtenAb Änderungen.
-        QCOMPARE(hr->knoten()->protokoll()->aenderungen().size(), qsizetype(1));
+        QCOMPARE(hr->knoten()->protokoll()->aenderungen().size(), qsizetype(2)); // der Kopf, danach die Stand-Marke seines Ausschnitts (R5-NP-1)
         QCOMPARE(hr->knoten()->protokoll()->aenderungen().first().bereich, QStringLiteral("stand:kopf"));
+        QCOMPARE(hr->knoten()->protokoll()->aenderungen().last().bereich, QStringLiteral("kopf:") + kSperreVeranstaltung);
+        QVERIFY(hr->knoten()->protokoll()->aenderungen().last().nutzlast.isEmpty());
         QVERIFY(ap->knoten()->protokoll()->aenderungen().size() <= 2);
         // Gleicher Stand wird nicht erneut gesendet.
         const quint64 nr = hr->standJetztSenden();

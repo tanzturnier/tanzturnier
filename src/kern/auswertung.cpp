@@ -16,6 +16,7 @@
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
+#include "kern/ablauf_intern.h"
 
 #include <algorithm>
 #include <cctype>
@@ -1472,12 +1473,18 @@ private:
             return std::any_of(m_ausfaelle.begin(), m_ausfaelle.end(), [nr](const Ausfall &x) { return x.startnummer == nr && x.art == Ausfallart::Disqualifikation; });
         };
         std::vector<int> &l = m_l.liftOhneDisqualifikation;
+        const auto merke = [&](int nr) {
+            if (!disqualifiziert(nr) && std::find(l.begin(), l.end(), nr) == l.end())
+                l.push_back(nr);
+        };
         for (const Runde &r : m_t.runden) {
-            if (r.lifts.empty() || erfassungsart(r) != Erfassungsart::Plaetze)
+            if (r.lifts.empty())
                 continue;
-            for (int nr : werteEndrundeImTurnier(m_t, r).liftMehrheit)
-                if (!disqualifiziert(nr) && std::find(l.begin(), l.end(), nr) == l.end())
-                    l.push_back(nr);
+            if (erfassungsart(r) == Erfassungsart::Plaetze)
+                for (int nr : werteEndrundeImTurnier(m_t, r).liftMehrheit)
+                    merke(nr);
+            for (const Liftmehrheit &x : liftMehrheitInKreuzrunde(m_t, r))
+                merke(x.startnummer);
         }
     }
 
@@ -1519,6 +1526,28 @@ private:
 Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, const Abschlussangaben &a)
 {
     return Lagebild(v, t).schreibe(a);
+}
+
+// Die Kreuze bleiben, wie sie sind (Annahme F6); die Pflicht zur Disqualifikation gilt in jeder Runde.
+std::vector<Liftmehrheit> liftMehrheitInKreuzrunde(const Turnier &t, const Runde &r)
+{
+    std::vector<Liftmehrheit> l;
+    if (r.lifts.empty() || r.einzelvortrag || !ablauf_intern::istKreuzrunde(r))
+        return l;
+    const std::vector<int> &gericht = effektiveWertungsrichter(t, r);
+    for (const Liftwertung &x : r.lifts) {
+        const auto gleich = [&x](const Liftmehrheit &y) { return y.startnummer == x.startnummer && y.tanz == x.tanz; };
+        if (std::any_of(l.begin(), l.end(), gleich))
+            continue;
+        const auto stimmen = std::count_if(gericht.begin(), gericht.end(), [&](int wr) {
+            return std::any_of(r.lifts.begin(), r.lifts.end(), [&](const Liftwertung &y) {
+                return y.wertungsrichterId == wr && y.startnummer == x.startnummer && y.tanz == x.tanz;
+            });
+        });
+        if (2 * stimmen > std::ssize(gericht))
+            l.push_back({x.startnummer, x.tanz});
+    }
+    return l;
 }
 
 std::vector<std::string> offenePunkteImTurnier(const Veranstaltung &v, const Turnier &t, const Abschlussangaben &a)

@@ -4052,7 +4052,7 @@ void AblaufSeite::zeigeLosung(const Turnier &t, const Runde &r)
     const bool gelost = losbar && hatAuslosung(r);
     const bool partner = mitPartnerlosung(t, regelnDesTurniers(*m_k.v, t));
     zeigeGruppenwahl(t, r, gelost, partner);
-    m_losen->setVisible(losbar && !r.begegnungen && !partner);
+    m_losen->setVisible(losbar && !r.begegnungen && !partner && !auslosungSteht(r));
     m_partnerLosen->setVisible(partner);
     m_partnerLosen->setText(r.partner.empty() ? tr("Partner losen") : tr("Partner neu losen …"));
     setzeHauptaktion(m_partnerLosen, partner && r.partner.empty());
@@ -4318,7 +4318,7 @@ bool AblaufSeite::lose(int gruppen, int ri)
     const bool duell = istDuellfinale(*r);
     if (istPlatzierungsrunde(*r) && !r->einzelvortrag && !solo && !duell)
         return false;
-    if (r->begegnungen || mitPartnerlosung(*t, regelnDesTurniers(*m_k.v, *t))) // Setzliste bzw. „Partner losen“
+    if (auslosungSteht(*r) || r->begegnungen || mitPartnerlosung(*t, regelnDesTurniers(*m_k.v, *t))) // Setzliste bzw. „Partner losen“
         return false;
     // Liegt schon eine Auslosung vor, wird nie stillschweigend neu gelost.
     if (hatAuslosung(*r)

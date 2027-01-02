@@ -1103,7 +1103,7 @@ void Hauptfenster::closeEvent(QCloseEvent *e)
 {
     auto *liga = findChild<LigaFenster *>();
     auto *serie = findChild<SerienFenster *>();
-    if (!m_video->darfEnden())
+    if (!m_video->darfEnden() || !m_netz->darfEnden())
         e->ignore();
     else if (liga && liga->isVisible() && !liga->close()) // ungespeicherte Ligatabelle
         e->ignore();

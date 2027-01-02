@@ -19,6 +19,7 @@ P0: falsches Ergebnis oder Datenverlust im normalen Ablauf. P1: Turnier blockier
 | 2.1.2027, nur die Korrekturen der Runde 4 | `4af4c4ad` | 4 | 0 | 0 | 1 | 2 | 3 | 3 | `pruefung-2027-01-01-runde-4.md`, Abschnitt 8 |
 | 02.01.2027, Umbau Dialoge, Netz und Video gegengelesen (nur alt gegen neu) | `686ea68e`, `13780c54` | 2 | 0 | 0 | 0 | 0 | 0 | 0 | kein eigener Bericht |
 | 02.01.2027, Umbau der fünf kleineren großen Klassen gegengelesen (nur alt gegen neu) | `ab694e1a`, `13bf1355`, `82c99e42` | 2 | 0 | 0 | 0 | 1 | 1 | 1 | kein eigener Bericht; P3 ist eine Vorsichtsmaßnahme am Rahmenzeiger des Hauptfensters |
+| 2.1.2027, Runde 5, ohne TAF-Prüfer | `470c2c4c` | 27 | 1 | 9 | 62 | 83 | 155 | 91 | `pruefung-2027-01-02-runde-5.md` |
 
 Ein Fragezeichen heißt: nicht festgehalten. In der Nacht zum 30.12. wurden P0 und P1 gleich behoben, ihre Zahl steht nirgends. Die 56 P3 und rund 50 P2 der ersten Runde sind die Einträge der damaligen Restliste.
 
@@ -28,6 +29,8 @@ In Runde 3 kannten die Prüfer die offenen P2 und P3 der Runde 2 und meldeten si
 
 In Runde 4 stehen die Stufen, die die Prüfer gemeldet haben; ein doppelter Befund zählt einmal. Nach der Gegenprüfung von fünfzehn Fällen sind es 0 P0, 1 P1, 46 P2 und 50 P3: Beide gemeldeten P1 wurden P2, ein P2 wurde P1, ein P2 wurde P3. Bekannte offene Punkte sind wie in Runde 3 nicht noch einmal gemeldet. Nicht mitgezählt ist der ausgeblendete Abzug der Chairperson, den zwei Prüfer meldeten, weil er so gewollt ist. 5 P2 und 3 P3 stammen vom Prüfer für die Testqualität, der in Runde 3 fehlte; die 5 P2 sind Testlücken, keine Fehler im Programm.
 
+In Runde 5 kannten die Prüfer die bekannten Punkte nicht und meldeten sie deshalb mit; P2, P3 und Summe sind nicht mit den Runden 3 und 4 vergleichbar. Vier Befunde meldeten zwei Prüfer, sie zählen einmal. Nach Gegenprüfung und Abgleich sind es 0 P0, 5 P1, 52 P2 und 89 P3, zusammen 146: Vier Befunde sind widerlegt, darunter der P0, fünf weitere sind bewusst so. „Davon neu“ zählt ohne diese neun. Vier Prüfer (Fensterlayout, Fernsehgrafik, UX, Video-Laie) liefen mit einem anderen Modell als in Runde 4. Nicht mitgezählt ist der Fund der Leitung, dass die Szenarien der Zertifizierung auf GitHub nicht laufen.
+
 Zwei Befunde der zweiten Runde vom 31.12. meldeten beide Prüfergruppen, zusammen sind es deshalb 222 statt 224. Als neu gilt, was in keinem früheren Bericht steht.
 
 ## Verlauf
@@ -35,6 +38,8 @@ Zwei Befunde der zweiten Runde vom 31.12. meldeten beide Prüfergruppen, zusamme
 Vergleichbar sind die drei Zeilen mit 22 Prüfern: 158, 153 und 155 Befunde. P0 und P1 zusammen gingen von 20 auf 13 zurück und liegen jetzt bei 17. Ein sinkender Trend ist das nicht.
 
 Die Runden 3 und 4 sind untereinander am ehesten vergleichbar: Die Summe stieg von 82 auf 97, ohne die Testqualität auf 89. P0 und P1 zusammen gingen von 14 auf 2 zurück; in den 14 sind Hochstufungen aus Runde 3 enthalten. 63 der 97 Befunde aus Runde 4 sind nach Angabe der Prüfer Folge oder Lücke einer früheren Korrektur, 4 weitere zum Teil.
+
+Von Runde 4 zu Runde 5 sind vor allem P0, P1 und die neuen Befunde vergleichbar: Bestätigte P1 stiegen von 1 auf 5, neue Befunde gingen von 94 auf 91 zurück. Aus früheren Korrekturen stammen 34 der 91, davon 3 der 5 P1.
 
 | Herkunft, Runde 2 vom 31.12. | 22 bisherige | 6 neue |
 |---|---|---|
