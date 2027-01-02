@@ -13,6 +13,7 @@
 #include "hilfefenster.h"
 #include "programmstil.h"
 #include "regelstandabgleich.h"
+#include "seitenleiste.h"
 #include "sprache.h"
 #include "sprachmenue.h"
 #include "daten/regelwerkdatei.h"
@@ -201,70 +202,6 @@ private:
     std::function<bool(QWidget *, bool)> m_schlucken;
 };
 
-// Liste der Seitenleiste: so hoch wie ihr Inhalt; wird es eng, gibt sie bis auf `kZeilenMindestens` nach und rollt.
-template<typename Liste>
-class Inhaltsliste final : public Liste {
-public:
-    QSize sizeHint() const override { return {Liste::sizeHint().width(), this->maximumHeight()}; }
-    void setzeInhalt(int zeilen, int zeile, int rand)
-    {
-        constexpr int kZeilenMindestens = 3;
-        this->setMinimumHeight(std::min(zeilen, kZeilenMindestens) * zeile + rand);
-        this->setMaximumHeight(zeilen * zeile + rand);
-        this->updateGeometry();
-        if (this->parentWidget() && this->parentWidget()->layout())
-            this->parentWidget()->layout()->activate(); // gleich, sonst rollt die Liste erst kurz
-    }
-};
-
-// Zeilenhöhe der Navigation ohne Stylesheet: Der Systemstil zeichnet die Zeile,
-// nur die Höhe wächst um `zusatz` Pixel.
-class Zeilenabstand final : public QStyledItemDelegate {
-public:
-    explicit Zeilenabstand(QObject *eltern, int zusatz = 8) : QStyledItemDelegate(eltern), m_zusatz(zusatz) {}
-
-    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
-    {
-        QSize s = QStyledItemDelegate::sizeHint(option, index);
-        s.rheight() += m_zusatz;
-        return s;
-    }
-
-private:
-    int m_zusatz;
-};
-
-// Turnierliste: Ein Name, der nicht in die Spalte passt, bricht um; die Zeile wird so hoch wie nötig.
-class Namensumbruch final : public QStyledItemDelegate {
-public:
-    explicit Namensumbruch(QTreeWidget *baum, int zusatz = 8) : QStyledItemDelegate(baum), m_baum(baum), m_zusatz(zusatz) {}
-
-    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
-    {
-        QSize s = QStyledItemDelegate::sizeHint(option, index);
-        s.rheight() += m_zusatz;
-        if (index.column() != 0)
-            return s;
-        QStyleOptionViewItem o = option;
-        initStyleOption(&o, index);
-        int tiefe = 1;
-        for (QModelIndex e = index.parent(); e.isValid(); e = e.parent())
-            ++tiefe;
-        const int deko = o.icon.isNull() ? 0 : o.decorationSize.width() + 6;
-        const int breite = m_baum->header()->sectionSize(0) - tiefe * m_baum->indentation() - deko - 10;
-        if (breite < 40)
-            return s;
-        const QFontMetrics fm(o.font);
-        const int hoehe = fm.boundingRect(QRect(0, 0, breite, 10000), Qt::TextWordWrap, o.text).height();
-        s.setHeight(std::max(s.height(), hoehe + m_zusatz));
-        return s;
-    }
-
-private:
-    QTreeWidget *m_baum;
-    int m_zusatz;
-};
-
 constexpr quint16 kStartPort = 8090;
 constexpr int kPortVersuche = 20;
 constexpr int kSpeicherVerzoegerung = 1000; // ms nach der letzten Änderung
@@ -277,70 +214,6 @@ QString lokaleAdresse()
             return a.toString();
     }
     return QStringLiteral("localhost");
-}
-
-enum Rolle { RolleArt = Qt::UserRole, RolleTurnier, RolleTag, RolleFlaeche };
-
-bool istTurnierArt(Seitenart a)
-{
-    return a == Seitenart::Turnier;
-}
-
-// Zustandszeichen, -farbe und -symbol: gemeinsam mit der Turniertabelle (seiten.h).
-
-// Turnierzeile der Navigation: Name (Spalte 0, mit Zustandszeichen), Kurzstand
-// wie im Menü „Turnier öffnen“ (Spalte 1). Spalte 0 trägt in der ToolTip-Rolle
-// den Suchtext des Filters; sie bleibt unangetastet.
-void setzeNavigationsZeile(QTreeWidgetItem *item, const Veranstaltung &v, int i, bool turniertag)
-{
-    const Turnier &t = v.turniere[static_cast<size_t>(i)];
-    const Turnierstand st = anzeigestand(v, t);
-    const Turnier *fuehrend = fuehrendesTurnier(v, t);
-    item->setText(0, turnierNavigationsTitel(t, i));
-    item->setIcon(0, zustandsSymbol(st.zustand));
-    // Noch nicht begonnen: Startzeit, dazu die Anwesenheit kurz („14:30 · 20/21“).
-    QString rechts = anzeigeKurzstand(st.kurz);
-    if (st.zustand == Turnierzustand::NichtBegonnen) {
-        const Checkinstand da = checkinStand(t);
-        if (!fuehrend)
-            rechts = da.gesamt > 0 && (turniertag || da.fertig > 0) ? QStringLiteral("%1/%2").arg(da.fertig).arg(da.gesamt) : QString();
-        const QString zeit = QString::fromStdString(t.uhrzeit);
-        rechts = zeit.isEmpty() || rechts.isEmpty() ? zeit + rechts : zeit + QStringLiteral(" · ") + rechts;
-    }
-    item->setText(1, rechts);
-    item->setTextAlignment(1, Qt::AlignRight | Qt::AlignVCenter);
-    item->setForeground(1, farbe(Farbrolle::Gedaempft));
-    // Die Leiste ist schmal: „fertig“ genügt, was noch offen ist, steht im Tooltip.
-    QString hinweis = kernText(standText(st));
-    if (st.endeOffen && !fuehrend) {
-        item->setText(1, hinweis);
-        hinweis += QStringLiteral(" · ") + anzeigeKurzstand(st.kurz);
-    }
-    if (fuehrend) {
-        hinweis += QObject::tr(" – tanzt gemeinsam mit „%1“").arg(anzeigeBezeichnung(QString::fromStdString(fuehrend->titel)));
-    } else if (st.zustand == Turnierzustand::Laeuft && !t.runden.empty()) {
-        hinweis += QObject::tr(" – %1 mit %2").arg(anzeigeRunde(v, t, static_cast<int>(t.runden.size()) - 1))
-                       .arg(t.runden.back().startnummern.size());
-    } else if (st.zustand == Turnierzustand::NichtBegonnen || st.zustand == Turnierzustand::Laeuft) {
-        const Checkinstand da = checkinStand(t);
-        hinweis += QObject::tr(" – %1 von %2 anwesend").arg(da.fertig).arg(da.gesamt);
-        if (da.fehlen)
-            hinweis += QObject::tr(", %1 als fehlend vermerkt").arg(da.fehlen);
-    }
-    item->setToolTip(1, hinweis);
-}
-
-// Stammdaten auf- oder zugeklappt: gemerkt je Betriebsart, nicht je Veranstaltung.
-QString stammdatenSchluessel(bool turniertag)
-{
-    return turniertag ? QStringLiteral("seitenleiste/stammdatenTurniertag") : QStringLiteral("seitenleiste/stammdatenVorbereitung");
-}
-
-// Programmseitig auf- und zuklappen, ohne es als Wunsch des Nutzers zu merken.
-void klappe(QTreeWidgetItem *i, bool offen)
-{
-    const QSignalBlocker b(i->treeWidget());
-    i->setExpanded(offen);
 }
 
 } // namespace
@@ -360,10 +233,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     baueAusgaben();
     verbindeAblaufaktionen();
     setzeProgrammstil();
-    QWidget *leiste = baueLeiste();
+    baueLeiste();
     baueSeiten();
     QWidget *seitenRahmen = baueSeitenrahmen();
-    baueArbeitsteiler(leiste, seitenRahmen);
+    baueArbeitsteiler(seitenRahmen);
     baueAuswahl();
     baueZentral(seitenRahmen);
 
@@ -476,7 +349,7 @@ void Hauptfenster::uebernehmeDigiBogen(int id, int ri, int wr, int tanz)
         r->eingabe = Eingabeweg::Digital;
         bearbeitet();
         m_abgleichQuellen.clear();
-        navigationGewaehlt();
+        m_leiste->meldeWahl();
     }
 }
 
@@ -538,7 +411,7 @@ void Hauptfenster::digiBogenEntsperrt(int id, int ri, int wr, int tanz, const QS
                     begruendung.toStdString(), wer.toStdString());
     bearbeitet();
     m_abgleichQuellen.clear();
-    navigationGewaehlt();
+    m_leiste->meldeWahl();
 }
 
 void Hauptfenster::digiPaarFehlt(int id, int ri, int wr, int nr)
@@ -575,9 +448,8 @@ void Hauptfenster::verbindeKontext()
         bearbeitet();
     };
     m_kontext.turnierliste = [this] {
-        const QTreeWidgetItem *item = aktuellesItem();
-        const auto art = item ? static_cast<Seitenart>(item->data(0, RolleArt).toInt()) : Seitenart::Turniere;
-        baueNavigation(istTurnierArt(art) ? Seitenart::Turniere : art, -1);
+        const auto wahl = m_leiste->wahl();
+        baueNavigation(!wahl || wahl->art == Seitenart::Turnier ? Seitenart::Turniere : wahl->art, -1);
         bearbeitet();
     };
     m_kontext.zeigeTurnier = [this](int turnier) { oeffneTurnierfenster(turnier); };
@@ -780,178 +652,19 @@ void Hauptfenster::setzeProgrammstil()
     });
 }
 
-// Navigation links: oben die Turniere, unten Starter und die Stammdaten.
-QWidget *Hauptfenster::baueLeiste()
+void Hauptfenster::baueLeiste()
 {
-    auto *leiste = new QWidget;
-    leiste->setObjectName(QStringLiteral("navigationsleiste"));
-    auto *leisteLayout = new QVBoxLayout(leiste);
-    leisteLayout->setContentsMargins(0, 0, 0, 8);
-    leisteLayout->setSpacing(0);
-    // Kopf: Name der Veranstaltung (aktualisiereTitel), ohne Veranstaltung „Tanzturnier“.
-    m_marke = new QLabel(tr("Tanzturnier"));
-    m_marke->setObjectName(QStringLiteral("marke"));
-    m_marke->setTextFormat(Qt::PlainText);
-    m_marke->setWordWrap(true);
-    leisteLayout->addWidget(m_marke);
-    baueStammdatenNavigation();
-    baueTurnierfilter(leisteLayout);
-    baueTurniernavigation(leisteLayout);
-    baueOffeneListe(leisteLayout);
-    baueOeffnenKnopf(leisteLayout);
-    return leiste;
-}
-
-QTreeWidget *Hauptfenster::richteBaumEin(const QString &name, QTreeWidget *b)
-{
-    b->setObjectName(name);
-    b->setHeaderHidden(true);
-    // Ohne Stylesheet (Systemstil zeichnet): Rahmen und Zeilenhöhe im Code.
-    b->setFrameShape(QFrame::NoFrame);
-    b->setItemDelegate(new Zeilenabstand(b));
-    b->setIndentation(16);
-    b->setFocusPolicy(Qt::NoFocus);
-    b->setUniformRowHeights(true);
-    connect(b, &QTreeWidget::currentItemChanged, this, [this, b](QTreeWidgetItem *aktuell) {
-        if (aktuell && aktuell->flags().testFlag(Qt::ItemIsSelectable))
-            navigationsBaumGewaehlt(b);
-    });
-    // Klick auf einen Gruppenkopf: Die gezeigte Seite bleibt markiert.
-    connect(b, &QTreeWidget::itemSelectionChanged, this, [this, b] {
-        if (m_gewaehlt && m_gewaehlt->treeWidget() == b && b->selectedItems().isEmpty()) {
-            const QSignalBlocker sperre(b);
-            m_gewaehlt->setSelected(true);
-        }
-    });
-    return b;
-}
-
-void Hauptfenster::baueStammdatenNavigation()
-{
-    m_navigation = richteBaumEin(QStringLiteral("navigation"), new Inhaltsliste<QTreeWidget>);
-    m_navigation->setExpandsOnDoubleClick(false); // schon der einfache Klick klappt
-    connect(m_navigation, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *i) {
-        if (i->data(0, RolleArt).toInt() == static_cast<int>(Seitenart::Video))
-            oeffneVideo();
-        else if (i->childCount() > 0)
-            i->setExpanded(!i->isExpanded());
-    });
-    auto stammdatenGeklappt = [this](const QTreeWidgetItem *i) {
-        QSettings().setValue(stammdatenSchluessel(istTurniertag(m_veranstaltung)), i->isExpanded());
-        passeNavigationshoeheAn();
-        spiegeleNavigation();
-    };
-    connect(m_navigation, &QTreeWidget::itemExpanded, this, stammdatenGeklappt);
-    connect(m_navigation, &QTreeWidget::itemCollapsed, this, stammdatenGeklappt);
-}
-
-void Hauptfenster::baueTurnierfilter(QVBoxLayout *layout)
-{
-    m_turnierKopf = new QLabel(tr("TURNIERE"));
-    m_turnierKopf->setObjectName(QStringLiteral("abschnitt"));
-    layout->addWidget(m_turnierKopf);
-    m_filter = new QLineEdit;
-    m_filter->setObjectName(QStringLiteral("filter"));
-    m_filter->setPlaceholderText(tr("Turniere filtern …"));
-    m_filter->setClearButtonEnabled(true);
-    layout->addWidget(m_filter);
-    connect(m_filter, &QLineEdit::textChanged, this, &Hauptfenster::filtereTurniere);
-    // Auswahl nach Tag und Fläche; nur sichtbar, wenn es mehr als einen Tag
-    // bzw. mehr als eine Fläche gibt.
-    auto *auswahlZeile = new QHBoxLayout;
-    auswahlZeile->setContentsMargins(abstand::kKlein, abstand::kEng, abstand::kKlein, abstand::kKlein);
-    auswahlZeile->setSpacing(abstand::kKlein);
-    m_tagFilter = new QComboBox;
-    m_tagFilter->setObjectName(QStringLiteral("tagfilter"));
-    m_tagFilter->setToolTip(tr("Nur Turniere dieses Tages zeigen"));
-    m_tagFilter->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    m_tagFilter->setMinimumContentsLength(6);
-    m_flaechenFilter = new QComboBox;
-    m_flaechenFilter->setObjectName(QStringLiteral("flaechenfilter"));
-    m_flaechenFilter->setToolTip(tr("Nur Turniere auf dieser Fläche zeigen"));
-    m_flaechenFilter->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    m_flaechenFilter->setMinimumContentsLength(6);
-    auswahlZeile->addWidget(m_tagFilter, 1);
-    auswahlZeile->addWidget(m_flaechenFilter, 1);
-    layout->addLayout(auswahlZeile);
-    connect(m_tagFilter, &QComboBox::currentIndexChanged, this, [this] {
-        gruppiereNeu(); // der gewählte Tag gilt als aktueller Tag
-        filtereTurniere();
-    });
-    connect(m_flaechenFilter, &QComboBox::currentIndexChanged, this, &Hauptfenster::filtereTurniere);
-}
-
-void Hauptfenster::baueTurniernavigation(QVBoxLayout *layout)
-{
-    m_turnierNav = richteBaumEin(QStringLiteral("turniernavigation"), new QTreeWidget);
-    m_turnierNav->setRootIsDecorated(true);
-    // Spalte 0: Zustandszeichen und Turniername, Spalte 1: Kurzstand („VR: 36“).
-    m_turnierNav->setColumnCount(2);
-    m_turnierNav->header()->setStretchLastSection(false);
-    m_turnierNav->header()->setSectionResizeMode(0, QHeaderView::Stretch);
-    m_turnierNav->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    // Reicht die Breite nicht (die Seite rechts hat eine Mindestbreite), bricht ein langer
-    // Turniername in eine zweite Zeile um, statt mit „…“ abgeschnitten zu werden.
-    m_turnierNav->setUniformRowHeights(false);
-    m_turnierNav->setWordWrap(true);
-    m_turnierNav->setTextElideMode(Qt::ElideNone);
-    m_turnierNav->setItemDelegate(new Namensumbruch(m_turnierNav));
-    connect(m_turnierNav->header(), &QHeaderView::sectionResized, m_turnierNav, [this](int spalte) {
-        if (spalte == 0)
-            QTimer::singleShot(0, m_turnierNav, [this] { m_turnierNav->doItemsLayout(); });
-    });
-    layout->addWidget(m_turnierNav, 1);
-    auto gruppeGeklappt = [this](const QTreeWidgetItem *i) {
-        if (i->parent())
-            return;
-        m_klappwunsch.insert(i->data(0, RolleTag).toString(), i->isExpanded());
-        spiegeleNavigation();
-    };
-    connect(m_turnierNav, &QTreeWidget::itemExpanded, this, gruppeGeklappt);
-    connect(m_turnierNav, &QTreeWidget::itemExpanded, this, [this] { passeLeistenbreiteAn(); }, Qt::QueuedConnection);
-    connect(m_turnierNav, &QTreeWidget::itemCollapsed, this, gruppeGeklappt);
-    connect(m_turnierNav, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem *i) {
-        if (i->data(0, RolleArt).toInt() == static_cast<int>(Seitenart::Turnier))
-            oeffneTurnierfenster(i->data(0, RolleTurnier).toInt());
-    });
-}
-
-void Hauptfenster::baueOffeneListe(QVBoxLayout *layout)
-{
-    m_offenKopf = new QLabel(tr("GEÖFFNETE TURNIERFENSTER"));
-    m_offenKopf->setObjectName(QStringLiteral("abschnitt"));
-    layout->addWidget(m_offenKopf);
-    m_offeneListe = new Inhaltsliste<QListWidget>;
-    m_offeneListe->setObjectName(QStringLiteral("offene"));
-    m_offeneListe->setFrameShape(QFrame::NoFrame);
-    m_offeneListe->setItemDelegate(new Zeilenabstand(m_offeneListe, 6));
-    m_offeneListe->setFocusPolicy(Qt::NoFocus);
-    m_offeneListe->setToolTip(tr("Klick holt das Turnierfenster nach vorne"));
-    layout->addWidget(m_offeneListe);
-    layout->addSpacing(abstand::kKlein);
-    layout->addWidget(m_navigation);
-    connect(m_offeneListe, &QListWidget::itemClicked, this, [this](QListWidgetItem *i) {
-        const auto *f = m_fenster.value(m_offeneListe->row(i)).data();
-        if (f)
+    m_leiste = new Seitenleiste(m_veranstaltung, this);
+    connect(m_leiste, &Seitenleiste::seiteGewaehlt, this, &Hauptfenster::ladeSeite);
+    connect(m_leiste, &Seitenleiste::turnierGewuenscht, this, &Hauptfenster::oeffneTurnierfenster);
+    connect(m_leiste, &Seitenleiste::fensterGewuenscht, this, [this](int zeile) {
+        if (const auto *f = m_fenster.value(zeile).data())
             oeffneTurnierfenster(f->turnierIndex());
     });
-}
-
-void Hauptfenster::baueOeffnenKnopf(QVBoxLayout *layout)
-{
-    layout->addSpacing(abstand::kKlein);
-    auto *knoepfe = new QHBoxLayout;
-    knoepfe->setContentsMargins(8, 0, 8, 0);
-    auto *oeffnen = new QPushButton(tr("Turnier öffnen"));
-    oeffnen->setToolTip(tr("Turnier in einem eigenen Fenster öffnen (auch Doppelklick auf ein Turnier in der "
-                           "Liste; ein einfacher Klick zeigt die Turnierdaten)"));
-    auto *oeffnenMenue = new QMenu(oeffnen);
-    connect(oeffnenMenue, &QMenu::aboutToShow, this, [this, oeffnenMenue] { fuelleOeffnenMenue(oeffnenMenue); });
-    oeffnen->setMenu(oeffnenMenue);
-    // B24: kein eigenes „+ Turnier“ mehr; neue Turniere über Menü Turnier → Neues Turnier
-    // oder die Seite „Turniere der Veranstaltung“.
-    knoepfe->addWidget(oeffnen, 1);
-    layout->addLayout(knoepfe);
+    connect(m_leiste, &Seitenleiste::videoGewuenscht, this, [this] { oeffneVideo(); });
+    connect(m_leiste, &Seitenleiste::gefiltert, this, [this](const Turnierfilter &f, const QString &text) {
+        m_uebersicht->setzeFilter({f.tag.value_or(QString()).toStdString(), f.flaeche}, text);
+    });
 }
 
 // Arbeitsseiten rechts
@@ -1005,7 +718,7 @@ void Hauptfenster::verbindeUebersicht()
     // Tageswechsel: „Als Nächstes“ gilt ab Mitternacht für den neuen Tag.
     connect(m_uebersicht, &UebersichtSeite::minuteVergangen, this, [this] {
         if (!zeigtAuswahl())
-            gruppiereNeu();
+            m_leiste->gruppiereNeu();
     });
 }
 
@@ -1041,8 +754,25 @@ QWidget *Hauptfenster::baueSeitenrahmen()
     return seitenRahmen;
 }
 
-void Hauptfenster::baueArbeitsteiler(QWidget *leiste, QWidget *seitenRahmen)
+void Hauptfenster::verbindeRahmen()
 {
+    m_leiste->verbindeRahmen(m_rahmen);
+    connect(m_rahmen, &NativRahmen::aktion, this, [this](const QString &name) {
+        if (zeigtAuswahl())
+            return;
+        // Was gerade nicht geht, zeigt die Leiste nicht (schalteNebenAktionen).
+        if (name == QLatin1String("digis"))
+            zeigeDigiUebersicht(m_server, this);
+        else if (name == QLatin1String("checkin"))
+            oeffneCheckinHeute();
+        else if (name == QLatin1String("drucken")) // rein lesend, auch „nur Ansicht“
+            oeffneDruckDialog(gewaehltesTurnier(), -1);
+    });
+}
+
+void Hauptfenster::baueArbeitsteiler(QWidget *seitenRahmen)
+{
+    QWidget *leiste = m_leiste->widget();
     auto *split = new QSplitter;
     m_rahmen = NativRahmen::erzeuge(this);
     if (m_rahmen) {
@@ -1061,6 +791,7 @@ void Hauptfenster::baueArbeitsteiler(QWidget *leiste, QWidget *seitenRahmen)
     split->setSizes({m_rahmen ? 270 : 260, 1000});
     split->setObjectName(QStringLiteral("arbeitsteiler"));
     m_arbeit = split;
+    m_leiste->setzeTeiler(split);
 }
 
 void Hauptfenster::baueAuswahl()
@@ -1509,10 +1240,10 @@ void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
     ergaenzeTurniertageAusTiteln(m_veranstaltung);
     belegeRegelwerkVor(m_veranstaltung);
     waehleRegelwerk();
-    m_klappwunsch.clear();
+    m_leiste->neueVeranstaltung();
     zeigeArbeitsbereich();
     baueNavigation(m_veranstaltung.turniere.empty() ? Seitenart::Veranstaltung : Seitenart::Uebersicht, -1);
-    m_turnierNav->verticalScrollBar()->setValue(0);
+    m_leiste->rolleNachOben();
     aktualisiereTitel();
     m_serverTakt->stop();
     m_server.setzeVeranstaltung(m_veranstaltung);
@@ -1606,7 +1337,7 @@ void Hauptfenster::bearbeitet()
 // einfärben, offene Turnierfenster ebenso (Symbole tragen Farben).
 void Hauptfenster::aktualisiereNavigationsfarben()
 {
-    aktualisiereNavigationszeilen();
+    m_leiste->aktualisiereZeilen();
     fuelleOffeneListe();
 }
 
@@ -1668,7 +1399,7 @@ void Hauptfenster::schliesseTurnierfenster()
         f->close();
     m_fenster.clear();
     m_abgleichQuellen.clear();
-    if (m_offeneListe)
+    if (m_leiste)
         fuelleOffeneListe();
 }
 
@@ -1725,7 +1456,7 @@ void Hauptfenster::abgleichen()
     // Änderungen aus einem Turnierfenster: die gezeigte Seite des Hauptfensters
     // nachladen – nicht, wenn auch dort gerade bearbeitet wurde (Fokus bleibt).
     if (!quellen.isEmpty() && !ausHaupt && !zeigtAuswahl())
-        navigationGewaehlt();
+        m_leiste->meldeWahl();
     fuelleOffeneListe();
 }
 
@@ -1837,8 +1568,8 @@ QString Hauptfenster::checkinTagHeute() const
     const std::string heute = (m_heute.isValid() ? m_heute : turnierdatum()).toString(Qt::ISODate).toStdString();
     const std::string tag = checkinStarttag(m_veranstaltung, heute);
     // Der Tagesfilter der Turnierliste zählt nur, wenn heute nicht getanzt wird: Sonst wäre ein anderer Tag unbemerkt vorbelegt.
-    if (!tag.empty() && tag != heute && m_tagFilter->currentIndex() > 0)
-        return m_tagFilter->currentData().toString();
+    if (!tag.empty() && tag != heute && tagFilter()->currentIndex() > 0)
+        return tagFilter()->currentData().toString();
     return QString::fromStdString(tag);
 }
 
@@ -1969,7 +1700,7 @@ VideoSteuerung *Hauptfenster::oeffneVideo(int turnier)
 void Hauptfenster::resizeEvent(QResizeEvent *e)
 {
     QMainWindow::resizeEvent(e);
-    QTimer::singleShot(0, this, [this] { passeLeistenbreiteAn(); });
+    QTimer::singleShot(0, this, [this] { m_leiste->passeBreiteAn(); });
 }
 
 void Hauptfenster::showEvent(QShowEvent *e)
@@ -2050,249 +1781,27 @@ void Hauptfenster::baueFensterMenue()
     });
 }
 
-void Hauptfenster::verbindeRahmen()
-{
-    connect(m_rahmen, &NativRahmen::gewaehlt, this, &Hauptfenster::waehleNavigation);
-    connect(m_rahmen, &NativRahmen::geoeffnet, this, [this](const QString &id) {
-        if (id.startsWith(QLatin1String("turnier:")))
-            oeffneTurnierfenster(id.section(QLatin1Char(':'), 1).toInt());
-    });
-    connect(m_rahmen, &NativRahmen::geklappt, this, [this](const QString &id, bool offen) {
-        QTreeWidgetItem *gruppe = nullptr;
-        if (id == QLatin1String("stammdaten")) {
-            gruppe = m_stammdaten;
-        } else {
-            for (int i = 0; i < m_turnierNav->topLevelItemCount() && !gruppe; ++i)
-                if (QStringLiteral("gruppe:") + m_turnierNav->topLevelItem(i)->data(0, RolleTag).toString() == id)
-                    gruppe = m_turnierNav->topLevelItem(i);
-        }
-        if (gruppe && gruppe->isExpanded() != offen)
-            gruppe->setExpanded(offen); // merkt den Wunsch und spiegelt zurück
-    });
-    connect(m_rahmen, &NativRahmen::gefiltert, this, [this](const QString &id, int index) {
-        QComboBox *box = id == QLatin1String("tag") ? m_tagFilter : m_flaechenFilter;
-        if (index >= 0 && index < box->count())
-            box->setCurrentIndex(index);
-    });
-    connect(m_rahmen, &NativRahmen::gesucht, this, [this](const QString &text) { m_filter->setText(text); });
-    connect(m_rahmen, &NativRahmen::aktion, this, [this](const QString &name) {
-        if (zeigtAuswahl())
-            return;
-        // Was gerade nicht geht, zeigt die Leiste nicht (schalteNebenAktionen).
-        if (name == QLatin1String("digis"))
-            zeigeDigiUebersicht(m_server, this);
-        else if (name == QLatin1String("checkin"))
-            oeffneCheckinHeute();
-        else if (name == QLatin1String("drucken")) // rein lesend, auch „nur Ansicht“
-            oeffneDruckDialog(gewaehltesTurnier(), -1);
-    });
-}
-
-void Hauptfenster::waehleNavigation(const QString &id)
-{
-    const QString art = id.section(QLatin1Char(':'), 0, 0);
-    const int nr = id.section(QLatin1Char(':'), 1).toInt();
-    if (art == QLatin1String("fenster")) {
-        if (const auto *f = m_fenster.value(nr).data())
-            oeffneTurnierfenster(f->turnierIndex());
-        spiegeleNavigation(); // Auswahl der Leiste bleibt auf der Seite
-        return;
-    }
-    if (art == QLatin1String("seite") && nr == static_cast<int>(Seitenart::Video)) {
-        oeffneVideo();
-        spiegeleNavigation(); // Auswahl der Leiste bleibt auf der Seite
-        return;
-    }
-    QTreeWidget *baum = art == QLatin1String("turnier") ? m_turnierNav : m_navigation;
-    const int rolle = art == QLatin1String("seite") ? RolleArt : RolleTurnier;
-    for (QTreeWidgetItemIterator it(baum); *it; ++it) {
-        const QVariant wert = (*it)->data(0, rolle);
-        if (wert.isValid() && wert.toInt() == nr && (*it)->flags().testFlag(Qt::ItemIsSelectable)) {
-            baum->setCurrentItem(*it); // löst den Seitenwechsel aus
-            return;
-        }
-    }
-}
-
-void Hauptfenster::spiegeleNavigation()
-{
-    if (!m_rahmen || m_spiegelnGeplant)
-        return;
-    m_spiegelnGeplant = true;
-    // Gesammelt: Neuaufbau, Filter und Auswahl ändern die Bäume in einem Zug.
-    QTimer::singleShot(0, this, [this] {
-        m_spiegelnGeplant = false;
-        const QTreeWidgetItem *aktuell = aktuellesItem();
-        QString auswahl;
-        auto zeile = [&](const QTreeWidgetItem *i) {
-            const auto art = static_cast<Seitenart>(i->data(0, RolleArt).toInt());
-            const int turnier = i->data(0, RolleTurnier).toInt();
-            QString id = QStringLiteral("seite:%1").arg(static_cast<int>(art));
-            QString symbol, zustand;
-            switch (art) {
-            case Seitenart::Veranstaltung: symbol = QStringLiteral("calendar"); break;
-            case Seitenart::Turniere: symbol = QStringLiteral("trophy"); break;
-            case Seitenart::Flaechen: symbol = QStringLiteral("square.dashed"); break;
-            case Seitenart::Wertungsrichter: symbol = QStringLiteral("checklist"); break;
-            case Seitenart::Offizielle: symbol = QStringLiteral("person.badge.key"); break;
-            case Seitenart::Panels: symbol = QStringLiteral("rectangle.3.group"); break;
-            case Seitenart::Uebersicht: symbol = QStringLiteral("chart.bar"); break;
-            case Seitenart::Zeitplan: symbol = QStringLiteral("clock"); break;
-            case Seitenart::Video: symbol = QStringLiteral("video"); break;
-            case Seitenart::Personalplan: symbol = QStringLiteral("person.badge.clock"); break;
-            case Seitenart::Starter: symbol = QStringLiteral("person.2"); break;
-            default:
-                id = QStringLiteral("turnier:%1").arg(turnier);
-                symbol = QStringLiteral("circle");
-                zustand = QStringLiteral("bereit");
-                if (turnier >= 0 && turnier < static_cast<int>(m_veranstaltung.turniere.size()))
-                    switch (zustandImAblauf(m_veranstaltung, m_veranstaltung.turniere[static_cast<size_t>(turnier)])) {
-                    case Turnierzustand::NichtBegonnen: break;
-                    case Turnierzustand::Laeuft:
-                        symbol = QStringLiteral("circle.inset.filled");
-                        zustand = QStringLiteral("laeuft");
-                        break;
-                    case Turnierzustand::Abgeschlossen:
-                        symbol = QStringLiteral("checkmark.circle.fill");
-                        zustand = QStringLiteral("erledigt");
-                        break;
-                    case Turnierzustand::Ausgefallen:
-                        symbol = QStringLiteral("xmark.circle");
-                        zustand = QStringLiteral("ausgefallen");
-                        break;
-                    }
-                break;
-            }
-            if (i == aktuell)
-                auswahl = id;
-            return QJsonObject{{QStringLiteral("id"), id},
-                               {QStringLiteral("titel"), i->text(0)},
-                               {QStringLiteral("symbol"), symbol},
-                               {QStringLiteral("zusatz"), i->text(1)},
-                               {QStringLiteral("hinweis"), i->toolTip(1)},
-                               {QStringLiteral("zustand"), zustand}};
-        };
-        auto abschnitt = [](const QString &id, const QString &titel, const QJsonArray &eintraege,
-                            const QString &symbol = {}, bool klappbar = false, bool offen = true, bool fuss = false) {
-            return QJsonObject{{QStringLiteral("id"), id},
-                               {QStringLiteral("titel"), titel},
-                               {QStringLiteral("symbol"), symbol},
-                               {QStringLiteral("klappbar"), klappbar},
-                               {QStringLiteral("offen"), offen},
-                               {QStringLiteral("fuss"), fuss},
-                               {QStringLiteral("eintraege"), eintraege}};
-        };
-        QJsonArray abschnitte;
-        for (int g = 0; g < m_turnierNav->topLevelItemCount(); ++g) {
-            const QTreeWidgetItem *gruppe = m_turnierNav->topLevelItem(g);
-            QJsonArray turniere;
-            for (int j = 0; j < gruppe->childCount(); ++j)
-                if (!gruppe->child(j)->isHidden())
-                    turniere.append(zeile(gruppe->child(j)));
-            const QString schluessel = gruppe->data(0, RolleTag).toString();
-            const bool fest = schluessel == QLatin1String("laeuft") || schluessel == QLatin1String("naechste");
-            if (!turniere.isEmpty())
-                abschnitte.append(abschnitt(QStringLiteral("gruppe:") + schluessel, gruppe->text(0), turniere,
-                                            schluessel == QLatin1String("erledigt") ? QStringLiteral("checkmark")
-                                                                                    : QStringLiteral("calendar"),
-                                            !fest, fest || gruppe->isExpanded()));
-        }
-        QJsonArray offen;
-        for (int i = 0; i < m_offeneListe->count(); ++i)
-            offen.append(QJsonObject{{QStringLiteral("id"), QStringLiteral("fenster:%1").arg(i)},
-                                     {QStringLiteral("titel"), m_offeneListe->item(i)->text()},
-                                     {QStringLiteral("symbol"), QStringLiteral("macwindow")},
-                                     {QStringLiteral("zusatz"), QString()},
-                                     {QStringLiteral("hinweis"), QString()},
-                                     {QStringLiteral("zustand"), QString()}});
-        if (!offen.isEmpty())
-            abschnitte.append(abschnitt(QStringLiteral("fenster"), tr("Geöffnete Fenster"), offen));
-        // Unten fest: Starter (und Zusatzansichten), darunter die Stammdaten.
-        QJsonArray schnell, stammdaten;
-        for (int i = 0; i < m_navigation->topLevelItemCount(); ++i)
-            if (m_navigation->topLevelItem(i) != m_stammdaten)
-                schnell.append(zeile(m_navigation->topLevelItem(i)));
-        for (int i = 0; m_stammdaten && i < m_stammdaten->childCount(); ++i)
-            stammdaten.append(zeile(m_stammdaten->child(i)));
-        abschnitte.append(abschnitt(QStringLiteral("schnell"), QString(), schnell, QString(), false, true, true));
-        abschnitte.append(abschnitt(QStringLiteral("stammdaten"), tr("Stammdaten"), stammdaten, QStringLiteral("folder"),
-                                    true, m_stammdaten && m_stammdaten->isExpanded(), true));
-        // Filter nur, wenn es etwas zu wählen gibt (mehrere Tage bzw. Flächen).
-        QJsonArray filter;
-        for (const auto &[id, box] : {std::pair{QStringLiteral("tag"), m_tagFilter}, {QStringLiteral("flaeche"), m_flaechenFilter}}) {
-            if (box->count() <= 2)
-                continue;
-            QJsonArray optionen;
-            for (int i = 0; i < box->count(); ++i)
-                optionen.append(box->itemText(i));
-            filter.append(QJsonObject{{QStringLiteral("id"), id},
-                                      {QStringLiteral("titel"), id == QLatin1String("tag") ? tr("Tag") : tr("Fläche")},
-                                      {QStringLiteral("wahl"), box->currentIndex()},
-                                      {QStringLiteral("optionen"), optionen}});
-        }
-        m_rahmen->setzeStand({{QStringLiteral("titel"), QString::fromStdString(m_veranstaltung.titel)},
-                              {QStringLiteral("auswahl"), auswahl},
-                              {QStringLiteral("filter"), filter},
-                              {QStringLiteral("abschnitte"), abschnitte}});
-    });
-}
-
 void Hauptfenster::fuelleOffeneListe()
 {
-    const auto alle = turnierfenster();
-    m_offeneListe->clear();
-    for (TurnierFenster *f : alle) {
+    QList<Seitenleiste::OffenesFenster> offen;
+    for (const TurnierFenster *f : turnierfenster()) {
         const int index = f->turnierIndex();
         const QString titel = index >= 0 && index < static_cast<int>(m_veranstaltung.turniere.size())
                                   ? turnierNavigationsTitel(m_veranstaltung.turniere[static_cast<size_t>(index)], index) + titelzusatz(m_veranstaltung, index)
                                   : f->titel();
-        auto *i = new QListWidgetItem(titel, m_offeneListe);
-        i->setToolTip(f->standText());
-        // B24: Zustandszeichen wie in der Navigation.
-        if (index >= 0 && index < static_cast<int>(m_veranstaltung.turniere.size()))
-            i->setIcon(zustandsSymbol(anzeigestand(m_veranstaltung, m_veranstaltung.turniere[static_cast<size_t>(index)]).zustand));
+        offen.append({index, titel, f->standText()});
     }
-    const int zeile = std::max(m_offeneListe->sizeHintForRow(0), 22);
-    static_cast<Inhaltsliste<QListWidget> *>(m_offeneListe)->setzeInhalt(std::min<int>(static_cast<int>(alle.size()), 5), zeile, 6);
-    m_offeneListe->setVisible(!alle.isEmpty());
-    m_offenKopf->setVisible(!alle.isEmpty());
-    spiegeleNavigation();
+    m_leiste->setzeOffeneFenster(offen);
 }
 
-void Hauptfenster::fuelleOeffnenMenue(QMenu *menue)
-{
-    menue->clear();
-    if (m_veranstaltung.turniere.empty()) {
-        menue->addAction(tr("Noch keine Turniere"))->setEnabled(false);
-        return;
-    }
-    for (const auto &[tag, indizes] : turniereNachTagen(m_veranstaltung)) {
-        const QDate d = QDate::fromString(QString::fromStdString(tag), Qt::ISODate);
-        int fertig = 0;
-        for (int i : indizes)
-            fertig += anzeigestand(m_veranstaltung, m_veranstaltung.turniere[static_cast<size_t>(i)]).zustand == Turnierzustand::Abgeschlossen;
-        QAction *kopf = menue->addAction(
-            tr("%1  (%2 von %3 erledigt)")
-                .arg(d.isValid() ? QLocale().toString(d, datumsmuster(QStringLiteral("dddd, dd.MM.yyyy"))) : tr("Ohne Datum"))
-                .arg(fertig)
-                .arg(indizes.size()));
-        QFont fett = kopf->font();
-        fett.setBold(true);
-        kopf->setFont(fett);
-        kopf->setEnabled(false);
-        for (int i : indizes) {
-            const Turnier &t = m_veranstaltung.turniere[static_cast<size_t>(i)];
-            const Turnierstand st = anzeigestand(m_veranstaltung, t);
-            QString text = QStringLiteral("%1   %2").arg(zustandsZeichen(st.zustand), turnierNavigationsTitel(t, i));
-            if (!t.uhrzeit.empty())
-                text = QString::fromStdString(t.uhrzeit) + QStringLiteral("   ") + text;
-            if (!st.kurz.empty())
-                text += QStringLiteral("   —  ") + anzeigeKurzstand(st.kurz);
-            menue->addAction(text, this, [this, i] { oeffneTurnierfenster(i); });
-        }
-        menue->addSeparator();
-    }
-}
+void Hauptfenster::fuelleOeffnenMenue(QMenu *menue) { m_leiste->fuelleOeffnenMenue(menue); }
+
+QLineEdit *Hauptfenster::turnierFilter() const { return m_leiste->turnierFilter(); }
+QComboBox *Hauptfenster::tagFilter() const { return m_leiste->tagFilter(); }
+QComboBox *Hauptfenster::flaechenFilter() const { return m_leiste->flaechenFilter(); }
+QListWidget *Hauptfenster::offeneTurniere() const { return m_leiste->offeneTurniere(); }
+QTreeWidget *Hauptfenster::turnierNavigation() const { return m_leiste->turnierNavigation(); }
+QLabel *Hauptfenster::veranstaltungsKopf() const { return m_leiste->kopf(); }
 
 void Hauptfenster::neuesTurnier()
 {
@@ -2312,14 +1821,7 @@ void Hauptfenster::neuesTurnier()
 void Hauptfenster::zeigeSeite(Seitenart art, int turnier)
 {
     if (art == Seitenart::Startliste || art == Seitenart::Runden || art == Seitenart::Ergebnis) {
-        QTreeWidgetItem *turnierItem = nullptr;
-        for (QTreeWidgetItemIterator it(m_turnierNav); *it; ++it)
-            if ((*it)->data(0, RolleTurnier).toInt() == turnier) {
-                turnierItem = *it;
-                break;
-            }
-        if (turnierItem && (turnierItem->isHidden() || (turnierItem->parent() && turnierItem->parent()->isHidden())))
-            hebeTurnierFilterAuf();
+        m_leiste->zeigeTurnierzeile(turnier);
         TurnierFenster *f = oeffneTurnierfenster(turnier);
         if (!f)
             return;
@@ -2328,24 +1830,7 @@ void Hauptfenster::zeigeSeite(Seitenart art, int turnier)
         return;
     }
     zeigeArbeitsbereich();
-    for (QTreeWidget *baum : {m_navigation, m_turnierNav}) {
-        for (QTreeWidgetItemIterator it(baum); *it; ++it) {
-            if ((*it)->data(0, RolleArt).toInt() == static_cast<int>(art)
-                && (!istTurnierArt(art) || (*it)->data(0, RolleTurnier).toInt() == turnier)) {
-                if ((*it)->isHidden() || ((*it)->parent() && (*it)->parent()->isHidden())) {
-                    hebeTurnierFilterAuf(); // gefiltert: Filter aufheben, damit die Auswahl sichtbar ist
-                    zeigeSeite(art, turnier); // die Liste kann neu gruppiert sein
-                    return;
-                }
-                if ((*it)->parent())
-                    klappe((*it)->parent(), true);
-                passeNavigationshoeheAn();
-                baum->setCurrentItem(*it);
-                navigationsBaumGewaehlt(baum); // auch wenn die Seite schon gewählt war: neu laden
-                return;
-            }
-        }
-    }
+    m_leiste->waehle(art, turnier);
 }
 
 // Logo und Sponsoren der Zeitplan-Displays; Unlesbares bleibt weg.
@@ -2404,23 +1889,17 @@ void Hauptfenster::baueNavigation(Seitenart art, int turnier, bool nutzer)
     m_verband->zeigeWdsfKnopf();
     m_verband->zeigeLizenzhinweis();
     m_turnierSeite->vergissGeloeschte();
-    if (fuelleNavigation(art, turnier)->isHidden() && nutzer) {
-        hebeTurnierFilterAuf();
-        fuelleNavigation(art, turnier);
-    }
-    if (nutzer && m_gewaehlt->treeWidget() == m_turnierNav)
-        m_turnierNav->scrollToItem(m_gewaehlt);
-    navigationGewaehlt();
+    m_leiste->baue(art, turnier, nutzer);
 }
 
 Hauptfenster::Seitenwahl Hauptfenster::seitenwahl() const
 {
-    if (zeigtAuswahl() || !m_gewaehlt)
+    const auto wahl = m_leiste->wahl();
+    if (zeigtAuswahl() || !wahl)
         return {Seitenart::Uebersicht};
-    const auto art = static_cast<Seitenart>(m_gewaehlt->data(0, RolleArt).toInt());
-    const int i = m_gewaehlt->data(0, RolleTurnier).toInt();
+    const int i = wahl->turnier;
     const bool gueltig = i >= 0 && i < static_cast<int>(m_veranstaltung.turniere.size());
-    return {art, gueltig ? m_veranstaltung.turniere[static_cast<size_t>(i)].id : 0, i};
+    return {wahl->art, gueltig ? m_veranstaltung.turniere[static_cast<size_t>(i)].id : 0, i};
 }
 
 void Hauptfenster::zeigeWieder(Seitenwahl w)
@@ -2445,326 +1924,22 @@ void Hauptfenster::zieheLeisteNach()
 {
     if (m_pruefung)
         m_pruefung->nachziehen();
-    gruppiereNeu();
+    m_leiste->gruppiereNeu();
     m_uebersicht->nachziehen();
     if (m_stapel->currentWidget() == m_zeitplan)
         m_zeitplan->nachziehen(); // geänderte Meldungen ändern Gruppen und Dauern
     if (m_stapel->currentWidget() == m_personalplan)
         m_personalplan->nachziehen();
-    aktualisiereNavigationszeilen();
+    m_leiste->aktualisiereZeilen();
 }
 
-void Hauptfenster::aktualisiereNavigationszeilen()
+void Hauptfenster::ladeSeite(Seitenart art, int turnier)
 {
-    const bool turniertag = istTurniertag(m_veranstaltung);
-    for (QTreeWidgetItemIterator it(m_turnierNav); *it; ++it) {
-        const int t = (*it)->data(0, RolleTurnier).toInt();
-        if (t >= 0 && t < static_cast<int>(m_veranstaltung.turniere.size()))
-            setzeNavigationsZeile(*it, m_veranstaltung, t, turniertag);
-    }
-}
-
-std::vector<Turniergruppe> Hauptfenster::aktuelleGruppen() const
-{
-    const QString tag = m_tagFilter->currentIndex() > 0 ? m_tagFilter->currentData().toString()
-                                                        : turnierdatum().toString(Qt::ISODate);
-    return turniergruppen(m_veranstaltung, tag.toStdString());
-}
-
-// Turnier gestartet, beendet, Zeit geändert oder Tag gewählt: Turniere in die
-// passende Gruppe setzen. Die Seite rechts und ihre Eingabe bleiben unberührt.
-void Hauptfenster::gruppiereNeu()
-{
-    if (aktuelleGruppen() == m_gruppen)
-        return;
-    const QTreeWidgetItem *item = aktuellesItem();
-    const auto art = item ? static_cast<Seitenart>(item->data(0, RolleArt).toInt()) : Seitenart::Uebersicht;
-    fuelleNavigation(art, item ? item->data(0, RolleTurnier).toInt() : -1);
-}
-
-bool Hauptfenster::gruppeOffen(const QString &schluessel) const
-{
-    if (const auto w = m_klappwunsch.constFind(schluessel); w != m_klappwunsch.cend())
-        return *w;
-    if (schluessel == QLatin1String("laeuft") || schluessel == QLatin1String("naechste"))
-        return true;
-    // Turniertag: Erledigtes und andere Tage zu. Vorbereitung: offen, solange es
-    // überschaubar bleibt.
-    return !istTurniertag(m_veranstaltung) && (m_gruppen.size() == 1 || m_veranstaltung.turniere.size() <= 40);
-}
-
-// Untere Liste: so hoch wie ihr sichtbarer Inhalt, gerollt wird nur in niedrigen Fenstern.
-void Hauptfenster::passeNavigationshoeheAn()
-{
-    int zeilen = m_navigation->topLevelItemCount();
-    if (m_stammdaten && m_stammdaten->isExpanded())
-        zeilen += m_stammdaten->childCount();
-    const int zeile = std::max(m_navigation->sizeHintForRow(0), 24);
-    static_cast<Inhaltsliste<QTreeWidget> *>(m_navigation)->setzeInhalt(zeilen, zeile, 2 * m_navigation->frameWidth() + 4);
-}
-
-// Füllt beide Bäume und wählt den Eintrag, ohne die Seite zu wechseln.
-// turnier: Index des Turniers.
-QTreeWidgetItem *Hauptfenster::fuelleNavigation(Seitenart art, int turnier)
-{
-    const QSignalBlocker b1(m_navigation);
-    const QSignalBlocker b2(m_turnierNav);
-    const int rollstand = m_turnierNav->verticalScrollBar()->value();
-    m_stammdaten = nullptr;
-    m_gewaehlt = nullptr;
-    m_navigation->clear();
-    m_turnierNav->clear();
-    QTreeWidgetItem *auswahl = nullptr;
-    QTreeWidget *auswahlBaum = m_navigation;
-    auto eintrag = [](QTreeWidget *baum, QTreeWidgetItem *eltern, const QString &text, Seitenart a, int t) {
-        auto *i = eltern ? new QTreeWidgetItem(eltern, {text}) : new QTreeWidgetItem(baum, {text});
-        i->setData(0, RolleArt, static_cast<int>(a));
-        i->setData(0, RolleTurnier, t);
-        return i;
-    };
-    auto *ue = eintrag(m_navigation, nullptr, tr("Übersicht"), Seitenart::Uebersicht, -1);
-    if (art == Seitenart::Uebersicht)
-        auswahl = ue;
-    if (auto *zp = eintrag(m_navigation, nullptr, tr("Zeitplan"), Seitenart::Zeitplan, -1); art == Seitenart::Zeitplan)
-        auswahl = zp;
-    // Öffnet ein eigenes Fenster: nicht wählbar, die gezeigte Seite bleibt markiert.
-    auto *video = eintrag(m_navigation, nullptr, tr("Videoausgabe"), Seitenart::Video, -1);
-    video->setFlags(video->flags() & ~Qt::ItemIsSelectable);
-    video->setToolTip(0, tr("Einblendungen für Livestream und Saalbild in eigenem Fenster steuern"));
-    if (auto *pp = eintrag(m_navigation, nullptr, tr("Personalplanung"), Seitenart::Personalplan, -1); art == Seitenart::Personalplan)
-        auswahl = pp;
-    auto *st = eintrag(m_navigation, nullptr, tr("Starter"), Seitenart::Starter, -1);
-    QFont fett = st->font(0);
-    fett.setBold(true);
-    if (art == Seitenart::Starter)
-        auswahl = st;
-    m_stammdaten = new QTreeWidgetItem(m_navigation, {tr("Stammdaten")});
-    m_stammdaten->setData(0, RolleArt, -1);
-    m_stammdaten->setData(0, RolleTurnier, -1);
-    m_stammdaten->setFlags(m_stammdaten->flags() & ~Qt::ItemIsSelectable);
-    m_stammdaten->setFont(0, fett);
-    m_stammdaten->setToolTip(0, tr("Vor der Veranstaltung gepflegte Daten auf- oder zuklappen"));
-    const std::pair<Seitenart, QString> stammdaten[] = {{Seitenart::Veranstaltung, tr("Veranstaltung")},
-                                                        {Seitenart::Turniere, tr("Turniere")},
-                                                        {Seitenart::Flaechen, tr("Flächen")},
-                                                        {Seitenart::Wertungsrichter, tr("Wertungsrichter")},
-                                                        {Seitenart::Offizielle, tr("Turnierleitung")},
-                                                        {Seitenart::Panels, tr("Wertungspanels")}};
-    for (const auto &[ea, text] : stammdaten) {
-        auto *e = eintrag(m_navigation, m_stammdaten, text, ea, -1);
-        if (art == ea || (!auswahl && ea == Seitenart::Veranstaltung))
-            auswahl = e;
-    }
-    // Am Turniertag zu: Dann geht es um die Turniere.
-    const bool turniertag = istTurniertag(m_veranstaltung);
-    m_stammdaten->setExpanded(QSettings().value(stammdatenSchluessel(turniertag), !turniertag).toBool()
-                              || auswahl->parent() == m_stammdaten); // gewählte Seite nicht verstecken
-    passeNavigationshoeheAn();
-
-    fuelleTurnierFilter();
-    m_gruppen = aktuelleGruppen();
-    for (const Turniergruppe &g : m_gruppen) {
-        const QString schluessel = QString::fromStdString(g.schluessel);
-        auto *gruppe = new QTreeWidgetItem(m_turnierNav); // Text setzt filtereTurniere()
-        gruppe->setFirstColumnSpanned(true);
-        gruppe->setData(0, RolleArt, -1);
-        gruppe->setData(0, RolleTurnier, -1);
-        gruppe->setData(0, RolleTag, schluessel);
-        gruppe->setFlags(gruppe->flags() & ~Qt::ItemIsSelectable);
-        gruppe->setFont(0, fett);
-        if (const QDate d = QDate::fromString(schluessel, Qt::ISODate); d.isValid())
-            gruppe->setToolTip(0, tr("Turniere am %1").arg(anzeigeLocale().toString(d, datumsmuster(QStringLiteral("dddd, dd.MM.yyyy")))));
-        for (int i : g.turniere) {
-            const Turnier &tu = m_veranstaltung.turniere[static_cast<size_t>(i)];
-            auto *t = eintrag(m_turnierNav, gruppe, turnierNavigationsTitel(tu, i), Seitenart::Turnier, i);
-            setzeNavigationsZeile(t, m_veranstaltung, i, turniertag);
-            t->setData(0, RolleFlaeche, tu.flaecheId);
-            t->setData(0, RolleTag, QString::fromStdString(tu.datum));
-            t->setData(0, Qt::ToolTipRole, turnierSuchtext(tu, i).simplified());
-            if (art == Seitenart::Turnier && turnier == i) {
-                auswahl = t;
-                auswahlBaum = m_turnierNav;
-            }
-        }
-    }
-    filtereTurniere();
-    auswahlBaum->setCurrentItem(auswahl);
-    (auswahlBaum == m_navigation ? m_turnierNav : m_navigation)->setCurrentItem(nullptr);
-    m_gewaehlt = auswahl;
-    auswahl->setSelected(true);
-    if (auswahlBaum == m_turnierNav && !auswahl->isHidden())
-        auswahl->parent()->setExpanded(true);
-    m_turnierNav->doItemsLayout();
-    m_turnierNav->verticalScrollBar()->setValue(rollstand);
-    passeLeistenbreiteAn();
-    return auswahl;
-}
-
-// Die Liste zeigt Turniernamen ungekürzt: Die Seitenleiste wächst auf die Breite des längsten
-// sichtbaren Namens samt Kurzstand, höchstens auf gut ein Drittel des Fensters. Sie wird hier
-// nie schmaler, damit eine von Hand gezogene Breite bleibt.
-void Hauptfenster::passeLeistenbreiteAn()
-{
-    auto *split = qobject_cast<QSplitter *>(m_arbeit);
-    if (!split || split->count() < 2 || !m_turnierNav)
-        return;
-    QWidget *leiste = split->widget(0);
-    const int rand = leiste->width() - m_turnierNav->viewport()->width();
-    const QAbstractItemView *sicht = m_turnierNav; // sizeHintForColumn ist am Baum geschützt
-    // Der Hinweis des Baums rechnet nur schon ausgelegte Zeilen; die Namen selbst zählen deshalb mit.
-    int namen = sicht->sizeHintForColumn(0);
-    for (QTreeWidgetItemIterator it(m_turnierNav); *it; ++it) {
-        const QTreeWidgetItem *z = *it;
-        int tiefe = 1;
-        bool sichtbar = !z->isHidden();
-        for (const QTreeWidgetItem *e = z->parent(); e && sichtbar; e = e->parent(), ++tiefe)
-            sichtbar = !e->isHidden() && e->isExpanded();
-        if (!sichtbar)
-            continue;
-        const QFontMetrics fm(z->data(0, Qt::FontRole).isValid() ? z->font(0) : m_turnierNav->font());
-        namen = std::max(namen, tiefe * m_turnierNav->indentation() + m_turnierNav->iconSize().width() + 14
-                                    + fm.horizontalAdvance(z->text(0)));
-    }
-    const int bedarf = namen + sicht->sizeHintForColumn(1) + std::max(rand, 0) + 6;
-    const int grenze = std::max(260, split->width() * 38 / 100);
-    const int ziel = std::min(bedarf, grenze);
-    QList<int> g = split->sizes();
-    if (g.size() < 2 || ziel <= g[0])
-        return;
-    g[1] = std::max(g[1] - (ziel - g[0]), 1);
-    g[0] = ziel;
-    split->setSizes(g);
-}
-
-void Hauptfenster::fuelleTurnierFilter()
-{
-    // Bisherige Auswahl merken und nach dem Neuaufbau wieder setzen, solange es
-    // den Tag bzw. die Fläche noch gibt.
-    const QVariant tagVorher = m_tagFilter->currentData();
-    const QVariant flaecheVorher = m_flaechenFilter->currentData();
-    const QSignalBlocker b1(m_tagFilter);
-    const QSignalBlocker b2(m_flaechenFilter);
-
-    m_tagFilter->clear();
-    m_tagFilter->addItem(tr("Alle Tage"), QString());
-    for (const auto &[tag, indizes] : turniereNachTagen(m_veranstaltung)) {
-        // Jedes Turnier hat einen Tag (ergaenzeTurniertageAusTiteln).
-        m_tagFilter->addItem(tagFilterText(tag), QString::fromStdString(tag));
-    }
-    const int tagIndex = tagVorher.isValid() ? m_tagFilter->findData(tagVorher) : -1;
-    m_tagFilter->setCurrentIndex(std::max(tagIndex, 0));
-    m_tagFilter->setVisible(m_tagFilter->count() > 2);
-
-    m_flaechenFilter->clear();
-    m_flaechenFilter->addItem(tr("Alle Flächen"), -1);
-    const QSet<int> bekannt = flaechenIds(m_veranstaltung);
-    for (const Flaeche &fl : m_veranstaltung.flaechen)
-        m_flaechenFilter->addItem(flaechenFilterText(fl), fl.id);
-    bool ohneFlaeche = false;
-    for (const Turnier &t : m_veranstaltung.turniere)
-        ohneFlaeche = ohneFlaeche || !bekannt.contains(t.flaecheId);
-    if (ohneFlaeche && !m_veranstaltung.flaechen.empty())
-        m_flaechenFilter->addItem(tr("Ohne Fläche"), 0);
-    const int flaechenIndex = flaecheVorher.isValid() ? m_flaechenFilter->findData(flaecheVorher) : -1;
-    m_flaechenFilter->setCurrentIndex(std::max(flaechenIndex, 0));
-    m_flaechenFilter->setVisible(m_flaechenFilter->count() > 2);
-}
-
-Turnierfilter Hauptfenster::gewaehlterFilter() const
-{
-    Turnierfilter f;
-    f.text = m_filter->text().trimmed();
-    if (m_tagFilter->currentIndex() > 0)
-        f.tag = m_tagFilter->currentData().toString();
-    if (m_flaechenFilter->currentIndex() > 0)
-        f.flaeche = m_flaechenFilter->currentData().toInt();
-    f.bekannteFlaechen = flaechenIds(m_veranstaltung);
-    return f;
-}
-
-void Hauptfenster::hebeTurnierFilterAuf()
-{
-    {
-        const QSignalBlocker b1(m_filter);
-        const QSignalBlocker b2(m_tagFilter);
-        const QSignalBlocker b3(m_flaechenFilter);
-        m_filter->clear();
-        m_tagFilter->setCurrentIndex(0);
-        m_flaechenFilter->setCurrentIndex(0);
-    }
-    gruppiereNeu();
-    filtereTurniere();
-}
-
-void Hauptfenster::filtereTurniere()
-{
-    const Turnierfilter filter = gewaehlterFilter();
-    const QString tagWahl = filter.tag.value_or(QString());
-    const bool gefiltert = filter.aktiv();
-    int sichtbar = 0;
-    int gesamt = 0;
-    for (int i = 0; i < m_turnierNav->topLevelItemCount(); ++i) {
-        QTreeWidgetItem *gruppe = m_turnierNav->topLevelItem(i);
-        const QString schluessel = gruppe->data(0, RolleTag).toString();
-        int gruppenSichtbar = 0;
-        for (int j = 0; j < gruppe->childCount(); ++j) {
-            QTreeWidgetItem *item = gruppe->child(j);
-            const bool zeigen = filter.passt(item->data(0, RolleTag).toString(), item->data(0, RolleFlaeche).toInt(),
-                                             item->data(0, Qt::ToolTipRole).toString());
-            item->setHidden(!zeigen);
-            gruppenSichtbar += zeigen ? 1 : 0;
-        }
-        gruppe->setHidden(gruppenSichtbar == 0);
-        gruppe->setText(0, gruppenZeile(schluessel, gruppenSichtbar, gruppe->childCount(), gefiltert));
-        // Textsuche: Gruppen mit Treffern aufklappen. Sonst wie gewünscht; der
-        // gewählte Tag und die Gruppe der gezeigten Seite sind offen.
-        const bool auswahlHier = m_gewaehlt && m_gewaehlt->parent() == gruppe && !m_gewaehlt->isHidden();
-        klappe(gruppe, !filter.text.isEmpty() ? gruppenSichtbar > 0
-                                              : gruppeOffen(schluessel) || auswahlHier
-                                                    || (filter.tag && schluessel == tagWahl && !m_klappwunsch.contains(schluessel)));
-        sichtbar += gruppenSichtbar;
-        gesamt += gruppe->childCount();
-    }
-    m_turnierKopf->setText(turnierlistenKopf(sichtbar, gesamt, gefiltert));
-    m_filter->setVisible(gesamt > 1 || !filter.text.isEmpty());
-    QStringList filterText;
-    for (const QComboBox *box : {m_tagFilter, m_flaechenFilter})
-        if (box->currentIndex() > 0)
-            filterText << box->currentText();
-    m_uebersicht->setzeFilter({tagWahl.toStdString(), filter.flaeche}, filterText.join(QStringLiteral(", ")));
-    spiegeleNavigation();
-}
-
-QTreeWidgetItem *Hauptfenster::aktuellesItem() const
-{
-    return m_gewaehlt;
-}
-
-void Hauptfenster::navigationsBaumGewaehlt(QTreeWidget *baum)
-{
-    QTreeWidget *andere = baum == m_navigation ? m_turnierNav : m_navigation;
-    m_gewaehlt = baum->currentItem();
-    {
-        const QSignalBlocker b(andere);
-        andere->setCurrentItem(nullptr);
-        andere->clearSelection();
-    }
-    navigationGewaehlt();
-}
-
-void Hauptfenster::navigationGewaehlt()
-{
-    spiegeleNavigation();
-    QTreeWidgetItem *item = aktuellesItem();
-    if (!item)
-        return;
     // Nach dem Seitenwechsel: verlassene Seite gibt ihre Sperre zurück (2026-12-21).
     const auto seiteGewechselt = qScopeGuard([this] {
         m_bereichssperre.verlasse(seitenBereich());
         aktualisiereSeitenHinweis();
     });
-    const auto art = static_cast<Seitenart>(item->data(0, RolleArt).toInt());
-    const int turnier = item->data(0, RolleTurnier).toInt();
     Seite *seite = nullptr;
     switch (art) {
     case Seitenart::Veranstaltung: seite = m_veranstaltungSeite; break;
@@ -2789,11 +1964,7 @@ void Hauptfenster::navigationGewaehlt()
 
 void Hauptfenster::aktualisiereTitel()
 {
-    if (m_marke) {
-        const QString name = zeigtAuswahl() ? QString() : QString::fromStdString(m_veranstaltung.titel).trimmed();
-        m_marke->setText(name.isEmpty() ? tr("Tanzturnier") : name);
-        m_marke->setToolTip(name.isEmpty() ? QString() : tr("Veranstaltung: %1").arg(name));
-    }
+    m_leiste->setzeKopf(zeigtAuswahl() ? QString() : QString::fromStdString(m_veranstaltung.titel).trimmed());
     if (zeigtAuswahl()) {
         setWindowTitle(tr("Tanzturnier %1 – Veranstaltung wählen").arg(QCoreApplication::applicationVersion()));
         setWindowModified(false);
@@ -3474,17 +2645,14 @@ bool Hauptfenster::nimmFehlendesPaarAuf(int turnierId, int ri, int nr, const QSt
     if (digi.gibFrei(turnierId, ri, &fehler).isEmpty())
         Systemmeldung::warning(this, tr("Paar fehlt auf dem Bogen"), fehler);
     m_abgleichQuellen.clear();
-    navigationGewaehlt();
+    m_leiste->meldeWahl();
     return true;
 }
 
 int Hauptfenster::gewaehltesTurnier() const
 {
-    if (const QTreeWidgetItem *item = aktuellesItem()) {
-        const int t = item->data(0, RolleTurnier).toInt();
-        if (t >= 0)
-            return t;
-    }
+    if (const int t = m_leiste->turnier(); t >= 0)
+        return t;
     return m_veranstaltung.turniere.size() == 1 ? 0 : -1;
 }
 
@@ -3781,8 +2949,7 @@ QString Hauptfenster::seitenBereich() const
         return {};
     }
     if (s == m_turnierSeite || s == m_startliste || s == m_runden || s == m_ergebnis) {
-        const QTreeWidgetItem *item = aktuellesItem();
-        const int i = item ? item->data(0, RolleTurnier).toInt() : -1;
+        const int i = m_leiste->turnier();
         if (i >= 0 && i < static_cast<int>(m_veranstaltung.turniere.size()))
             return netz::turnierSperrbereich(m_veranstaltung.turniere[static_cast<size_t>(i)].id);
     }
@@ -4058,7 +3225,7 @@ void Hauptfenster::schalteNebenAktionen()
     for (QAction *a : m_designerAktionen)
         a->setEnabled(offen && !m_nurAnsicht);
     if (!offen)
-        m_filter->clear(); // sonst filterte die nächste Veranstaltung nach einer Suche, die niemand mehr sieht
+        turnierFilter()->clear(); // sonst filterte die nächste Veranstaltung nach einer Suche, die niemand mehr sieht
     if (!m_rahmen)
         return;
     QStringList aktionen;

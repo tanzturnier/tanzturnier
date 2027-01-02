@@ -51,7 +51,6 @@ class QStackedWidget;
 class QStatusBar;
 class QTimer;
 class QTreeWidget;
-class QTreeWidgetItem;
 class QToolBar;
 class QVBoxLayout;
 class QJsonObject;
@@ -63,7 +62,7 @@ class PersonalplanSeite;
 class Pruefungsfenster;
 enum class Sicherungsanlass;
 struct Sicherungsergebnis;
-struct Turnierfilter;
+class Seitenleiste;
 struct Veranstaltungsbefund;
 struct Teamaenderung;
 class ZeitplanSeite;
@@ -168,9 +167,9 @@ public:
     void zeigeBefund(const Veranstaltungsbefund &b);    // Sprung zur betroffenen Stelle
     FlaechenSeite *flaechenSeite() const { return m_flaechen; }
     PanelSeite *panelSeite() const { return m_panels; }
-    QLineEdit *turnierFilter() const { return m_filter; }
-    QComboBox *tagFilter() const { return m_tagFilter; }
-    QComboBox *flaechenFilter() const { return m_flaechenFilter; }
+    QLineEdit *turnierFilter() const;
+    QComboBox *tagFilter() const;
+    QComboBox *flaechenFilter() const;
 
     // --- Turnierfenster -----------------------------------------------------
     // Öffnet das Turnier (Index) in einem eigenen Fenster oder holt das schon
@@ -178,7 +177,7 @@ public:
     TurnierFenster *oeffneTurnierfenster(int turnier);
     QList<TurnierFenster *> turnierfenster() const;
     void schliesseTurnierfenster();
-    QListWidget *offeneTurniere() const { return m_offeneListe; }
+    QListWidget *offeneTurniere() const;
     // Menü „Turnier öffnen“: Tage mit ihren Turnieren, Zustand und Kurzstand.
     void fuelleOeffnenMenue(QMenu *menue);
     // Gleicht Fenster und Hauptfenster sofort ab (sonst entprellt).
@@ -208,7 +207,7 @@ public:
     LiveExport *liveExport() const { return m_liveExport; }
     OnlineSender *onlineSender() const { return m_online; }
     void oeffneEsvDatei(int turnier, bool ausfall);
-    QTreeWidget *turnierNavigation() const { return m_turnierNav; }
+    QTreeWidget *turnierNavigation() const;
 
     bool regelwerkGeladen() const { return !m_regelwerk.wettbewerbsarten.empty(); }
     // Prüfsummen-Abweichung beim Öffnen (ADR „Regelwerk als Daten“): Rückfrage
@@ -281,7 +280,7 @@ public:
     void turnierlisteLoslassen();
     // Menü „Hilfe“: Liste der Tastenkürzel (aus den Menüs gelesen); öffentlich für den Selbsttest.
     QString tastenkuerzelText() const;
-    QLabel *veranstaltungsKopf() const { return m_marke; }
+    QLabel *veranstaltungsKopf() const;
 
 signals:
     // Änderung oder neuer Stand (der Hauptrechner verteilt ihn im Netz).
@@ -301,24 +300,14 @@ private:
     void zeigeArbeitsbereich();
     void oeffneCheckinHeute();
     void wechsleSprache();
-    void filtereTurniere();
-    void passeLeistenbreiteAn(); // Turniernamen der Liste ungekürzt, soweit das Fenster es hergibt
-    void fuelleTurnierFilter();   // Auswahl für Tag und Fläche aus der Veranstaltung
-    void hebeTurnierFilterAuf();  // Text, Tag und Fläche zurücksetzen
-    Turnierfilter gewaehlterFilter() const;
-    QTreeWidgetItem *aktuellesItem() const;
-    void navigationsBaumGewaehlt(QTreeWidget *baum);
     void aenderungAusFenster(TurnierFenster *f);
     void fuelleOffeneListe();
     void aktualisiereNavigationsfarben();
-    void aktualisiereNavigationszeilen();
     // Nativer Rahmen (nativ/nativrahmen.h): Die Qt-Bäume bleiben das Modell der
     // Navigation, der Rahmen zeigt sie an und meldet Klicks zurück.
     void verbindeRahmen();
     void baueBearbeitenMenue();
     void baueFensterMenue();
-    void spiegeleNavigation();
-    void waehleNavigation(const QString &id);
     int gewaehltesTurnier() const;
     QString druckOrdner() const;
     void neuesTurnier();
@@ -335,12 +324,7 @@ private:
     // Dieselbe Seite nach dem Modellwechsel; Turnier weg: Übersicht mit Meldung.
     void zeigeWieder(Seitenwahl w);
     void zieheLeisteNach();
-    QTreeWidgetItem *fuelleNavigation(Seitenart art, int turnier);
-    std::vector<Turniergruppe> aktuelleGruppen() const;
-    void gruppiereNeu();
-    bool gruppeOffen(const QString &schluessel) const;
-    void passeNavigationshoeheAn();
-    void navigationGewaehlt();
+    void ladeSeite(Seitenart art, int turnier); // die in der Leiste gewählte
     void bearbeitet();
     void startgelderFestlegen();
     void aktualisiereTitel();
@@ -375,23 +359,10 @@ private:
     QStackedWidget *m_zentral = nullptr;
     QStatusBar *m_statuszeile = nullptr;
     NativRahmen *m_rahmen = nullptr; // nullptr = Qt-Navigation
-    bool m_spiegelnGeplant = false;
     AuswahlSeite *m_auswahl = nullptr;
     bool m_sprachwechsel = false;
     QWidget *m_arbeit = nullptr;
-    QTreeWidget *m_navigation = nullptr;   // Starter, Stammdaten
-    QTreeWidget *m_turnierNav = nullptr;   // Turniere
-    // Eintrag der gezeigten Seite. Ein Klick auf einen Gruppenkopf leert die
-    // Auswahl des Baums; Seite und Sperrbereich hängen deshalb nur hieran.
-    QTreeWidgetItem *m_gewaehlt = nullptr;
-    QLineEdit *m_filter = nullptr;
-    QComboBox *m_tagFilter = nullptr;       // Daten: ISO-Tag, leer = alle Tage
-    QComboBox *m_flaechenFilter = nullptr;  // Daten: Flächen-ID, -1 = alle Flächen
-    QLabel *m_turnierKopf = nullptr;
-    QLabel *m_marke = nullptr; // Kopf der Navigation: Name der Veranstaltung
-    QTreeWidgetItem *m_stammdaten = nullptr;  // klappbare Gruppe in m_navigation
-    std::vector<Turniergruppe> m_gruppen;     // Stand der Turniernavigation
-    QHash<QString, bool> m_klappwunsch;       // Gruppenschlüssel -> vom Nutzer auf/zu
+    Seitenleiste *m_leiste = nullptr;
     QStackedWidget *m_stapel = nullptr;
     TurniereSeite *m_turniere = nullptr;
     UebersichtSeite *m_uebersicht = nullptr;
@@ -408,8 +379,6 @@ private:
     QList<QAction *> m_designerAktionen; // ändern die Veranstaltung: nicht am Arbeitsplatz „nur Ansicht“
     QList<QPointer<TurnierFenster>> m_fenster;
     QPointer<TurnierFenster> m_aktivesFenster;
-    QListWidget *m_offeneListe = nullptr;
-    QLabel *m_offenKopf = nullptr;
     QTimer *m_abgleichTakt = nullptr;
     QSet<TurnierFenster *> m_abgleichQuellen; // Fenster, aus denen Änderungen kamen
     bool m_abgleichAusHaupt = false;
@@ -486,17 +455,11 @@ private:
     bool sichereJetzt(Sicherungsanlass anlass, QString *fehler);
     QString veroeffentlicheSofort();
     void setzeProgrammstil();
-    QWidget *baueLeiste();
-    QTreeWidget *richteBaumEin(const QString &name, QTreeWidget *b);
-    void baueStammdatenNavigation();
-    void baueTurnierfilter(QVBoxLayout *layout);
-    void baueTurniernavigation(QVBoxLayout *layout);
-    void baueOffeneListe(QVBoxLayout *layout);
-    void baueOeffnenKnopf(QVBoxLayout *layout);
+    void baueLeiste();
     void baueSeiten();
     void verbindeUebersicht();
     QWidget *baueSeitenrahmen();
-    void baueArbeitsteiler(QWidget *leiste, QWidget *seitenRahmen);
+    void baueArbeitsteiler(QWidget *seitenRahmen);
     void baueAuswahl();
     void baueZentral(QWidget *seitenRahmen);
     void baueNativeStatuszeile(QVBoxLayout *seitenLayout, QVBoxLayout *zentralLayout);
