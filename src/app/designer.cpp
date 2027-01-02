@@ -295,6 +295,539 @@ private:
     QString m_schluessel;
 };
 
+// Aufbau des Fensters; die Felder entstehen in der Reihenfolge, in der die Tabulatortaste sie erreicht.
+struct LayoutDesigner::Aufbau {
+    Q_DECLARE_TR_FUNCTIONS(tz::LayoutDesigner)
+public:
+    // Die Eingabetaste in einem Feld soll keinen Knopf auslösen.
+    static QPushButton *druckknopf(const QString &text, LayoutDesigner *d)
+    {
+        auto *b = new QPushButton(text, d);
+        b->setAutoDefault(false);
+        return b;
+    }
+    // Mit großer Schrift rückt ein Feld unter seine Beschriftung, statt das Fenster zu verbreitern.
+    static QFormLayout *formular(QWidget *w)
+    {
+        auto *f = new QFormLayout(w);
+        f->setRowWrapPolicy(QFormLayout::WrapLongRows);
+        return f;
+    }
+    static void umbenennen(LayoutDesigner *d)
+    {
+        const Layout *a = d->aktuell();
+        if (!a)
+            return;
+        bool angenommen = false;
+        const QString name =
+            QInputDialog::getText(d, tr("Layout umbenennen"), tr("Name"), QLineEdit::Normal, qs(a->name), &angenommen);
+        if (angenommen && !name.trimmed().isEmpty())
+            d->benenneUm(name.trimmed());
+    }
+
+    static void speichereAlsVorlage(LayoutDesigner *d)
+    {
+        const Layout *a = d->aktuell();
+        if (!a)
+            return;
+        QDir().mkpath(vorlagenOrdner());
+        const QString pfad = QFileDialog::getSaveFileName(d, tr("Als Vorlage speichern"),
+                                                          QDir(vorlagenOrdner()).filePath(qs(a->name) + ".json"),
+                                                          tr("Layout-Vorlagen (*.json)"));
+        QString fehler;
+        if (!pfad.isEmpty() && !d->speichereVorlage(pfad, &fehler))
+            Systemmeldung::warning(d, tr("Vorlage"), tr("Die Vorlage ließ sich nicht speichern:\n%1").arg(kernText(fehler)));
+    }
+
+    static void ladeAusVorlage(LayoutDesigner *d)
+    {
+        const QString pfad = QFileDialog::getOpenFileName(d, tr("Aus Vorlage laden"), vorlagenOrdner(),
+                                                          tr("Layout-Vorlagen (*.json)"));
+        QString fehler;
+        if (!pfad.isEmpty() && !d->ladeVorlage(pfad, &fehler))
+            Systemmeldung::warning(d, tr("Vorlage"), kernText(fehler));
+    }
+
+    // Layouts der Veranstaltung (links).
+    static QGroupBox *profilkasten(LayoutDesigner *d)
+    {
+        d->m_profile = new QListWidget(d);
+        d->m_profile->setAccessibleName(tr("Layouts"));
+        QPushButton *neu = druckknopf(tr("Neu"), d);
+        neu->setToolTip(tr("Neues Layout aus der festen Ausgabe (Ausgangspunkt zum Anpassen)"));
+        QPushButton *kopie = druckknopf(tr("Kopieren"), d);
+        QPushButton *umbenennen = druckknopf(tr("Umbenennen …"), d);
+        QPushButton *loeschen = druckknopf(tr("Löschen"), d);
+        QPushButton *vorlageSpeichern = druckknopf(tr("Als Vorlage speichern …"), d);
+        QPushButton *vorlageLaden = druckknopf(tr("Aus Vorlage laden …"), d);
+        auto *profilKasten = new QGroupBox(tr("Layouts"), d);
+        auto *pl = new QVBoxLayout(profilKasten);
+        pl->addWidget(d->m_profile, 1);
+        auto *pk1 = new QHBoxLayout;
+        pk1->addWidget(neu);
+        pk1->addWidget(kopie);
+        pl->addLayout(pk1);
+        auto *pk2 = new QHBoxLayout;
+        pk2->addWidget(umbenennen);
+        pk2->addWidget(loeschen);
+        pl->addLayout(pk2);
+        pl->addWidget(vorlageSpeichern);
+        pl->addWidget(vorlageLaden);
+        auto *phinweis = new QLabel(tr("Layouts gehören zur Veranstaltung. Vorlagen liegen als Datei im Benutzerordner "
+                                       "und lassen sich in andere Veranstaltungen laden."),
+                                    d);
+        phinweis->setObjectName(QStringLiteral("hinweis"));
+        phinweis->setWordWrap(true);
+        pl->addWidget(phinweis);
+        QObject::connect(neu, &QPushButton::clicked, d, &LayoutDesigner::neuesProfil);
+        QObject::connect(kopie, &QPushButton::clicked, d, &LayoutDesigner::kopiereProfil);
+        QObject::connect(loeschen, &QPushButton::clicked, d, &LayoutDesigner::loescheProfil);
+        QObject::connect(umbenennen, &QPushButton::clicked, d, [d] { Aufbau::umbenennen(d); });
+        QObject::connect(vorlageSpeichern, &QPushButton::clicked, d, [d] { speichereAlsVorlage(d); });
+        QObject::connect(vorlageLaden, &QPushButton::clicked, d, [d] { ladeAusVorlage(d); });
+        QObject::connect(d->m_profile, &QListWidget::currentRowChanged, d, [d](int) {
+            if (d->m_laden || !d->m_profile->currentItem())
+                return;
+            d->zeigeProfil(d->m_profile->currentItem()->data(Qt::UserRole).toString().toStdString());
+        });
+        return profilKasten;
+    }
+
+    static QToolBar *werkzeugleiste(LayoutDesigner *d)
+    {
+        auto *leiste = new QToolBar(d);
+        leiste->addAction(tr("Text"), d, [d] { d->fuegeEin(LayoutObjektArt::Text); })
+            ->setToolTip(tr("Textfeld einfügen (mit Platzhaltern wie {name})"));
+        leiste->addAction(tr("Bild …"), d, [d] {
+            const QString pfad = QFileDialog::getOpenFileName(d, tr("Bild wählen"), QString(),
+                                                              tr("Bilder (*.png *.jpg *.jpeg)"));
+            if (!pfad.isEmpty() && !d->fuegeBildEin(pfad))
+                Systemmeldung::warning(d, tr("Bild"), tr("Das Bild lässt sich nicht lesen."));
+        });
+        leiste->addAction(tr("Linie"), d, [d] { d->fuegeEin(LayoutObjektArt::Linie); });
+        leiste->addAction(tr("Rahmen"), d, [d] { d->fuegeEin(LayoutObjektArt::Rahmen); });
+        leiste->addSeparator();
+        leiste->addAction(tr("Entfernen"), d, &LayoutDesigner::loescheAuswahl)->setToolTip(tr("Gewähltes Objekt entfernen (Entf)"));
+        leiste->addAction(tr("Nach vorn"), d, [d] { d->ebene(+1); })->setToolTip(tr("Eine Ebene nach vorn"));
+        leiste->addAction(tr("Nach hinten"), d, [d] { d->ebene(-1); })->setToolTip(tr("Eine Ebene nach hinten"));
+        leiste->addSeparator();
+        // Rückgängig/Wiederholen mit festem Text; was zurückgenommen wird, steht im Tooltip.
+        QAction *zurueck = leiste->addAction(tr("Rückgängig"), d->m_verlauf, &QUndoStack::undo);
+        zurueck->setShortcut(QKeySequence::Undo);
+        zurueck->setEnabled(false);
+        QObject::connect(d->m_verlauf, &QUndoStack::canUndoChanged, zurueck, &QAction::setEnabled);
+        QObject::connect(d->m_verlauf, &QUndoStack::undoTextChanged, zurueck,
+                [zurueck](const QString &t) { zurueck->setToolTip(tr("Rückgängig: %1").arg(t)); });
+        QAction *vor = leiste->addAction(tr("Wiederholen"), d->m_verlauf, &QUndoStack::redo);
+        vor->setShortcut(QKeySequence::Redo);
+        vor->setEnabled(false);
+        QObject::connect(d->m_verlauf, &QUndoStack::canRedoChanged, vor, &QAction::setEnabled);
+        QObject::connect(d->m_verlauf, &QUndoStack::redoTextChanged, vor,
+                [vor](const QString &t) { vor->setToolTip(tr("Wiederholen: %1").arg(t)); });
+        return leiste;
+    }
+
+    // Womit die Vorschau gefüllt wird, Raster und Vergrößerung.
+    static Umbruchzeile *datenzeile(LayoutDesigner *d)
+    {
+        d->m_rasterWahl = new QCheckBox(tr("Raster 5 mm"), d);
+        d->m_rasterWahl->setChecked(true);
+        d->m_rasterWahl->setToolTip(tr("Raster zeigen; Objekte rasten beim Ziehen ein"));
+        auto knopf = [d](const QString &text, const QString &tipp, const std::function<void()> &f) {
+            auto *b = new QToolButton(d);
+            b->setText(text);
+            b->setToolTip(tipp);
+            b->setAutoRaise(true);
+            QObject::connect(b, &QToolButton::clicked, d, f);
+            return b;
+        };
+        QToolButton *kleiner = knopf(tr("−"), tr("Verkleinern"), [d] { d->zoome(1 / 1.25); });
+        QToolButton *groesser = knopf(tr("+"), tr("Vergrößern"), [d] { d->zoome(1.25); });
+        QToolButton *ganz = knopf(tr("Ganze Seite"), tr("Ganze Seite zeigen"), [d] { d->passeEin(); });
+
+        auto *datenZeile = new Umbruchzeile; // bricht um, statt das Fenster breiter als kleine Bildschirme zu machen
+        d->m_daten = new QComboBox(d);
+        d->m_daten->addItem(tr("Platzhalter zeigen"), -2);
+        d->m_daten->addItem(tr("Beispieldaten"), -1);
+        for (int i = 0; i < static_cast<int>(d->m_v.turniere.size()); ++i)
+            d->m_daten->addItem(tr("Daten: %1").arg(anzeigeBezeichnung(turnierBezeichnung(d->m_v.turniere[static_cast<std::size_t>(i)]))), i);
+        d->m_daten->setCurrentIndex(1);
+        d->m_daten->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); // Turniertitel können lang sein
+        d->m_daten->setMinimumContentsLength(28);
+        d->m_sprache = new QComboBox(d);
+        d->m_sprache->addItem(QStringLiteral("Deutsch"), static_cast<int>(DruckSprache::Deutsch));
+        d->m_sprache->addItem(QStringLiteral("English"), static_cast<int>(DruckSprache::Englisch));
+        d->m_sprache->setCurrentIndex(d->m_sprache->findData(static_cast<int>(druckSprache())));
+        d->m_sprache->setToolTip(tr("Drucksprache der Vorschau: feste Texte und Platzhalter wie {datum} folgen ihr, "
+                                 "eigener Text bleibt, wie er geschrieben ist."));
+        const auto zusammen = [d](const QList<QWidget *> &teile) { // bleibt beim Umbruch in einer Zeile
+            auto *w = new QWidget(d);
+            auto *wl = new QHBoxLayout(w);
+            wl->setContentsMargins(0, 0, 0, 0);
+            for (QWidget *t : teile)
+                wl->addWidget(t);
+            return w;
+        };
+        datenZeile->addWidget(zusammen({new QLabel(tr("Vorschau mit"), d), d->m_daten}));
+        datenZeile->addWidget(zusammen({new QLabel(tr("Sprache"), d), d->m_sprache}));
+        datenZeile->addSpacing(8);
+        datenZeile->addWidget(d->m_rasterWahl);
+        datenZeile->addWidget(zusammen({kleiner, groesser, ganz}));
+
+        QObject::connect(d->m_rasterWahl, &QCheckBox::toggled, d, &LayoutDesigner::setzeRaster);
+        QObject::connect(d->m_daten, &QComboBox::currentIndexChanged, d, [d] { d->baueSzene(); });
+        QObject::connect(d->m_sprache, &QComboBox::currentIndexChanged, d, [d] { d->baueSzene(); });
+        return datenZeile;
+    }
+
+    static void verbindeBlatt(LayoutDesigner *d, const QPushButton *hgWaehlen, const QPushButton *hgWeg)
+    {
+        QObject::connect(d->m_format, &QComboBox::currentIndexChanged, d, [d] {
+            if (d->m_laden)
+                return;
+            const auto f = static_cast<Seitenformat>(d->m_format->currentData().toInt());
+            d->aendere(tr("Format"), [f](Layout &l) { l.format = f; });
+        });
+        QObject::connect(d->m_quer, &QCheckBox::toggled, d, [d](bool q) {
+            if (!d->m_laden)
+                d->aendere(tr("Hoch/quer"), [q](Layout &l) { l.quer = q; });
+        });
+        QObject::connect(d->m_breite, &QDoubleSpinBox::valueChanged, d, [d](double w) {
+            if (!d->m_laden)
+                d->aendere(tr("Blattbreite"), [w](Layout &l) { l.breiteMm = w; }, QStringLiteral("blatt-b"));
+        });
+        QObject::connect(d->m_hoehe, &QDoubleSpinBox::valueChanged, d, [d](double w) {
+            if (!d->m_laden)
+                d->aendere(tr("Blatthöhe"), [w](Layout &l) { l.hoeheMm = w; }, QStringLiteral("blatt-h"));
+        });
+        QObject::connect(hgWaehlen, &QPushButton::clicked, d, [d] {
+            const QString pfad = QFileDialog::getOpenFileName(d, tr("Hintergrund wählen"), QString(),
+                                                              tr("Bilder (*.png *.jpg *.jpeg)"));
+            if (!pfad.isEmpty() && !d->setzeHintergrund(pfad))
+                Systemmeldung::warning(d, tr("Hintergrund"), tr("Das Bild lässt sich nicht lesen."));
+        });
+        QObject::connect(hgWeg, &QPushButton::clicked, d, [d] {
+            d->aendere(tr("Hintergrund entfernen"), [](Layout &l) { l.hintergrund.clear(); });
+        });
+        QObject::connect(d->m_hgDrucken, &QCheckBox::toggled, d, [d](bool an) {
+            if (!d->m_laden)
+                d->aendere(tr("Hintergrund mitdrucken"), [an](Layout &l) { l.hintergrundDrucken = an; });
+        });
+    }
+
+    // Blatt und Hintergrund (rechts oben).
+    static QGroupBox *blattkasten(LayoutDesigner *d)
+    {
+        auto *seite = new QGroupBox(tr("Blatt"), d);
+        QFormLayout *sf = formular(seite);
+        d->m_format = new QComboBox(d);
+        d->m_format->addItem(tr("A4"), static_cast<int>(Seitenformat::A4));
+        d->m_format->addItem(tr("A5"), static_cast<int>(Seitenformat::A5));
+        d->m_format->addItem(tr("Eigene Maße"), static_cast<int>(Seitenformat::Eigen));
+        d->m_quer = new QCheckBox(tr("quer"), d);
+        auto *fz = new QHBoxLayout;
+        fz->addWidget(d->m_format, 1);
+        fz->addWidget(d->m_quer);
+        sf->addRow(tr("Format"), fz);
+        d->m_breite = new QDoubleSpinBox(d);
+        d->m_hoehe = new QDoubleSpinBox(d);
+        for (QDoubleSpinBox *s : {d->m_breite, d->m_hoehe}) {
+            s->setRange(20, 1000);
+            s->setDecimals(1);
+            s->setSuffix(tr(" mm"));
+        }
+        auto *mz = new QHBoxLayout;
+        mz->addWidget(d->m_breite);
+        mz->addWidget(new QLabel(QStringLiteral("×"), d));
+        mz->addWidget(d->m_hoehe);
+        sf->addRow(tr("Maße"), mz);
+        d->m_hgInfo = new QLabel(d);
+        d->m_hgInfo->setWordWrap(true);
+        QPushButton *hgWaehlen = druckknopf(tr("Hintergrund …"), d);
+        hgWaehlen->setToolTip(tr("Eingescanntes Urkundenbild oder Vordruck als Hintergrund"));
+        QPushButton *hgWeg = druckknopf(tr("Entfernen"), d);
+        auto *hz = new QHBoxLayout;
+        hz->addWidget(hgWaehlen);
+        hz->addWidget(hgWeg);
+        sf->addRow(tr("Hintergrund"), hz);
+        sf->addRow(QString(), d->m_hgInfo);
+        d->m_hgDrucken = new QCheckBox(tr("Hintergrund mitdrucken"), d);
+        d->m_hgDrucken->setToolTip(tr("Aus: Das Bild dient nur als Lagehilfe im Designer (Druck auf den Vordruck). "
+                                   "An: Es wird auf weißes Papier mitgedruckt."));
+        sf->addRow(QString(), d->m_hgDrucken);
+        verbindeBlatt(d, hgWaehlen, hgWeg);
+        return seite;
+    }
+
+    // Ändert das gewählte Objekt; gleiche `schluessel` werden beim Rückgängigmachen zusammengefasst.
+    static void aendereObjekt(LayoutDesigner *d, const QString &text, const std::function<void(LayoutObjekt &)> &f, const QString &schluessel = {})
+    {
+        if (d->m_laden || d->m_auswahl < 0)
+            return;
+        const int i = d->m_auswahl;
+        d->aendere(text, [i, f](Layout &l) { f(l.objekte[static_cast<std::size_t>(i)]); },
+                schluessel.isEmpty() ? QString() : QStringLiteral("%1:%2").arg(schluessel).arg(i));
+    }
+
+    static void lagefelder(LayoutDesigner *d, QFormLayout *of)
+    {
+        d->m_x = new QDoubleSpinBox(d);
+        d->m_y = new QDoubleSpinBox(d);
+        d->m_b = new QDoubleSpinBox(d);
+        d->m_h = new QDoubleSpinBox(d);
+        for (QDoubleSpinBox *s : {d->m_x, d->m_y, d->m_b, d->m_h}) {
+            s->setRange(-99, 999);
+            s->setDecimals(1);
+            s->setSuffix(tr(" mm"));
+        }
+        auto *lage = new QHBoxLayout;
+        lage->addWidget(d->m_x);
+        lage->addWidget(d->m_y);
+        of->addRow(tr("Links, oben"), lage);
+        auto *groesse = new QHBoxLayout;
+        groesse->addWidget(d->m_b);
+        groesse->addWidget(d->m_h);
+        of->addRow(tr("Breite, Höhe"), groesse);
+        auto geo = [d](QDoubleSpinBox *s, const char *was, double LayoutObjekt::*feld) {
+            QObject::connect(s, &QDoubleSpinBox::valueChanged, d, [d, was, feld](double w) {
+                if (d->m_laden || d->m_auswahl < 0)
+                    return;
+                const int i = d->m_auswahl;
+                d->aendere(tr("Lage/Größe"), [i, feld, w](Layout &l) { l.objekte[static_cast<std::size_t>(i)].*feld = w; },
+                        QStringLiteral("%1:%2").arg(QLatin1String(was)).arg(i));
+            });
+        };
+        geo(d->m_x, "x", &LayoutObjekt::x);
+        geo(d->m_y, "y", &LayoutObjekt::y);
+        geo(d->m_b, "b", &LayoutObjekt::b);
+        geo(d->m_h, "h", &LayoutObjekt::h);
+    }
+
+    static void schriftfelder(LayoutDesigner *d, QFormLayout *tf)
+    {
+        d->m_schrift = new QFontComboBox(d);
+        d->m_schrift->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        d->m_schrift->setMinimumContentsLength(10);
+        tf->addRow(tr("Schrift"), d->m_schrift);
+        d->m_punkt = new QDoubleSpinBox(d);
+        d->m_punkt->setRange(0, 400);
+        d->m_punkt->setDecimals(1);
+        d->m_punkt->setSuffix(tr(" pt"));
+        d->m_punkt->setSpecialValueText(tr("passend zum Feld"));
+        d->m_fett = new QCheckBox(tr("fett"), d);
+        d->m_kursiv = new QCheckBox(tr("kursiv"), d);
+        auto *sz = new QHBoxLayout;
+        sz->addWidget(d->m_punkt, 1);
+        sz->addWidget(d->m_fett);
+        sz->addWidget(d->m_kursiv);
+        tf->addRow(tr("Größe"), sz);
+        d->m_waagrecht = new QComboBox(d);
+        d->m_waagrecht->addItem(tr("links"), layoutausrichtung::links);
+        d->m_waagrecht->addItem(tr("mittig"), layoutausrichtung::mitte);
+        d->m_waagrecht->addItem(tr("rechts"), layoutausrichtung::rechts);
+        d->m_senkrecht = new QComboBox(d);
+        d->m_senkrecht->addItem(tr("oben"), layoutausrichtung::oben);
+        d->m_senkrecht->addItem(tr("mittig"), layoutausrichtung::vmitte);
+        d->m_senkrecht->addItem(tr("unten"), layoutausrichtung::unten);
+        auto *az = new QHBoxLayout;
+        az->addWidget(d->m_waagrecht);
+        az->addWidget(d->m_senkrecht);
+        tf->addRow(tr("Ausrichtung"), az);
+        QObject::connect(d->m_schrift, &QFontComboBox::currentFontChanged, d, [d](const QFont &f) {
+            const std::string familie = f.family().toStdString();
+            aendereObjekt(d, tr("Schrift"), [familie](LayoutObjekt &o) { o.schrift = familie; });
+        });
+        QObject::connect(d->m_punkt, &QDoubleSpinBox::valueChanged, d, [d](double w) {
+            aendereObjekt(d, tr("Schriftgröße"), [w](LayoutObjekt &o) { o.punkt = w; }, QStringLiteral("punkt"));
+        });
+        QObject::connect(d->m_fett, &QCheckBox::toggled, d,
+                [d](bool an) { aendereObjekt(d, tr("Fett"), [an](LayoutObjekt &o) { o.fett = an; }); });
+        QObject::connect(d->m_kursiv, &QCheckBox::toggled, d, [d](bool an) {
+            aendereObjekt(d, tr("Kursiv"), [an](LayoutObjekt &o) { o.kursiv = an; });
+        });
+        auto ausrichtung = [d] {
+            const int a = d->m_waagrecht->currentData().toInt() | d->m_senkrecht->currentData().toInt();
+            aendereObjekt(d, tr("Ausrichtung"), [a](LayoutObjekt &o) { o.ausrichtung = a; });
+        };
+        QObject::connect(d->m_waagrecht, &QComboBox::currentIndexChanged, d, ausrichtung);
+        QObject::connect(d->m_senkrecht, &QComboBox::currentIndexChanged, d, ausrichtung);
+    }
+
+    static void textfelder(LayoutDesigner *d, QFormLayout *of)
+    {
+        d->m_textTeil = new QWidget(d);
+        QFormLayout *tf = formular(d->m_textTeil);
+        tf->setContentsMargins(0, 0, 0, 0);
+        d->m_text = new QPlainTextEdit(d);
+        d->m_text->setMaximumHeight(90);
+        d->m_text->setAccessibleName(tr("Text"));
+        tf->addRow(tr("Text"), d->m_text);
+        d->m_platzhalter = new QComboBox(d);
+        d->m_platzhalter->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+        d->m_platzhalter->setMinimumContentsLength(10);
+        d->m_platzhalter->addItem(tr("Platzhalter einfügen …"));
+        for (const auto &p : layoutPlatzhalter(d->m_art))
+            d->m_platzhalter->addItem(QStringLiteral("{%1} – %2").arg(p.first, kernText(p.second)), p.first);
+        tf->addRow(QString(), d->m_platzhalter);
+        schriftfelder(d, tf);
+        of->addRow(d->m_textTeil);
+        QObject::connect(d->m_text, &QPlainTextEdit::textChanged, d, [d] {
+            if (!d->m_laden)
+                d->setzeText(d->m_text->toPlainText());
+        });
+        QObject::connect(d->m_platzhalter, &QComboBox::activated, d, [d](int i) {
+            if (i <= 0)
+                return;
+            d->m_text->insertPlainText(QStringLiteral("{%1}").arg(d->m_platzhalter->itemData(i).toString()));
+            d->m_platzhalter->setCurrentIndex(0);
+            d->m_text->setFocus();
+        });
+    }
+
+    static void farbfeld(LayoutDesigner *d, QFormLayout *of)
+    {
+        d->m_farbe = new QLineEdit(d);
+        d->m_farbe->setPlaceholderText(QStringLiteral("#000000"));
+        QPushButton *farbWahl = druckknopf(tr("…"), d);
+        farbWahl->setToolTip(tr("Farbe wählen"));
+        auto *fz2 = new QHBoxLayout;
+        fz2->addWidget(d->m_farbe, 1);
+        fz2->addWidget(farbWahl);
+        of->addRow(tr("Farbe"), fz2);
+        QObject::connect(d->m_farbe, &QLineEdit::editingFinished, d, [d] {
+            const QString t = d->m_farbe->text().trimmed();
+            if (!QColor::isValidColorName(t))
+                return;
+            const std::string farbe = QColor(t).name().toStdString();
+            aendereObjekt(d, tr("Farbe"), [farbe](LayoutObjekt &o) { o.farbe = farbe; });
+        });
+        QObject::connect(farbWahl, &QPushButton::clicked, d, [d] {
+            const QColor c = QColorDialog::getColor(QColor(d->m_farbe->text()), d, tr("Farbe wählen"));
+            if (!c.isValid())
+                return;
+            const std::string farbe = c.name().toStdString();
+            aendereObjekt(d, tr("Farbe"), [farbe](LayoutObjekt &o) { o.farbe = farbe; });
+        });
+    }
+
+    static void strichfeld(LayoutDesigner *d, QFormLayout *of)
+    {
+        d->m_strichTeil = new QWidget(d);
+        QFormLayout *stf = formular(d->m_strichTeil);
+        stf->setContentsMargins(0, 0, 0, 0);
+        d->m_strich = new QDoubleSpinBox(d);
+        d->m_strich->setRange(0, 10);
+        d->m_strich->setDecimals(2);
+        d->m_strich->setSingleStep(0.05);
+        d->m_strich->setSuffix(tr(" mm"));
+        d->m_strich->setSpecialValueText(tr("Vorgabe"));
+        stf->addRow(tr("Strichstärke"), d->m_strich);
+        of->addRow(d->m_strichTeil);
+        QObject::connect(d->m_strich, &QDoubleSpinBox::valueChanged, d, [d](double w) {
+            aendereObjekt(d, tr("Strichstärke"), [w](LayoutObjekt &o) { o.strichMm = w; }, QStringLiteral("strich"));
+        });
+    }
+
+    static void waehleAnderesBild(LayoutDesigner *d)
+    {
+        const QString pfad = QFileDialog::getOpenFileName(d, tr("Bild wählen"), QString(),
+                                                          tr("Bilder (*.png *.jpg *.jpeg)"));
+        LayoutBild b;
+        if (pfad.isEmpty() || !layoutBildAusDatei(pfad, b))
+            return;
+        if (!findeLayoutBild(d->m_bilder, b.kennung))
+            d->m_bilder.push_back(b);
+        const std::string k = b.kennung;
+        aendereObjekt(d, tr("Bild"), [k](LayoutObjekt &o) { o.bild = k; });
+    }
+
+    static void bildfeld(LayoutDesigner *d, QFormLayout *of)
+    {
+        d->m_bildTeil = new QWidget(d);
+        auto *bl = new QHBoxLayout(d->m_bildTeil);
+        bl->setContentsMargins(0, 0, 0, 0);
+        QPushButton *anderesBild = druckknopf(tr("Anderes Bild …"), d);
+        bl->addWidget(anderesBild);
+        bl->addStretch();
+        of->addRow(d->m_bildTeil);
+        QObject::connect(anderesBild, &QPushButton::clicked, d, [d] { waehleAnderesBild(d); });
+    }
+
+    // Eigenschaften des gewählten Objekts (rechts).
+    static QGroupBox *objektkasten(LayoutDesigner *d)
+    {
+        d->m_eigenschaften = new QStackedWidget(d);
+        auto *leer = new QLabel(tr("Kein Objekt gewählt.\n\nEin Objekt anklicken oder oben einfügen. Ziehen verschiebt, "
+                                   "der Griff rechts unten ändert die Größe, Pfeiltasten verschieben um 1 mm "
+                                   "(mit Umschalt um 5 mm)."),
+                                d);
+        leer->setWordWrap(true);
+        leer->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+        leer->setObjectName(QStringLiteral("hinweis"));
+        d->m_eigenschaften->addWidget(leer);
+        auto *objekt = new QWidget(d);
+        QFormLayout *of = formular(objekt);
+        lagefelder(d, of);
+        textfelder(d, of);
+        farbfeld(d, of);
+        strichfeld(d, of);
+        bildfeld(d, of);
+        auto *objektSeite = new QWidget(d); // Formular oben, Rest frei (nicht auseinanderziehen)
+        auto *os = new QVBoxLayout(objektSeite);
+        os->setContentsMargins(0, 0, 0, 0);
+        os->addWidget(objekt);
+        os->addStretch(1);
+        d->m_eigenschaften->addWidget(objektSeite);
+
+        auto *objektKasten = new QGroupBox(tr("Objekt"), d);
+        auto *ok = new QVBoxLayout(objektKasten);
+        ok->addWidget(d->m_eigenschaften);
+        return objektKasten;
+    }
+
+    static QHBoxLayout *fusszeile(LayoutDesigner *d)
+    {
+        d->m_status = new QLabel(d);
+        d->m_status->setObjectName(QStringLiteral("hinweis"));
+        d->m_rasterDruck = new QCheckBox(tr("Raster im Testdruck"), d);
+        d->m_rasterDruck->setToolTip(tr("Druckt das 5-mm-Raster mit: zum Ausmessen der Lage auf dem Vordruck"));
+        QPushButton *testdruckKnopf = druckknopf(tr("Testdruck …"), d);
+        testdruckKnopf->setToolTip(tr("Druckvorschau des gezeigten Layouts; gedruckt wird erst dort"));
+        auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, d);
+        knoepfe->button(QDialogButtonBox::Ok)->setText(tr("Übernehmen"));
+        // Eingabetaste in einem Feld soll nicht den ganzen Designer schließen.
+        for (QAbstractButton *b : knoepfe->buttons())
+            if (auto *k = qobject_cast<QPushButton *>(b)) {
+                k->setAutoDefault(false);
+                k->setDefault(false);
+            }
+        auto *fuss = new QHBoxLayout;
+        fuss->addWidget(d->m_status, 1);
+        fuss->addWidget(d->m_rasterDruck);
+        fuss->addWidget(testdruckKnopf);
+        fuss->addWidget(knoepfe);
+        QObject::connect(knoepfe, &QDialogButtonBox::accepted, d, &QDialog::accept);
+        QObject::connect(knoepfe, &QDialogButtonBox::rejected, d, &QDialog::reject);
+        QObject::connect(testdruckKnopf, &QPushButton::clicked, d,
+                [d] { zeigeVorschau({d->testdruck()}, d, QStringLiteral("Testdruck.pdf")); });
+        return fuss;
+    }
+
+    static void uebernimmSzenenauswahl(LayoutDesigner *d)
+    {
+        if (d->m_laden)
+            return;
+        int gewaehlt = -1;
+        for (QGraphicsItem *i : d->m_szene->selectedItems())
+            if (auto *o = dynamic_cast<ObjektItem *>(i))
+                gewaehlt = o->index();
+        if (gewaehlt != d->m_auswahl) {
+            d->m_auswahl = gewaehlt;
+            d->ladeEigenschaften();
+        }
+    }
+};
+
 LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std::string &kennung, QWidget *eltern)
     : QDialog(eltern)
     , m_v(v)
@@ -314,269 +847,16 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
     m_ansicht->installEventFilter(this);
     m_ansicht->setAccessibleName(tr("Blatt"));
 
-    // --- Profile (links) ---
-    m_profile = new QListWidget(this);
-    m_profile->setAccessibleName(tr("Layouts"));
-    auto *neu = new QPushButton(tr("Neu"), this);
-    neu->setToolTip(tr("Neues Layout aus der festen Ausgabe (Ausgangspunkt zum Anpassen)"));
-    auto *kopie = new QPushButton(tr("Kopieren"), this);
-    auto *umbenennen = new QPushButton(tr("Umbenennen …"), this);
-    auto *loeschen = new QPushButton(tr("Löschen"), this);
-    auto *vorlageSpeichern = new QPushButton(tr("Als Vorlage speichern …"), this);
-    auto *vorlageLaden = new QPushButton(tr("Aus Vorlage laden …"), this);
-    auto *profilKasten = new QGroupBox(tr("Layouts"), this);
-    auto *pl = new QVBoxLayout(profilKasten);
-    pl->addWidget(m_profile, 1);
-    auto *pk1 = new QHBoxLayout;
-    pk1->addWidget(neu);
-    pk1->addWidget(kopie);
-    pl->addLayout(pk1);
-    auto *pk2 = new QHBoxLayout;
-    pk2->addWidget(umbenennen);
-    pk2->addWidget(loeschen);
-    pl->addLayout(pk2);
-    pl->addWidget(vorlageSpeichern);
-    pl->addWidget(vorlageLaden);
-    auto *phinweis = new QLabel(tr("Layouts gehören zur Veranstaltung. Vorlagen liegen als Datei im Benutzerordner "
-                                   "und lassen sich in andere Veranstaltungen laden."),
-                                this);
-    phinweis->setObjectName(QStringLiteral("hinweis"));
-    phinweis->setWordWrap(true);
-    pl->addWidget(phinweis);
-
-    // --- Werkzeugleiste ---
-    auto *leiste = new QToolBar(this);
-    leiste->addAction(tr("Text"), this, [this] { fuegeEin(LayoutObjektArt::Text); })
-        ->setToolTip(tr("Textfeld einfügen (mit Platzhaltern wie {name})"));
-    leiste->addAction(tr("Bild …"), this, [this] {
-        const QString pfad = QFileDialog::getOpenFileName(this, tr("Bild wählen"), QString(),
-                                                          tr("Bilder (*.png *.jpg *.jpeg)"));
-        if (!pfad.isEmpty() && !fuegeBildEin(pfad))
-            Systemmeldung::warning(this, tr("Bild"), tr("Das Bild lässt sich nicht lesen."));
-    });
-    leiste->addAction(tr("Linie"), this, [this] { fuegeEin(LayoutObjektArt::Linie); });
-    leiste->addAction(tr("Rahmen"), this, [this] { fuegeEin(LayoutObjektArt::Rahmen); });
-    leiste->addSeparator();
-    leiste->addAction(tr("Entfernen"), this, &LayoutDesigner::loescheAuswahl)->setToolTip(tr("Gewähltes Objekt entfernen (Entf)"));
-    leiste->addAction(tr("Nach vorn"), this, [this] { ebene(+1); })->setToolTip(tr("Eine Ebene nach vorn"));
-    leiste->addAction(tr("Nach hinten"), this, [this] { ebene(-1); })->setToolTip(tr("Eine Ebene nach hinten"));
-    leiste->addSeparator();
-    // Rückgängig/Wiederholen mit festem Text; was zurückgenommen wird, steht im Tooltip.
-    QAction *zurueck = leiste->addAction(tr("Rückgängig"), m_verlauf, &QUndoStack::undo);
-    zurueck->setShortcut(QKeySequence::Undo);
-    zurueck->setEnabled(false);
-    connect(m_verlauf, &QUndoStack::canUndoChanged, zurueck, &QAction::setEnabled);
-    connect(m_verlauf, &QUndoStack::undoTextChanged, zurueck,
-            [zurueck](const QString &t) { zurueck->setToolTip(tr("Rückgängig: %1").arg(t)); });
-    QAction *vor = leiste->addAction(tr("Wiederholen"), m_verlauf, &QUndoStack::redo);
-    vor->setShortcut(QKeySequence::Redo);
-    vor->setEnabled(false);
-    connect(m_verlauf, &QUndoStack::canRedoChanged, vor, &QAction::setEnabled);
-    connect(m_verlauf, &QUndoStack::redoTextChanged, vor,
-            [vor](const QString &t) { vor->setToolTip(tr("Wiederholen: %1").arg(t)); });
-    m_rasterWahl = new QCheckBox(tr("Raster 5 mm"), this);
-    m_rasterWahl->setChecked(true);
-    m_rasterWahl->setToolTip(tr("Raster zeigen; Objekte rasten beim Ziehen ein"));
-    auto knopf = [this](const QString &text, const QString &tipp, const std::function<void()> &f) {
-        auto *b = new QToolButton(this);
-        b->setText(text);
-        b->setToolTip(tipp);
-        b->setAutoRaise(true);
-        connect(b, &QToolButton::clicked, this, f);
-        return b;
-    };
-    QToolButton *kleiner = knopf(tr("−"), tr("Verkleinern"), [this] { zoome(1 / 1.25); });
-    QToolButton *groesser = knopf(tr("+"), tr("Vergrößern"), [this] { zoome(1.25); });
-    QToolButton *ganz = knopf(tr("Ganze Seite"), tr("Ganze Seite zeigen"), [this] { passeEin(); });
-
-    auto *datenZeile = new Umbruchzeile; // bricht um, statt das Fenster breiter als kleine Bildschirme zu machen
-    m_daten = new QComboBox(this);
-    m_daten->addItem(tr("Platzhalter zeigen"), -2);
-    m_daten->addItem(tr("Beispieldaten"), -1);
-    for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i)
-        m_daten->addItem(tr("Daten: %1").arg(anzeigeBezeichnung(turnierBezeichnung(v.turniere[static_cast<std::size_t>(i)]))), i);
-    m_daten->setCurrentIndex(1);
-    m_daten->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); // Turniertitel können lang sein
-    m_daten->setMinimumContentsLength(28);
-    m_sprache = new QComboBox(this);
-    m_sprache->addItem(QStringLiteral("Deutsch"), static_cast<int>(DruckSprache::Deutsch));
-    m_sprache->addItem(QStringLiteral("English"), static_cast<int>(DruckSprache::Englisch));
-    m_sprache->setCurrentIndex(m_sprache->findData(static_cast<int>(druckSprache())));
-    m_sprache->setToolTip(tr("Drucksprache der Vorschau: feste Texte und Platzhalter wie {datum} folgen ihr, "
-                             "eigener Text bleibt, wie er geschrieben ist."));
-    const auto zusammen = [this](const QList<QWidget *> &teile) { // bleibt beim Umbruch in einer Zeile
-        auto *w = new QWidget(this);
-        auto *wl = new QHBoxLayout(w);
-        wl->setContentsMargins(0, 0, 0, 0);
-        for (QWidget *t : teile)
-            wl->addWidget(t);
-        return w;
-    };
-    datenZeile->addWidget(zusammen({new QLabel(tr("Vorschau mit"), this), m_daten}));
-    datenZeile->addWidget(zusammen({new QLabel(tr("Sprache"), this), m_sprache}));
-    datenZeile->addSpacing(8);
-    datenZeile->addWidget(m_rasterWahl);
-    datenZeile->addWidget(zusammen({kleiner, groesser, ganz}));
-
-    // --- Seite (rechts oben) ---
-    auto *seite = new QGroupBox(tr("Blatt"), this);
-    auto *sf = new QFormLayout(seite);
-    m_format = new QComboBox(this);
-    m_format->addItem(tr("A4"), static_cast<int>(Seitenformat::A4));
-    m_format->addItem(tr("A5"), static_cast<int>(Seitenformat::A5));
-    m_format->addItem(tr("Eigene Maße"), static_cast<int>(Seitenformat::Eigen));
-    m_quer = new QCheckBox(tr("quer"), this);
-    auto *fz = new QHBoxLayout;
-    fz->addWidget(m_format, 1);
-    fz->addWidget(m_quer);
-    sf->addRow(tr("Format"), fz);
-    m_breite = new QDoubleSpinBox(this);
-    m_hoehe = new QDoubleSpinBox(this);
-    for (QDoubleSpinBox *s : {m_breite, m_hoehe}) {
-        s->setRange(20, 1000);
-        s->setDecimals(1);
-        s->setSuffix(tr(" mm"));
-    }
-    auto *mz = new QHBoxLayout;
-    mz->addWidget(m_breite);
-    mz->addWidget(new QLabel(QStringLiteral("×"), this));
-    mz->addWidget(m_hoehe);
-    sf->addRow(tr("Maße"), mz);
-    m_hgInfo = new QLabel(this);
-    m_hgInfo->setWordWrap(true);
-    auto *hgWaehlen = new QPushButton(tr("Hintergrund …"), this);
-    hgWaehlen->setToolTip(tr("Eingescanntes Urkundenbild oder Vordruck als Hintergrund"));
-    auto *hgWeg = new QPushButton(tr("Entfernen"), this);
-    auto *hz = new QHBoxLayout;
-    hz->addWidget(hgWaehlen);
-    hz->addWidget(hgWeg);
-    sf->addRow(tr("Hintergrund"), hz);
-    sf->addRow(QString(), m_hgInfo);
-    m_hgDrucken = new QCheckBox(tr("Hintergrund mitdrucken"), this);
-    m_hgDrucken->setToolTip(tr("Aus: Das Bild dient nur als Lagehilfe im Designer (Druck auf den Vordruck). "
-                               "An: Es wird auf weißes Papier mitgedruckt."));
-    sf->addRow(QString(), m_hgDrucken);
-
-    // --- Objekt (rechts) ---
-    m_eigenschaften = new QStackedWidget(this);
-    auto *leer = new QLabel(tr("Kein Objekt gewählt.\n\nEin Objekt anklicken oder oben einfügen. Ziehen verschiebt, "
-                               "der Griff rechts unten ändert die Größe, Pfeiltasten verschieben um 1 mm "
-                               "(mit Umschalt um 5 mm)."),
-                            this);
-    leer->setWordWrap(true);
-    leer->setAlignment(Qt::AlignTop | Qt::AlignLeft);
-    leer->setObjectName(QStringLiteral("hinweis"));
-    m_eigenschaften->addWidget(leer);
-    auto *objekt = new QWidget(this);
-    auto *of = new QFormLayout(objekt);
-    m_x = new QDoubleSpinBox(this);
-    m_y = new QDoubleSpinBox(this);
-    m_b = new QDoubleSpinBox(this);
-    m_h = new QDoubleSpinBox(this);
-    for (QDoubleSpinBox *s : {m_x, m_y, m_b, m_h}) {
-        s->setRange(-99, 999);
-        s->setDecimals(1);
-        s->setSuffix(tr(" mm"));
-    }
-    auto *lage = new QHBoxLayout;
-    lage->addWidget(m_x);
-    lage->addWidget(m_y);
-    of->addRow(tr("Links, oben"), lage);
-    auto *groesse = new QHBoxLayout;
-    groesse->addWidget(m_b);
-    groesse->addWidget(m_h);
-    of->addRow(tr("Breite, Höhe"), groesse);
-
-    m_textTeil = new QWidget(this);
-    auto *tf = new QFormLayout(m_textTeil);
-    tf->setContentsMargins(0, 0, 0, 0);
-    m_text = new QPlainTextEdit(this);
-    m_text->setMaximumHeight(90);
-    m_text->setAccessibleName(tr("Text"));
-    tf->addRow(tr("Text"), m_text);
-    m_platzhalter = new QComboBox(this);
-    m_platzhalter->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    m_platzhalter->setMinimumContentsLength(10);
-    m_platzhalter->addItem(tr("Platzhalter einfügen …"));
-    for (const auto &p : layoutPlatzhalter(art))
-        m_platzhalter->addItem(QStringLiteral("{%1} – %2").arg(p.first, kernText(p.second)), p.first);
-    tf->addRow(QString(), m_platzhalter);
-    m_schrift = new QFontComboBox(this);
-    m_schrift->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-    m_schrift->setMinimumContentsLength(10);
-    tf->addRow(tr("Schrift"), m_schrift);
-    m_punkt = new QDoubleSpinBox(this);
-    m_punkt->setRange(0, 400);
-    m_punkt->setDecimals(1);
-    m_punkt->setSuffix(tr(" pt"));
-    m_punkt->setSpecialValueText(tr("passend zum Feld"));
-    m_fett = new QCheckBox(tr("fett"), this);
-    m_kursiv = new QCheckBox(tr("kursiv"), this);
-    auto *sz = new QHBoxLayout;
-    sz->addWidget(m_punkt, 1);
-    sz->addWidget(m_fett);
-    sz->addWidget(m_kursiv);
-    tf->addRow(tr("Größe"), sz);
-    m_waagrecht = new QComboBox(this);
-    m_waagrecht->addItem(tr("links"), layoutausrichtung::links);
-    m_waagrecht->addItem(tr("mittig"), layoutausrichtung::mitte);
-    m_waagrecht->addItem(tr("rechts"), layoutausrichtung::rechts);
-    m_senkrecht = new QComboBox(this);
-    m_senkrecht->addItem(tr("oben"), layoutausrichtung::oben);
-    m_senkrecht->addItem(tr("mittig"), layoutausrichtung::vmitte);
-    m_senkrecht->addItem(tr("unten"), layoutausrichtung::unten);
-    auto *az = new QHBoxLayout;
-    az->addWidget(m_waagrecht);
-    az->addWidget(m_senkrecht);
-    tf->addRow(tr("Ausrichtung"), az);
-    of->addRow(m_textTeil);
-
-    m_farbe = new QLineEdit(this);
-    m_farbe->setPlaceholderText(QStringLiteral("#000000"));
-    auto *farbWahl = new QPushButton(tr("…"), this);
-    farbWahl->setToolTip(tr("Farbe wählen"));
-    auto *fz2 = new QHBoxLayout;
-    fz2->addWidget(m_farbe, 1);
-    fz2->addWidget(farbWahl);
-    of->addRow(tr("Farbe"), fz2);
-
-    m_strichTeil = new QWidget(this);
-    auto *stf = new QFormLayout(m_strichTeil);
-    stf->setContentsMargins(0, 0, 0, 0);
-    m_strich = new QDoubleSpinBox(this);
-    m_strich->setRange(0, 10);
-    m_strich->setDecimals(2);
-    m_strich->setSingleStep(0.05);
-    m_strich->setSuffix(tr(" mm"));
-    m_strich->setSpecialValueText(tr("Vorgabe"));
-    stf->addRow(tr("Strichstärke"), m_strich);
-    of->addRow(m_strichTeil);
-
-    m_bildTeil = new QWidget(this);
-    auto *bl = new QHBoxLayout(m_bildTeil);
-    bl->setContentsMargins(0, 0, 0, 0);
-    auto *anderesBild = new QPushButton(tr("Anderes Bild …"), this);
-    bl->addWidget(anderesBild);
-    bl->addStretch();
-    of->addRow(m_bildTeil);
-    auto *objektSeite = new QWidget(this); // Formular oben, Rest frei (nicht auseinanderziehen)
-    auto *os = new QVBoxLayout(objektSeite);
-    os->setContentsMargins(0, 0, 0, 0);
-    os->addWidget(objekt);
-    os->addStretch(1);
-    m_eigenschaften->addWidget(objektSeite);
-
-    auto *objektKasten = new QGroupBox(tr("Objekt"), this);
-    auto *ok = new QVBoxLayout(objektKasten);
-    ok->addWidget(m_eigenschaften);
+    QGroupBox *profile = Aufbau::profilkasten(this);
+    QToolBar *leiste = Aufbau::werkzeugleiste(this);
+    Umbruchzeile *datenZeile = Aufbau::datenzeile(this);
+    QGroupBox *blatt = Aufbau::blattkasten(this);
+    QGroupBox *objekt = Aufbau::objektkasten(this);
     auto *rechts = new QWidget(this);
     auto *rl = new QVBoxLayout(rechts);
     rl->setContentsMargins(0, 0, 0, 0);
-    rl->addWidget(seite);
-    rl->addWidget(objektKasten, 1);
-    // Mit großer Schrift rückt ein Feld unter seine Beschriftung, statt das Fenster zu verbreitern.
-    for (QFormLayout *f : {sf, of, tf, stf})
-        f->setRowWrapPolicy(QFormLayout::WrapLongRows);
+    rl->addWidget(blatt);
+    rl->addWidget(objekt, 1);
     QScrollArea *rechtsRollen = rollbar(rechts); // so breit wie die Felder, auch mit größerer Schrift
 
     auto *mitte = new QWidget(this);
@@ -587,208 +867,18 @@ LayoutDesigner::LayoutDesigner(const Veranstaltung &v, LayoutArt art, const std:
     ml->addWidget(m_ansicht, 1);
 
     auto *teiler = new QSplitter(this);
-    teiler->addWidget(profilKasten);
+    teiler->addWidget(profile);
     teiler->addWidget(mitte);
     teiler->addWidget(rechtsRollen);
     teiler->setStretchFactor(1, 1);
     teiler->setSizes({200, 700, 400});
 
-    // --- Fuß ---
-    m_status = new QLabel(this);
-    m_status->setObjectName(QStringLiteral("hinweis"));
-    m_rasterDruck = new QCheckBox(tr("Raster im Testdruck"), this);
-    m_rasterDruck->setToolTip(tr("Druckt das 5-mm-Raster mit: zum Ausmessen der Lage auf dem Vordruck"));
-    auto *testdruckKnopf = new QPushButton(tr("Testdruck …"), this);
-    testdruckKnopf->setToolTip(tr("Druckvorschau des gezeigten Layouts; gedruckt wird erst dort"));
-    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-    knoepfe->button(QDialogButtonBox::Ok)->setText(tr("Übernehmen"));
-    // Eingabetaste in einem Feld soll nicht den ganzen Designer schließen.
-    for (QAbstractButton *b : knoepfe->buttons())
-        if (auto *k = qobject_cast<QPushButton *>(b)) {
-            k->setAutoDefault(false);
-            k->setDefault(false);
-        }
-    for (QPushButton *b : {neu, kopie, umbenennen, loeschen, vorlageSpeichern, vorlageLaden, hgWaehlen, hgWeg,
-                           anderesBild, farbWahl, testdruckKnopf})
-        b->setAutoDefault(false);
-    auto *fuss = new QHBoxLayout;
-    fuss->addWidget(m_status, 1);
-    fuss->addWidget(m_rasterDruck);
-    fuss->addWidget(testdruckKnopf);
-    fuss->addWidget(knoepfe);
+    QHBoxLayout *fuss = Aufbau::fusszeile(this);
     auto *l = new QVBoxLayout(this);
     l->addWidget(teiler, 1);
     l->addLayout(fuss);
     resize(1360, 860);
-
-    // --- Verbindungen ---
-    connect(knoepfe, &QDialogButtonBox::accepted, this, &QDialog::accept);
-    connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    connect(neu, &QPushButton::clicked, this, &LayoutDesigner::neuesProfil);
-    connect(kopie, &QPushButton::clicked, this, &LayoutDesigner::kopiereProfil);
-    connect(loeschen, &QPushButton::clicked, this, &LayoutDesigner::loescheProfil);
-    connect(umbenennen, &QPushButton::clicked, this, [this] {
-        const Layout *a = aktuell();
-        if (!a)
-            return;
-        bool angenommen = false;
-        const QString name =
-            QInputDialog::getText(this, tr("Layout umbenennen"), tr("Name"), QLineEdit::Normal, qs(a->name), &angenommen);
-        if (angenommen && !name.trimmed().isEmpty())
-            benenneUm(name.trimmed());
-    });
-    connect(vorlageSpeichern, &QPushButton::clicked, this, [this] {
-        const Layout *a = aktuell();
-        if (!a)
-            return;
-        QDir().mkpath(vorlagenOrdner());
-        const QString pfad = QFileDialog::getSaveFileName(this, tr("Als Vorlage speichern"),
-                                                          QDir(vorlagenOrdner()).filePath(qs(a->name) + ".json"),
-                                                          tr("Layout-Vorlagen (*.json)"));
-        QString fehler;
-        if (!pfad.isEmpty() && !speichereVorlage(pfad, &fehler))
-            Systemmeldung::warning(this, tr("Vorlage"), tr("Die Vorlage ließ sich nicht speichern:\n%1").arg(kernText(fehler)));
-    });
-    connect(vorlageLaden, &QPushButton::clicked, this, [this] {
-        const QString pfad = QFileDialog::getOpenFileName(this, tr("Aus Vorlage laden"), vorlagenOrdner(),
-                                                          tr("Layout-Vorlagen (*.json)"));
-        QString fehler;
-        if (!pfad.isEmpty() && !ladeVorlage(pfad, &fehler))
-            Systemmeldung::warning(this, tr("Vorlage"), kernText(fehler));
-    });
-    connect(m_profile, &QListWidget::currentRowChanged, this, [this](int) {
-        if (m_laden || !m_profile->currentItem())
-            return;
-        zeigeProfil(m_profile->currentItem()->data(Qt::UserRole).toString().toStdString());
-    });
-    connect(m_szene, &QGraphicsScene::selectionChanged, this, [this] {
-        if (m_laden)
-            return;
-        int gewaehlt = -1;
-        for (QGraphicsItem *i : m_szene->selectedItems())
-            if (auto *o = dynamic_cast<ObjektItem *>(i))
-                gewaehlt = o->index();
-        if (gewaehlt != m_auswahl) {
-            m_auswahl = gewaehlt;
-            ladeEigenschaften();
-        }
-    });
-    connect(m_rasterWahl, &QCheckBox::toggled, this, &LayoutDesigner::setzeRaster);
-    connect(m_daten, &QComboBox::currentIndexChanged, this, [this] { baueSzene(); });
-    connect(m_sprache, &QComboBox::currentIndexChanged, this, [this] { baueSzene(); });
-    connect(testdruckKnopf, &QPushButton::clicked, this,
-            [this] { zeigeVorschau({testdruck()}, this, QStringLiteral("Testdruck.pdf")); });
-    // Blatt
-    connect(m_format, &QComboBox::currentIndexChanged, this, [this] {
-        if (m_laden)
-            return;
-        const auto f = static_cast<Seitenformat>(m_format->currentData().toInt());
-        aendere(tr("Format"), [f](Layout &l) { l.format = f; });
-    });
-    connect(m_quer, &QCheckBox::toggled, this, [this](bool q) {
-        if (!m_laden)
-            aendere(tr("Hoch/quer"), [q](Layout &l) { l.quer = q; });
-    });
-    connect(m_breite, &QDoubleSpinBox::valueChanged, this, [this](double w) {
-        if (!m_laden)
-            aendere(tr("Blattbreite"), [w](Layout &l) { l.breiteMm = w; }, QStringLiteral("blatt-b"));
-    });
-    connect(m_hoehe, &QDoubleSpinBox::valueChanged, this, [this](double w) {
-        if (!m_laden)
-            aendere(tr("Blatthöhe"), [w](Layout &l) { l.hoeheMm = w; }, QStringLiteral("blatt-h"));
-    });
-    connect(hgWaehlen, &QPushButton::clicked, this, [this] {
-        const QString pfad = QFileDialog::getOpenFileName(this, tr("Hintergrund wählen"), QString(),
-                                                          tr("Bilder (*.png *.jpg *.jpeg)"));
-        if (!pfad.isEmpty() && !setzeHintergrund(pfad))
-            Systemmeldung::warning(this, tr("Hintergrund"), tr("Das Bild lässt sich nicht lesen."));
-    });
-    connect(hgWeg, &QPushButton::clicked, this, [this] {
-        aendere(tr("Hintergrund entfernen"), [](Layout &l) { l.hintergrund.clear(); });
-    });
-    connect(m_hgDrucken, &QCheckBox::toggled, this, [this](bool an) {
-        if (!m_laden)
-            aendere(tr("Hintergrund mitdrucken"), [an](Layout &l) { l.hintergrundDrucken = an; });
-    });
-    // Objekt
-    auto geo = [this](QDoubleSpinBox *s, const char *was, double LayoutObjekt::*feld) {
-        connect(s, &QDoubleSpinBox::valueChanged, this, [this, was, feld](double w) {
-            if (m_laden || m_auswahl < 0)
-                return;
-            const int i = m_auswahl;
-            aendere(tr("Lage/Größe"), [i, feld, w](Layout &l) { l.objekte[static_cast<std::size_t>(i)].*feld = w; },
-                    QStringLiteral("%1:%2").arg(QLatin1String(was)).arg(i));
-        });
-    };
-    geo(m_x, "x", &LayoutObjekt::x);
-    geo(m_y, "y", &LayoutObjekt::y);
-    geo(m_b, "b", &LayoutObjekt::b);
-    geo(m_h, "h", &LayoutObjekt::h);
-    connect(m_text, &QPlainTextEdit::textChanged, this, [this] {
-        if (!m_laden)
-            setzeText(m_text->toPlainText());
-    });
-    connect(m_platzhalter, &QComboBox::activated, this, [this](int i) {
-        if (i <= 0)
-            return;
-        m_text->insertPlainText(QStringLiteral("{%1}").arg(m_platzhalter->itemData(i).toString()));
-        m_platzhalter->setCurrentIndex(0);
-        m_text->setFocus();
-    });
-    auto objektAenderung = [this](const QString &text, const std::function<void(LayoutObjekt &)> &f,
-                                  const QString &schluessel = {}) {
-        if (m_laden || m_auswahl < 0)
-            return;
-        const int i = m_auswahl;
-        aendere(text, [i, f](Layout &l) { f(l.objekte[static_cast<std::size_t>(i)]); },
-                schluessel.isEmpty() ? QString() : QStringLiteral("%1:%2").arg(schluessel).arg(i));
-    };
-    connect(m_schrift, &QFontComboBox::currentFontChanged, this, [objektAenderung](const QFont &f) {
-        const std::string familie = f.family().toStdString();
-        objektAenderung(tr("Schrift"), [familie](LayoutObjekt &o) { o.schrift = familie; });
-    });
-    connect(m_punkt, &QDoubleSpinBox::valueChanged, this, [objektAenderung](double w) {
-        objektAenderung(tr("Schriftgröße"), [w](LayoutObjekt &o) { o.punkt = w; }, QStringLiteral("punkt"));
-    });
-    connect(m_fett, &QCheckBox::toggled, this,
-            [objektAenderung](bool an) { objektAenderung(tr("Fett"), [an](LayoutObjekt &o) { o.fett = an; }); });
-    connect(m_kursiv, &QCheckBox::toggled, this, [objektAenderung](bool an) {
-        objektAenderung(tr("Kursiv"), [an](LayoutObjekt &o) { o.kursiv = an; });
-    });
-    auto ausrichtung = [this, objektAenderung] {
-        const int a = m_waagrecht->currentData().toInt() | m_senkrecht->currentData().toInt();
-        objektAenderung(tr("Ausrichtung"), [a](LayoutObjekt &o) { o.ausrichtung = a; });
-    };
-    connect(m_waagrecht, &QComboBox::currentIndexChanged, this, ausrichtung);
-    connect(m_senkrecht, &QComboBox::currentIndexChanged, this, ausrichtung);
-    connect(m_farbe, &QLineEdit::editingFinished, this, [this, objektAenderung] {
-        const QString t = m_farbe->text().trimmed();
-        if (!QColor::isValidColorName(t))
-            return;
-        const std::string farbe = QColor(t).name().toStdString();
-        objektAenderung(tr("Farbe"), [farbe](LayoutObjekt &o) { o.farbe = farbe; });
-    });
-    connect(farbWahl, &QPushButton::clicked, this, [this, objektAenderung] {
-        const QColor c = QColorDialog::getColor(QColor(m_farbe->text()), this, tr("Farbe wählen"));
-        if (!c.isValid())
-            return;
-        const std::string farbe = c.name().toStdString();
-        objektAenderung(tr("Farbe"), [farbe](LayoutObjekt &o) { o.farbe = farbe; });
-    });
-    connect(m_strich, &QDoubleSpinBox::valueChanged, this, [objektAenderung](double w) {
-        objektAenderung(tr("Strichstärke"), [w](LayoutObjekt &o) { o.strichMm = w; }, QStringLiteral("strich"));
-    });
-    connect(anderesBild, &QPushButton::clicked, this, [this, objektAenderung] {
-        const QString pfad = QFileDialog::getOpenFileName(this, tr("Bild wählen"), QString(),
-                                                          tr("Bilder (*.png *.jpg *.jpeg)"));
-        LayoutBild b;
-        if (pfad.isEmpty() || !layoutBildAusDatei(pfad, b))
-            return;
-        if (!findeLayoutBild(m_bilder, b.kennung))
-            m_bilder.push_back(b);
-        const std::string k = b.kennung;
-        objektAenderung(tr("Bild"), [k](LayoutObjekt &o) { o.bild = k; });
-    });
+    connect(m_szene, &QGraphicsScene::selectionChanged, this, [this] { Aufbau::uebernimmSzenenauswahl(this); });
 
     // Anfangszustand
     m_kennung = kennung;

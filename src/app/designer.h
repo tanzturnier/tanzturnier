@@ -92,6 +92,7 @@ private:
     };
     class Befehl;
     friend class Befehl;
+    struct Aufbau;
 
     Layout *aktuellBearbeitbar(std::vector<Layout> &layouts) const;
     void aendere(const QString &text, const std::function<void(Layout &)> &f, const QString &schluessel = {});
