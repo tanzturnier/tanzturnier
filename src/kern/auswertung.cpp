@@ -1094,6 +1094,11 @@ std::string ergebnisAbdruck(const Turnier &t)
                 zahl(x);
         for (const AjsAbzug &a : r.ajs.abzuege)
             zahl(a.tanz), zahl(a.startnummer), zahl(a.tausendstel);
+        if (std::ranges::any_of(r.ajs.abzuege, [](const AjsAbzug &a) { return a.tausendstel > 0; })) { // gehen mit der Kennung der Chairperson hinaus
+            const auto &l = t.wdsfZuordnung.offizielle;
+            const auto x = std::ranges::find_if(l, [&](const WdsfOffizielleneintrag &e) { return e.funktionaerId && e.funktionaerId == t.rollen.chairmanId; });
+            zahl(-4), zahl(x == l.end() ? 0 : x->id);
+        }
     }
     for (const Stichrunde &s : t.stichrunden) {
         if (!aendertPlaetze(s))
