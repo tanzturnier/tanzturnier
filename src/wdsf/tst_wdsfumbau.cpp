@@ -1307,6 +1307,17 @@ private slots:
     }
 
     // Offizielle melden: schon da, über die gemerkte Kennung, ohne MIN, falscher oder vergebener Buchstabe, Ersatz aus einer Runde.
+    void lizenzenOhneAbgemeldeteUndTeams()
+    {
+        Veranstaltung v = ausDaten(wettbewerb(3, 0));
+        v.turniere[0].meldungen[0].status = Meldestatus::Abgemeldet;
+        v.starter[1].art = StarterArt::Team;
+        const WdsfLizenzpruefung p = pruefeWdsfLizenzen(v, {}, WdsfBestand());
+        QCOMPARE(p.teams, 1);
+        QCOMPARE(p.befunde.size(), 1);
+        QCOMPARE(p.befunde.first().startnummer, 13);
+    }
+
     void offizielleMelden()
     {
         Veranstaltung v = ausDaten(wettbewerb(3, 7));
@@ -1481,6 +1492,55 @@ private slots:
     }
 
     // Absolute Wertung ersetzen: andere Punkte, Abzug nur hier, eigene Toleranz.
+    void ersetzenGrenzfaelle()
+    {
+        WdsfWettbewerbsdaten d = nachRundeEins();
+        endrunde(d, {0, 1, 2, 3, 4, 5});
+        const Veranstaltung frisch = ausDaten(d);
+        Veranstaltung v;
+        const auto lauf = [&](const std::function<void(Turnier &)> &hier, bool auchAbweichende) {
+            v = frisch;
+            hier(v.turniere[0]);
+            WdsfUebernahme was;
+            was.ergebnisse = was.rundenErsetzen = true;
+            was.auchAbweichende = auchAbweichende;
+            WdsfImportbericht b;
+            uebernimmWdsf(v, v.turniere[0], d, was, b, {}, "2027-03-07T09:00:00");
+            return b.hinweise.join(QLatin1Char('|'));
+        };
+        // Ein hier noch leerer Zettel ist keine eigene Eingabe.
+        const QString leer = lauf([](Turnier &t) {
+            for (auto &starter : t.runden[0].wertungen[0])
+                starter[2] = 0;
+        }, false);
+        QVERIFY2(!leer.contains(QStringLiteral("andere Wertungen")), qPrintable(leer));
+        // Kreuzsummen: nur die geänderte zählt, eine offene nicht.
+        const QString summe = lauf([](Turnier &t) {
+            Runde &r = t.runden[0];
+            r.kreuzsummen = {35, 34, 35, 35, 35, 35, 5, 5, -1};
+            r.eingabeart = Eingabeart::Kreuzsumme;
+            r.wertungen.clear();
+        }, false);
+        QVERIFY2(summe.contains(QStringLiteral("andere Wertungen: Nr. 12)")), qPrintable(summe));
+        // Die Begründung der Paarzahl gilt nur für denselben Schnitt.
+        lauf([](Turnier &t) {
+            t.runden[0].schnitt = 5;
+            t.runden[0].schnittBegruendung = "Gleichstand";
+            t.runden[0].wertungen[0][7][1] = 1; // sonst gilt die Runde als unverändert
+        }, true);
+        QCOMPARE(v.turniere[0].runden[0].schnitt, 6);
+        QCOMPARE(v.turniere[0].runden[0].schnittBegruendung, std::string());
+        // Dort eine Runde weniger: Die Runden hier bleiben, auch ohne Endergebnis.
+        for (WdsfTeilnehmer &p : d.teilnehmer)
+            p.runden.resize(1);
+        const QString weniger = lauf([](Turnier &t) {
+            t.runden[1].wertungen[0][0][0] = 0;
+            t.ablauf.zustand = Ablaufzustand::Laeuft;
+        }, true);
+        QVERIFY2(weniger.contains(QStringLiteral("hat hier 2 Runden, die WDSF erst 1; die Runden bleiben")), qPrintable(weniger));
+        QCOMPARE(v.turniere[0].runden.size(), size_t(2));
+    }
+
     void ersetzenAbsoluteWertung()
     {
         WdsfWettbewerbsdaten d = wettbewerb(4, 5);
