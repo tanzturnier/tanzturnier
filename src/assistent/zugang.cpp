@@ -193,28 +193,31 @@ bool Zugang::zuViele()
     return false;
 }
 
+void Zugang::begruesse(Verbindung &v, const QJsonObject &o)
+{
+    if (v.zustand != Zustand::Neu)
+        return;
+    if (o["protokoll"].toInt() != kZwischenprotokoll) {
+        sende(v.sockel, {{"m", "stand"}, {"protokoll", kZwischenprotokoll}, {"zustand", "veraltet"}});
+        v.sockel->disconnectFromServer();
+        return;
+    }
+    // Der Name steht gleich in einer Rückfrage: ohne Zeichen, die umbrechen, Text umdrehen oder ihn beenden.
+    v.name = o["client"].toString().left(200);
+    v.name.removeIf([](QChar c) { return !c.isPrint() || QStringLiteral("<>()[]{}&\"„“”‚‘«»").contains(c); });
+    v.name = v.name.simplified().left(40);
+    const QString marke = o["marke"].toString();
+    v.zustand = !marke.isEmpty() && m_marken.contains(marke) ? Zustand::Verbunden : m_gesperrt ? Zustand::Abgelehnt : Zustand::Wartet;
+    sendeStand(v);
+    emit geaendert();
+}
+
 void Zugang::nimm(Verbindung &v, const QByteArray &zeile)
 {
     const QJsonObject o = QJsonDocument::fromJson(zeile).object();
     const QString art = o["m"].toString();
-    if (art == QLatin1String("hallo")) {
-        if (v.zustand != Zustand::Neu)
-            return;
-        if (o["protokoll"].toInt() != kZwischenprotokoll) {
-            sende(v.sockel, {{"m", "stand"}, {"protokoll", kZwischenprotokoll}, {"zustand", "veraltet"}});
-            v.sockel->disconnectFromServer();
-            return;
-        }
-        // Der Name steht gleich in einer Rückfrage: ohne Zeichen, die umbrechen, Text umdrehen oder ihn beenden.
-        v.name = o["client"].toString().left(200);
-        v.name.removeIf([](QChar c) { return !c.isPrint() || QStringLiteral("<>()[]{}&\"„“”‚‘«»").contains(c); });
-        v.name = v.name.simplified().left(40);
-        const QString marke = o["marke"].toString();
-        v.zustand = !marke.isEmpty() && m_marken.contains(marke) ? Zustand::Verbunden : m_gesperrt ? Zustand::Abgelehnt : Zustand::Wartet;
-        sendeStand(v);
-        emit geaendert();
-        return;
-    }
+    if (art == QLatin1String("hallo"))
+        return begruesse(v, o);
     if (art == QLatin1String("abbruch")) {
         v.offen.remove(o["id"].toString());
         return;

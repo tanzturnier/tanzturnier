@@ -78,47 +78,52 @@ struct Bestand {
     QStringList fehlend;
 };
 
+// Zerlegt eine Anleitung in ihre freigegebenen Abschnitte.
+void lies(const Datei &d, Bestand &x)
+{
+    static const QRegularExpression kopf(QStringLiteral("^#{1,6} (.+)$"));
+    const QString name = QLatin1String(d.name);
+    QFile f(QStringLiteral(":/hilfe/%1.md").arg(name));
+    if (!f.open(QIODevice::ReadOnly)) {
+        x.fehlend << name;
+        return;
+    }
+    QStringList offen = d.titel;
+    QString anleitung;
+    Hilfeabschnitt a;
+    bool nimm = false, code = false;
+    int nr = 0;
+    const auto fertig = [&] {
+        a.text = a.text.trimmed();
+        if (nimm && !a.text.isEmpty())
+            x.liste << a;
+    };
+    for (const QString &zeile : QString::fromUtf8(f.readAll()).split(u'\n')) {
+        if (zeile.startsWith(QLatin1String("```")))
+            code = !code;
+        // Jede Überschrift beginnt einen eigenen Abschnitt, damit kein technischer Unterabschnitt mitkommt.
+        if (const auto m = kopf.match(zeile); !code && m.hasMatch()) {
+            fertig();
+            const QString titel = m.captured(1).trimmed();
+            if (anleitung.isEmpty())
+                anleitung = titel;
+            nimm = d.titel.isEmpty() || offen.removeOne(titel);
+            a = {QStringLiteral("%1#%2").arg(name).arg(++nr), anleitung, titel, {}};
+            continue;
+        }
+        a.text += zeile + u'\n';
+    }
+    fertig();
+    for (const QString &t : std::as_const(offen))
+        x.fehlend << name + QStringLiteral(": ") + t;
+}
+
 const Bestand &bestand()
 {
     static const Bestand b = [] {
         Bestand x;
-        static const QRegularExpression kopf(QStringLiteral("^#{1,6} (.+)$"));
-        for (const Datei &d : kAbschnitte()) {
-            const QString name = QLatin1String(d.name);
-            QFile f(QStringLiteral(":/hilfe/%1.md").arg(name));
-            if (!f.open(QIODevice::ReadOnly)) {
-                x.fehlend << name;
-                continue;
-            }
-            QStringList offen = d.titel;
-            QString anleitung;
-            Hilfeabschnitt a;
-            bool nimm = false, code = false;
-            int nr = 0;
-            const auto fertig = [&] {
-                a.text = a.text.trimmed();
-                if (nimm && !a.text.isEmpty())
-                    x.liste << a;
-            };
-            for (const QString &zeile : QString::fromUtf8(f.readAll()).split(u'\n')) {
-                if (zeile.startsWith(QLatin1String("```")))
-                    code = !code;
-                // Jede Überschrift beginnt einen eigenen Abschnitt, damit kein technischer Unterabschnitt mitkommt.
-                if (const auto m = kopf.match(zeile); !code && m.hasMatch()) {
-                    fertig();
-                    const QString titel = m.captured(1).trimmed();
-                    if (anleitung.isEmpty())
-                        anleitung = titel;
-                    nimm = d.titel.isEmpty() || offen.removeOne(titel);
-                    a = {QStringLiteral("%1#%2").arg(name).arg(++nr), anleitung, titel, {}};
-                    continue;
-                }
-                a.text += zeile + u'\n';
-            }
-            fertig();
-            for (const QString &t : std::as_const(offen))
-                x.fehlend << name + QStringLiteral(": ") + t;
-        }
+        for (const Datei &d : kAbschnitte())
+            lies(d, x);
         return x;
     }();
     return b;
@@ -137,6 +142,31 @@ const Hilfeabschnitt *hilfeabschnitt(const QString &kennung)
     return nullptr;
 }
 
+namespace {
+
+// Seltene Wörter zählen mehr: „Runde“ steht fast überall, „Kopplungscode“ kaum.
+QList<double> gewichte(const QStringList &w, const QList<QString> &texte, const QList<QString> &titel)
+{
+    QList<double> gewicht;
+    for (const QString &x : w) {
+        qsizetype in = 0;
+        for (qsizetype i = 0; i < texte.size(); ++i)
+            in += texte[i].contains(x) || titel[i].contains(x);
+        gewicht << (in ? std::log(1.0 + double(texte.size()) / double(in)) : 0.0);
+    }
+    return gewicht;
+}
+
+QJsonObject fundstelle(const Hilfeabschnitt &a, qsizetype stelle)
+{
+    // Die Stelle stammt aus dem gefalteten Text und liegt durch die Umlaute etwas zu weit hinten.
+    const qsizetype ab = std::max<qsizetype>(0, std::min(stelle, a.text.size()) - 90);
+    QString s = a.text.mid(ab, 240).simplified();
+    return {{"abschnitt", a.kennung}, {"anleitung", a.anleitung}, {"titel", a.titel}, {"ausschnitt", (ab ? QStringLiteral("… ") : QString()) + s + QStringLiteral(" …")}};
+}
+
+} // namespace
+
 QJsonArray sucheHilfe(const QString &worte)
 {
     const QStringList w = stichwoerter(worte);
@@ -151,14 +181,7 @@ QJsonArray sucheHilfe(const QString &worte)
         texte << gefaltet(a.text);
         titel << gefaltet(a.anleitung + u' ' + a.titel);
     }
-    // Seltene Wörter zählen mehr: „Runde“ steht fast überall, „Kopplungscode“ kaum.
-    QList<double> gewicht;
-    for (const QString &x : w) {
-        qsizetype in = 0;
-        for (qsizetype i = 0; i < texte.size(); ++i)
-            in += texte[i].contains(x) || titel[i].contains(x);
-        gewicht << (in ? std::log(1.0 + double(texte.size()) / double(in)) : 0.0);
-    }
+    const QList<double> gewicht = gewichte(w, texte, titel);
     for (qsizetype i = 0; i < texte.size(); ++i) {
         double wert = 0;
         qsizetype stelle = -1;
@@ -179,12 +202,8 @@ QJsonArray sucheHilfe(const QString &worte)
     }
     std::stable_sort(t.begin(), t.end(), [](const Treffer &a, const Treffer &b) { return a.wert > b.wert; });
     QJsonArray l;
-    for (const Treffer &x : t.mid(0, 6)) {
-        // Die Stelle stammt aus dem gefalteten Text und liegt durch die Umlaute etwas zu weit hinten.
-        const qsizetype ab = std::max<qsizetype>(0, std::min(x.stelle, x.a->text.size()) - 90);
-        QString s = x.a->text.mid(ab, 240).simplified();
-        l.append(QJsonObject{{"abschnitt", x.a->kennung}, {"anleitung", x.a->anleitung}, {"titel", x.a->titel}, {"ausschnitt", (ab ? QStringLiteral("… ") : QString()) + s + QStringLiteral(" …")}});
-    }
+    for (const Treffer &x : t.mid(0, 6))
+        l.append(fundstelle(*x.a, x.stelle));
     return l;
 }
 

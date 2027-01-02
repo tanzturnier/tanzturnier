@@ -10,6 +10,7 @@
 #include "kern/testmodus.h"
 #include "texte/kernsaetze.h"
 
+#include <optional>
 #include <QCoreApplication>
 #include <QHash>
 #include <QJsonArray>
@@ -259,24 +260,27 @@ const QHash<QString, QString> &ersatz()
 
 // Startgruppen, Klassen, Turnierarten und -formen der mitgelieferten Regelwerke. Eigene Regeldateien
 // und freie Eingaben können dort beliebigen Text haben.
+void sammleBegriffe(const Regelwerk &r, QSet<QString> &l)
+{
+    for (const Wettbewerbsart &w : r.wettbewerbsarten) {
+        l << q(w.name);
+        for (const auto *x : {&w.startgruppen, &w.startklassen})
+            for (const std::string &y : *x)
+                l << q(y);
+        for (const Turnierart &a : w.turnierarten)
+            l << q(a.name);
+        for (const Turnierform &f : w.turnierformen)
+            l << q(f.kuerzel);
+    }
+}
+
 bool bekannterBegriff(const QString &s)
 {
     static const QSet<QString> liste = [] {
         QSet<QString> l;
-        for (const Regelwerk *r : angemeldeteRegelwerke()) {
-            if (r->herkunft != Regelherkunft::Mitgeliefert)
-                continue;
-            for (const Wettbewerbsart &w : r->wettbewerbsarten) {
-                l << q(w.name);
-                for (const auto *x : {&w.startgruppen, &w.startklassen})
-                    for (const std::string &y : *x)
-                        l << q(y);
-                for (const Turnierart &a : w.turnierarten)
-                    l << q(a.name);
-                for (const Turnierform &f : w.turnierformen)
-                    l << q(f.kuerzel);
-            }
-        }
+        for (const Regelwerk *r : angemeldeteRegelwerke())
+            if (r->herkunft == Regelherkunft::Mitgeliefert)
+                sammleBegriffe(*r, l);
         return l;
     }();
     return liste.contains(s) || !englischerBegriff(s.toStdString()).empty();
@@ -359,6 +363,20 @@ Geprueft setzeEin(const Kernzerlegung &z, const QString &formen, int tiefe)
     return g;
 }
 
+std::optional<Geprueft> pruefeAnzahl(const QString &s, int tiefe)
+{
+    // „3 Unterschriften fehlen“
+    static const QRegularExpression anzahl(QStringLiteral("^(\\d{1,3} )(.+)$"));
+    if (const auto m = anzahl.match(s); m.hasMatch() && tiefe < kTeilsatz) {
+        for (const Kernzerlegung &z : zerlegeKernsatz(m.captured(2)))
+            if (const auto e = ersatz().constFind(z.vorlage); e != ersatz().cend())
+                return Geprueft{*e, 0};
+        if (const Geprueft g = pruefe(m.captured(2), tiefe + 1); !g.verdeckt)
+            return Geprueft{m.captured(1) + g.text, 0};
+    }
+    return std::nullopt;
+}
+
 Geprueft pruefe(const QString &s, int tiefe)
 {
     Geprueft bestes{kWeg, s.size()};
@@ -383,15 +401,10 @@ Geprueft pruefe(const QString &s, int tiefe)
         if (!bestes.verdeckt)
             return bestes;
     }
-    // „3 Unterschriften fehlen“, „Endrunde: Hinweis“
-    static const QRegularExpression anzahl(QStringLiteral("^(\\d{1,3} )(.+)$"));
-    if (const auto m = anzahl.match(s); m.hasMatch() && !fremd && tiefe < kTeilsatz) {
-        for (const Kernzerlegung &z : zerlegeKernsatz(m.captured(2)))
-            if (const auto e = ersatz().constFind(z.vorlage); e != ersatz().cend())
-                return {*e, 0};
-        if (const Geprueft g = pruefe(m.captured(2), tiefe + 1); !g.verdeckt)
-            return {m.captured(1) + g.text, 0};
-    }
+    if (!fremd)
+        if (const auto g = pruefeAnzahl(s, tiefe))
+            return *g;
+    // „Endrunde: Hinweis“
     if (const qsizetype i = s.indexOf(QLatin1String(": ")); i > 0 && !fremd && bekannteRunde(s.left(i))) {
         Geprueft g = pruefe(s.mid(i + 2), tiefe + 1);
         if (g.text != kWeg) {
@@ -459,28 +472,53 @@ QString turnierOhneTitel(const Turnier &t)
     return l.isEmpty() ? QStringLiteral("ohne Startgruppe und Klasse") : l.join(u' ');
 }
 
+namespace {
+
+const char *rechnerstand(const Programmlage &p)
+{
+    if (p.rolle == Programmlage::Rolle::Arbeitsplatz)
+        return p.verbunden ? "Arbeitsplatz, mit dem Hauptrechner verbunden" : "Arbeitsplatz, ohne Verbindung zum Hauptrechner";
+    return p.rolle == Programmlage::Rolle::Hauptrechner ? "Hauptrechner, im Netz bereitgestellt" : "einzelner Rechner, nicht im Netz bereitgestellt";
+}
+
+const char *speicherstand(const Programmlage &p)
+{
+    if (p.rolle == Programmlage::Rolle::Arbeitsplatz)
+        return "wird am Hauptrechner gespeichert";
+    if (!p.datei)
+        return "nein, die Veranstaltung hat noch keine Datei";
+    return p.gespeichert ? "ja" : "die letzte Änderung noch nicht, das geschieht von selbst nach wenigen Sekunden";
+}
+
+QJsonObject turnierzeile(const Veranstaltung &v, const Turnier &t, int nr, const std::vector<std::string> &tage, const Programmlage &p)
+{
+    const Hindernis h = weiterHindernis(v, t, AblaufSeite::kontextFuer(v, &t, p.regelwerk));
+    QJsonObject o{{"nummer", nr}, {"turnier", turnierOhneTitel(t)}, {"zustand", zustandKurz(t)}};
+    if (const auto i = std::find(tage.begin(), tage.end(), t.datum); i != tage.end())
+        o["turniertag"] = static_cast<int>(i - tage.begin()) + 1;
+    if (passtZu(u'u', q(t.uhrzeit)))
+        o["beginn"] = q(t.uhrzeit);
+    if (t.ablauf.zustand != Ablaufzustand::Abgeschlossen && t.ablauf.zustand != Ablaufzustand::Ausgefallen) {
+        o["schritt"] = QString::fromUtf8(schrittName(t.ablauf.schritt));
+        const Turnier *fuehrend = fuehrendesTurnier(v, t);
+        o["weiter"] = fuehrend ? QStringLiteral("wird in Nummer %1 mitgetanzt").arg(fuehrend - v.turniere.data() + 1) : weiterKurz(h);
+    }
+    if (p.offeneFenster.contains(t.id))
+        o["im_fenster_offen"] = true;
+    if (p.woandersBearbeitet.contains(t.id))
+        o["an_anderem_rechner"] = true;
+    return o;
+}
+
+} // namespace
+
 QJsonObject diagnoseVeranstaltung(const Veranstaltung &v, const Programmlage &p)
 {
     const std::vector<std::string> tage = turniertage(v);
     QJsonArray liste, fassungen;
     int nr = 0;
     for (const Turnier &t : v.turniere) {
-        const Hindernis h = weiterHindernis(v, t, AblaufSeite::kontextFuer(v, &t, p.regelwerk));
-        QJsonObject o{{"nummer", ++nr}, {"turnier", turnierOhneTitel(t)}, {"zustand", zustandKurz(t)}};
-        if (const auto i = std::find(tage.begin(), tage.end(), t.datum); i != tage.end())
-            o["turniertag"] = static_cast<int>(i - tage.begin()) + 1;
-        if (passtZu(u'u', q(t.uhrzeit)))
-            o["beginn"] = q(t.uhrzeit);
-        if (t.ablauf.zustand != Ablaufzustand::Abgeschlossen && t.ablauf.zustand != Ablaufzustand::Ausgefallen) {
-            o["schritt"] = QString::fromUtf8(schrittName(t.ablauf.schritt));
-            const Turnier *fuehrend = fuehrendesTurnier(v, t);
-            o["weiter"] = fuehrend ? QStringLiteral("wird in Nummer %1 mitgetanzt").arg(fuehrend - v.turniere.data() + 1) : weiterKurz(h);
-        }
-        if (p.offeneFenster.contains(t.id))
-            o["im_fenster_offen"] = true;
-        if (p.woandersBearbeitet.contains(t.id))
-            o["an_anderem_rechner"] = true;
-        liste.append(o);
+        liste.append(turnierzeile(v, t, ++nr, tage, p));
         if (const QString f = fassung(v, t); !fassungen.contains(f))
             fassungen.append(f);
     }
@@ -491,17 +529,55 @@ QJsonObject diagnoseVeranstaltung(const Veranstaltung &v, const Programmlage &p)
                   {"turniertage", static_cast<int>(tage.size())},
                   {"turniere", liste},
                   {"testveranstaltung", istTestveranstaltung(v)},
-                  {"rechner", p.rolle == Programmlage::Rolle::Arbeitsplatz   ? (p.verbunden ? "Arbeitsplatz, mit dem Hauptrechner verbunden" : "Arbeitsplatz, ohne Verbindung zum Hauptrechner")
-                              : p.rolle == Programmlage::Rolle::Hauptrechner ? "Hauptrechner, im Netz bereitgestellt"
-                                                                             : "einzelner Rechner, nicht im Netz bereitgestellt"},
-                  {"gespeichert", p.rolle == Programmlage::Rolle::Arbeitsplatz ? "wird am Hauptrechner gespeichert"
-                                  : !p.datei                                   ? "nein, die Veranstaltung hat noch keine Datei"
-                                  : p.gespeichert                              ? "ja"
-                                                                               : "die letzte Änderung noch nicht, das geschieht von selbst nach wenigen Sekunden"}};
+                  {"rechner", rechnerstand(p)},
+                  {"gespeichert", speicherstand(p)}};
     if (v.turniere.empty())
         o["hinweis"] = "Es sind noch keine Turniere angelegt.";
     return o;
 }
+
+namespace {
+
+QJsonObject weiterstand(const Turnier &t, const Hindernis &h, const std::vector<Startwarnung> &warnungen)
+{
+    const bool startfehler = std::any_of(warnungen.begin(), warnungen.end(), [](const Startwarnung &w) { return w.schwere == Pruefhinweis::Schwere::Fehler; });
+    const QString knopf = AblaufSeite::weiterText(t.ablauf.schritt, t.ablauf.schritt == Ablaufschritt::Pruefung && startfehler);
+    QJsonObject weiter{{"knopf", knopf.isEmpty() ? QStringLiteral("Knopf unten rechts") : knopf}, {"stand", weiterKurz(h)}};
+    if (!h.text.empty())
+        weiter["grund"] = kernmeldungOhnePersonen(q(h.text));
+    if (!h.stand.empty() && h.stand != h.text)
+        weiter["fortschritt"] = kernmeldungOhnePersonen(q(h.stand));
+    return weiter;
+}
+
+QJsonArray warnliste(const std::vector<Startwarnung> &warnungen)
+{
+    QJsonArray warn;
+    for (const Startwarnung &w : warnungen)
+        warn.append(QJsonObject{{"schwere", w.schwere == Pruefhinweis::Schwere::Fehler ? "Fehler, sperrt aber nicht" : "Warnung"}, {"text", kernmeldungOhnePersonen(q(w.text))}});
+    return warn;
+}
+
+// Was schon als Startwarnung dasteht, steht nicht noch einmal unter den Hinweisen.
+QJsonArray hinweisliste(const std::vector<std::string> &texte, const std::vector<Startwarnung> &warnungen)
+{
+    QJsonArray hinweise;
+    for (const std::string &x : texte)
+        if (std::none_of(warnungen.begin(), warnungen.end(), [&x](const Startwarnung &w) { return w.text == x; }))
+            if (const QString s = kernmeldungOhnePersonen(q(x)); !hinweise.contains(s))
+                hinweise.append(s);
+    return hinweise;
+}
+
+QJsonArray abschlusspunkte(const std::vector<Abschlusspunkt> &offen)
+{
+    QJsonArray punkte;
+    for (const Abschlusspunkt &x : offen)
+        punkte.append(QJsonObject{{"text", kernmeldungOhnePersonen(q(x.text))}, {"fehler", x.fehler}, {"noch_zu_beheben", x.korrigierbar}});
+    return punkte;
+}
+
+} // namespace
 
 QJsonObject diagnoseTurnier(const Veranstaltung &v, const Turnier &t, int nummer, const Programmlage &p, const std::string &jetzt)
 {
@@ -523,36 +599,18 @@ QJsonObject diagnoseTurnier(const Veranstaltung &v, const Turnier &t, int nummer
         return o;
     }
     const auto warnungen = startwarnungen(v, t, k);
-    const bool startfehler = std::any_of(warnungen.begin(), warnungen.end(), [](const Startwarnung &w) { return w.schwere == Pruefhinweis::Schwere::Fehler; });
     o["schritt"] = QString::fromUtf8(schrittName(t.ablauf.schritt));
     if (const int r = t.ablauf.runde; r >= 0 && r < static_cast<int>(t.runden.size()) && t.ablauf.schritt >= Ablaufschritt::Rundenermittlung && t.ablauf.schritt < Ablaufschritt::Turnierende) {
         const QString name = q(rundenName(t, r));
         o["runde"] = bekannteRunde(name) ? name : QStringLiteral("Runde %1").arg(r + 1);
     }
-    const QString knopf = AblaufSeite::weiterText(t.ablauf.schritt, t.ablauf.schritt == Ablaufschritt::Pruefung && startfehler);
-    QJsonObject weiter{{"knopf", knopf.isEmpty() ? QStringLiteral("Knopf unten rechts") : knopf}, {"stand", weiterKurz(h)}};
-    if (!h.text.empty())
-        weiter["grund"] = kernmeldungOhnePersonen(q(h.text));
-    if (!h.stand.empty() && h.stand != h.text)
-        weiter["fortschritt"] = kernmeldungOhnePersonen(q(h.stand));
-    o["weiter"] = weiter;
-    QJsonArray warn, hinweise;
-    for (const Startwarnung &w : warnungen)
-        warn.append(QJsonObject{{"schwere", w.schwere == Pruefhinweis::Schwere::Fehler ? "Fehler, sperrt aber nicht" : "Warnung"}, {"text", kernmeldungOhnePersonen(q(w.text))}});
-    for (const std::string &x : schrittHinweise(v, t, k, jetzt))
-        if (std::none_of(warnungen.begin(), warnungen.end(), [&x](const Startwarnung &w) { return w.text == x; }))
-            if (const QString s = kernmeldungOhnePersonen(q(x)); !hinweise.contains(s))
-                hinweise.append(s);
-    if (!warn.isEmpty())
+    o["weiter"] = weiterstand(t, h, warnungen);
+    if (const QJsonArray warn = warnliste(warnungen); !warn.isEmpty())
         o["startwarnungen"] = warn;
-    if (!hinweise.isEmpty())
+    if (const QJsonArray hinweise = hinweisliste(schrittHinweise(v, t, k, jetzt), warnungen); !hinweise.isEmpty())
         o["hinweise"] = hinweise;
-    if (t.ablauf.schritt == Ablaufschritt::Turnierende) {
-        QJsonArray punkte;
-        for (const Abschlusspunkt &x : offeneAbschlusspunkte(abschlusslageImTurnier(v, t, k.abschluss)))
-            punkte.append(QJsonObject{{"text", kernmeldungOhnePersonen(q(x.text))}, {"fehler", x.fehler}, {"noch_zu_beheben", x.korrigierbar}});
-        o["offen_vor_dem_abschluss"] = punkte;
-    }
+    if (t.ablauf.schritt == Ablaufschritt::Turnierende)
+        o["offen_vor_dem_abschluss"] = abschlusspunkte(offeneAbschlusspunkte(abschlusslageImTurnier(v, t, k.abschluss)));
     return o;
 }
 

@@ -136,6 +136,8 @@ private slots:
             "a":{"type":"string","enum":["x","y"]},"n":{"type":"integer","minimum":1,"maximum":5},
             "l":{"type":"array","maxItems":2,"items":{"type":"object","required":["t"],"properties":{"t":{"type":"string","maxLength":3}}}}}})");
         QCOMPARE(schemafehler(s, json(R"({"a":"x","n":3,"l":[{"t":"abc"}]})")), QString());
+        for (const char *grenze : {R"({"a":"x","n":1})", R"({"a":"x","n":5})", R"({"a":"x","l":[{"t":""},{"t":""}]})"})
+            QCOMPARE(schemafehler(s, json(grenze)), QString());
         for (const char *falsch : {R"({})", R"({"a":"z"})", R"({"a":1})", R"({"a":"x","n":2.5})", R"({"a":"x","n":0})", R"({"a":"x","n":6})",
                                    R"({"a":"x","n":"3"})", R"({"a":"x","b":1})", R"({"a":"x","l":{}})", R"({"a":"x","l":[1]})", R"({"a":"x","l":[{}]})",
                                    R"({"a":"x","l":[{"t":"abcd"}]})", R"({"a":"x","l":[{"t":""},{"t":""},{"t":""}]})", R"({"a":null})"})
@@ -175,6 +177,7 @@ private slots:
         QCOMPARE(code(p.nimm(R"({"jsonrpc":"2.0","id":1,"method":"tools/list","params":[1]})")), -32600);
         // Ohne Fassung und ohne initialize
         QCOMPARE(code(p.nimm(alt(1, "tools/list"))), -32602);
+        QCOMPARE(p.aus.size(), 1); // nur der Fehler, nicht danach noch die Liste
         QJsonObject m = meta(QStringLiteral("1900-01-01"));
         const QJsonObject f = p.nimm(alt(1, "tools/list", {{"_meta", m}}));
         QCOMPARE(code(f), -32022);
@@ -531,6 +534,13 @@ private slots:
                 QCOMPARE(tomlAustragen(*mit + danach), std::optional(vorher + danach));
         }
         QCOMPARE(tomlAustragen(vorher), std::optional(vorher));
+    }
+    void tomlAbstand()
+    {
+        // Ohne Zeilenende am Schluss trennt trotzdem eine Leerzeile den neuen Eintrag ab.
+        const auto mit = tomlEintragen("a = 1", QStringLiteral("/p"));
+        QVERIFY(mit && mit->startsWith("a = 1\n\n[mcp_servers.tanzturnier]\n"));
+        QVERIFY(!mit->endsWith('\n'));
     }
 
     // Vorhandene Tabelle: nur was für die Verbindung nötig ist.

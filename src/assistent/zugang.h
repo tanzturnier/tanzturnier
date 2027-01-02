@@ -90,6 +90,7 @@ private:
         QSet<QString> offen; // IDs laufender Aufrufe
     };
     void neueVerbindung();
+    void begruesse(Verbindung &v, const QJsonObject &o);
     void nimm(Verbindung &v, const QByteArray &zeile);
     void sendeStand(Verbindung &v, const QString &marke = QString());
     static void sende(QLocalSocket *s, const QJsonObject &o);
