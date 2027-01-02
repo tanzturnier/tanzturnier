@@ -158,6 +158,22 @@ void Bereitstellungsfenster::setzeStatus(const QString &text)
     m_status->setText(text);
 }
 
+Freigabefrage::Freigabefrage(const QString &titel, const QString &text, QWidget *eltern)
+    : QMessageBox(QMessageBox::Question, titel, text, QMessageBox::NoButton, eltern)
+{
+    setObjectName(QStringLiteral("freigabeFrage"));
+    setTextFormat(Qt::PlainText); // den Namen nennt der andere Rechner
+    m_ja = addButton(NetzAnbindung::tr("Darf Turniere führen"), QMessageBox::YesRole);
+    QPushButton *nein = addButton(NetzAnbindung::tr("Nicht erlauben"), QMessageBox::NoRole);
+    for (QPushButton *b : {m_ja, nein})
+        b->setAutoDefault(false);
+    setEscapeButton(nein);
+    setAttribute(Qt::WA_DeleteOnClose);
+    setAttribute(Qt::WA_ShowWithoutActivating);
+    setWindowFlag(Qt::WindowStaysOnTopHint); // sonst hinter dem Turnierfenster, in dem gerade gewertet wird
+    setWindowModality(Qt::NonModal);
+}
+
 // --- Arbeitsplatz ----------------------------------------------------------
 
 Suchfenster::Suchfenster(NetzAnbindung &n, QWidget *eltern) : QDialog(eltern), m_n(n)

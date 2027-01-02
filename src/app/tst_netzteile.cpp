@@ -454,6 +454,9 @@ void TestNetzteile::schrittDerAutomatik()
     QCOMPARE(netzschritt(l), Netzschritt::ErstSpeichern); // ohne Kennung
     l.kennung = QStringLiteral("v1");
     QCOMPARE(netzschritt(l), Netzschritt::Bereitstellen);
+    l.gespeichert = false; // neu angelegt, noch ohne Datei
+    QCOMPARE(netzschritt(l), Netzschritt::ErstSpeichern);
+    l.gespeichert = true;
     l.nichtVonSelbst = QStringLiteral("v2");
     QCOMPARE(netzschritt(l), Netzschritt::Bereitstellen);
     l.nichtVonSelbst = l.kennung;

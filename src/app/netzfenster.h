@@ -5,6 +5,7 @@
 #include "netzbetrieb.h"
 
 #include <QDialog>
+#include <QMessageBox>
 
 #include <optional>
 
@@ -38,6 +39,17 @@ private:
     QLabel *m_daten = nullptr;
     QLabel *m_status = nullptr;
     QPushButton *m_neu = nullptr;
+};
+
+// Darf ein Rechner Turniere führen? Nicht modal und ohne Fokus: Ein Enter beim Werten soll nichts erlauben.
+class Freigabefrage final : public QMessageBox {
+    Q_OBJECT
+public:
+    Freigabefrage(const QString &titel, const QString &text, QWidget *eltern);
+    const QPushButton *ja() const { return m_ja; }
+
+private:
+    QPushButton *m_ja = nullptr;
 };
 
 class Suchfenster final : public QDialog {

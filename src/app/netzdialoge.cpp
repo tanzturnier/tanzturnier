@@ -78,6 +78,47 @@ QString wert(const QStringList &args, const char *name)
     return i >= 0 && i + 1 < args.size() ? args.at(i + 1) : QString();
 }
 
+// Turniere und Bereiche, die gerade jemand bearbeitet.
+QString sperrenliste(const Veranstaltung &v, const QList<netz::Sperre> &sperren, const QString &eigene)
+{
+    QStringList zeilen;
+    for (const netz::Sperre &s : sperren) {
+        const QString name = s.turnier > 0 ? turnierName(v, s.turnier)
+                                           : sperrbereichName(v, s.bereich);
+        if (s.inhaber == eigene)
+            zeilen << NetzAnbindung::tr("%1 wird an diesem Rechner bearbeitet").arg(name);
+        else
+            zeilen << NetzAnbindung::tr("%1 wird an Rechner „%2“ bearbeitet")
+                          .arg(name, s.inhaberName.isEmpty() ? s.inhaber : s.inhaberName);
+    }
+    return zeilen.join(QStringLiteral(" · "));
+}
+
+QString bereitstellungsfehler(Netzbetrieb::Bereitstellung r, const Netzbetrieb &b)
+{
+    switch (r) {
+    case Netzbetrieb::Bereitstellung::Ok:
+        break;
+    case Netzbetrieb::Bereitstellung::NichtGespeichert:
+        return NetzAnbindung::tr("Die Veranstaltung ist noch nicht vollständig gespeichert; bitte speichern.");
+    case Netzbetrieb::Bereitstellung::SchonInVeranstaltung:
+        return NetzAnbindung::tr("Dieser Rechner nimmt schon an „%1“ teil. Ein Rechner kann nur an einer Veranstaltung "
+                         "gleichzeitig teilnehmen.")
+                          .arg(b.veranstaltungName());
+    case Netzbetrieb::Bereitstellung::AndererHauptrechnerAktiv:
+        return NetzAnbindung::tr("Für diese Veranstaltung ist im Netz schon ein Hauptrechner aktiv. Diesen Rechner als "
+                         "Arbeitsplatz verbinden: Veranstaltung schließen und "
+                         "„Netzwerk → Veranstaltung im Netz suchen …“.");
+    case Netzbetrieb::Bereitstellung::DienstNichtGestartet:
+        return NetzAnbindung::tr("Der Netzdienst ließ sich nicht starten (Port %1/TCP belegt oder die Netz-Identität "
+                         "fehlt). Läuft das Programm schon ein zweites Mal?")
+                          .arg(b.einstellungen().dienstPort);
+    case Netzbetrieb::Bereitstellung::NichtGestartet:
+        return NetzAnbindung::tr("Der Netzbetrieb ließ sich nicht starten.");
+    }
+    return {};
+}
+
 } // namespace
 
 QDialog *NetzAnbindung::offenerSuchdialog() const
@@ -768,21 +809,10 @@ void NetzAnbindung::frageFreigabe(const QString &rechner, const QString &name)
         m_betrieb->entscheideFreigabe(rechner, rueckfrage(titel, text));
         return;
     }
-    auto *box = new QMessageBox(QMessageBox::Question, titel, text, QMessageBox::NoButton, eltern());
-    box->setObjectName(QStringLiteral("freigabeFrage"));
-    box->setTextFormat(Qt::PlainText); // den Namen nennt der andere Rechner
-    QPushButton *ja = box->addButton(tr("Darf Turniere führen"), QMessageBox::YesRole);
-    QPushButton *nein = box->addButton(tr("Nicht erlauben"), QMessageBox::NoRole);
-    for (QPushButton *b : {ja, nein})
-        b->setAutoDefault(false);
-    box->setEscapeButton(nein);
-    box->setAttribute(Qt::WA_DeleteOnClose);
-    box->setAttribute(Qt::WA_ShowWithoutActivating);
-    box->setWindowFlag(Qt::WindowStaysOnTopHint); // sonst hinter dem Turnierfenster, in dem gerade gewertet wird
-    box->setWindowModality(Qt::NonModal);
-    connect(box, &QMessageBox::buttonClicked, this, [this, rechner, ja](QAbstractButton *b) {
+    auto *box = new Freigabefrage(titel, text, eltern());
+    connect(box, &QMessageBox::buttonClicked, this, [this, rechner, box](QAbstractButton *b) {
         if (m_betrieb)
-            m_betrieb->entscheideFreigabe(rechner, b == ja);
+            m_betrieb->entscheideFreigabe(rechner, b == box->ja());
     });
     connect(box, &QDialog::finished, this, [this, rechner, box] { // Fensterkreuz: keine Antwort
         if (m_betrieb && !box->clickedButton())
@@ -796,17 +826,7 @@ QString NetzAnbindung::sperrenText() const
 {
     if (!m_betrieb || m_betrieb->modus() == Netzbetrieb::Modus::Aus)
         return {};
-    QStringList zeilen;
-    for (const netz::Sperre &s : m_betrieb->sperren()) {
-        const QString name = s.turnier > 0 ? turnierName(m_fenster->veranstaltung(), s.turnier)
-                                           : sperrbereichName(m_fenster->veranstaltung(), s.bereich);
-        if (s.inhaber == m_betrieb->einstellungen().rechnerKennung)
-            zeilen << tr("%1 wird an diesem Rechner bearbeitet").arg(name);
-        else
-            zeilen << tr("%1 wird an Rechner „%2“ bearbeitet")
-                          .arg(name, s.inhaberName.isEmpty() ? s.inhaber : s.inhaberName);
-    }
-    return zeilen.join(QStringLiteral(" · "));
+    return sperrenliste(m_fenster->veranstaltung(), m_betrieb->sperren(), m_betrieb->einstellungen().rechnerKennung);
 }
 
 QWidget *NetzAnbindung::eltern() const
@@ -963,27 +983,7 @@ bool NetzAnbindung::bereitstellen(QString *meldung)
     }
     m_nichtVonSelbst.clear();
     const auto r = betrieb()->bereitstellen([f] { return &f->veranstaltung(); });
-    switch (r) {
-    case Netzbetrieb::Bereitstellung::Ok:
-        return true;
-    case Netzbetrieb::Bereitstellung::NichtGespeichert:
-        return fehler(tr("Die Veranstaltung ist noch nicht vollständig gespeichert; bitte speichern."));
-    case Netzbetrieb::Bereitstellung::SchonInVeranstaltung:
-        return fehler(tr("Dieser Rechner nimmt schon an „%1“ teil. Ein Rechner kann nur an einer Veranstaltung "
-                         "gleichzeitig teilnehmen.")
-                          .arg(m_betrieb->veranstaltungName()));
-    case Netzbetrieb::Bereitstellung::AndererHauptrechnerAktiv:
-        return fehler(tr("Für diese Veranstaltung ist im Netz schon ein Hauptrechner aktiv. Diesen Rechner als "
-                         "Arbeitsplatz verbinden: Veranstaltung schließen und "
-                         "„Netzwerk → Veranstaltung im Netz suchen …“."));
-    case Netzbetrieb::Bereitstellung::DienstNichtGestartet:
-        return fehler(tr("Der Netzdienst ließ sich nicht starten (Port %1/TCP belegt oder die Netz-Identität "
-                         "fehlt). Läuft das Programm schon ein zweites Mal?")
-                          .arg(m_betrieb->einstellungen().dienstPort));
-    case Netzbetrieb::Bereitstellung::NichtGestartet:
-        return fehler(tr("Der Netzbetrieb ließ sich nicht starten."));
-    }
-    return false;
+    return r == Netzbetrieb::Bereitstellung::Ok || fehler(bereitstellungsfehler(r, *m_betrieb));
 }
 
 void NetzAnbindung::bereitstellenDialog()
