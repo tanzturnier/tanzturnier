@@ -1969,6 +1969,22 @@ void nimmHiesigesMit(const Turnier &vorher, Turnier &t, WdsfImportbericht &b)
     Hiesiges(vorher, t, b).nimmMit();
 }
 
+// Stünde hier nach der Übernahme (`danach`) weniger als jetzt: Runden, Wertungen, das Endergebnis oder der Abschluss?
+bool verliertDurch(const Turnier &danach, const Turnier &jetzt, bool richterFehlen)
+{
+    if (danach.runden.size() < jetzt.runden.size() || (endergebnisSteht(jetzt) && !endergebnisSteht(danach))
+        || (jetzt.ablauf.zustand == Ablaufzustand::Abgeschlossen && danach.ablauf.zustand != Ablaufzustand::Abgeschlossen))
+        return true;
+    // Weniger Wertungen zählen nur als Lücke, solange der Stand der WDSF kein vollständiges Endergebnis ist oder ihr
+    // Wertungsrichter fehlen. Sonst ist es eine Korrektur, etwa ein herausgenommener Wertungsrichter.
+    if (endergebnisSteht(danach) && !richterFehlen)
+        return false;
+    for (std::size_t i = 0; i < jetzt.runden.size(); ++i)
+        if (jetzt.runden[i].verfahren == danach.runden[i].verfahren && wertungsumfang(danach.runden[i]) < wertungsumfang(jetzt.runden[i]) - 1e-9)
+            return true;
+    return false;
+}
+
 } // namespace
 
 void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdaten &d, WdsfUebernahme was, WdsfImportbericht &b,
@@ -1986,17 +2002,7 @@ void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdate
         Turnier &p = probe.turniere[static_cast<std::size_t>(it - v.turniere.begin())];
         WdsfImportbericht pb;
         fuehreUebernahmeAus(probe, p, d, was, pb, nation, jetzt);
-        const bool abgeschlossenVerloren =
-            turnier.ablauf.zustand == Ablaufzustand::Abgeschlossen && p.ablauf.zustand != Ablaufzustand::Abgeschlossen;
-        // Weniger Wertungen zählen nur als Lücke, solange der Stand der WDSF kein vollständiges Endergebnis ist oder ihr
-        // Wertungsrichter fehlen. Sonst ist es eine Korrektur, etwa ein herausgenommener Wertungsrichter.
-        const bool lueckenhaft = !endergebnisSteht(p) || !pb.nichtZugeordnet.isEmpty();
-        bool wenigerWertungen = false;
-        for (std::size_t i = 0; lueckenhaft && i < turnier.runden.size() && i < p.runden.size(); ++i)
-            wenigerWertungen = wenigerWertungen
-                               || (turnier.runden[i].verfahren == p.runden[i].verfahren
-                                   && wertungsumfang(p.runden[i]) < wertungsumfang(turnier.runden[i]) - 1e-9);
-        if (p.runden.size() < turnier.runden.size() || wenigerWertungen || (endergebnisSteht(turnier) && !endergebnisSteht(p)) || abgeschlossenVerloren) {
+        if (verliertDurch(p, turnier, !pb.nichtZugeordnet.isEmpty())) {
             was.ergebnisse = false;
             b.hinweise << WdsfVeranstaltungslader::tr("%1 %2: Der Stand der WDSF lässt sich nicht vollständig übernehmen (%3). Die Runden und "
                                                       "das Ergebnis hier bleiben, wie sie sind.")
@@ -2017,19 +2023,146 @@ void uebernimmWdsf(Veranstaltung &v, Turnier &turnier, const WdsfWettbewerbsdate
     fuehreUebernahmeAus(v, turnier, d, was, b, nation, jetzt);
 }
 
+namespace {
+
+// Erster und letzter Tag; die Gruppe nennt nicht immer beide.
+std::pair<QDate, QDate> zeitraum(const WdsfVeranstaltungsdaten &daten)
+{
+    QDate von = daten.gruppe.von, bis = daten.gruppe.bis;
+    for (const auto &w : daten.wettbewerbe) {
+        const QDate tag = w.wettbewerb.datum;
+        if (tag.isValid() && (!von.isValid() || tag < von))
+            von = tag;
+        if (tag.isValid() && (!bis.isValid() || tag > bis))
+            bis = tag;
+    }
+    return {von, bis};
+}
+
+// Teams der Bühnendisziplinen (Jazz, Show Dance, Modern) nennt die Disziplin nicht: Dort steht das Team in der
+// Altersgruppe („JUVENILE T“) und im Namen („Small Team“), und gemeldet sind Teams.
+bool sindTeams(const WdsfWettbewerbsdaten &d)
+{
+    if (d.teilnehmer.isEmpty())
+        return d.wettbewerb.name.contains(QLatin1String(" Team "), Qt::CaseInsensitive) || d.wettbewerb.altersgruppe.simplified().toUpper().endsWith(QLatin1String(" T"));
+    return std::all_of(d.teilnehmer.begin(), d.teilnehmer.end(), [](const WdsfTeilnehmer &p) { return p.art == WdsfTeilnehmerart::Team; });
+}
+
+// Solo, Einzeltanz und Paare derselben Altersgruppe stehen nebeneinander: Der Titel unterscheidet sie
+// („WDSF Open Solo Latin Female Junior I“, „1 Dance Basic Solo Samba Female Youth“, ohne Ort und Datum).
+// Reine Paarturniere in Standard, Latein und Kombination tragen keinen eigenen Titel.
+bool brauchtTitel(const WdsfWettbewerb &w)
+{
+    const QString schlicht = w.disziplin.simplified().toUpper();
+    return schlicht != QLatin1String("STANDARD") && schlicht != QLatin1String("LATIN") && schlicht != QLatin1String("TEN DANCE")
+           && !(schlicht.contains(QLatin1String("FORMATION")) && wdsfDisziplinBekannt(w.disziplin));
+}
+
+// Ein Lauf von veranstaltungAusWdsf().
+class Veranstaltungsanlage {
+public:
+    Veranstaltungsanlage(Veranstaltung &v, WdsfImportbericht &b) : m_v(v), m_b(b) {}
+    void legeAn(const WdsfWettbewerbsdaten &d, const std::function<QString(const QString &)> &nation, bool ohneEsv);
+    void nenneOffenes();
+
+private:
+    Turnier turnier(const WdsfWettbewerbsdaten &d);
+    std::vector<std::string> taenzeFuer(const Turnier &t, const WdsfWettbewerb &w, const Regelwerk &regeln, bool eigeneArt) const;
+    void benenne(Turnier &t, const WdsfWettbewerb &w);
+
+    Veranstaltung &m_v;
+    WdsfImportbericht &m_b;
+    QStringList m_fremd; // Disziplinen, die das Regelwerk nicht führt
+    int m_solo = 0;
+};
+
+void Veranstaltungsanlage::legeAn(const WdsfWettbewerbsdaten &d, const std::function<QString(const QString &)> &nation, bool ohneEsv)
+{
+    QString grund;
+    if (!wdsfWettbewerbUebernehmbar(d.wettbewerb, &grund, ohneEsv)) {
+        m_b.hinweise << WdsfVeranstaltungslader::tr("%1 nicht übernommen: %2").arg(d.wettbewerb.name, grund);
+        return;
+    }
+    m_v.turniere.push_back(turnier(d));
+    // Ergebnisse, soweit der Lader sie mitgebracht hat (WdsfUebernahme::ergebnisse beim Laden).
+    WdsfUebernahme was;
+    was.ohneEsv = ohneEsv;
+    was.ergebnisse = std::any_of(d.teilnehmer.begin(), d.teilnehmer.end(), [](const WdsfTeilnehmer &p) { return !p.runden.isEmpty(); });
+    uebernimmWdsf(m_v, m_v.turniere.back(), d, was, m_b, nation, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
+    ++m_b.turniere;
+}
+
+Turnier Veranstaltungsanlage::turnier(const WdsfWettbewerbsdaten &d)
+{
+    const WdsfWettbewerb &w = d.wettbewerb;
+    const bool bekannt = wdsfDisziplinBekannt(w.disziplin);
+    Turnier t;
+    t.id = naechsteId(m_v.turniere);
+    t.wettbewerbsart = ss(wdsfWettbewerbsart(w.disziplin));
+    if (!bekannt && sindTeams(d))
+        t.wettbewerbsart = "Formation";
+    t.turnierform = ss(wdsfTurnierform(w.art));
+    t.datum = ss(w.datum.toString(Qt::ISODate));
+    t.zulassung = "WDSF";
+    // Solo, Synchro, ShowDance, Caribbean … sind seit der Fassung 2027 eigene Wettbewerbsarten.
+    // Ältere Fassungen kennen sie nicht: dort bleibt „Einzel“ oder „Formation“.
+    const Regelwerk &regeln = regelnDesTurniers(m_v, t);
+    const WdsfArt art = wdsfArtDesWettbewerbs(w, regeln);
+    const bool eigeneArt = !art.wettbewerbsart.empty();
+    if (eigeneArt)
+        t.wettbewerbsart = art.wettbewerbsart;
+    std::tie(t.turnierform, t.startgruppe) = wdsfFormUndGruppe(w, regeln);
+    t.turnierart = eigeneArt ? art.turnierart : ss(wdsfTurnierart(w.disziplin));
+    t.taenze = taenzeFuer(t, w, regeln, eigeneArt);
+    if (!eigeneArt && !bekannt && !m_fremd.contains(QString::fromStdString(t.turnierart)))
+        m_fremd << QString::fromStdString(t.turnierart);
+    t.wdsfNummer = std::to_string(w.id);
+    if (brauchtTitel(w))
+        benenne(t, w);
+    return t;
+}
+
+std::vector<std::string> Veranstaltungsanlage::taenzeFuer(const Turnier &t, const WdsfWettbewerb &w, const Regelwerk &regeln, bool eigeneArt) const
+{
+    if (const QString einzeltanz = wdsfEinzeltanz(w.disziplin); !einzeltanz.isEmpty())
+        return {ss(einzeltanz)};
+    if (eigeneArt)
+        return regeln.wettbewerbsart(t.wettbewerbsart)->taenzeFuer(t.turnierart, t.startklasse, t.startgruppe); // Juvenile I: drei Tänze
+    if (wdsfDisziplinBekannt(w.disziplin) || t.wettbewerbsart == "Formation")
+        return taenze(QString::fromStdString(t.wettbewerbsart), QString::fromStdString(t.turnierart));
+    return {t.turnierart};
+}
+
+void Veranstaltungsanlage::benenne(Turnier &t, const WdsfWettbewerb &w)
+{
+    const QString einzeltanz = wdsfEinzeltanz(w.disziplin);
+    t.titel = ss(nameOhneOrt(w));
+    if (t.titel.empty())
+        t.titel = (wdsfSolo(w.disziplin) ? "Solo " : "") + (einzeltanz.isEmpty() ? t.turnierart : ss(einzeltanz)) + " " + t.startgruppe;
+    m_solo += wdsfSolo(w.disziplin) && t.wettbewerbsart == "Einzel";
+}
+
+void Veranstaltungsanlage::nenneOffenes()
+{
+    if (!m_fremd.isEmpty())
+        m_b.hinweise.prepend(WdsfVeranstaltungslader::tr("Diese Disziplinen führt das Regelwerk im Programm nicht: %1. Die Turniere sind mit einem "
+                                                         "Tanz dieses Namens angelegt. Bitte Wettbewerbs- und Turnierart in den Turnierdaten wählen, vorher beginnt das Turnier nicht.")
+                                 .arg(m_fremd.join(QStringLiteral(", "))));
+    if (m_solo > 0)
+        m_b.hinweise.prepend(WdsfVeranstaltungslader::tr("%n Solo-Wettbewerb(e) als Einzelturnier mit Solistinnen und Solisten angelegt, am Titel "
+                                                         "erkennbar. Ob weiblich oder männlich, geht aus den Daten nicht hervor; bitte die Wettbewerbsart in den Turnierdaten wählen.",
+                                                         nullptr, m_solo));
+}
+
+} // namespace
+
 Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const QString &titel, WdsfImportbericht *bericht,
                                    const std::function<QString(const QString &)> &nation, bool ohneEsv)
 {
     WdsfImportbericht b;
     Veranstaltung v;
     v.titel = ss(titel.trimmed());
-    QDate von = daten.gruppe.von, bis = daten.gruppe.bis;
-    for (const auto &w : daten.wettbewerbe) { // die Gruppe nennt nicht immer beide Tage
-        if (w.wettbewerb.datum.isValid() && (!von.isValid() || w.wettbewerb.datum < von))
-            von = w.wettbewerb.datum;
-        if (w.wettbewerb.datum.isValid() && (!bis.isValid() || w.wettbewerb.datum > bis))
-            bis = w.wettbewerb.datum;
-    }
+    const auto [von, bis] = zeitraum(daten);
     v.datumVon = ss(von.toString(Qt::ISODate));
     v.datumBis = ss(bis.toString(Qt::ISODate));
     v.turnierstaette.ort = ss(daten.gruppe.ort);
@@ -2041,78 +2174,13 @@ Veranstaltung veranstaltungAusWdsf(const WdsfVeranstaltungsdaten &daten, const Q
     v.startnummernModus = StartnummernModus::JeTurnier;
     belegeRegelwerkVor(v);
 
-    int solo = 0;
     QList<WdsfWettbewerbsdaten> sortiert = daten.wettbewerbe;
     std::stable_sort(sortiert.begin(), sortiert.end(),
                      [](const auto &a, const auto &b) { return a.wettbewerb.datum < b.wettbewerb.datum; });
-
-    QStringList fremd; // Disziplinen, die das Regelwerk nicht führt
-    for (const WdsfWettbewerbsdaten &d : sortiert) {
-        const WdsfWettbewerb &w = d.wettbewerb;
-        QString grund;
-        if (!wdsfWettbewerbUebernehmbar(w, &grund, ohneEsv)) {
-            b.hinweise << WdsfVeranstaltungslader::tr("%1 nicht übernommen: %2").arg(w.name, grund);
-            continue;
-        }
-        Turnier t;
-        t.id = naechsteId(v.turniere);
-        t.wettbewerbsart = ss(wdsfWettbewerbsart(w.disziplin));
-        // Teams der Bühnendisziplinen (Jazz, Show Dance, Modern) nennt die Disziplin nicht: Dort steht das Team in der
-        // Altersgruppe („JUVENILE T“) und im Namen („Small Team“), und gemeldet sind Teams.
-        const bool teams = d.teilnehmer.isEmpty()
-                               ? w.name.contains(QLatin1String(" Team "), Qt::CaseInsensitive) || w.altersgruppe.simplified().toUpper().endsWith(QLatin1String(" T"))
-                               : std::all_of(d.teilnehmer.begin(), d.teilnehmer.end(), [](const WdsfTeilnehmer &p) { return p.art == WdsfTeilnehmerart::Team; });
-        if (teams && !wdsfDisziplinBekannt(w.disziplin))
-            t.wettbewerbsart = "Formation";
-        t.turnierform = ss(wdsfTurnierform(w.art));
-        t.datum = ss(w.datum.toString(Qt::ISODate));
-        t.zulassung = "WDSF";
-        // Solo, Synchro, ShowDance, Caribbean … sind seit der Fassung 2027 eigene Wettbewerbsarten.
-        // Ältere Fassungen kennen sie nicht: dort bleibt „Einzel“ oder „Formation“.
-        const Regelwerk &regeln = regelnDesTurniers(v, t);
-        const WdsfArt art = wdsfArtDesWettbewerbs(w, regeln);
-        const bool eigeneArt = !art.wettbewerbsart.empty();
-        if (eigeneArt)
-            t.wettbewerbsart = art.wettbewerbsart;
-        std::tie(t.turnierform, t.startgruppe) = wdsfFormUndGruppe(w, regeln);
-        t.turnierart = eigeneArt ? art.turnierart : ss(wdsfTurnierart(w.disziplin));
-        const QString einzeltanz = wdsfEinzeltanz(w.disziplin);
-        const bool bekannt = eigeneArt || wdsfDisziplinBekannt(w.disziplin) || t.wettbewerbsart == "Formation";
-        t.taenze = !einzeltanz.isEmpty() ? std::vector<std::string>{ss(einzeltanz)}
-                   : eigeneArt
-                       ? regeln.wettbewerbsart(t.wettbewerbsart)->taenzeFuer(t.turnierart, t.startklasse, t.startgruppe) // Juvenile I: drei Tänze
-                   : bekannt             ? taenze(QString::fromStdString(t.wettbewerbsart), QString::fromStdString(t.turnierart))
-                                         : std::vector<std::string>{t.turnierart};
-        if (!eigeneArt && !wdsfDisziplinBekannt(w.disziplin) && !fremd.contains(QString::fromStdString(t.turnierart)))
-            fremd << QString::fromStdString(t.turnierart);
-        t.wdsfNummer = std::to_string(w.id);
-        // Reine Paarturniere in Standard, Latein und Kombination tragen keinen eigenen Titel.
-        const QString schlicht = w.disziplin.simplified().toUpper();
-        if (schlicht != QLatin1String("STANDARD") && schlicht != QLatin1String("LATIN") && schlicht != QLatin1String("TEN DANCE")
-            && !(schlicht.contains(QLatin1String("FORMATION")) && wdsfDisziplinBekannt(w.disziplin))) {
-            // Solo, Einzeltanz und Paare derselben Altersgruppe stehen nebeneinander: Der Titel unterscheidet sie
-            // („WDSF Open Solo Latin Female Junior I“, „1 Dance Basic Solo Samba Female Youth“, ohne Ort und Datum).
-            t.titel = ss(nameOhneOrt(w));
-            if (t.titel.empty())
-                t.titel = (wdsfSolo(w.disziplin) ? "Solo " : "") + (einzeltanz.isEmpty() ? t.turnierart : ss(einzeltanz)) + " " + t.startgruppe;
-            solo += wdsfSolo(w.disziplin) && t.wettbewerbsart == "Einzel";
-        }
-        v.turniere.push_back(std::move(t));
-        // Ergebnisse, soweit der Lader sie mitgebracht hat (WdsfUebernahme::ergebnisse beim Laden).
-        WdsfUebernahme was;
-        was.ohneEsv = ohneEsv;
-        was.ergebnisse = std::any_of(d.teilnehmer.begin(), d.teilnehmer.end(), [](const WdsfTeilnehmer &p) { return !p.runden.isEmpty(); });
-        uebernimmWdsf(v, v.turniere.back(), d, was, b, nation, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
-        ++b.turniere;
-    }
-    if (!fremd.isEmpty())
-        b.hinweise.prepend(WdsfVeranstaltungslader::tr("Diese Disziplinen führt das Regelwerk im Programm nicht: %1. Die Turniere sind mit einem "
-                                                       "Tanz dieses Namens angelegt. Bitte Wettbewerbs- und Turnierart in den Turnierdaten wählen, vorher beginnt das Turnier nicht.")
-                               .arg(fremd.join(QStringLiteral(", "))));
-    if (solo > 0)
-        b.hinweise.prepend(WdsfVeranstaltungslader::tr("%n Solo-Wettbewerb(e) als Einzelturnier mit Solistinnen und Solisten angelegt, am Titel "
-                                                       "erkennbar. Ob weiblich oder männlich, geht aus den Daten nicht hervor; bitte die Wettbewerbsart in den Turnierdaten wählen.",
-                                                       nullptr, solo));
+    Veranstaltungsanlage anlage(v, b);
+    for (const WdsfWettbewerbsdaten &d : sortiert)
+        anlage.legeAn(d, nation, ohneEsv);
+    anlage.nenneOffenes();
     b.wertungsrichter = static_cast<int>(v.wertungsrichter.size());
     normalisiere(v);
     if (bericht)
