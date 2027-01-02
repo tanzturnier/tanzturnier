@@ -17,7 +17,6 @@
 #include <string>
 
 class QComboBox;
-class QFormLayout;
 class QLabel;
 class QPlainTextEdit;
 class QPushButton;
@@ -28,9 +27,8 @@ class QTableWidgetItem;
 
 namespace tz {
 
-struct AjsRegeln;
 struct Regelwerk;
-class AjsFestlegung;
+class AjsFestlegungsseite;
 class AjsFolgerunde;
 enum class AjsDialogSeite { Festlegung, Erfassung, Ergebnis };
 
@@ -85,7 +83,7 @@ public:
     QTableWidget *erfassung() const;
     QTableWidget *ergebnis() const { return m_ergebnis; }
     QPlainTextEdit *aufschluesselung() const { return m_detail; }
-    QLabel *festlegungStand() const { return m_festStand; }
+    QLabel *festlegungStand() const;
     QLabel *erfassungStand() const { return m_erfStand; }
 
     void accept() override; // hält an, solange ein unzulässiger Wert im Zettel steht
@@ -104,9 +102,7 @@ private:
     QWidget *baueErfassung();
     QWidget *baueErgebnis();
     void fuelleFestlegung();
-    void fuelleVerfahren(const AjsFestlegung &f);
-    void fuelleKriterien(const AjsFestlegung &f);
-    void fuelleGruppen(const AjsRegeln &regeln);
+    void schlageGruppenVor();
     void fuelleZettelwahl();
     void zettelGewechselt();
     void fuelleErfassung();
@@ -129,11 +125,7 @@ private:
     std::string abzugsgrund(int zeile) const;
     void grundGeaendert(int zeile);
     void frageAusfall();
-    int fragePaar();
-    int frageVorfall();
-    int frageTanz();
-    std::string frageBegruendung(bool disqualifikationBleibt);
-    bool ersetzeVermerk(const Rundenausfall &bisher);
+    bool ausfallVermerkt(const std::optional<std::string> &vermerk); // false: abgelehnt
     bool folgerundeAngelegt(int anzahl, int alle);
     std::optional<int> weiterkommende(const AjsFolgerunde &folge, int anzahl, int alle);
     std::optional<int> wiegeAb(const AjsFolgerunde &folge, bool automatisch);
@@ -164,18 +156,10 @@ private:
     QPushButton *m_ok = nullptr;
     std::function<bool()> m_frage;
     QTabWidget *m_tabs = nullptr;
-    QLabel *m_geltung = nullptr;
-    QComboBox *m_toleranz = nullptr;
-    QFormLayout *m_festForm = nullptr;
-    QComboBox *m_fassung = nullptr;
-    QComboBox *m_kriterien = nullptr;
-    QSpinBox *m_kreuze = nullptr;
-    QPushButton *m_vorschlag = nullptr;
     QPushButton *m_redance = nullptr;
     QWidget *m_grenzwahl = nullptr;         // „Gleichstand an der Grenze“ unter dem Zettel
     std::vector<int> m_gewaehlt;            // dort schon angetippte Startnummern
-    QTableWidget *m_gruppen = nullptr;
-    QLabel *m_festStand = nullptr;
+    AjsFestlegungsseite *m_festlegung = nullptr;
     QComboBox *m_wr = nullptr;
     QComboBox *m_tanz = nullptr;
     EingabeTabelle *m_erfassung = nullptr;

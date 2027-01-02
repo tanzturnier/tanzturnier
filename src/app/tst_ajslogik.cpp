@@ -2,6 +2,7 @@
 // Entscheidung über die Weiterkommenden. Nur erfundene Angaben.
 #include "testregelwerk.h"
 
+#include "ajsausfall.h"
 #include "ajsfolgerunde.h"
 #include "ajstexte.h"
 #include "ajszettel.h"
@@ -401,6 +402,50 @@ private slots:
         QCOMPARE(f.lage(), AjsFolgerunde::Lage::Klar);
         QCOMPARE(redanceGrenze(t, 0, *taf, 4), 4);
         QCOMPARE(redanceGrenze(veranstaltung().turniere[0], 0, wdsf(), 6), 6);
+    }
+
+    // Rückzug und Disqualifikation: was eingetragen wird und was der Turnierbericht dazu sagt.
+    void ausfallEintragen()
+    {
+        Veranstaltung v = veranstaltung();
+        Turnier &t = v.turniere[0];
+        QVERIFY(!trageAjsAusfallEin(t, t.runden[0], 202, 0, Ausfallart::Aufgabe, {})); // noch keine absolute Wertung
+        QVERIFY(stelleRundeAufAjsUm(t, 0, wdsf()));
+        Runde &r = t.runden[0];
+        QVERIFY(!trageAjsAusfallEin(t, r, 999, 0, Ausfallart::Aufgabe, {})); // nicht in der Runde
+        QVERIFY(!trageAjsAusfallEin(t, r, 202, -1, Ausfallart::Aufgabe, {}));
+        QVERIFY(!trageAjsAusfallEin(t, r, 202, 5, Ausfallart::Aufgabe, {})); // fünf Tänze: 0 bis 4
+        QVERIFY(!trageAjsAusfallEin(t, r, 202, 0, Ausfallart::Disqualifikation, {}));
+        QVERIFY(r.ausfaelle.empty());
+
+        QCOMPARE(trageAjsAusfallEin(t, r, 202, 0, Ausfallart::Aufgabe, {}).value_or(""), std::string("AJS: Paar 202 zieht vor der Runde zurück"));
+        QCOMPARE(trageAjsAusfallEin(t, r, 203, 4, Ausfallart::Aufgabe, {}).value_or(""), std::string("AJS: Paar 203 zieht ab Quickstep zurück"));
+        QCOMPARE(trageAjsAusfallEin(t, r, 204, 0, Ausfallart::Disqualifikation, "Lift").value_or(""), std::string("AJS: Paar 204 disqualifiziert (Lift)"));
+        QCOMPARE(r.ausfaelle.size(), std::size_t(3));
+        QCOMPARE(r.ausfaelle[1].abTanz, 4);
+    }
+
+    void ausfallErsetzenUndZuruecknehmen()
+    {
+        Veranstaltung v = veranstaltung();
+        Turnier &t = v.turniere[0];
+        QVERIFY(stelleRundeAufAjsUm(t, 0, wdsf()));
+        Runde &r = t.runden[0];
+        QVERIFY(trageAjsAusfallEin(t, r, 204, 0, Ausfallart::Disqualifikation, "Lift"));
+        QVERIFY(!trageAjsAusfallEin(t, r, 204, 1, Ausfallart::Aufgabe, {})); // eine Entscheidung verschwindet nicht ohne Begründung
+        QCOMPARE(r.ausfaelle[0].art, Ausfallart::Disqualifikation);
+        QCOMPARE(trageAjsAusfallEin(t, r, 204, 1, Ausfallart::Aufgabe, "Verwechslung").value_or(""),
+                 std::string("AJS, Nr. 204: Vermerk „Disqualifikation (Lift)“ ersetzt durch „Rückzug ab Tango (Verwechslung)“"));
+        QCOMPARE(r.ausfaelle.size(), std::size_t(1));
+        QVERIFY(!nimmAjsAusfallZurueck(r, 205, "Irrtum")); // nichts vermerkt
+        QCOMPARE(nimmAjsAusfallZurueck(r, 204, {}).value_or(""), std::string("AJS: Rückzug von Paar 204 zurückgenommen"));
+        QVERIFY(r.ausfaelle.empty());
+
+        QVERIFY(trageAjsAusfallEin(t, r, 204, 0, Ausfallart::Disqualifikation, "Lift"));
+        QVERIFY(!nimmAjsAusfallZurueck(r, 204, {}));
+        QCOMPARE(nimmAjsAusfallZurueck(r, 204, "Irrtum").value_or(""),
+                 std::string("AJS: Disqualifikation von Paar 204 (Lift) zurückgenommen. Begründung: Irrtum"));
+        QVERIFY(r.ausfaelle.empty());
     }
 };
 

@@ -180,6 +180,10 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     kombinationsdialog.h
     ajsdialog.h
     ajsdialog.cpp
+    ajsausfallfrage.h
+    ajsausfallfrage.cpp
+    ajsfestlegungsseite.h
+    ajsfestlegungsseite.cpp
     stichrundendialog.cpp
     kombinationsdialog.cpp
     digiseite.cpp
@@ -395,7 +399,7 @@ target_sources(ablauflogik PRIVATE checkintexte.h checkintexte.cpp paarcheckin.h
 # Anteil der Seiten „Starter“ und „Wertungsrichter“
 target_sources(ablauflogik PRIVATE starterauskunft.h starterauskunft.cpp zweabgleich.h zweabgleich.cpp)
 # Anteil der absoluten Wertung (AJS)
-target_sources(ablauflogik PRIVATE ajstexte.h ajstexte.cpp ajszettel.h ajszettel.cpp ajsfolgerunde.h ajsfolgerunde.cpp)
+target_sources(ablauflogik PRIVATE ajsausfall.h ajsausfall.cpp ajstexte.h ajstexte.cpp ajszettel.h ajszettel.cpp ajsfolgerunde.h ajsfolgerunde.cpp)
 # Anteil der Seite „Runden“
 target_sources(ablauflogik PRIVATE kreuzrundenstand.h kreuzrundenstand.cpp auslosungseingabe.h auslosungseingabe.cpp)
 # Anteil der Eingabemaske „alle Wertungsrichter nebeneinander“
@@ -563,7 +567,7 @@ if(BUILD_TESTING)
     add_test(NAME tst_importbericht COMMAND tst_importbericht)
     set_tests_properties(tst_importbericht PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # AJS-Erfassungsmaske: Tippfolge, die früher abstürzte (Item nach Neuaufbau benutzt).
-    add_executable(tst_ajsdialog tst_ajsdialog.cpp ajsdialog.h ajsdialog.cpp eingabetabelle.h eingabetabelle.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
+    add_executable(tst_ajsdialog tst_ajsdialog.cpp ajsdialog.h ajsdialog.cpp ajsausfallfrage.h ajsausfallfrage.cpp ajsfestlegungsseite.h ajsfestlegungsseite.cpp eingabetabelle.h eingabetabelle.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
     target_include_directories(tst_ajsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(tst_ajsdialog PRIVATE ablauflogik kern daten sprache systemfarben Qt6::Widgets Qt6::Test)
     target_compile_definitions(tst_ajsdialog PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
