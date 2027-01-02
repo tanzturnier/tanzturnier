@@ -76,6 +76,7 @@ class LiveExport;
 class TvLiveExport;
 class FeedAusgabe;
 class OnlineSender;
+class Druckwege;
 class Verbandsaktionen;
 struct GesicherteEingabe;
 
@@ -230,8 +231,7 @@ public:
     // Für Liste::DigiAbgleich, samt der eben erst getippten Änderungen.
     std::shared_ptr<const DigiVergleichsdaten> digiVergleichsdaten(int turnier);
     void oeffneDruckDialog(int turnier, int runde);      // „Listen drucken“ (nicht modal)
-    void oeffneDesigner(LayoutArt art);                 // Urkunden-/Startnummerndesigner (Menü „Drucken“)
-    DruckDialog *druckDialog() const { return m_druckDialog; }
+    DruckDialog *druckDialog() const;
     // Druck ohne Dialoge: Liste als PDF schreiben. Seitenzahl oder -1.
     int schreibePdf(Liste liste, int turnier, const QString &pfad, QString *fehler = nullptr);
 
@@ -394,7 +394,6 @@ private:
     RundenSeite *m_runden = nullptr;
     ErgebnisSeite *m_ergebnis = nullptr;
     QLabel *m_adresse = nullptr;
-    QPointer<DruckDialog> m_druckDialog;
     QPointer<Pruefungsfenster> m_pruefung;
     void baueCheckin(QWidget *eltern);
     QString checkinTagHeute() const;
@@ -436,6 +435,7 @@ private:
     Seitensperre m_bereichssperre{sperrwege()};
 
     Verbandsaktionen *m_verband = nullptr;
+    Druckwege *m_druck = nullptr;
     Fensterzugang fensterzugang(); // für die herausgelösten Teile
 
     // Aufbau, in der Reihenfolge des Konstruktors

@@ -37,8 +37,8 @@
 #include "esv/esv.h"
 #include "esv/esvimport.h"
 #include "kern/rundenablauf.h"
-#include "designer.h"
 #include "druckoptionen.h"
+#include "druckwege.h"
 #include "kombinationsdialog.h"
 #include "exportdialoge.h"
 #include "digiabgabe.h"
@@ -223,6 +223,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     , m_server(this)
 {
     m_verband = new Verbandsaktionen(fensterzugang());
+    m_druck = new Druckwege(fensterzugang(), [this] { return druckOrdner(); }, [this](Liste liste, int turnier) { merkeDruck(liste, turnier); });
     meldeRegelwerkeAn();
     waehleRegelwerk();
 
@@ -275,6 +276,18 @@ Fensterzugang Hauptfenster::fensterzugang()
 }
 
 void Hauptfenster::pruefeEsvMeldestand() { m_verband->pruefeEsvMeldestand(); }
+
+void Hauptfenster::druckeListe(Liste liste, int turnier) { m_druck->druckeListe(liste, turnier); }
+void Hauptfenster::oeffneDruckDialog(int turnier, int runde) { m_druck->oeffneDruckDialog(turnier, runde); }
+DruckDialog *Hauptfenster::druckDialog() const { return m_druck->dialog(); }
+void Hauptfenster::sichereCodeschluessel() { m_druck->sichereCodeschluessel(); }
+
+std::shared_ptr<const DigiVergleichsdaten> Hauptfenster::digiVergleichsdaten(int turnier) { return m_druck->digiVergleichsdaten(turnier); }
+
+int Hauptfenster::schreibePdf(Liste liste, int turnier, const QString &pfad, QString *meldung)
+{
+    return m_druck->schreibePdf(liste, turnier, pfad, meldung);
+}
 
 void Hauptfenster::oeffneEsvDatei(int turnier, bool ausfall) { m_verband->oeffneEsvDatei(turnier, ausfall); }
 
@@ -1158,10 +1171,10 @@ void Hauptfenster::baueDruckmenue()
     // Designer für Urkunden und Startnummern: auch ohne den Umweg über die Druckdialoge.
     drucken->addSection(tr("Gestaltung"));
     QAction *urkundenDesigner =
-        drucken->addAction(tr("&Urkundendesigner …"), this, [this] { oeffneDesigner(LayoutArt::Urkunde); });
+        drucken->addAction(tr("&Urkundendesigner …"), this, [this] { m_druck->oeffneDesigner(LayoutArt::Urkunde); });
     urkundenDesigner->setToolTip(tr("Urkunden-Layouts gestalten"));
     QAction *nummernDesigner =
-        drucken->addAction(tr("&Startnummerndesigner …"), this, [this] { oeffneDesigner(LayoutArt::Startnummer); });
+        drucken->addAction(tr("&Startnummerndesigner …"), this, [this] { m_druck->oeffneDesigner(LayoutArt::Startnummer); });
     nummernDesigner->setToolTip(tr("Startnummern-Layouts gestalten"));
     // Am Arbeitsplatz „nur Ansicht“ bleibt das Menü Drucken frei; die Designer wären dort wirkungslos.
     m_designerAktionen << urkundenDesigner << nummernDesigner;
@@ -1229,8 +1242,7 @@ void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
         m_video = nullptr;
     }
     schliesseTurnierfenster(); // die Fenster gehören zum bisherigen Stand
-    if (m_druckDialog)
-        m_druckDialog->close();
+    m_druck->schliesseDialog();
     m_server.digi().zuruecksetzen();
     Zettelausdrucke::hier().vergiss();
     m_veranstaltung = v;
@@ -2046,12 +2058,6 @@ bool Hauptfenster::speicherTaktLaeuft() const
     return m_speicherTakt->isActive();
 }
 
-// Wie die Vorgabe für „Name am Turnierrechner“ (digiseite.cpp).
-static QString anmeldename()
-{
-    return qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME"));
-}
-
 bool Hauptfenster::speichereJetzt(QString *meldung)
 {
     m_speicherTakt->stop();
@@ -2656,78 +2662,9 @@ int Hauptfenster::gewaehltesTurnier() const
     return m_veranstaltung.turniere.size() == 1 ? 0 : -1;
 }
 
-int Hauptfenster::schreibePdf(Liste liste, int turnier, const QString &pfad, QString *meldung)
-{
-    const Dokument d = erzeuge(m_veranstaltung, {liste, turnier});
-    if (!d.fehler.isEmpty()) {
-        if (meldung)
-            *meldung = d.fehler;
-        return -1;
-    }
-    return speicherePdf(d, pfad, meldung);
-}
-
 QString Hauptfenster::druckOrdner() const
 {
     return m_pfad.isEmpty() ? QString() : QFileInfo(m_pfad).dir().path();
-}
-
-// Alte Dateien haben noch kein Geheimnis für die gedruckten Codes. Es entsteht erst,
-// wenn es gebraucht wird: vor dem Drucken der Codes und vor dem Koppeln eines Terminals.
-void Hauptfenster::sichereCodeschluessel()
-{
-    if (m_nurAnsicht || zeigtAuswahl() || !m_veranstaltung.checkin.codeSchluessel.empty())
-        return;
-    m_veranstaltung.checkin.codeSchluessel = ordner::neuerCodeschluessel();
-    bearbeitet(); // speichern und an die Arbeitsplätze verteilen
-}
-
-void Hauptfenster::druckeListe(Liste liste, int turnier)
-{
-    if (liste == Liste::CheckinCodes)
-        sichereCodeschluessel();
-    const QString name = kernText(listenName(liste));
-    const bool veranstaltungsweit = eintrag(liste).ebene == Ebene::Veranstaltung;
-    const bool alleTurniere = liste == Liste::Startnummern && turnier < 0; // Auswahl im Dialog
-    if (!veranstaltungsweit && !alleTurniere && (turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))) {
-        Systemmeldung::information(this, name, tr("Bitte links zuerst ein Turnier wählen."));
-        return;
-    }
-    // Urkunden und Startnummern brauchen Angaben (Auswahl, Format) – erst der Dialog.
-    if (liste == Liste::Startnummern || liste == Liste::Urkunden) {
-        QList<Dokument> docs;
-        if (liste == Liste::Startnummern) {
-            StartnummernDialog dlg(m_veranstaltung, turnier, this);
-            const bool ok = fuehreAus(dlg);
-            if (dlg.uebernimm(m_veranstaltung, ok)) // Layouts aus dem Designer, gewähltes Layout
-                m_kontext.geaendert();
-            if (!ok)
-                return;
-            docs << startnummern(m_veranstaltung, dlg.auftrag());
-        } else {
-            UrkundenDialog dlg(m_veranstaltung, turnier, this);
-            const bool ok = fuehreAus(dlg);
-            if (dlg.uebernimm(m_veranstaltung, ok)) // Darstellung, Layouts, gewähltes Layout
-                m_kontext.geaendert();
-            if (!ok)
-                return;
-            docs << urkunden(m_veranstaltung, dlg.auftrag());
-        }
-        if (!docs.front().fehler.isEmpty()) {
-            Systemmeldung::information(this, tr("%1 – nicht möglich").arg(name), kernText(docs.front().fehler));
-            return;
-        }
-        zeigeVorschau(docs, this, QString(), druckOrdner());
-        return;
-    }
-    const Dokument d = erzeuge(m_veranstaltung, druckauftrag(liste, veranstaltungsweit ? -1 : turnier));
-    if (!d.fehler.isEmpty()) {
-        Systemmeldung::information(this, tr("%1 – nicht möglich").arg(name),
-                                 tr("Die Liste „%1“ lässt sich noch nicht drucken:\n\n%2").arg(name, kernText(d.fehler)));
-        return;
-    }
-    merkeDruck(liste, veranstaltungsweit ? -1 : turnier);
-    zeigeVorschau({d}, this, QString(), druckOrdner());
 }
 
 // Merker der Abschlussliste: Turnierbericht und Ergebnisliste gelten als erstellt, gleich über
@@ -2760,50 +2697,6 @@ void Hauptfenster::merkeDruck(Liste liste, int turnier)
     aktiverNetzbetrieb()->turnierBearbeitet(fenster->turnierId());
     aenderungAusFenster(fenster);
     fenster->aktualisiere();
-}
-
-void Hauptfenster::oeffneDesigner(LayoutArt art)
-{
-    if (m_nurAnsicht)
-        return; // Layouts gehören zur Veranstaltung, die ändert nur der Hauptrechner
-    const bool urkunde = art == LayoutArt::Urkunde;
-    LayoutDesigner d(m_veranstaltung, art, urkunde ? m_veranstaltung.urkundenLayout : m_veranstaltung.startnummernLayout,
-                     this);
-    if (!fuehreAus(d))
-        return;
-    m_veranstaltung.layouts = d.layouts();
-    m_veranstaltung.layoutBilder = benutzteLayoutBilder(m_veranstaltung.layouts, d.bilder(), m_veranstaltung.startnummernWerbebild);
-    // Welches Layout gedruckt wird, entscheidet weiter der Druckdialog. Nur ein
-    // gelöschtes Layout fällt hier auf die Vorgabe zurück.
-    std::string &wahl = urkunde ? m_veranstaltung.urkundenLayout : m_veranstaltung.startnummernLayout;
-    if (urkunde ? !findeLayout(m_veranstaltung.layouts, wahl) : !gueltigeStartnummernWahl(m_veranstaltung.layouts, wahl))
-        wahl.clear();
-    m_kontext.geaendert();
-}
-
-std::shared_ptr<const DigiVergleichsdaten> Hauptfenster::digiVergleichsdaten(int turnier)
-{
-    if (turnier < 0 || turnier >= static_cast<int>(m_veranstaltung.turniere.size()))
-        return {};
-    // Eine eben getippte Änderung steht noch nicht im Protokoll (Takt des Servers).
-    m_server.digi().pruefeHandaenderungen(m_veranstaltung, anmeldename());
-    return std::make_shared<const DigiVergleichsdaten>(m_server.digi().vergleichsdaten(m_veranstaltung.turniere[static_cast<std::size_t>(turnier)].id));
-}
-
-void Hauptfenster::oeffneDruckDialog(int turnier, int runde)
-{
-    if (m_druckDialog)
-        m_druckDialog->close();
-    // Dort lassen sich auch Codes drucken; Vergangenes bleibt unverändert.
-    if (QString::fromStdString(m_veranstaltung.datumBis) >= QDate::currentDate().toString(Qt::ISODate))
-        sichereCodeschluessel();
-    m_druckDialog = new DruckDialog(m_veranstaltung, turnier, runde, druckOrdner(), this);
-    m_druckDialog->auswahl().setzeDigidaten([this](int t) { return digiVergleichsdaten(t); });
-    m_druckDialog->aktualisiere();
-    m_druckDialog->setzeGedrucktMelder([this](Liste liste, int t) { merkeDruck(liste, t); });
-    m_druckDialog->setAttribute(Qt::WA_DeleteOnClose);
-    machFrei(m_druckDialog);
-    holeNachVorn(m_druckDialog);
 }
 
 // ---------------------------------------------------------------------------
@@ -3253,8 +3146,7 @@ bool Hauptfenster::setzeNurAnsicht(bool an)
             m_video = nullptr;
         }
         schliesseTurnierfenster();
-        if (m_druckDialog)
-            m_druckDialog->close();
+        m_druck->schliesseDialog();
         m_server.digi().zuruecksetzen();      // Digi nur am Hauptrechner
         m_server.digi().setzeAblage(QString());
         if (auto *sicherung = findChild<Sicherungsdienst *>())
@@ -3333,10 +3225,10 @@ void Hauptfenster::uebernehmeNetzstand(const Veranstaltung &empfangen)
                 f->close(); // Turnier gelöscht
             else
                 f->ablauf()->wrStandNeu(); // gilt je Tag, kommt also auch beim hier geführten Turnier vom Hauptrechner
-        if (m_druckDialog && verschoben)
-            m_druckDialog->close(); // gehört zum bisherigen Stand
-        else if (m_druckDialog)
-            m_druckDialog->aktualisiere();
+        if (verschoben)
+            m_druck->schliesseDialog(); // gehört zum bisherigen Stand
+        else if (DruckDialog *d = m_druck->dialog())
+            d->aktualisiere();
     };
     if (gemischt && haelt) {
         m_veranstaltung = v;

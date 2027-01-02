@@ -14,6 +14,9 @@ namespace tz {
 struct Kontext;
 struct Veranstaltung;
 
+// Wie die Vorgabe für „Name am Turnierrechner“ (digiseite.cpp).
+inline QString anmeldename() { return qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME")); }
+
 struct Fensterzugang {
     QWidget *fenster = nullptr; // Elternteil der Dialoge
     Veranstaltung &v;
