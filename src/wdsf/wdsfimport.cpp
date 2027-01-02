@@ -1327,84 +1327,149 @@ bool gewertet(const Runde &r, std::size_t i)
     return istAjsRunde(r) ? std::ranges::any_of(r.ajs.wertungen, [&](const AjsEintrag &e) { return e.startnummer == r.startnummern[i] && e.wert1 > 0; }) : kreuzeVon(r, i) > 0;
 }
 
+// Rohwerte, nicht Summen: AJS 24 zählt Kreuze im Vergleich mit dem Feld, ein noch unvollständiger Stand ändert sie bei allen.
+std::vector<int> ajsRohwerte(const AjsRunde &a, const AjsEintrag &e) // AJS 24 je Komponente, denn zusammengefasste kommen einzeln zurück
+{
+    const std::array roh{e.wert1, e.wert2, e.wert3, e.wert4, e.wert5};
+    std::vector<int> w(roh.begin(), roh.end());
+    if (ajsMitSkating(a.regeln)) {
+        w.clear();
+        for (const AjsKomponentenregel &k : a.regeln.komponenten) {
+            const int s = ajsSpalteDerKomponente(a, e.tanz, k);
+            w.push_back(s >= 0 && s < static_cast<int>(roh.size()) ? roh[static_cast<std::size_t>(s)] : -1);
+        }
+    }
+    if (std::ranges::all_of(w, [](int x) { return x <= 0; })) // lauter Nullen heißt bei der WDSF „nicht gewertet“
+        w.clear();
+    return w;
+}
+
+// Vergleicht die Wertungen der Runde `r` von hier mit `q` von dort.
+class Wertungsvergleich {
+public:
+    Wertungsvergleich(const Turnier &hier, const Runde &r, const Turnier &dort, const Runde &q, std::set<int> &starter)
+        : m_hier(hier), m_r(r), m_dort(dort), m_q(q), m_starter(starter), m_taenze(effektiveTaenze(hier, r)), m_taenzeDort(effektiveTaenze(dort, q))
+    {
+        for (std::size_t i = 0; i < q.startnummern.size(); ++i)
+            m_zeile[starterZu(dort, q.startnummern[i])] = i;
+    }
+    void vergleiche();
+
+private:
+    void absoluteWertung();
+    void abzug(const AjsEintrag &e, int starter);
+    void kreuzsummen();
+    void einzelwertungen();
+    void zettel(std::size_t tanz, std::size_t richter, std::size_t tanzDort, std::size_t richterDort);
+
+    // Zeile des Starters dort; leer = steht dort nicht in der Runde.
+    std::optional<std::size_t> zeileDort(int starter) const
+    {
+        const auto z = m_zeile.find(starter);
+        return z == m_zeile.end() ? std::nullopt : std::optional(z->second);
+    }
+    int tanzDort(int tanz) const
+    {
+        return tanz < std::ssize(m_taenze) ? static_cast<int>(std::ranges::find(m_taenzeDort, m_taenze[static_cast<std::size_t>(tanz)]) - m_taenzeDort.begin()) : -1;
+    }
+    static int wert(const Runde &x, std::size_t tanz, std::size_t i, std::size_t k)
+    {
+        return tanz < x.wertungen.size() && i < x.wertungen[tanz].size() && k < x.wertungen[tanz][i].size() ? x.wertungen[tanz][i][k] : 0;
+    }
+
+    const Turnier &m_hier;
+    const Runde &m_r;
+    const Turnier &m_dort;
+    const Runde &m_q;
+    std::set<int> &m_starter;
+    std::vector<std::string> m_taenze, m_taenzeDort;
+    std::map<int, std::size_t> m_zeile; // Starter -> Zeile dort
+};
+
+void Wertungsvergleich::vergleiche()
+{
+    if (m_r.verfahren != m_q.verfahren)
+        for (int nr : m_r.startnummern)
+            m_starter.insert(starterZu(m_hier, nr));
+    else if (istAjsRunde(m_r))
+        absoluteWertung();
+    else if (m_r.eingabeart == Eingabeart::Kreuzsumme || m_q.eingabeart == Eingabeart::Kreuzsumme)
+        kreuzsummen();
+    else
+        einzelwertungen();
+}
+
+void Wertungsvergleich::absoluteWertung()
+{
+    std::map<std::tuple<int, int, int>, std::vector<int>> da;
+    for (const AjsEintrag &e : m_q.ajs.wertungen)
+        da[{e.tanz, starterZu(m_dort, e.startnummer), e.wertungsrichterId}] = ajsRohwerte(m_q.ajs, e);
+    for (const AjsEintrag &e : m_r.ajs.wertungen) {
+        const int s = starterZu(m_hier, e.startnummer);
+        if (!zeileDort(s))
+            continue;
+        const std::vector<int> w = ajsRohwerte(m_r.ajs, e);
+        const auto d = da.find({tanzDort(e.tanz), s, e.wertungsrichterId});
+        for (std::size_t k = 0; k < w.size(); ++k)
+            if (w[k] >= 0 && (d == da.end() || k >= d->second.size() || d->second[k] != w[k]))
+                m_starter.insert(s);
+        if (!w.empty())
+            abzug(e, s);
+    }
+}
+
+// Abzug: auch ein hier zurückgenommener, außer der Tanz ist hier noch nicht von allen gewertet
+void Wertungsvergleich::abzug(const AjsEintrag &e, int starter)
+{
+    const auto zettel = [](const Runde &x, int tanz, int nr) { return std::ranges::count_if(x.ajs.wertungen, [&](const AjsEintrag &y) { return y.tanz == tanz && y.startnummer == nr; }); };
+    const int nummerDort = m_q.startnummern[*zeileDort(starter)], td = tanzDort(e.tanz);
+    const int hierAb = ajsAbzug(m_r.ajs, e.tanz, e.startnummer), dortAb = ajsAbzug(m_q.ajs, td, nummerDort);
+    if (hierAb != dortAb && (hierAb > 0 || zettel(m_r, e.tanz, e.startnummer) >= zettel(m_q, td, nummerDort)))
+        m_starter.insert(starter);
+}
+
+void Wertungsvergleich::kreuzsummen()
+{
+    for (std::size_t i = 0; i < m_r.startnummern.size(); ++i) {
+        const int s = starterZu(m_hier, m_r.startnummern[i]);
+        if (const auto z = zeileDort(s); z && kreuzeVon(m_r, i) > 0 && kreuzeVon(m_r, i) != kreuzeVon(m_q, *z))
+            m_starter.insert(s);
+    }
+}
+
+void Wertungsvergleich::einzelwertungen()
+{
+    const std::vector<int> &richter = effektiveWertungsrichter(m_hier, m_r), &richterDort = effektiveWertungsrichter(m_dort, m_q);
+    for (std::size_t tanz = 0; tanz < m_taenze.size(); ++tanz)
+        for (std::size_t k = 0; k < richter.size(); ++k)
+            zettel(tanz, k, static_cast<std::size_t>(tanzDort(static_cast<int>(tanz))),
+                   static_cast<std::size_t>(std::ranges::find(richterDort, richter[k]) - richterDort.begin()));
+}
+
+// Ein Tanz eines Wertungsrichters; ein hier leerer Zettel ergibt nichts.
+void Wertungsvergleich::zettel(std::size_t tanz, std::size_t richter, std::size_t tanzDort, std::size_t richterDort)
+{
+    bool belegt = false;
+    for (std::size_t i = 0; i < m_r.startnummern.size(); ++i)
+        belegt = belegt || wert(m_r, tanz, i, richter) != 0;
+    if (!belegt)
+        return;
+    for (std::size_t i = 0; i < m_r.startnummern.size(); ++i) {
+        const int s = starterZu(m_hier, m_r.startnummern[i]), w = wert(m_r, tanz, i, richter);
+        const auto z = zeileDort(s);
+        const bool leer = istPlatzierungsrunde(m_r) ? w == 0 : kreuzeVon(m_r, i) == 0;
+        if (z && !leer && w != wert(m_q, tanzDort, *z, richterDort))
+            m_starter.insert(s);
+    }
+}
+
 // Starter mit anderen Wertungen. Was hier noch leer ist, zählt nicht als eigene Eingabe: ein Zettel (ein Tanz eines
 // Wertungsrichters), ein Paar ohne jede Wertung, in der Endrunde ein einzelner Platz.
 void andereWertungen(const Turnier &hier, const Runde &r, const Turnier &dort, const Runde &q, std::set<int> &starter)
 {
-    std::map<int, std::size_t> zeile; // Starter -> Zeile dort
-    for (std::size_t i = 0; i < q.startnummern.size(); ++i)
-        zeile[starterZu(dort, q.startnummern[i])] = i;
-    if (r.verfahren != q.verfahren) {
-        for (int nr : r.startnummern)
-            starter.insert(starterZu(hier, nr));
-        return;
-    }
-    if (istAjsRunde(r)) {
-        // Rohwerte, nicht Summen: AJS 24 zählt Kreuze im Vergleich mit dem Feld, ein noch unvollständiger Stand ändert sie bei allen.
-        const auto werte = [](const AjsRunde &a, const AjsEintrag &e) { // AJS 24 je Komponente, denn zusammengefasste kommen einzeln zurück
-            const std::array roh{e.wert1, e.wert2, e.wert3, e.wert4, e.wert5};
-            std::vector<int> w(roh.begin(), roh.end());
-            if (ajsMitSkating(a.regeln)) {
-                w.clear();
-                for (const AjsKomponentenregel &k : a.regeln.komponenten) {
-                    const int s = ajsSpalteDerKomponente(a, e.tanz, k);
-                    w.push_back(s >= 0 && s < static_cast<int>(roh.size()) ? roh[static_cast<std::size_t>(s)] : -1);
-                }
-            }
-            if (std::ranges::all_of(w, [](int x) { return x <= 0; })) // lauter Nullen heißt bei der WDSF „nicht gewertet“
-                w.clear();
-            return w;
-        };
-        const std::vector<std::string> taenze = effektiveTaenze(hier, r), taenzeDort = effektiveTaenze(dort, q);
-        const auto tanzDort = [&](int tanz) { return tanz < std::ssize(taenze) ? static_cast<int>(std::ranges::find(taenzeDort, taenze[static_cast<std::size_t>(tanz)]) - taenzeDort.begin()) : -1; };
-        const auto zettel = [](const Runde &x, int tanz, int nr) { return std::ranges::count_if(x.ajs.wertungen, [&](const AjsEintrag &e) { return e.tanz == tanz && e.startnummer == nr; }); };
-        std::map<std::tuple<int, int, int>, std::vector<int>> da;
-        for (const AjsEintrag &e : q.ajs.wertungen)
-            da[{e.tanz, starterZu(dort, e.startnummer), e.wertungsrichterId}] = werte(q.ajs, e);
-        for (const AjsEintrag &e : r.ajs.wertungen) {
-            const int s = starterZu(hier, e.startnummer);
-            const std::vector<int> w = werte(r.ajs, e);
-            if (!zeile.contains(s))
-                continue; // steht dort nicht in der Runde
-            const auto d = da.find({tanzDort(e.tanz), s, e.wertungsrichterId});
-            for (std::size_t k = 0; k < w.size(); ++k)
-                if (w[k] >= 0 && (d == da.end() || k >= d->second.size() || d->second[k] != w[k]))
-                    starter.insert(s);
-            // Abzug: auch ein hier zurückgenommener, außer der Tanz ist hier noch nicht von allen gewertet
-            const int hierAb = ajsAbzug(r.ajs, e.tanz, e.startnummer), dortAb = ajsAbzug(q.ajs, tanzDort(e.tanz), q.startnummern[zeile[s]]);
-            if (!w.empty() && hierAb != dortAb && (hierAb > 0 || zettel(r, e.tanz, e.startnummer) >= zettel(q, tanzDort(e.tanz), q.startnummern[zeile[s]])))
-                starter.insert(s);
-        }
-        return;
-    }
-    if (r.eingabeart == Eingabeart::Kreuzsumme || q.eingabeart == Eingabeart::Kreuzsumme) {
-        for (std::size_t i = 0; i < r.startnummern.size(); ++i)
-            if (const auto z = zeile.find(starterZu(hier, r.startnummern[i])); z != zeile.end() && kreuzeVon(r, i) > 0 && kreuzeVon(r, i) != kreuzeVon(q, z->second))
-                starter.insert(z->first);
-        return;
-    }
-    const std::vector<std::string> taenze = effektiveTaenze(hier, r), taenzeDort = effektiveTaenze(dort, q);
-    const std::vector<int> &richter = effektiveWertungsrichter(hier, r), &richterDort = effektiveWertungsrichter(dort, q);
-    const auto wert = [](const Runde &x, std::size_t tanz, std::size_t i, std::size_t k) {
-        return tanz < x.wertungen.size() && i < x.wertungen[tanz].size() && k < x.wertungen[tanz][i].size() ? x.wertungen[tanz][i][k] : 0;
-    };
-    for (std::size_t tanz = 0; tanz < taenze.size(); ++tanz)
-        for (std::size_t k = 0; k < richter.size(); ++k) {
-            bool leer = true;
-            for (std::size_t i = 0; i < r.startnummern.size(); ++i)
-                leer = leer && wert(r, tanz, i, k) == 0;
-            if (leer)
-                continue;
-            const auto td = static_cast<std::size_t>(std::ranges::find(taenzeDort, taenze[tanz]) - taenzeDort.begin());
-            const auto kd = static_cast<std::size_t>(std::ranges::find(richterDort, richter[k]) - richterDort.begin());
-            for (std::size_t i = 0; i < r.startnummern.size(); ++i)
-                if (const auto z = zeile.find(starterZu(hier, r.startnummern[i]));
-                    z != zeile.end() && !(istPlatzierungsrunde(r) ? wert(r, tanz, i, k) == 0 : kreuzeVon(r, i) == 0) && wert(r, tanz, i, k) != wert(q, td, z->second, kd))
-                    starter.insert(z->first);
-        }
+    Wertungsvergleich(hier, r, dort, q, starter).vergleiche();
 }
 
-// „Nr. 12, 15: …“ je Art der Abweichung; leer = keine.
 // Starter, die die WDSF als disqualifiziert führt: Dass sie dort in späteren Runden fehlen, ist keine eigene Eingabe.
 std::set<int> disqualifiziertBeiDerWdsf(const Turnier &t, const WdsfWettbewerbsdaten &d)
 {
@@ -1417,69 +1482,96 @@ std::set<int> disqualifiziertBeiDerWdsf(const Turnier &t, const WdsfWettbewerbsd
     return s;
 }
 
-QStringList abweichungen(const Veranstaltung &v, const Turnier &hier, const Veranstaltung &vDort, const Turnier &dort, const std::set<int> &toleranzGenannt,
-                         const std::set<int> &disqualifiziertDort)
+// Starter mit einem anderen Platz im Endergebnis.
+std::set<int> anderePlaetze(const Veranstaltung &v, const Turnier &hier, const Veranstaltung &vDort, const Turnier &dort)
 {
-    std::set<int> gestartet, stich, plaetze, wertungen, ausfall = starterMitAusfall(hier);
-    for (int s : starterMitAusfall(dort))
-        ausfall.erase(s);
-    std::set<int> dabei, neue; // dort in irgendeiner Runde; mit Wertungen von dort, die hier anders sind oder fehlen
+    std::set<int> plaetze;
+    std::map<int, std::pair<int, int>> platz;
+    for (const Ergebniszeile &z : gesamtergebnisImTurnier(dort, regelnDesTurniers(vDort, dort)).zeilen)
+        platz[starterZu(dort, z.startnummer)] = {z.platz.von, z.platz.bis};
+    for (const Ergebniszeile &z : gesamtergebnisImTurnier(hier, regelnDesTurniers(v, hier)).zeilen)
+        if (const auto p = platz.find(starterZu(hier, z.startnummer)); p != platz.end() && p->second != std::pair(z.platz.von, z.platz.bis))
+            plaetze.insert(p->first);
+    return plaetze;
+}
+
+// Starter einer Runde hier, die dort in dieser Runde fehlen. Ohne Wertung nur, wer dort gar nicht vorkommt und wenn hier sonst
+// keine Wertungen fehlen: Ein noch unvollständiger Stand führt auch Paare mit Freilos in der Runde.
+std::set<int> nurHierGestartet(const Turnier &hier, const Turnier &dort, bool hierFehltNichts, const std::set<int> &disqualifiziertDort)
+{
+    std::set<int> gestartet, dabei; // dabei: dort in irgendeiner Runde
     for (const Runde &r : dort.runden)
         dabei.merge(feldVon(dort, r));
     for (std::size_t i = 0; i < hier.runden.size() && i < dort.runden.size(); ++i) {
+        const Runde &r = hier.runden[i];
+        const std::set<int> da = feldVon(dort, dort.runden[i]);
+        for (std::size_t k = 0; k < r.startnummern.size(); ++k) {
+            const int s = starterZu(hier, r.startnummern[k]);
+            if (!da.contains(s) && !disqualifiziertDort.contains(s) && (gewertet(r, k) || (hierFehltNichts && !dabei.contains(s))))
+                gestartet.insert(s);
+        }
+    }
+    return gestartet;
+}
+
+bool gleicheFelder(const Turnier &hier, const Turnier &dort)
+{
+    return std::ranges::equal(hier.runden, dort.runden, [&](const Runde &r, const Runde &q) { return feldVon(hier, r) == feldVon(dort, q); });
+}
+
+// „was: Nr. 12, 15“, höchstens 30 Nummern; ohne Starter nichts.
+void nenneStarter(QStringList &l, const Turnier &hier, const std::set<int> &starter, const QString &was)
+{
+    std::set<int> nummern;
+    for (const Meldung &m : hier.meldungen)
+        if (starter.contains(m.starterId))
+            nummern.insert(m.startnummer);
+    QStringList n;
+    for (int nr : nummern)
+        if (n.size() < 30)
+            n << QString::number(nr);
+    if (const auto rest = static_cast<qsizetype>(nummern.size()) - n.size(); rest > 0)
+        n << WdsfVeranstaltungslader::tr("%1 weitere").arg(rest);
+    if (!n.isEmpty())
+        l << WdsfVeranstaltungslader::tr("%1: Nr. %2").arg(was, n.join(QStringLiteral(", ")));
+}
+
+// Wurde die Toleranz der AJS-Runde hier von Hand anders gesetzt als dort?
+bool andereToleranz(const Turnier &hier, std::size_t runde, const Runde &q)
+{
+    const Runde &r = hier.runden[runde];
+    return istAjsRunde(r) && istAjsRunde(q) && r.ajs.toleranz > 0 && r.ajs.toleranz != q.ajs.toleranz
+           // Die Vorgabe des Regelwerks hat niemand eingetragen.
+           && r.ajs.toleranz != ajsToleranzvorgabe(r.ajs.regeln, hier.turnierform, ajsRundentypImTurnier(r.ajs.regeln, hier, static_cast<int>(runde))).hundertstel;
+}
+
+// „Nr. 12, 15: …“ je Art der Abweichung; leer = keine.
+QStringList abweichungen(const Veranstaltung &v, const Turnier &hier, const Veranstaltung &vDort, const Turnier &dort, const std::set<int> &toleranzGenannt,
+                         const std::set<int> &disqualifiziertDort)
+{
+    std::set<int> stich, plaetze, wertungen, ausfall = starterMitAusfall(hier);
+    for (int s : starterMitAusfall(dort))
+        ausfall.erase(s);
+    std::set<int> neue; // mit Wertungen von dort, die hier anders sind oder fehlen
+    for (std::size_t i = 0; i < hier.runden.size() && i < dort.runden.size(); ++i) {
         andereWertungen(hier, hier.runden[i], dort, dort.runden[i], wertungen);
         andereWertungen(dort, dort.runden[i], hier, hier.runden[i], neue);
-    }
-    bool gleichesFeld = hier.runden.size() == dort.runden.size();
-    for (std::size_t i = 0; i < hier.runden.size() && i < dort.runden.size(); ++i) {
-        const std::set<int> da = feldVon(dort, dort.runden[i]), eigene = feldVon(hier, hier.runden[i]);
-        // Ohne Wertung nur, wer dort gar nicht vorkommt und wenn hier sonst keine fehlen: Ein noch unvollständiger Stand führt auch
-        // Paare mit Freilos in der Runde.
-        for (std::size_t k = 0; k < hier.runden[i].startnummern.size(); ++k)
-            if (const int s = starterZu(hier, hier.runden[i].startnummern[k]); !da.contains(s) && !disqualifiziertDort.contains(s) && (gewertet(hier.runden[i], k) || (neue.empty() && !dabei.contains(s))))
-                gestartet.insert(s);
-        gleichesFeld = gleichesFeld && eigene == da;
     }
     for (const Stichrunde &s : hier.stichrunden)
         for (int nr : s.startnummern)
             stich.insert(starterZu(hier, nr));
     // Plätze sagen nur dann etwas über eine eigene Eingabe, wenn hier keine Paare oder Wertungen fehlen, die erst jetzt dazukommen.
-    if (gleichesFeld && (neue.empty() || !wertungen.empty()) && endergebnisSteht(hier) && endergebnisSteht(dort)) {
-        std::map<int, std::pair<int, int>> platz;
-        for (const Ergebniszeile &z : gesamtergebnisImTurnier(dort, regelnDesTurniers(vDort, dort)).zeilen)
-            platz[starterZu(dort, z.startnummer)] = {z.platz.von, z.platz.bis};
-        for (const Ergebniszeile &z : gesamtergebnisImTurnier(hier, regelnDesTurniers(v, hier)).zeilen)
-            if (const auto p = platz.find(starterZu(hier, z.startnummer)); p != platz.end() && p->second != std::pair(z.platz.von, z.platz.bis))
-                plaetze.insert(p->first);
-    }
+    if (gleicheFelder(hier, dort) && (neue.empty() || !wertungen.empty()) && endergebnisSteht(hier) && endergebnisSteht(dort))
+        plaetze = anderePlaetze(v, hier, vDort, dort);
     QStringList l;
-    const auto nenne = [&](const std::set<int> &starter, const QString &was) {
-        std::set<int> nummern;
-        for (const Meldung &m : hier.meldungen)
-            if (starter.contains(m.starterId))
-                nummern.insert(m.startnummer);
-        QStringList n;
-        for (int nr : nummern)
-            if (n.size() < 30)
-                n << QString::number(nr);
-        if (const auto rest = static_cast<qsizetype>(nummern.size()) - n.size(); rest > 0)
-            n << WdsfVeranstaltungslader::tr("%1 weitere").arg(rest);
-        if (!n.isEmpty())
-            l << WdsfVeranstaltungslader::tr("%1: Nr. %2").arg(was, n.join(QStringLiteral(", ")));
-    };
-    nenne(ausfall, WdsfVeranstaltungslader::tr("nur hier ausgefallen oder disqualifiziert"));
-    nenne(gestartet, WdsfVeranstaltungslader::tr("nur hier gestartet"));
-    nenne(stich, WdsfVeranstaltungslader::tr("nur hier in einer Stichrunde"));
-    nenne(plaetze, WdsfVeranstaltungslader::tr("anderer Platz"));
-    nenne(wertungen, WdsfVeranstaltungslader::tr("andere Wertungen"));
-    for (std::size_t i = 0; i < hier.runden.size() && i < dort.runden.size(); ++i) {
-        const Runde &r = hier.runden[i], &q = dort.runden[i];
-        if (!istAjsRunde(r) || !istAjsRunde(q) || !toleranzGenannt.contains(static_cast<int>(i)) || r.ajs.toleranz <= 0 || r.ajs.toleranz == q.ajs.toleranz)
-            continue;
-        // Die Vorgabe des Regelwerks hat niemand eingetragen.
-        if (r.ajs.toleranz != ajsToleranzvorgabe(r.ajs.regeln, hier.turnierform, ajsRundentypImTurnier(r.ajs.regeln, hier, static_cast<int>(i))).hundertstel)
+    nenneStarter(l, hier, ausfall, WdsfVeranstaltungslader::tr("nur hier ausgefallen oder disqualifiziert"));
+    nenneStarter(l, hier, nurHierGestartet(hier, dort, neue.empty(), disqualifiziertDort), WdsfVeranstaltungslader::tr("nur hier gestartet"));
+    nenneStarter(l, hier, stich, WdsfVeranstaltungslader::tr("nur hier in einer Stichrunde"));
+    nenneStarter(l, hier, plaetze, WdsfVeranstaltungslader::tr("anderer Platz"));
+    nenneStarter(l, hier, wertungen, WdsfVeranstaltungslader::tr("andere Wertungen"));
+    for (std::size_t i = 0; i < hier.runden.size() && i < dort.runden.size(); ++i)
+        if (toleranzGenannt.contains(static_cast<int>(i)) && andereToleranz(hier, i, dort.runden[i]))
             l << WdsfVeranstaltungslader::tr("andere Toleranz: %1").arg(QString::fromStdString(rundenName(hier, static_cast<int>(i))));
-    }
     return l;
 }
 
