@@ -51,6 +51,7 @@ class QTimer;
 class QTreeWidget;
 class QTreeWidgetItem;
 class QToolBar;
+class QVBoxLayout;
 class QJsonObject;
 
 namespace tz {
@@ -58,6 +59,8 @@ namespace tz {
 class UebersichtSeite;
 class PersonalplanSeite;
 class Pruefungsfenster;
+enum class Sicherungsanlass;
+struct Sicherungsergebnis;
 struct Turnierfilter;
 struct Veranstaltungsbefund;
 struct Teamaenderung;
@@ -483,6 +486,58 @@ private:
     Seitenlage seitenlage(const Netzbetrieb *nb, const QString &bereich) const;
     Seitensperre::Wege sperrwege();
     Seitensperre m_bereichssperre{sperrwege()};
+
+    // Aufbau, in der Reihenfolge des Konstruktors
+    void meldeRegelwerkeAn();
+    void richteServerEin();
+    void verbindeDigis();
+    Runde *aktuelleRunde(int id, int ri);
+    QString digiAbgabeHindernis(const DigiFreigabe &f, int wr); // leer = Bogen darf kommen
+    void uebernehmeDigiBogen(int id, int ri, int wr, int tanz);
+    void digiRundeFreigegeben(int id, int ri, int tanz);
+    QString starteBlockVomTablet(int id, bool zurueck);
+    QString bucheCheckinVomTerminal(const Checkinbuchung &b);
+    bool darfDigiEntsperren(const DigiBogen &b);
+    void digiBogenEntsperrt(int id, int ri, int wr, int tanz, const QString &begruendung, const QString &wer);
+    void digiPaarFehlt(int id, int ri, int wr, int nr);
+    void verbindeKontext();
+    void verbindeDruckUndCheckin();
+    void baueAusgaben(); // Webseiten, Fernsehgrafik, Ergebnisdaten, Online-Tool
+    void verbindeAblaufaktionen();
+    bool sichereJetzt(Sicherungsanlass anlass, QString *fehler);
+    QString veroeffentlicheSofort();
+    void setzeProgrammstil();
+    QWidget *baueLeiste();
+    QTreeWidget *richteBaumEin(const QString &name, QTreeWidget *b);
+    void baueStammdatenNavigation();
+    void baueTurnierfilter(QVBoxLayout *layout);
+    void baueTurniernavigation(QVBoxLayout *layout);
+    void baueOffeneListe(QVBoxLayout *layout);
+    void baueOeffnenKnopf(QVBoxLayout *layout);
+    void baueSeiten();
+    void verbindeUebersicht();
+    QWidget *baueSeitenrahmen();
+    void baueArbeitsteiler(QWidget *leiste, QWidget *seitenRahmen);
+    void baueAuswahl();
+    void baueZentral(QWidget *seitenRahmen);
+    void baueNativeStatuszeile(QVBoxLayout *seitenLayout, QVBoxLayout *zentralLayout);
+    void baueStatusanzeigen();
+    void baueSicherungsstatus();
+    void zeigeSicherung(QLabel *status, const Sicherungsergebnis &r, Sicherungsanlass a);
+    void baueStatusknoepfe();
+    void baueWebstatus();
+    void aktualisiereWebseiten();
+    void baueTakte();
+    void baueDateimenue();
+    void zeigeSicherungen();
+    void legeTvExportOrdnerFest();
+    void zeigeErgebnisdaten();
+    void baueProgrammeintraege(QMenu *datei);
+    void baueTurniermenue();
+    void setzeChairKennwort();
+    void baueVerbandseintraege(QMenu *turnier); // ESV und WDSF
+    void baueDruckmenue();
+    void baueHilfemenue();
 
 protected:
     void closeEvent(QCloseEvent *e) override;
