@@ -28,7 +28,7 @@
 #include "server/digiprotokoll.h"
 #include "server/digiregeln.h"
 #include "server/digitexte.h"
-#include "server/digiuebersicht.h"
+#include "server/digianzeige.h"
 
 #include <QHash>
 #include <QHostAddress>

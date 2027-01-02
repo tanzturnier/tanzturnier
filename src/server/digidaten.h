@@ -1,5 +1,5 @@
 // Daten der digitalen Wertung ohne Dienst und Netz: Freigaben, Bögen und der Stand, aus dem die freien Funktionen
-// (digiregeln.h, digieingabe.h, digiauftrag.h, digiuebersicht.h) ihre Antworten bilden. Den Stand hält DigiDienst.
+// (digiregeln.h, digieingabe.h, digiauftrag.h, digianzeige.h) ihre Antworten bilden. Den Stand hält DigiDienst.
 #pragma once
 
 #include "kern/modell.h"

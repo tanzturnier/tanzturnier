@@ -1,4 +1,4 @@
-#include "digiuebersicht.h"
+#include "digianzeige.h"
 #include "digibogen.h"
 #include "digihilfen.h"
 #include "digiregeln.h"

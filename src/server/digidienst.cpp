@@ -7,7 +7,7 @@
 #include "digihilfen.h"
 #include "digiregeln.h"
 #include "digitexte.h"
-#include "digiuebersicht.h"
+#include "digianzeige.h"
 #include "monitorfolge.h"
 
 #include "kern/qsatz.h"
