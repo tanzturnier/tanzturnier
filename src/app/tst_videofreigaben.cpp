@@ -81,6 +81,8 @@ private slots:
         VideoFreigaben f(v);
         f.setze(0, Stufe::Alles);
         QCOMPARE(f.stufe(0), Stufe::Gesperrt);
+        f.siegerGezeigt(0);
+        QCOMPARE(f.stufe(0), Stufe::Gesperrt);
         f.setze(7, Stufe::Alles); // dieses Turnier gibt es nicht
         QCOMPARE(f.stufe(7), Stufe::Gesperrt);
         QVERIFY(!f.platzFrei(wahl(-1)));
