@@ -810,6 +810,23 @@ void pruefeTurnierserienVerweise(Pruefer &p, const Regelwerk &r)
 constexpr std::initializer_list<const char *> kDoppelstartFundstellen = {"doppelstart", "ausgeschlosseneKlassen",
                                                                          "nachmeldung"};
 
+void leseStrittige(Pruefer &p, const QJsonObject &zo, const QString &Z, Doppelstartzeile &z)
+{
+    const QJsonArray st = p.liste(zo, Z, "strittig", false);
+    for (int k = 0; k < st.size(); ++k) {
+        const QString S = QStringLiteral("%1.strittig[%2]").arg(Z).arg(k);
+        const QJsonObject so = st[k].toObject();
+        p.nurBekannte(so, S, {"startgruppe", "hinweis"});
+        const std::string g = p.text(so, S, "startgruppe");
+        const std::string h = p.text(so, S, "hinweis");
+        if (std::find(z.startberechtigt.begin(), z.startberechtigt.end(), g) == z.startberechtigt.end())
+            p.fehl(S + QStringLiteral(".startgruppe"), QStringLiteral("nicht in startberechtigt"));
+        if (h.empty())
+            p.fehl(S + QStringLiteral(".hinweis"), QStringLiteral("darf nicht leer sein"));
+        z.strittig.emplace_back(g, h);
+    }
+}
+
 void leseDoppelstart(Pruefer &p, const QJsonObject &o, const QString &D, Doppelstartregeln &d)
 {
     p.nurBekannte(o, D, {"ausgeschlosseneKlassen", "matrix", "klassenausnahmen", "meisterschaftsformen", "fundstellen",
@@ -838,19 +855,7 @@ void leseDoppelstart(Pruefer &p, const QJsonObject &o, const QString &D, Doppels
         if (d.zeile(z.einstufung))
             p.fehl(Z + QStringLiteral(".einstufung"),
                    QStringLiteral("„%1“ doppelt").arg(QString::fromStdString(z.einstufung)));
-        const QJsonArray st = p.liste(zo, Z, "strittig", false);
-        for (int k = 0; k < st.size(); ++k) {
-            const QString S = QStringLiteral("%1.strittig[%2]").arg(Z).arg(k);
-            const QJsonObject so = st[k].toObject();
-            p.nurBekannte(so, S, {"startgruppe", "hinweis"});
-            const std::string g = p.text(so, S, "startgruppe");
-            const std::string h = p.text(so, S, "hinweis");
-            if (std::find(z.startberechtigt.begin(), z.startberechtigt.end(), g) == z.startberechtigt.end())
-                p.fehl(S + QStringLiteral(".startgruppe"), QStringLiteral("nicht in startberechtigt"));
-            if (h.empty())
-                p.fehl(S + QStringLiteral(".hinweis"), QStringLiteral("darf nicht leer sein"));
-            z.strittig.emplace_back(g, h);
-        }
+        leseStrittige(p, zo, Z, z);
         d.matrix.push_back(std::move(z));
     }
     const QJsonArray ka = p.liste(o, D, "klassenausnahmen", false);
@@ -879,6 +884,12 @@ void leseDoppelstart(Pruefer &p, const QJsonObject &o, const QString &D, Doppels
     p.nurBekannte(fso, FS, kDoppelstartFundstellen);
 }
 
+template <typename Pruefung>
+bool inEinerArt(const Regelwerk &r, Pruefung pruefung)
+{
+    return std::any_of(r.wettbewerbsarten.begin(), r.wettbewerbsarten.end(), pruefung);
+}
+
 // Startgruppen, Klassen und Turnierformen des Doppelstart-Blocks müssen in einer
 // Wettbewerbsart vorkommen.
 void pruefeDoppelstartVerweise(Pruefer &p, const Regelwerk &r, const QString &wo = QStringLiteral("regeln"))
@@ -886,23 +897,14 @@ void pruefeDoppelstartVerweise(Pruefer &p, const Regelwerk &r, const QString &wo
     const Doppelstartregeln &d = r.regeln.doppelstart;
     if (!d.vorhanden)
         return;
-    auto gruppeBekannt = [&](const std::string &g) {
-        for (const auto &w : r.wettbewerbsarten)
-            if (std::find(w.startgruppen.begin(), w.startgruppen.end(), g) != w.startgruppen.end())
-                return true;
-        return false;
+    const auto gruppeBekannt = [&](const std::string &g) {
+        return inEinerArt(r, [&](const Wettbewerbsart &w) { return std::find(w.startgruppen.begin(), w.startgruppen.end(), g) != w.startgruppen.end(); });
     };
-    auto klasseBekannt = [&](const std::string &k) {
-        for (const auto &w : r.wettbewerbsarten)
-            if (std::find(w.startklassen.begin(), w.startklassen.end(), k) != w.startklassen.end())
-                return true;
-        return false;
+    const auto klasseBekannt = [&](const std::string &k) {
+        return inEinerArt(r, [&](const Wettbewerbsart &w) { return std::find(w.startklassen.begin(), w.startklassen.end(), k) != w.startklassen.end(); });
     };
-    auto formBekannt = [&](const std::string &k) {
-        for (const auto &w : r.wettbewerbsarten)
-            if (w.turnierform(k))
-                return true;
-        return false;
+    const auto formBekannt = [&](const std::string &k) {
+        return inEinerArt(r, [&](const Wettbewerbsart &w) { return w.turnierform(k) != nullptr; });
     };
     const QString D = wo + QStringLiteral(".doppelstart");
     auto meld = [&](const QString &pfad, const QString &was, const std::string &x) {
@@ -943,6 +945,26 @@ void pruefeDoppelstartVerweise(Pruefer &p, const Regelwerk &r, const QString &wo
 constexpr std::initializer_list<const char *> kKombiniertFundstellen = {
     "kombiniert", "antrag", "hoechstens", "startgruppen", "startklassen", "entscheidung", "genehmigung", "ergebnis"};
 
+void leseAltersbereich(Pruefer &p, const QJsonObject &bo, const QString &B, Kombinationsregeln &k)
+{
+    p.nurBekannte(bo, B, {"name", "startgruppen", "gesamtergebnisGruppe", "fundstelle", "kommentar"});
+    Kombinationsbereich b;
+    b.name = p.text(bo, B, "name");
+    b.startgruppen = p.texte(bo, B, "startgruppen");
+    if (bo.value(QLatin1String("startgruppen")).isArray() && b.startgruppen.empty())
+        p.fehl(B + QStringLiteral(".startgruppen"), QStringLiteral("darf nicht leer sein"));
+    b.aeltereBehaeltGesamt = p.auswahl(bo, B, "gesamtergebnisGruppe", {"aeltere", "juengere"}) == "aeltere";
+    b.fundstelle = p.text(bo, B, "fundstelle");
+    for (std::size_t j = 0; j < b.startgruppen.size(); ++j) {
+        if (k.bereich(b.startgruppen[j]))
+            p.fehl(QStringLiteral("%1.startgruppen[%2]").arg(B).arg(j),
+                   QStringLiteral("„%1“ schon in einem anderen Altersbereich").arg(QString::fromStdString(b.startgruppen[j])));
+        else if (std::find(k.gruppenfolge.begin(), k.gruppenfolge.end(), b.startgruppen[j]) == k.gruppenfolge.end())
+            p.fehl(QStringLiteral("%1.startgruppen[%2]").arg(B).arg(j), QStringLiteral("nicht in gruppenfolge"));
+    }
+    k.altersbereiche.push_back(std::move(b));
+}
+
 void leseKombiniert(Pruefer &p, const QJsonObject &o, const QString &K, Kombinationsregeln &k)
 {
     p.nurBekannte(o, K, {"hoechstens", "gruppenfolge", "ueberEineGruppeMitAusnahme", "klassenpaare", "gesamtergebnisKlasse",
@@ -980,22 +1002,7 @@ void leseKombiniert(Pruefer &p, const QJsonObject &o, const QString &K, Kombinat
             continue;
         }
         const QJsonObject bo = ab[i].toObject();
-        p.nurBekannte(bo, B, {"name", "startgruppen", "gesamtergebnisGruppe", "fundstelle", "kommentar"});
-        Kombinationsbereich b;
-        b.name = p.text(bo, B, "name");
-        b.startgruppen = p.texte(bo, B, "startgruppen");
-        if (bo.value(QLatin1String("startgruppen")).isArray() && b.startgruppen.empty())
-            p.fehl(B + QStringLiteral(".startgruppen"), QStringLiteral("darf nicht leer sein"));
-        b.aeltereBehaeltGesamt = p.auswahl(bo, B, "gesamtergebnisGruppe", {"aeltere", "juengere"}) == "aeltere";
-        b.fundstelle = p.text(bo, B, "fundstelle");
-        for (std::size_t j = 0; j < b.startgruppen.size(); ++j) {
-            if (k.bereich(b.startgruppen[j]))
-                p.fehl(QStringLiteral("%1.startgruppen[%2]").arg(B).arg(j),
-                       QStringLiteral("„%1“ schon in einem anderen Altersbereich").arg(QString::fromStdString(b.startgruppen[j])));
-            else if (std::find(k.gruppenfolge.begin(), k.gruppenfolge.end(), b.startgruppen[j]) == k.gruppenfolge.end())
-                p.fehl(QStringLiteral("%1.startgruppen[%2]").arg(B).arg(j), QStringLiteral("nicht in gruppenfolge"));
-        }
-        k.altersbereiche.push_back(std::move(b));
+        leseAltersbereich(p, bo, B, k);
     }
     k.genehmigungPflicht = p.janein(o, K, "genehmigungPflicht");
     const QString FS = K + QStringLiteral(".fundstellen");
