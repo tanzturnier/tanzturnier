@@ -3,6 +3,8 @@
 #include "kern/kombiniert.h"
 #include "kern/stammdaten.h"
 
+#include <tuple>
+
 namespace tz {
 
 namespace {
@@ -52,6 +54,55 @@ void entferneVerwaistes(Veranstaltung &v)
     for (int id : flaechen)
         if (id != 0 && !findeFlaeche(v, id))
             entferneFlaecheAusZeitplan(v, id);
+}
+
+std::optional<QList<int>> planeTurnierVor(Veranstaltung &v, int turnierId, const std::string &tag, Planstelle wo)
+{
+    const Zeitplan alt = v.zeitplan;
+    const int ab = naechstePositionId(v.zeitplan);
+    if (!planeTurnierEin(v, turnierId, tag, wo.flaecheId))
+        return std::nullopt;
+    QList<int> neu;
+    for (int id = ab; id < naechstePositionId(v.zeitplan); ++id)
+        neu << id;
+    if (wo.vorId != 0 && !verschiebePositionen(v, {neu.begin(), neu.end()}, tag, wo.flaecheId, wo.vorId)) {
+        v.zeitplan = alt;
+        return std::nullopt;
+    }
+    return neu;
+}
+
+int planeAlleTurniereEin(Veranstaltung &v)
+{
+    std::vector<const Turnier *> l;
+    for (const Turnier &t : v.turniere)
+        if (!t.datum.empty() && t.ablauf.zustand != Ablaufzustand::Abgeschlossen)
+            l.push_back(&t);
+    // Ohne Uhrzeit hinten: Die Uhrzeit des ersten wird Beginn des Tages.
+    std::stable_sort(l.begin(), l.end(), [](const Turnier *a, const Turnier *b) {
+        return std::tuple(a->datum, a->uhrzeit.empty(), a->uhrzeit) < std::tuple(b->datum, b->uhrzeit.empty(), b->uhrzeit);
+    });
+    int n = 0;
+    for (const Turnier *t : l)
+        n += planeTurnierEin(v, t->id, t->datum, t->flaecheId);
+    return n;
+}
+
+bool ersetzePosition(Zeitplan &z, const Zeitplanposition &neu)
+{
+    Zeitplanposition *x = findePosition(z, neu.id);
+    if (!x)
+        return false;
+    *x = neu;
+    // Gruppen und Paare je Gruppe gelten für die Runde, also für alle ihre Tanzblöcke.
+    if (neu.art == Positionsart::Tanz)
+        for (Zeitplantag &t : z.tage)
+            for (Zeitplanposition &y : t.positionen)
+                if (y.art == Positionsart::Tanz && y.turnierId == neu.turnierId && y.runde == neu.runde) {
+                    y.gruppen = neu.gruppen;
+                    y.paareJeGruppe = neu.paareJeGruppe;
+                }
+    return true;
 }
 
 QString Zeitplanablage::dahinterFest() const { return tr("Dahinter hat schon etwas begonnen."); }

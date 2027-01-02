@@ -6,6 +6,9 @@
 #include "gestaltung.h"
 #include "sprache.h"
 #include "displaysdialog.h"
+#include "planfarben.h"
+#include "regelfenster.h"
+#include "zeitplanlisten.h"
 #include "kern/planoptimierung.h"
 #include "kern/stammdaten.h"
 #include "systemfarben.h"
@@ -25,7 +28,6 @@
 #include <QDateTime>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
-#include <QDragEnterEvent>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -34,7 +36,6 @@
 #include <QLineEdit>
 #include <QLocale>
 #include <QMenu>
-#include <QMimeData>
 #include <QPushButton>
 #include <QScopedValueRollback>
 #include <QScopeGuard>
@@ -66,7 +67,6 @@ QString qs(const std::string &s) { return QString::fromStdString(s); }
 
 constexpr int RolleId = Qt::UserRole;          // Positions-ID, 0 = Kopfzeile einer Fläche
 constexpr int RolleFlaeche = Qt::UserRole + 1;
-constexpr int RolleNutzlast = Qt::UserRole + 2; // Vorrat
 
 const Plannamen &plannamen()
 {
@@ -74,60 +74,11 @@ const Plannamen &plannamen()
     return n;
 }
 
-Farbrolle rolle(Planton t)
-{
-    switch (t) {
-    case Planton::Erfolg: return Farbrolle::Erfolg;
-    case Planton::Wartet: return Farbrolle::Wartet;
-    case Planton::Fehler: return Farbrolle::Fehler;
-    case Planton::Gedaempft: break;
-    }
-    return Farbrolle::Gedaempft;
-}
-Farbrolle ernstrolle(int art) { return art == Planhinweis::Hart ? Farbrolle::Fehler : Farbrolle::Wartet; }
-
-// Liste, aus der man auf die Zeitachse zieht; Blöcke von dort nimmt sie zurück.
-class Vorratsliste final : public QTreeWidget {
-public:
-    explicit Vorratsliste(QWidget *eltern) : QTreeWidget(eltern)
-    {
-        setHeaderHidden(true);
-        setDragEnabled(true);
-        setAcceptDrops(true);
-        setDragDropMode(QAbstractItemView::DragDrop);
-        setDefaultDropAction(Qt::MoveAction);
-    }
-    std::function<void(const QList<int> &)> zurueck;
-
-protected:
-    QMimeData *mimeData(const QList<QTreeWidgetItem *> &l) const override
-    {
-        const QByteArray n = l.isEmpty() ? QByteArray() : l.first()->data(0, RolleNutzlast).toByteArray();
-        if (n.isEmpty())
-            return nullptr;
-        auto *m = new QMimeData;
-        m->setData(kZeitplanMime, n);
-        return m;
-    }
-    void startDrag(Qt::DropActions) override { QTreeWidget::startDrag(Qt::MoveAction); }
-    static bool ausPlan(const QMimeData *m) { return m->data(kZeitplanMime).startsWith("p:"); }
-    void dragEnterEvent(QDragEnterEvent *e) override { e->setAccepted(ausPlan(e->mimeData())); }
-    void dragMoveEvent(QDragMoveEvent *e) override { e->setAccepted(ausPlan(e->mimeData())); }
-    void dropEvent(QDropEvent *e) override
-    {
-        if (!ausPlan(e->mimeData()))
-            return;
-        const QList<int> ids = idsAusNutzlast(e->mimeData()->data(kZeitplanMime));
-        e->acceptProposedAction();
-        QMetaObject::invokeMethod(this, [this, ids] { zurueck(ids); }, Qt::QueuedConnection);
-    }
-};
-
 } // namespace
 
 class Planbefehl final : public QUndoCommand {
 public:
-    Planbefehl(ZeitplanSeite *s, const QString &name, ZeitplanSeite::Planstand vorher, ZeitplanSeite::Planstand nachher)
+    Planbefehl(ZeitplanSeite *s, const QString &name, Planstand vorher, Planstand nachher)
         : QUndoCommand(name), m_seite(s), m_vorher(std::move(vorher)), m_nachher(std::move(nachher))
     {
     }
@@ -140,7 +91,7 @@ public:
 
 private:
     ZeitplanSeite *m_seite;
-    ZeitplanSeite::Planstand m_vorher, m_nachher;
+    Planstand m_vorher, m_nachher;
     bool m_ersterLauf = true;
 };
 
@@ -164,9 +115,6 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
     verbindeKopf();
     verbindeTabelle();
     verbindeAchse();
-    verbindeVorrat();
-    connect(m_hinweise, &QTreeWidget::itemSelectionChanged, this, &ZeitplanSeite::hinweisGewaehlt);
-    connect(m_vorschlag, &QPushButton::clicked, this, &ZeitplanSeite::uebernimmVorschlag);
     auto *takt = new QTimer(this);
     takt->setInterval(5000); // die Minute wechselt spätestens fünf Sekunden später
     connect(takt, &QTimer::timeout, this, &ZeitplanSeite::tick);
@@ -176,6 +124,10 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
             aktualisiere();
     });
 }
+
+QTreeWidget *ZeitplanSeite::vorrat() const { return m_vorrat->liste(); }
+QTreeWidget *ZeitplanSeite::hinweise() const { return m_hinweise->liste(); }
+QTreeWidget *ZeitplanSeite::regelliste() const { return m_regelfenster ? m_regelfenster->liste() : nullptr; }
 
 // --- Aufbau ------------------------------------------------------------------------
 
@@ -291,8 +243,22 @@ QWidget *ZeitplanSeite::erstelleAnsichten()
     links->setChildrenCollapsible(false);
     erstelleTabelle(links);
     m_unten = new QTabWidget(links);
-    m_unten->addTab(erstelleVorratsseite(), QString());
-    m_unten->addTab(erstelleHinweisseite(), QString());
+    m_vorrat = new Vorratsansicht({.zurueck = [this](const QList<int> &ids) {
+                                       uebernimmAuswahl(ids);
+                                       entferneAuswahl();
+                                   },
+                                   .planeEin = [this] { planeAuswahlEin(); },
+                                   .planeAlleEin = [this] { planeAlleEin(); }});
+    m_unten->addTab(m_vorrat, QString());
+    m_hinweise = new Hinweisansicht({.zeigeBlock = [this](int id) {
+                                         if (m_fuellt)
+                                             return false;
+                                         const QString vorher = tag();
+                                         zeigePosition(id);
+                                         return tag() != vorher;
+                                     },
+                                     .uebernimm = [this](const Planhinweis &h) { aendere(h.knopf, h.vorschlag); }});
+    m_unten->addTab(m_hinweise, QString());
     links->addWidget(m_tabelle);
     links->addWidget(m_unten);
     links->setSizes({420, 230});
@@ -325,49 +291,6 @@ void ZeitplanSeite::erstelleTabelle(QWidget *eltern)
     kopfzeile->setSectionResizeMode(Punkt, QHeaderView::Interactive);
     kopfzeile->resizeSection(Punkt, 250);
     kopfzeile->setStretchLastSection(true);
-}
-
-QWidget *ZeitplanSeite::erstelleVorratsseite()
-{
-    auto *vorratSeite = new QWidget;
-    auto *vl = new QVBoxLayout(vorratSeite);
-    vl->setContentsMargins(0, abstand::kKlein, 0, 0);
-    auto *liste = new Vorratsliste(vorratSeite);
-    liste->zurueck = [this](const QList<int> &ids) {
-        uebernimmAuswahl(ids);
-        entferneAuswahl();
-    };
-    m_vorrat = liste;
-    m_vorrat->setAccessibleName(tr("Noch nicht eingeplant"));
-    vl->addWidget(m_vorrat, 1);
-    auto *vk = new QHBoxLayout;
-    m_einplanen = knopf(tr("Einplanen"), vorratSeite);
-    m_einplanen->setToolTip(tr("Die Auswahl hinten anhängen: ein Turnier an seinem Tag und auf seiner Fläche, sonst auf der gezeigten"));
-    m_alle = knopf(tr("Alle Turniere einplanen"), vorratSeite);
-    m_alle->setToolTip(tr("Alle noch nicht eingeplanten Turniere nach Tag und Uhrzeit auf ihren Flächen anhängen"));
-    vk->addWidget(m_einplanen);
-    vk->addWidget(m_alle);
-    vk->addStretch();
-    vl->addLayout(vk);
-    return vorratSeite;
-}
-
-QWidget *ZeitplanSeite::erstelleHinweisseite()
-{
-    auto *hinweisSeite = new QWidget;
-    auto *hl = new QVBoxLayout(hinweisSeite);
-    hl->setContentsMargins(0, abstand::kKlein, 0, 0);
-    m_hinweise = new QTreeWidget(hinweisSeite);
-    m_hinweise->setHeaderHidden(true);
-    m_hinweise->setRootIsDecorated(false);
-    m_hinweise->setAccessibleName(tr("Hinweise"));
-    hl->addWidget(m_hinweise, 1);
-    m_vorschlag = knopf(tr("Vorschlag übernehmen"), hinweisSeite);
-    auto *hk = new QHBoxLayout;
-    hk->addWidget(m_vorschlag);
-    hk->addStretch();
-    hl->addLayout(hk);
-    return hinweisSeite;
 }
 
 void ZeitplanSeite::verbindeKopf()
@@ -427,57 +350,7 @@ void ZeitplanSeite::verbindeAchse()
     m_achse->setzePruefung([this](const QByteArray &n, int f, int vorId) { return pruefeAblage(n, f, vorId); });
 }
 
-void ZeitplanSeite::verbindeVorrat()
-{
-    connect(m_vorrat, &QTreeWidget::itemSelectionChanged, this, [this] {
-        const auto l = m_vorrat->selectedItems();
-        m_einplanen->setEnabled(!l.isEmpty() && !l.first()->data(0, RolleNutzlast).toByteArray().isEmpty());
-    });
-    connect(m_einplanen, &QPushButton::clicked, this, &ZeitplanSeite::planeAuswahlEin);
-    connect(m_alle, &QPushButton::clicked, this, &ZeitplanSeite::planeAlleEin);
-}
-
-void ZeitplanSeite::hinweisGewaehlt()
-{
-    const int i = m_hinweise->indexOfTopLevelItem(m_hinweise->currentItem());
-    const bool da = i >= 0 && i < m_hinweisliste.size();
-    m_vorschlag->setEnabled(da && m_hinweisliste[i].vorschlag);
-    m_vorschlag->setText(da && m_hinweisliste[i].vorschlag ? m_hinweisliste[i].knopf : tr("Vorschlag übernehmen"));
-    if (!da || m_fuellt || m_hinweisliste[i].positionId == 0)
-        return;
-    const QString vorher = tag();
-    zeigePosition(m_hinweisliste[i].positionId);
-    if (tag() != vorher) { // die Liste ist neu gefüllt
-        const QSignalBlocker b(m_hinweise);
-        m_hinweise->setCurrentItem(m_hinweise->topLevelItem(i));
-    }
-}
-
-void ZeitplanSeite::uebernimmVorschlag()
-{
-    const int i = m_hinweise->indexOfTopLevelItem(m_hinweise->currentItem());
-    if (i < 0 || i >= m_hinweisliste.size() || !m_hinweisliste[i].vorschlag)
-        return;
-    const Planhinweis h = m_hinweisliste[i]; // die Liste füllt sich während der Änderung neu
-    aendere(h.knopf, h.vorschlag);
-}
-
 // --- Stand, Widerrufen -------------------------------------------------------------
-
-ZeitplanSeite::Planstand ZeitplanSeite::planstand() const
-{
-    Planstand s{m_k.v->zeitplan, {}, {}, {}};
-    for (const Turnier &t : m_k.v->turniere)
-    {
-        s.vorgaben[t.id] = t.zeitvorgaben;
-        s.flaechen[t.id] = t.flaecheId;
-        std::vector<Istzeit> ist{t.siegerehrungIst};
-        for (const Runde &r : t.runden)
-            ist.insert(ist.end(), r.istzeiten.begin(), r.istzeiten.end());
-        s.istzeiten[t.id] = std::move(ist);
-    }
-    return s;
-}
 
 // Tastenkürzel gehen an der Ansichtssperre des Hauptfensters vorbei.
 bool ZeitplanSeite::gesperrt()
@@ -519,7 +392,7 @@ bool ZeitplanSeite::wendeAn(const Planstand &s)
     stelleTurniereZurueck(s);
     m_k.v->zeitplan = s.plan;
     entferneVerwaistes(*m_k.v); // inzwischen gelöschte Turniere und Flächen nicht wiederbeleben
-    m_letzter = planstand();
+    m_letzter = planstandVon(*m_k.v);
     {
         const QScopedValueRollback r(m_aendert, true); // das Hauptfenster zieht die sichtbare Seite sonst selbst nach
         m_k.geaendert();
@@ -533,10 +406,10 @@ bool ZeitplanSeite::aendere(const QString &name, const std::function<bool(Verans
     if (gesperrt())
         return false;
     pruefeVerlauf();
-    const Planstand vorher = planstand();
+    const Planstand vorher = planstandVon(*m_k.v);
     if (!f(*m_k.v))
         return false;
-    const Planstand nachher = planstand();
+    const Planstand nachher = planstandVon(*m_k.v);
     m_meldung->hide();
     if (nachher == vorher) {
         aktualisiere();
@@ -595,7 +468,7 @@ void ZeitplanSeite::nachziehen()
 // Verlauf passt nicht mehr dazu, Widerrufen nähme die fremde Änderung zurück.
 void ZeitplanSeite::pruefeVerlauf()
 {
-    if (Planstand s = planstand(); s != m_letzter || m_kennung != m_k.v->kennung) {
+    if (Planstand s = planstandVon(*m_k.v); s != m_letzter || m_kennung != m_k.v->kennung) {
         m_verlauf->clear();
         m_letzter = std::move(s);
         m_kennung = m_k.v->kennung;
@@ -623,18 +496,7 @@ QString ZeitplanSeite::bearbeitetVon(int turnierId) const
 
 void ZeitplanSeite::fuelleTage()
 {
-    const Veranstaltung &v = *m_k.v;
-    std::set<QDate> tage;
-    const QDate von = QDate::fromString(qs(v.datumVon), Qt::ISODate), bis = QDate::fromString(qs(v.datumBis), Qt::ISODate);
-    if (von.isValid())
-        for (QDate d = von; d <= (bis.isValid() ? std::min(bis, von.addDays(30)) : von) || d == von; d = d.addDays(1))
-            tage.insert(d);
-    for (const Turnier &t : v.turniere)
-        if (const QDate d = QDate::fromString(qs(t.datum), Qt::ISODate); d.isValid())
-            tage.insert(d);
-    for (const Zeitplantag &t : v.zeitplan.tage)
-        if (const QDate d = QDate::fromString(qs(t.tag), Qt::ISODate); d.isValid() && !t.positionen.empty())
-            tage.insert(d);
+    const QList<QDate> tage = plantage(*m_k.v);
     QStringList neu, alt;
     for (const QDate &d : tage)
         neu << d.toString(Qt::ISODate);
@@ -716,7 +578,7 @@ void ZeitplanSeite::fuelleTabelle()
     const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(0);
     m_tabelle->clearSpans();
-    const auto zeilen = Zeitplantabelle(texte(), m_hinweisliste).zeilen();
+    const auto zeilen = Zeitplantabelle(texte(), m_hinweise->eintraege()).zeilen();
     for (int z = 0; z < zeilen.size(); ++z) {
         m_tabelle->insertRow(z);
         for (int s = 0; s < Spaltenzahl; ++s)
@@ -752,7 +614,7 @@ QTableWidgetItem *ZeitplanSeite::zelle(const Planzeile &z, int spalte)
 
 void ZeitplanSeite::fuelleAchse()
 {
-    const Zeitplanachse achse(texte(), m_hinweisliste);
+    const Zeitplanachse achse(texte(), m_hinweise->eintraege());
     m_achse->setzeDaten(achse.spalten(), achse.bloecke());
     m_achse->setzeJetzt(achse.jetzt(jetzt()));
 }
@@ -760,55 +622,17 @@ void ZeitplanSeite::fuelleAchse()
 void ZeitplanSeite::fuelleVorrat()
 {
     const Zeitplanvorrat vorrat(texte());
-    const QByteArray gewaehlt = m_vorrat->currentItem() ? m_vorrat->currentItem()->data(0, RolleNutzlast).toByteArray() : QByteArray();
-    m_vorrat->clear();
-    for (const Vorratseintrag &e : vorrat.eintraege()) {
-        QTreeWidgetItem *oben = vorratszeile(nullptr, e, gewaehlt);
-        for (const Vorratseintrag &k : e.kinder)
-            vorratszeile(oben, k, gewaehlt);
-        oben->setExpanded(e.offen);
-    }
+    m_vorrat->fuelle(vorrat);
     m_unten->setTabText(0, vorrat.reiter());
-    m_alle->setEnabled(vorrat.ganze() > 0);
-    m_einplanen->setEnabled(m_vorrat->currentItem() && !m_vorrat->selectedItems().isEmpty());
-}
-
-QTreeWidgetItem *ZeitplanSeite::vorratszeile(QTreeWidgetItem *eltern, const Vorratseintrag &e, const QByteArray &gewaehlt)
-{
-    auto *i = eltern ? new QTreeWidgetItem(eltern, {e.text}) : new QTreeWidgetItem(m_vorrat, {e.text});
-    i->setData(0, RolleNutzlast, e.nutzlast);
-    i->setFlags(Qt::ItemIsEnabled | (e.nutzlast.isEmpty() ? Qt::NoItemFlags : Qt::ItemIsSelectable | Qt::ItemIsDragEnabled));
-    i->setToolTip(0, e.hilfe.isEmpty() ? e.text : e.hilfe);
-    if (e.gedaempft)
-        i->setForeground(0, farbe(Farbrolle::Gedaempft));
-    if (!e.nutzlast.isEmpty() && e.nutzlast == gewaehlt)
-        m_vorrat->setCurrentItem(i);
-    return i;
 }
 
 void ZeitplanSeite::fuelleHinweise()
 {
-    const auto *aktuell = m_hinweise->currentItem();
-    const QString vorher = aktuell ? aktuell->text(0) : QString();
     m_pruefung = pruefePlanregeln(*m_k.v);
     const Zeitplanhinweise hinweise(texte(), m_pruefung);
-    m_hinweisliste = hinweise.liste();
-    m_hinweise->clear();
-    for (int i = 0; i < hinweise.zeilen(); ++i) {
-        const Planhinweis &h = m_hinweisliste[i];
-        auto *z = new QTreeWidgetItem(m_hinweise, {Zeitplanhinweise::zeile(h)});
-        z->setToolTip(0, kernText(h.text));
-        if (h.art > Planhinweis::Vorschlag)
-            z->setForeground(0, farbe(ernstrolle(h.art)));
-        if (z->text(0) == vorher)
-            m_hinweise->setCurrentItem(z);
-    }
+    m_hinweise->fuelle(hinweise);
     m_unten->setTabText(1, hinweise.zeilen() > 0 ? tr("Hinweise (%1)").arg(hinweise.zeilen()) : tr("Hinweise"));
     m_unten->setTabIcon(1, hinweise.ernst() > Planhinweis::Vorschlag ? farbpunkt(ernstrolle(hinweise.ernst())) : QIcon());
-    const int i = m_hinweise->indexOfTopLevelItem(m_hinweise->currentItem());
-    const bool mitVorschlag = i >= 0 && !m_hinweise->selectedItems().isEmpty() && m_hinweisliste[i].vorschlag;
-    m_vorschlag->setEnabled(mitVorschlag);
-    m_vorschlag->setText(mitVorschlag ? m_hinweisliste[i].knopf : tr("Vorschlag übernehmen"));
 }
 
 void ZeitplanSeite::aktualisiereStand()
@@ -928,19 +752,10 @@ void ZeitplanSeite::uebernimmZahl(int id, const QString &text, bool gruppen)
 bool ZeitplanSeite::planeEin(int turnierId, const QString &t, int flaecheId, int vorId)
 {
     return aendere(tr("Turnier einplanen"), [&](Veranstaltung &v) {
-        const Zeitplan alt = v.zeitplan;
-        const int ab = naechstePositionId(v.zeitplan);
-        if (!planeTurnierEin(v, turnierId, t.toStdString(), flaecheId))
-            return false;
-        QList<int> neu;
-        for (int id = ab; id < naechstePositionId(v.zeitplan); ++id)
-            neu << id;
-        if (vorId != 0 && !verschiebePositionen(v, {neu.begin(), neu.end()}, t.toStdString(), flaecheId, vorId)) {
-            v.zeitplan = alt;
-            return false;
-        }
-        m_auswahl = neu;
-        return true;
+        const auto neu = planeTurnierVor(v, turnierId, t.toStdString(), {flaecheId, vorId});
+        if (neu)
+            m_auswahl = *neu;
+        return neu.has_value();
     });
 }
 
@@ -948,16 +763,7 @@ int ZeitplanSeite::planeAlleEin()
 {
     int n = 0;
     aendere(tr("Alle Turniere einplanen"), [&](Veranstaltung &v) {
-        std::vector<const Turnier *> l;
-        for (const Turnier &t : v.turniere)
-            if (!t.datum.empty() && t.ablauf.zustand != Ablaufzustand::Abgeschlossen)
-                l.push_back(&t);
-        // Ohne Uhrzeit hinten: Die Uhrzeit des ersten wird Beginn des Tages.
-        std::stable_sort(l.begin(), l.end(), [](const Turnier *a, const Turnier *b) {
-            return std::tuple(a->datum, a->uhrzeit.empty(), a->uhrzeit) < std::tuple(b->datum, b->uhrzeit.empty(), b->uhrzeit);
-        });
-        for (const Turnier *t : l)
-            n += planeTurnierEin(v, t->id, t->datum, t->flaecheId);
+        n = planeAlleTurniereEin(v);
         return n > 0;
     });
     if (n > 0 && std::none_of(m_k.v->zeitplan.tage.begin(), m_k.v->zeitplan.tage.end(), [&](const Zeitplantag &t) {
@@ -971,10 +777,9 @@ int ZeitplanSeite::planeAlleEin()
 
 void ZeitplanSeite::planeAuswahlEin()
 {
-    const auto l = m_vorrat->selectedItems();
-    if (l.isEmpty())
+    const QByteArray n = m_vorrat->gewaehlt();
+    if (n.isEmpty())
         return;
-    const QByteArray n = l.first()->data(0, RolleNutzlast).toByteArray();
     if (n.startsWith("t:")) {
         const Turnier *t = findeTurnierMitId(*m_k.v, n.mid(2).toInt());
         if (!t)
@@ -1233,21 +1038,7 @@ void ZeitplanSeite::bearbeite(int id)
     if (d.exec() != QDialog::Accepted)
         return;
     const Zeitplanposition neu = d.ergebnis();
-    aendere(tr("Position ändern"), [&](Veranstaltung &v) {
-        Zeitplanposition *x = findePosition(v.zeitplan, id);
-        if (!x)
-            return false;
-        *x = neu;
-        // Gruppen und Paare je Gruppe gelten für die Runde, also für alle ihre Tanzblöcke.
-        if (neu.art == Positionsart::Tanz)
-            for (Zeitplantag &t : v.zeitplan.tage)
-                for (Zeitplanposition &y : t.positionen)
-                    if (y.art == Positionsart::Tanz && y.turnierId == neu.turnierId && y.runde == neu.runde) {
-                        y.gruppen = neu.gruppen;
-                        y.paareJeGruppe = neu.paareJeGruppe;
-                    }
-        return true;
-    });
+    aendere(tr("Position ändern"), [&](Veranstaltung &v) { return ersetzePosition(v.zeitplan, neu); });
 }
 
 void ZeitplanSeite::bearbeiteVorgaben(int turnierId)
@@ -1301,68 +1092,17 @@ void ZeitplanSeite::aktualisiereRegeln()
     m_regeln->setText(knopf.text);
     m_regeln->setIcon(leer ? QIcon() : farbpunkt(rolle(knopf.ton)));
     m_optimieren->setEnabled(!leer);
-    if (!m_regelfenster)
-        return;
-
-    const Standtext s = stand.regelstand(m_pruefung);
-    m_regelstand->setText(s.text);
-    setzeTextrolle(m_regelstand, rolle(s.ton), true);
-    m_regelliste->clear();
-    for (const Regelzeile &r : stand.regelzeilen(m_pruefung)) {
-        auto *z = new QTreeWidgetItem(m_regelliste, {r.name, r.stand, r.fundstelle});
-        z->setFlags(Qt::ItemIsEnabled);
-        for (int i = 0; i < 3; ++i)
-            z->setToolTip(i, z->text(i));
-        if (r.ton == Planton::Gedaempft)
-            z->setForeground(1, farbe(Farbrolle::Gedaempft));
-        else
-            z->setIcon(1, farbpunkt(rolle(r.ton)));
-        for (const Regelzeile::Befund &b : r.befunde) {
-            auto *k = new QTreeWidgetItem(z, {b.text});
-            k->setData(0, RolleId, b.positionId);
-            k->setToolTip(0, b.text);
-            k->setFirstColumnSpanned(true);
-            k->setForeground(0, farbe(b.verstoss ? Farbrolle::Fehler : Farbrolle::Wartet));
-        }
-        z->setExpanded(true);
-    }
+    if (m_regelfenster)
+        m_regelfenster->fuelle(stand, m_pruefung);
 }
 
 void ZeitplanSeite::zeigeRegeln()
 {
-    if (!m_regelfenster) {
-        m_regelfenster = new QDialog(this);
-        m_regelfenster->setWindowTitle(tr("Regeln im Zeitplan"));
-        auto *l = new QVBoxLayout(m_regelfenster);
-        m_regelstand = new QLabel(m_regelfenster);
-        m_regelstand->setWordWrap(true);
-        l->addWidget(m_regelstand);
-        m_regelliste = new QTreeWidget(m_regelfenster);
-        m_regelliste->setHeaderLabels({tr("Regel"), tr("Ergebnis"), tr("Quelle")});
-        m_regelliste->setAccessibleName(tr("Geprüfte Regeln"));
-        m_regelliste->setRootIsDecorated(false);
-        m_regelliste->setUniformRowHeights(true);
-        m_regelliste->setColumnWidth(0, 470);
-        m_regelliste->setColumnWidth(1, 120);
-        l->addWidget(m_regelliste, 1);
-        auto *hilfe = new QLabel(tr("Geprüft werden die geplanten Zeiten, nach jeder Änderung neu. Eine Zeile anklicken zeigt den Block im Plan."), m_regelfenster);
-        hilfe->setWordWrap(true);
-        setzeTextrolle(hilfe, Farbrolle::Gedaempft);
-        l->addWidget(hilfe);
-        auto *k = new QDialogButtonBox(QDialogButtonBox::Close, m_regelfenster);
-        connect(k, &QDialogButtonBox::rejected, m_regelfenster, &QDialog::close);
-        l->addWidget(k);
-        auto zeigen = [this](QTreeWidgetItem *i) {
-            if (const int id = i ? i->data(0, RolleId).toInt() : 0; id != 0)
-                QMetaObject::invokeMethod(this, [this, id] { // der Tageswechsel füllt die Liste neu
-                    if (m_rechnung.zeit(id))
-                        zeigePosition(id);
-                }, Qt::QueuedConnection);
-        };
-        connect(m_regelliste, &QTreeWidget::itemClicked, this, zeigen);
-        connect(m_regelliste, &QTreeWidget::itemActivated, this, zeigen);
-        m_regelfenster->resize(900, 480);
-    }
+    if (!m_regelfenster)
+        m_regelfenster = new Regelfenster(this, [this](int id) {
+            if (m_rechnung.zeit(id))
+                zeigePosition(id);
+        });
     aktualisiereRegeln();
     m_regelfenster->show();
     m_regelfenster->raise();

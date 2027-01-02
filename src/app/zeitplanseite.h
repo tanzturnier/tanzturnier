@@ -8,6 +8,7 @@
 
 #include "kern/planregeln.h"
 #include "kern/zeitplan.h"
+#include "planstand.h"
 #include "seiten.h"
 #include "zeitplantabelle.h"
 
@@ -25,14 +26,15 @@ class QMenu;
 class QSpinBox;
 class QTabBar;
 class QTreeWidget;
-class QTreeWidgetItem;
 class QUndoStack;
 
 namespace tz {
 
 class Umbruchzeile;
 class Zeitachse;
-struct Vorratseintrag;
+class Hinweisansicht;
+class Regelfenster;
+class Vorratsansicht;
 
 class ZeitplanSeite : public Seite {
     Q_OBJECT
@@ -68,32 +70,21 @@ public:
 
     Zeitachse *achse() const { return m_achse; }
     QTableWidget *tabelle() const { return m_tabelle; }
-    QTreeWidget *vorrat() const { return m_vorrat; }
-    QTreeWidget *hinweise() const { return m_hinweise; }
+    QTreeWidget *vorrat() const;
+    QTreeWidget *hinweise() const;
     QTabBar *tagesleiste() const { return m_tage; }
     QUndoStack *verlauf() const { return m_verlauf; }
     QLabel *stand() const { return m_stand; }
     QLabel *meldung() const { return m_meldung; }
     QPushButton *regelknopf() const { return m_regeln; }
     void zeigePosition(int positionId); // wechselt auf den Tag und wählt den Block
-    QTreeWidget *regelliste() const { return m_regelliste; }
+    QTreeWidget *regelliste() const; // nullptr: Fenster noch nie gezeigt
 
 protected:
     void showEvent(QShowEvent *e) override;
 
 private:
     friend class Planbefehl;
-    // Alles, was diese Seite ändert; Grundlage von Widerrufen und Wiederholen.
-    struct Planstand {
-        Zeitplan plan;
-        std::map<int, ZeitvorgabenTurnier> vorgaben; // je Turnier-ID
-        // Nur zum Vergleich: Mit jedem Start beginnt der Verlauf neu, Widerrufen
-        // könnte sonst einen laufenden Block verschieben.
-        std::map<int, std::vector<Istzeit>> istzeiten;
-        std::map<int, int> flaechen; // je Turnier-ID, nach ihr richtet sich der Saalmonitor
-        bool operator==(const Planstand &) const = default;
-    };
-
     // Aufbau in der Reihenfolge des Konstruktors
     QLayout *erstelleKopf();
     void erstelleTagesleiste();
@@ -103,16 +94,10 @@ private:
                     bool mitAuswahl);
     QWidget *erstelleAnsichten();
     void erstelleTabelle(QWidget *eltern);
-    QWidget *erstelleVorratsseite();
-    QWidget *erstelleHinweisseite();
     void verbindeKopf();
     void verbindeTabelle();
     void verbindeAchse();
-    void verbindeVorrat();
-    void hinweisGewaehlt();
-    void uebernimmVorschlag();
 
-    Planstand planstand() const;
     void pruefeVerlauf();
     bool gesperrt(); // Arbeitsplatz „nur Ansicht“, mit Meldung
     bool wendeAn(const Planstand &s); // Widerrufen, Wiederholen
@@ -130,7 +115,6 @@ private:
     static QTableWidgetItem *zelle(const Planzeile &z, int spalte);
     void fuelleAchse();
     void fuelleVorrat();
-    QTreeWidgetItem *vorratszeile(QTreeWidgetItem *eltern, const Vorratseintrag &e, const QByteArray &gewaehlt);
     void fuelleHinweise();
     void aktualisiereStand();
     void aktualisiereRegeln(); // Knopf und offenes Fenster aus m_pruefung
@@ -165,22 +149,18 @@ private:
     QLabel *m_stand = nullptr;
     QLabel *m_meldung = nullptr;
     QTableWidget *m_tabelle = nullptr;
-    QTreeWidget *m_vorrat = nullptr;
-    QTreeWidget *m_hinweise = nullptr;
+    Vorratsansicht *m_vorrat = nullptr;
+    Hinweisansicht *m_hinweise = nullptr;
     QTabWidget *m_unten = nullptr;
     Zeitachse *m_achse = nullptr;
-    QPushButton *m_einplanen = nullptr, *m_alle = nullptr, *m_vorschlag = nullptr;
     QPushButton *m_displays = nullptr;
     QPushButton *m_regeln = nullptr;
     QAction *m_optimieren = nullptr;
-    QDialog *m_regelfenster = nullptr;
-    QLabel *m_regelstand = nullptr;
-    QTreeWidget *m_regelliste = nullptr;
+    Regelfenster *m_regelfenster = nullptr;
     std::vector<Regelergebnis> m_pruefung;
     QPushButton *m_veroeffentlichen = nullptr, *m_drucken = nullptr;
     QUndoStack *m_verlauf = nullptr;
     QList<QAction *> m_auswahlAktionen;
-    QList<Planhinweis> m_hinweisliste;
     QList<int> m_auswahl;
     Planstand m_letzter;
     std::string m_kennung;

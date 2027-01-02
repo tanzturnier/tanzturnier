@@ -10,6 +10,7 @@
 #include "startlistentext.h"
 #include "turnierangaben.h"
 #include "turnierkopie.h"
+#include "zuteilungstext.h"
 
 #include "kern/ablauf.h"
 #include "kern/stammdaten.h"
@@ -438,6 +439,51 @@ private slots:
         QCOMPARE(mitBisherigerFolge({5, 2, 9}, {1, 2, 5}), (std::vector<int>{5, 2, 1}));
         QCOMPARE(mitBisherigerFolge({}, {3, 1}), (std::vector<int>{3, 1}));
         QVERIFY(mitBisherigerFolge({4}, {}).empty());
+    }
+
+    // --- Zuteilung der Wertungsrichter
+    void zuteilungFolgtDerZentralenListe()
+    {
+        Veranstaltung v = veranstaltung();
+        Turnier &t = v.turniere[0];
+        t.wertungsrichterIds = {3, 1};
+        QCOMPARE(zuteilungMit(v, t, 2, true), (std::vector<int>{1, 2, 3}));
+        QCOMPARE(zuteilungMit(v, t, 1, false), (std::vector<int>{3}));
+        QCOMPARE(zuteilungMit(v, t, 3, true), (std::vector<int>{1, 3})); // schon dabei
+        QCOMPARE(t.wertungsrichterIds, (std::vector<int>{3, 1}));        // nur berechnet
+    }
+    void berichtigungStehtImBericht()
+    {
+        const Veranstaltung v = veranstaltung();
+        const Turnier &t = v.turniere[0];
+        const QString zu = QString::fromStdString(berichtigungsvermerk(v, t, 2, true, QStringLiteral("vertippt")));
+        QVERIFY2(zu.contains(QStringLiteral("B Richter B zugeteilt")), qPrintable(zu));
+        QVERIFY2(zu.contains(QStringLiteral("kein Austausch")), qPrintable(zu));
+        QVERIFY2(zu.endsWith(QStringLiteral("Begründung: vertippt")), qPrintable(zu));
+        const QString ab = QString::fromStdString(berichtigungsvermerk(v, t, 2, false, QStringLiteral("vertippt")));
+        QVERIFY2(ab.contains(QStringLiteral("B Richter B abgewählt")), qPrintable(ab));
+    }
+    void warnungZurAnzahl()
+    {
+        Veranstaltung v = veranstaltung();
+        Turnier &t = v.turniere[0];
+        const auto texte = [&](const Wettbewerbsart *art) { return Zuteilungswarnung(v, t, art).texte().join(u'\n'); };
+        const QString gerade = QStringLiteral("Gerade Anzahl");
+        // Ohne Regelwerk gilt die Mindestzahl 3.
+        QVERIFY2(!texte(nullptr).contains(QStringLiteral("zugeteilt – für")), qPrintable(texte(nullptr)));
+        QVERIFY(!texte(nullptr).contains(gerade));
+        t.wertungsrichterIds = {1, 2};
+        QVERIFY2(texte(nullptr).contains(QStringLiteral("2 Wertungsrichter zugeteilt – für OT sind mindestens 3 vorgesehen.")), qPrintable(texte(nullptr)));
+        QVERIFY(texte(nullptr).contains(gerade));
+        // Nennt schon die Prüfung vor dem Start die Zahl, steht nur ihr Satz dort.
+        t.turnierform = "RLT"; // vorgesehen sind 7
+        t.wertungsrichterIds = {1, 2, 3};
+        const Wettbewerbsart *art = Turnierangaben(v, &tso("2027"), t).wettbewerbsart();
+        QVERIFY(art);
+        QVERIFY2(texte(art).contains(QStringLiteral("vorgesehen sind 7")), qPrintable(texte(art)));
+        QVERIFY2(!texte(art).contains(QStringLiteral("sind mindestens")), qPrintable(texte(art)));
+        t.wertungsrichterIds.clear();
+        QVERIFY(!texte(nullptr).contains(gerade));
     }
 
     // --- Angaben zum Wettbewerb

@@ -5,11 +5,30 @@
 
 #include <QDateTime>
 
+#include <set>
+
 namespace tz {
 
 namespace {
 QString qs(const std::string &s) { return QString::fromStdString(s); }
 } // namespace
+
+QList<QDate> plantage(const Veranstaltung &v)
+{
+    const auto datum = [](const std::string &iso) { return QDate::fromString(QString::fromStdString(iso), Qt::ISODate); };
+    std::set<QDate> tage;
+    const QDate von = datum(v.datumVon), bis = datum(v.datumBis);
+    if (von.isValid())
+        for (QDate d = von; d <= (bis.isValid() ? std::min(bis, von.addDays(30)) : von) || d == von; d = d.addDays(1))
+            tage.insert(d);
+    for (const Turnier &t : v.turniere)
+        if (const QDate d = datum(t.datum); d.isValid())
+            tage.insert(d);
+    for (const Zeitplantag &t : v.zeitplan.tage)
+        if (const QDate d = datum(t.tag); d.isValid() && !t.positionen.empty())
+            tage.insert(d);
+    return {tage.begin(), tage.end()};
+}
 
 QString planuhr(const std::string &iso) { return iso.size() >= 16 ? qs(iso.substr(11, 5)) : QString(); }
 

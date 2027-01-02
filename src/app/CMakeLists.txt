@@ -114,6 +114,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     zeitachse.cpp
     zeitplanseite.h
     zeitplanseite.cpp
+    planfarben.h zeitplanlisten.h zeitplanlisten.cpp regelfenster.h regelfenster.cpp
     zeitplanselbsttest.cpp
     personalplanseite.h
     personalplanseite.cpp
@@ -386,7 +387,7 @@ target_link_libraries(ablauflogik PUBLIC diagnose)
 # Anteil des Zeitplans
 target_sources(ablauflogik PRIVATE achsenblock.h zeitplantexte.h zeitplantexte.cpp zeitplantabelle.h zeitplantabelle.cpp
     zeitplanachse.h zeitplanachse.cpp zeitplanvorrat.h zeitplanvorrat.cpp zeitplanhinweise.h zeitplanhinweise.cpp
-    zeitplanstand.h zeitplanstand.cpp zeitplanablage.h zeitplanablage.cpp)
+    zeitplanstand.h zeitplanstand.cpp zeitplanablage.h zeitplanablage.cpp planstand.h planstand.cpp)
 # Anteil von Turnier, Startliste und Endrunde
 target_sources(ablauflogik PRIVATE ergebniszeilen.h ergebniszeilen.cpp endrundentext.h endrundentext.cpp startlistentext.h startlistentext.cpp
     leitungswechsel.h leitungswechsel.cpp turnierkopie.h turnierkopie.cpp turnierangaben.h turnierangaben.cpp

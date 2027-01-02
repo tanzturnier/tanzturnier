@@ -32,6 +32,13 @@ QByteArray nutzlastAus(const QList<int> &ids);
 // Nimmt Positionen und Tage aus dem Plan, deren Turnier oder Fläche es nicht mehr gibt.
 void entferneVerwaistes(Veranstaltung &v);
 
+// Plant das Turnier vor der Stelle ein und liefert die neuen Blöcke; ohne Wert bleibt der Plan, wie er war.
+std::optional<QList<int>> planeTurnierVor(Veranstaltung &v, int turnierId, const std::string &tag, Planstelle wo);
+// Alle Turniere mit Datum, die nicht abgeschlossen sind, nach Tag und Uhrzeit auf ihren Flächen; Zahl der eingeplanten.
+int planeAlleTurniereEin(Veranstaltung &v);
+// Ersetzt die Position mit derselben ID. false = gibt es nicht mehr.
+bool ersetzePosition(Zeitplan &z, const Zeitplanposition &neu);
+
 class Zeitplanablage {
     Q_DECLARE_TR_FUNCTIONS(tz::ZeitplanSeite)
 public:

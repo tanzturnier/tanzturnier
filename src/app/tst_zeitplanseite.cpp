@@ -1,6 +1,7 @@
 // Was die Seite „Zeitplan“ zeigt und was beim Ablegen geschieht, ohne Oberfläche: Texte, Tabelle,
 // Zeitachse, Vorrat, Hinweise, Stand und Ablage. Die Seite selbst prüft der Selbsttest (Teil „zeitplan“).
 #include "testregelwerk.h"
+#include "planstand.h"
 #include "zeitplanablage.h"
 #include "zeitplanachse.h"
 #include "zeitplanhinweise.h"
@@ -501,6 +502,106 @@ private slots:
         entferneVerwaistes(p.v);
         QCOMPARE(idVon(p.v, 1, "vorrunde"), 0);
         QVERIFY(std::none_of(p.v.zeitplan.tage.begin(), p.v.zeitplan.tage.end(), [](const Zeitplantag &t) { return t.flaecheId == 2; }));
+    }
+
+    void tageDesPlans()
+    {
+        Plan p;
+        const auto tage = [&] {
+            QStringList l;
+            for (const QDate &d : plantage(p.v))
+                l << d.toString(Qt::ISODate);
+            return l.join(u' ');
+        };
+        QCOMPARE(tage(), QStringLiteral("2026-12-19 2026-12-20"));
+        p.v.turniere[2].datum = "2026-12-22"; // außerhalb der Veranstaltung
+        QCOMPARE(tage(), QStringLiteral("2026-12-19 2026-12-20 2026-12-22"));
+        zeitplantag(p.v.zeitplan, "2026-12-24", 1); // ohne Positionen zählt ein Tag nicht
+        QCOMPARE(tage(), QStringLiteral("2026-12-19 2026-12-20 2026-12-22"));
+        p.v.datumBis = "2027-12-31"; // Tippfehler im Jahr: höchstens 31 Tage
+        QCOMPARE(plantage(p.v).size(), 31);
+        p.v.datumBis.clear();
+        QCOMPARE(tage(), QStringLiteral("2026-12-19 2026-12-22"));
+    }
+
+    void turnierVorEinenBlock()
+    {
+        Plan p;
+        const int vor = idVon(p.v, 1, "vorrunde");
+        const auto neu = planeTurnierVor(p.v, 3, kTag, {1, vor});
+        QVERIFY(neu && !neu->isEmpty());
+        const auto &l = zeitplantag(p.v.zeitplan, kTag, 1).positionen;
+        QCOMPARE(l.front().id, neu->front());
+        QCOMPARE(l[static_cast<size_t>(neu->size())].id, vor);
+
+        // Geht die Stelle nicht, bleibt der Plan unverändert.
+        Plan q;
+        const Zeitplan alt = q.v.zeitplan;
+        QVERIFY(!planeTurnierVor(q.v, 3, kTag, {1, 99999}));
+        QVERIFY(q.v.zeitplan == alt);
+    }
+
+    void alleTurniereNachUhrzeit()
+    {
+        Plan p;
+        p.v.zeitplan = {};
+        for (Turnier &t : p.v.turniere)
+            t.flaecheId = 1;
+        p.v.turniere[0].uhrzeit.clear(); // ohne Uhrzeit: zuletzt
+        p.v.turniere[1].uhrzeit = "11:00";
+        p.v.turniere[2].uhrzeit = "09:00";
+        QCOMPARE(planeAlleTurniereEin(p.v), 3);
+        std::vector<int> folge;
+        for (const Zeitplanposition &x : zeitplantag(p.v.zeitplan, kTag, 1).positionen)
+            if (x.turnierId != 0 && (folge.empty() || folge.back() != x.turnierId))
+                folge.push_back(x.turnierId);
+        QCOMPARE(folge, (std::vector<int>{3, 2, 1}));
+
+        Plan ohne;
+        ohne.v.zeitplan = {};
+        ohne.v.turniere[0].datum.clear();
+        ohne.v.turniere[1].ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        QCOMPARE(planeAlleTurniereEin(ohne.v), 1);
+    }
+
+    // Gruppen und Paare je Gruppe gelten für die ganze Runde, die Dauer nur für den einen Tanz.
+    void gruppenGeltenFuerAlleTaenze()
+    {
+        Plan p;
+        QVERIFY(teileJeTanz(p.v, idVon(p.v, 1, "vorrunde")));
+        Zeitplanposition neu = p.position(1, "vorrunde");
+        QVERIFY(neu.art == Positionsart::Tanz);
+        neu.gruppen = 4;
+        neu.paareJeGruppe = 5;
+        neu.dauer = 777;
+        QVERIFY(ersetzePosition(p.v.zeitplan, neu));
+        int taenze = 0, mitDauer = 0;
+        for (const Zeitplantag &t : p.v.zeitplan.tage)
+            for (const Zeitplanposition &x : t.positionen) {
+                const bool gleicheRunde = x.turnierId == 1 && x.runde == "vorrunde" && x.art == Positionsart::Tanz;
+                taenze += gleicheRunde;
+                mitDauer += x.dauer == 777;
+                QCOMPARE(x.gruppen == 4 && x.paareJeGruppe == 5, gleicheRunde);
+            }
+        QCOMPARE(taenze, 5);
+        QCOMPARE(mitDauer, 1);
+        neu.id = 99999;
+        QVERIFY(!ersetzePosition(p.v.zeitplan, neu));
+    }
+
+    // Was der Verlauf vergleicht: Plan, Zeitvorgaben, Flächen und Ist-Zeiten, sonst nichts.
+    void standFuerDenVerlauf()
+    {
+        Plan p;
+        const Planstand vorher = planstandVon(p.v);
+        p.v.turniere[0].titel = "anders";
+        QVERIFY(planstandVon(p.v) == vorher);
+        p.v.turniere[0].flaecheId = 2;
+        QVERIFY(planstandVon(p.v) != vorher);
+        p.v.turniere[0].flaecheId = 1;
+        QVERIFY(planstandVon(p.v) == vorher);
+        p.v.turniere[0].siegerehrungIst.start = "2026-12-19T12:00:00";
+        QVERIFY(planstandVon(p.v) != vorher);
     }
 };
 

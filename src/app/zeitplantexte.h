@@ -40,6 +40,9 @@ int sekundenAmTag(const std::string &iso, const QDate &tag);
 QString minutenText(int sekunden); // aufgerundet
 inline bool istRundenblock(const Zeitplanposition &p) { return p.art == Positionsart::Runde || p.art == Positionsart::Tanz; }
 
+// Tage der Veranstaltung, der Turniere und des Plans, aufsteigend
+QList<QDate> plantage(const Veranstaltung &v);
+
 template <typename V>
 auto *findeTurnierMitId(V &v, int id)
 {
