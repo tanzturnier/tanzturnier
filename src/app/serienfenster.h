@@ -51,6 +51,10 @@ protected:
     void closeEvent(QCloseEvent *e) override;
 
 private:
+    void fuelleTurniere();
+    void fuelleZeile(int zeile, const Serienzeile &x, int gewertet);
+    void fuelleOhneWertung(int zeile, const Serienpaar &p);
+    void fuelleTabelle(const Serienwertung &e);
     void aktualisiere();
     void aendere();
     void uebernimmRegeln(const Serienregeln &r, const std::string &regelwerk);

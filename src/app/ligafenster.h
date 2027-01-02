@@ -48,6 +48,10 @@ protected:
     void closeEvent(QCloseEvent *e) override;
 
 private:
+    void fuelleTurniere();
+    void fuelleZeile(int zeile, const Ligazeile &x);
+    void fuelleOhneWertung(int zeile, const Ligaformation &f);
+    void fuelleTabelle(const Ligatabelle &e);
     void aktualisiere();
     void aendere();
     bool darfVerwerfen();

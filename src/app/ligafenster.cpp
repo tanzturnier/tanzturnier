@@ -53,6 +53,54 @@ QString ziffer(const std::string &s) { return anzeigeZahl(s); }
 
 constexpr int kFesteSpalten = 3; // Platz, Formation, Verein
 
+QString befundHtml(const Ligatabelle &e)
+{
+    QString html;
+    for (const std::string &h : e.hinweise)
+        html += QStringLiteral("<p>%1</p>").arg(kernText(h).toHtmlEscaped());
+    for (const Ligagleichstand &g : e.gleichstaende) {
+        html += QStringLiteral("<p><b>%1</b>").arg(kernText(g.titel).toHtmlEscaped());
+        for (const std::string &s : g.schritte)
+            html += QStringLiteral("<br>") + kernText(s).toHtmlEscaped();
+        html += QStringLiteral("</p>");
+    }
+    return html;
+}
+
+// Die Turniere der Datei, die in die Tabelle gehören; was fehlt oder stört, geht an `melde`.
+std::vector<const Turnier *> ligaturniere(const Veranstaltung &v, const QString &name, const std::function<void(const QString &)> &melde)
+{
+    std::vector<const Turnier *> da;
+    bool irgendeins = false;
+    for (const Turnier &t : v.turniere) {
+        if (!ligaregelnImTurnier(v, t))
+            continue;
+        irgendeins = true;
+        const QString wie = anzeigeBezeichnung(qs(t.titel));
+        if (const std::string h = ligaturnierHindernis(v, t); !h.empty()) {
+            melde(QStringLiteral("%1, %2: %3").arg(name, wie, kernText(h)));
+            continue;
+        }
+        da.push_back(&t);
+    }
+    if (!irgendeins)
+        melde(LigaFenster::tr("%1: kein JMC-Ligaturnier mit Rangliste nach TSO 2027 gefunden.").arg(name));
+    return da;
+}
+
+std::vector<const Turnier *> waehle(const std::vector<const Turnier *> &da, const LigaFenster::Auswahl &wahl)
+{
+    if (da.size() <= 1 || !wahl)
+        return da;
+    QStringList titel;
+    for (const Turnier *t : da)
+        titel << anzeigeBezeichnung(qs(t->titel));
+    std::vector<const Turnier *> l;
+    for (int i : wahl(titel))
+        l.push_back(da[static_cast<std::size_t>(i)]);
+    return l;
+}
+
 } // namespace
 
 // --- Fenster ------------------------------------------------------------------------
@@ -216,13 +264,8 @@ void LigaFenster::aendere()
     aktualisiere();
 }
 
-void LigaFenster::aktualisiere()
+void LigaFenster::fuelleTurniere()
 {
-    m_fuellt = true;
-    setWindowModified(m_geaendert);
-    if (m_titel->text().trimmed().toStdString() != m_z.titel)
-        m_titel->setText(qs(m_z.titel));
-    const int turnierVorher = gewaehltesTurnier(), zeileVorher = m_tabelle->currentRow(), spalteVorher = m_tabelle->currentColumn();
     m_turniere->setRowCount(static_cast<int>(m_z.turniere.size()));
     for (int i = 0; i < m_turniere->rowCount(); ++i) {
         const Ligaturnier &t = m_z.turniere[static_cast<std::size_t>(i)];
@@ -234,9 +277,49 @@ void LigaFenster::aktualisiere()
         q->setToolTip(QDir::toNativeSeparators(qs(t.datei)));
         m_turniere->setItem(i, 4, q);
     }
+}
 
-    const Ligatabelle e = werteLiga(m_z);
+void LigaFenster::fuelleZeile(int zeile, const Ligazeile &x)
+{
     const int m = static_cast<int>(m_z.turniere.size());
+    const Ligaformation *f = findeLigaformation(m_z, x.formationId);
+    auto *p = zelle(qs(platzText(x.platz)) + (x.offen ? QStringLiteral(" ?") : QString()));
+    p->setData(Qt::UserRole, x.formationId);
+    m_tabelle->setItem(zeile, 0, p);
+    m_tabelle->setItem(zeile, 1, zelle(qs(f->name)));
+    m_tabelle->setItem(zeile, 2, zelle(qs(f->verein)));
+    for (int t = 0; t < m; ++t) {
+        const Ligazelle &c = x.zellen[static_cast<std::size_t>(t)];
+        const bool hand = m_z.turniere[static_cast<std::size_t>(t)].vonHand();
+        auto *i = zelle(c.status == Ligastatus::Offen && hand ? QString() : ziffer(ligazellenText(c)), hand);
+        i->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        if (!hand)
+            i->setBackground(flaechenfarbe(Farbrolle::Keine));
+        if (c.nichtGemeldet)
+            i->setToolTip(tr("Nicht gemeldet, zählt als nicht angetreten"));
+        m_tabelle->setItem(zeile, kFesteSpalten + t, i);
+    }
+    auto *s = zelle(ziffer(platzzifferText(x.summe)));
+    s->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_tabelle->setItem(zeile, kFesteSpalten + m, s);
+    auto *b = zelle(kernText(x.begruendung));
+    if (x.offen)
+        b->setForeground(farbe(Farbrolle::Fehler));
+    m_tabelle->setItem(zeile, kFesteSpalten + m + 1, b);
+}
+
+void LigaFenster::fuelleOhneWertung(int zeile, const Ligaformation &f)
+{
+    for (int s = 0; s < m_tabelle->columnCount(); ++s) {
+        auto *i = zelle(s == 1 ? qs(f.name) : s == 2 ? qs(f.verein) : s == m_tabelle->columnCount() - 1 ? tr("außer Wertung") : QString());
+        i->setForeground(farbe(Farbrolle::Gedaempft));
+        m_tabelle->setItem(zeile, s, i);
+    }
+    m_tabelle->item(zeile, 0)->setData(Qt::UserRole, f.id);
+}
+
+void LigaFenster::fuelleTabelle(const Ligatabelle &e)
+{
     QStringList kopf{tr("Platz"), tr("Formation"), tr("Verein")};
     for (const Ligaturnier &t : m_z.turniere)
         kopf << qs(ligaturnierName(t)) + QLatin1Char('\n') + datumText(t.datum);
@@ -250,58 +333,32 @@ void LigaFenster::aktualisiere()
             ausser.push_back(&f);
     m_tabelle->setRowCount(static_cast<int>(e.zeilen.size() + ausser.size()));
     int z = 0;
-    for (const Ligazeile &x : e.zeilen) {
-        const Ligaformation *f = findeLigaformation(m_z, x.formationId);
-        auto *p = zelle(qs(platzText(x.platz)) + (x.offen ? QStringLiteral(" ?") : QString()));
-        p->setData(Qt::UserRole, x.formationId);
-        m_tabelle->setItem(z, 0, p);
-        m_tabelle->setItem(z, 1, zelle(qs(f->name)));
-        m_tabelle->setItem(z, 2, zelle(qs(f->verein)));
-        for (int t = 0; t < m; ++t) {
-            const Ligazelle &c = x.zellen[static_cast<std::size_t>(t)];
-            const bool hand = m_z.turniere[static_cast<std::size_t>(t)].vonHand();
-            auto *i = zelle(c.status == Ligastatus::Offen && hand ? QString() : ziffer(ligazellenText(c)), hand);
-            i->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
-            if (!hand)
-                i->setBackground(flaechenfarbe(Farbrolle::Keine));
-            if (c.nichtGemeldet)
-                i->setToolTip(tr("Nicht gemeldet, zählt als nicht angetreten"));
-            m_tabelle->setItem(z, kFesteSpalten + t, i);
-        }
-        auto *s = zelle(ziffer(platzzifferText(x.summe)));
-        s->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        m_tabelle->setItem(z, kFesteSpalten + m, s);
-        auto *b = zelle(kernText(x.begruendung));
-        if (x.offen)
-            b->setForeground(farbe(Farbrolle::Fehler));
-        m_tabelle->setItem(z, kFesteSpalten + m + 1, b);
-        ++z;
-    }
-    for (const Ligaformation *f : ausser) {
-        for (int s = 0; s < m_tabelle->columnCount(); ++s) {
-            auto *i = zelle(s == 1 ? qs(f->name) : s == 2 ? qs(f->verein) : s == m_tabelle->columnCount() - 1 ? tr("außer Wertung") : QString());
-            i->setForeground(farbe(Farbrolle::Gedaempft));
-            m_tabelle->setItem(z, s, i);
-        }
-        m_tabelle->item(z, 0)->setData(Qt::UserRole, f->id);
-        ++z;
-    }
+    for (const Ligazeile &x : e.zeilen)
+        fuelleZeile(z++, x);
+    for (const Ligaformation *f : ausser)
+        fuelleOhneWertung(z++, *f);
     m_tabelle->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     m_tabelle->horizontalHeader()->setStretchLastSection(true);
+}
+
+void LigaFenster::aktualisiere()
+{
+    m_fuellt = true;
+    setWindowModified(m_geaendert);
+    if (m_titel->text().trimmed().toStdString() != m_z.titel)
+        m_titel->setText(qs(m_z.titel));
+    const int turnierVorher = gewaehltesTurnier(), zeileVorher = m_tabelle->currentRow(), spalteVorher = m_tabelle->currentColumn();
+    fuelleTurniere();
+
+    const int m = static_cast<int>(m_z.turniere.size());
+    const Ligatabelle e = werteLiga(m_z);
+    fuelleTabelle(e);
     if (zeileVorher >= 0 && zeileVorher < m_tabelle->rowCount())
         m_tabelle->setCurrentCell(zeileVorher, qBound(0, spalteVorher, m_tabelle->columnCount() - 1));
     if (turnierVorher >= 0 && turnierVorher < m_turniere->rowCount())
         m_turniere->selectRow(turnierVorher);
 
-    QString html;
-    for (const std::string &h : e.hinweise)
-        html += QStringLiteral("<p>%1</p>").arg(kernText(h).toHtmlEscaped());
-    for (const Ligagleichstand &g : e.gleichstaende) {
-        html += QStringLiteral("<p><b>%1</b>").arg(kernText(g.titel).toHtmlEscaped());
-        for (const std::string &s : g.schritte)
-            html += QStringLiteral("<br>") + kernText(s).toHtmlEscaped();
-        html += QStringLiteral("</p>");
-    }
+    const QString html = befundHtml(e);
     m_befund->setHtml(html.isEmpty() && m ? QStringLiteral("<p>%1</p>").arg(tr("Keine Hinweise, keine Gleichstände.").toHtmlEscaped()) : html);
     m_zuordnung->setEnabled(m > 0);
     m_drucken->setEnabled(m > 0 && !e.zeilen.empty());
@@ -347,32 +404,10 @@ int LigaFenster::nimmDatei(const QString &pfad, const Auswahl &wahl, QString *me
         melde(tr("%1: lässt sich nicht lesen (%2)").arg(name, kernText(fehler)));
         return 0;
     }
-    std::vector<const Turnier *> da;
-    QStringList titel;
-    bool irgendeins = false;
-    for (const Turnier &t : v.turniere) {
-        if (!ligaregelnImTurnier(v, t))
-            continue;
-        irgendeins = true;
-        const QString wie = anzeigeBezeichnung(qs(t.titel));
-        if (const std::string h = ligaturnierHindernis(v, t); !h.empty()) {
-            melde(QStringLiteral("%1, %2: %3").arg(name, wie, kernText(h)));
-            continue;
-        }
-        da.push_back(&t);
-        titel << wie;
-    }
-    if (!irgendeins)
-        melde(tr("%1: kein JMC-Ligaturnier mit Rangliste nach TSO 2027 gefunden.").arg(name));
-    QList<int> genommen;
-    if (da.size() > 1 && wahl)
-        genommen = wahl(titel);
-    else
-        for (int i = 0; i < static_cast<int>(da.size()); ++i)
-            genommen << i;
+    const std::vector<const Turnier *> da = ligaturniere(v, name, melde);
     int zahl = 0;
-    for (int i : genommen) {
-        const Turnier &t = *da[static_cast<std::size_t>(i)];
+    for (const Turnier *gewaehlt : waehle(da, wahl)) {
+        const Turnier &t = *gewaehlt;
         const auto regeln = ligaregelnImTurnier(v, t);
         if (const std::string g = fuegeLigaturnierHinzu(m_z, leseLigaturnier(v, t, QFileInfo(pfad).absoluteFilePath().toStdString())); !g.empty()) {
             melde(kernText(g));

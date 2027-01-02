@@ -51,6 +51,46 @@ QString datumText(const std::string &iso)
 
 constexpr int kFesteSpalten = 4; // Platz, Punkte, Paar, Verein
 
+// Die Turniere der Datei, die in die Serie gehören; was fehlt oder stört, geht an `melde`.
+std::vector<const Turnier *> serienturniere(const Veranstaltung &v, const QString &name, const std::string &startgruppe, const std::function<void(const QString &)> &melde)
+{
+    std::vector<const Turnier *> da;
+    bool irgendeins = false;
+    for (const Turnier &t : v.turniere) {
+        if (!serienregelnImTurnier(v, t))
+            continue;
+        irgendeins = true;
+        const QString wie = anzeigeBezeichnung(qs(t.titel));
+        // Beide Cups am selben Tag: Das Turnier der anderen Serie gehört nicht hierher und braucht keine Meldung.
+        if (!startgruppe.empty() && t.startgruppe != startgruppe) {
+            if (v.turniere.size() == 1)
+                melde(SerienFenster::tr("%1, %2: gehört zu einer anderen Serie.").arg(name, wie));
+            continue;
+        }
+        if (const std::string h = serienturnierHindernis(v, t); !h.empty()) {
+            melde(QStringLiteral("%1, %2: %3").arg(name, wie, kernText(h)));
+            continue;
+        }
+        da.push_back(&t);
+    }
+    if (!irgendeins)
+        melde(SerienFenster::tr("%1: kein Turnier des Senioren Gold Cups oder Senioren Diamond Cups nach TSO 2027 gefunden.").arg(name));
+    return da;
+}
+
+std::vector<const Turnier *> waehle(const std::vector<const Turnier *> &da, const SerienFenster::Auswahl &wahl)
+{
+    if (da.size() <= 1 || !wahl)
+        return da;
+    QStringList titel;
+    for (const Turnier *t : da)
+        titel << anzeigeBezeichnung(qs(t->titel));
+    std::vector<const Turnier *> l;
+    for (int i : wahl(titel))
+        l.push_back(da[static_cast<std::size_t>(i)]);
+    return l;
+}
+
 } // namespace
 
 // --- Fenster ------------------------------------------------------------------------
@@ -248,17 +288,8 @@ void SerienFenster::uebernimmRegeln(const Serienregeln &r, const std::string &re
     m_z.regelwerk = regelwerk;
 }
 
-void SerienFenster::aktualisiere()
+void SerienFenster::fuelleTurniere()
 {
-    m_fuellt = true;
-    setWindowModified(m_geaendert);
-    if (m_titel->text().trimmed().toStdString() != m_z.titel)
-        m_titel->setText(qs(m_z.titel));
-    {
-        const QSignalBlocker still(m_zahl);
-        m_zahl->setValue(m_z.qualifikationen);
-    }
-    const int turnierVorher = gewaehltesTurnier(), zeileVorher = m_tabelle->currentRow(), spalteVorher = m_tabelle->currentColumn();
     m_turniere->setRowCount(static_cast<int>(m_z.turniere.size()));
     for (int i = 0; i < m_turniere->rowCount(); ++i) {
         const Serienturnier &t = m_z.turniere[static_cast<std::size_t>(i)];
@@ -271,10 +302,47 @@ void SerienFenster::aktualisiere()
         q->setToolTip(QDir::toNativeSeparators(qs(t.datei)));
         m_turniere->setItem(i, 5, q);
     }
+}
 
-    const Serienwertung e = werteSerie(m_z);
-    m_zaehlt->setText(m_z.regeln.vorhanden ? tr("Davon zählen die besten %1.").arg(e.gewertet) : QString());
+void SerienFenster::fuelleZeile(int zeile, const Serienzeile &x, int gewertet)
+{
     const int m = static_cast<int>(m_z.turniere.size());
+    const Serienpaar *p = findeSerienpaar(m_z, x.paarId);
+    auto *platz = zelle(qs(platzText(x.platz)));
+    platz->setData(Qt::UserRole, x.paarId);
+    m_tabelle->setItem(zeile, 0, platz);
+    auto *s = zelle(QString::number(x.summe));
+    s->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    m_tabelle->setItem(zeile, 1, s);
+    m_tabelle->setItem(zeile, 2, zelle(qs(p->name)));
+    m_tabelle->setItem(zeile, 3, zelle(qs(p->verein)));
+    for (int t = 0; t < m; ++t) {
+        const Serienzelle &c = x.zellen[static_cast<std::size_t>(t)];
+        const bool hand = m_z.turniere[static_cast<std::size_t>(t)].vonHand();
+        auto *i = zelle(qs(serienzellenText(c)), hand);
+        i->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        if (!hand)
+            i->setBackground(flaechenfarbe(Farbrolle::Keine));
+        if (c.gestrichen) {
+            i->setForeground(farbe(Farbrolle::Gedaempft));
+            i->setToolTip(tr("Zählt nicht: Es gehen nur die besten %1 Qualifikationsturniere ein.").arg(gewertet));
+        }
+        m_tabelle->setItem(zeile, kFesteSpalten + t, i);
+    }
+}
+
+void SerienFenster::fuelleOhneWertung(int zeile, const Serienpaar &p)
+{
+    for (int s = 0; s < m_tabelle->columnCount(); ++s) {
+        auto *i = zelle(s == 1 ? tr("außer Wertung") : s == 2 ? qs(p.name) : s == 3 ? qs(p.verein) : QString());
+        i->setForeground(farbe(Farbrolle::Gedaempft));
+        m_tabelle->setItem(zeile, s, i);
+    }
+    m_tabelle->item(zeile, 0)->setData(Qt::UserRole, p.id);
+}
+
+void SerienFenster::fuelleTabelle(const Serienwertung &e)
+{
     QStringList kopf{tr("Platz"), tr("Punkte"), tr("Paar"), tr("Verein")};
     for (const Serienturnier &t : m_z.turniere)
         kopf << qs(serienturnierName(t)) + QLatin1Char('\n') + (t.abschluss ? tr("Abschluss") : datumText(t.datum));
@@ -287,41 +355,30 @@ void SerienFenster::aktualisiere()
             ausser.push_back(&p);
     m_tabelle->setRowCount(static_cast<int>(e.zeilen.size() + ausser.size()));
     int z = 0;
-    for (const Serienzeile &x : e.zeilen) {
-        const Serienpaar *p = findeSerienpaar(m_z, x.paarId);
-        auto *platz = zelle(qs(platzText(x.platz)));
-        platz->setData(Qt::UserRole, x.paarId);
-        m_tabelle->setItem(z, 0, platz);
-        auto *s = zelle(QString::number(x.summe));
-        s->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
-        m_tabelle->setItem(z, 1, s);
-        m_tabelle->setItem(z, 2, zelle(qs(p->name)));
-        m_tabelle->setItem(z, 3, zelle(qs(p->verein)));
-        for (int t = 0; t < m; ++t) {
-            const Serienzelle &c = x.zellen[static_cast<std::size_t>(t)];
-            const bool hand = m_z.turniere[static_cast<std::size_t>(t)].vonHand();
-            auto *i = zelle(qs(serienzellenText(c)), hand);
-            i->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
-            if (!hand)
-                i->setBackground(flaechenfarbe(Farbrolle::Keine));
-            if (c.gestrichen) {
-                i->setForeground(farbe(Farbrolle::Gedaempft));
-                i->setToolTip(tr("Zählt nicht: Es gehen nur die besten %1 Qualifikationsturniere ein.").arg(e.gewertet));
-            }
-            m_tabelle->setItem(z, kFesteSpalten + t, i);
-        }
-        ++z;
-    }
-    for (const Serienpaar *p : ausser) {
-        for (int s = 0; s < m_tabelle->columnCount(); ++s) {
-            auto *i = zelle(s == 1 ? tr("außer Wertung") : s == 2 ? qs(p->name) : s == 3 ? qs(p->verein) : QString());
-            i->setForeground(farbe(Farbrolle::Gedaempft));
-            m_tabelle->setItem(z, s, i);
-        }
-        m_tabelle->item(z, 0)->setData(Qt::UserRole, p->id);
-        ++z;
-    }
+    for (const Serienzeile &x : e.zeilen)
+        fuelleZeile(z++, x, e.gewertet);
+    for (const Serienpaar *p : ausser)
+        fuelleOhneWertung(z++, *p);
     m_tabelle->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+}
+
+void SerienFenster::aktualisiere()
+{
+    m_fuellt = true;
+    setWindowModified(m_geaendert);
+    if (m_titel->text().trimmed().toStdString() != m_z.titel)
+        m_titel->setText(qs(m_z.titel));
+    {
+        const QSignalBlocker still(m_zahl);
+        m_zahl->setValue(m_z.qualifikationen);
+    }
+    const int turnierVorher = gewaehltesTurnier(), zeileVorher = m_tabelle->currentRow(), spalteVorher = m_tabelle->currentColumn();
+    fuelleTurniere();
+
+    const int m = static_cast<int>(m_z.turniere.size());
+    const Serienwertung e = werteSerie(m_z);
+    m_zaehlt->setText(m_z.regeln.vorhanden ? tr("Davon zählen die besten %1.").arg(e.gewertet) : QString());
+    fuelleTabelle(e);
     if (zeileVorher >= 0 && zeileVorher < m_tabelle->rowCount())
         m_tabelle->setCurrentCell(zeileVorher, qBound(0, spalteVorher, m_tabelle->columnCount() - 1));
     if (turnierVorher >= 0 && turnierVorher < m_turniere->rowCount())
@@ -369,38 +426,10 @@ int SerienFenster::nimmDatei(const QString &pfad, const Auswahl &wahl, QString *
         melde(tr("%1: lässt sich nicht lesen (%2)").arg(name, kernText(fehler)));
         return 0;
     }
-    std::vector<const Turnier *> da;
-    QStringList titel;
-    bool irgendeins = false;
-    for (const Turnier &t : v.turniere) {
-        if (!serienregelnImTurnier(v, t))
-            continue;
-        irgendeins = true;
-        const QString wie = anzeigeBezeichnung(qs(t.titel));
-        // Beide Cups am selben Tag: Das Turnier der anderen Serie gehört nicht hierher und braucht keine Meldung.
-        if (!m_z.startgruppe.empty() && t.startgruppe != m_z.startgruppe) {
-            if (v.turniere.size() == 1)
-                melde(tr("%1, %2: gehört zu einer anderen Serie.").arg(name, wie));
-            continue;
-        }
-        if (const std::string h = serienturnierHindernis(v, t); !h.empty()) {
-            melde(QStringLiteral("%1, %2: %3").arg(name, wie, kernText(h)));
-            continue;
-        }
-        da.push_back(&t);
-        titel << wie;
-    }
-    if (!irgendeins)
-        melde(tr("%1: kein Turnier des Senioren Gold Cups oder Senioren Diamond Cups nach TSO 2027 gefunden.").arg(name));
-    QList<int> genommen;
-    if (da.size() > 1 && wahl)
-        genommen = wahl(titel);
-    else
-        for (int i = 0; i < static_cast<int>(da.size()); ++i)
-            genommen << i;
+    const std::vector<const Turnier *> da = serienturniere(v, name, m_z.startgruppe, melde);
     int zahl = 0;
-    for (int i : genommen) {
-        const Turnier &t = *da[static_cast<std::size_t>(i)];
+    for (const Turnier *gewaehlt : waehle(da, wahl)) {
+        const Turnier &t = *gewaehlt;
         const auto regeln = serienregelnImTurnier(v, t);
         const Serienturnier s = leseSerienturnier(v, t, QFileInfo(pfad).absoluteFilePath().toStdString());
         if (const std::string g = fuegeSerienturnierHinzu(m_z, s); !g.empty()) {
