@@ -28,7 +28,7 @@ Mit „Turnier beginnen“ öffnet der Check-in. Als Beginn im Turnierbericht un
 
 Ein Turnier, das Sie öffnen oder erneut aufrufen, steht vorn. Es bleibt offen, während Sie im Hauptfenster etwas nachsehen. Klicken Sie auf das Hauptfenster oder wählen Sie es in der Taskleiste oder mit Alt+Tab. Verdeckt das Turnierfenster alles, holt Strg+Umschalt+H das Hauptfenster nach vorn, am Mac ⇧⌘H.
 
-Zurück geht es links in der Liste „Geöffnete Turnierfenster“ oder über das Menü „Fenster“. Dort stehen auch der Check-in, die Videoausgabe, der Druckdialog und die Ligatabelle, solange sie offen sind.
+Zurück geht es links in der Liste „Geöffnete Turnierfenster“ oder über das Menü „Fenster“. Dort stehen auch der Check-in, die Videoausgabe, der Druckdialog, die Ligatabelle und die Serienwertung, solange sie offen sind.
 
 ## Warum lässt sich das Turnier nicht beginnen?
 

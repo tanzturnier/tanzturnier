@@ -234,6 +234,12 @@ int main(int argc, char *argv[])
     }
 #endif
     const QStringList argumente = app.arguments();
+    // Testläufe und Beispielausgaben: nie der Schlüsselbund dieses Rechners, auch nicht nach setzeGeheimspeicher(nullptr).
+    if (std::any_of(argumente.begin(), argumente.end(), [](const QString &a) {
+            return a == QLatin1String("--selbsttest") || a == QLatin1String("--messlauf") || a == QLatin1String("--zertifizierung-pruefstand")
+                   || a == QLatin1String("--druck-beispiele") || a.startsWith(QLatin1String("--video-"));
+        }))
+        qputenv("TANZTURNIER_OHNE_SCHLUESSELBUND", "1");
     // Selbsttest und Beispielausgaben prüfen deutsche Texte, nur der Teil „layout“ misst auch englische.
     const bool festDeutsch = qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") != QLatin1String("layout") && std::any_of(argumente.begin(), argumente.end(), [](const QString &a) {
         return a == QLatin1String("--selbsttest") || a == QLatin1String("--druck-beispiele") || a.startsWith(QLatin1String("--video-"));
@@ -391,11 +397,23 @@ int main(int argc, char *argv[])
     if (argumente.contains(QStringLiteral("--checkin")) && !selbsttest) {
         fenster.zeigeAuswahl();
         tz::CheckinPlatz platz(fenster);
+#ifdef Q_OS_MACOS
+        tz::zentriere(&platz);
+#endif
         platz.show();
         fenster.update()->pruefeBeimStart();
         fenster.diagnose()->starte();
         return app.exec();
     }
+    // Vor dem Anzeigen: Ist beim ersten show() die Arbeitsansicht vorn, verschiebt Qt auf macOS mit den eingebetteten
+    // nativen Ansichten (QWindowContainer) das ganze Fenster bis an den rechten Rand.
+    const bool auswahl = !selbsttest && !demo && !argumente.contains(QStringLiteral("--demo-turniertag"));
+    if (auswahl)
+        fenster.zeigeAuswahl(); // Veranstaltung aus dem Veranstaltungsordner wählen
+#ifdef Q_OS_MACOS
+    if (!selbsttest)
+        tz::zentriere(&fenster);
+#endif
     fenster.show();
     const bool serverOk = fenster.starteServer();
 
@@ -418,8 +436,7 @@ int main(int argc, char *argv[])
     } else if (demo) {
         fenster.setzeVeranstaltung(tz::demoVeranstaltung());
         fenster.zeigeSeite(tz::Seitenart::Runden, 0);
-    } else if (!selbsttest) {
-        fenster.zeigeAuswahl(); // Veranstaltung aus dem Veranstaltungsordner wählen
+    } else if (auswahl) {
         fenster.update()->pruefeBeimStart();
     }
     // Fotos der echten Fenster (mit Titelleiste und Systemmaterial) für die

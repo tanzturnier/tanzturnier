@@ -78,6 +78,9 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ligafenster.h
     ligafenster.cpp
     ligaselbsttest.cpp
+    serienfenster.h
+    serienfenster.cpp
+    serienselbsttest.cpp
     beschlussselbsttest.cpp
     ablaufuebersichtselbsttest.cpp
     stammdatenselbsttest.cpp
@@ -352,6 +355,9 @@ if(BUILD_TESTING)
     # Übersicht der Abläufe: beide Senioren-Cups mit Namen, Spalte „Danach“ ganz zu lesen.
     add_test(NAME app_ablaufuebersicht COMMAND tanzturnier --selbsttest)
     set_tests_properties(app_ablaufuebersicht PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=ablaufuebersicht")
+    # Serienwertung der Senioren-Cups: Fenster, Dateien, Abschluss doppelt, Druck.
+    add_test(NAME app_serienwertung COMMAND tanzturnier --selbsttest)
+    set_tests_properties(app_serienwertung PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=serienwertung")
     # Fenster passen auf den Bildschirm, Dialoge wachsen, wenn später Text dazukommt.
     # Alle größeren Fenster auf 1280 x 720 Punkten, je Schriftgröße und Sprache (layoutselbsttest.cpp). Maße gelten für den Qt-Stil.
     if(UNIX AND NOT APPLE)
