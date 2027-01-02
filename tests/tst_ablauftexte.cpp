@@ -1,5 +1,6 @@
 // Wortlaut, Reihenfolge und Felder dessen, was der geführte Ablauf (kern/ablauf.h) meldet: Hindernis vor „Weiter“,
-// Hinweise je Schritt und vor dem Start, Fehlertexte beim Anlegen der Runden, Zeilen der Qualifikation. Festgehalten
+// Hinweise je Schritt und vor dem Start, Fehlertexte beim Anlegen der Runden, Zeilen der Qualifikation; dazu was die
+// Eingriffe in das laufende Turnier (Gericht, Rückzug, weggelassener Tanz) ändern. Festgehalten
 // vor dem Aufteilen von ablauf.cpp; alle Daten sind erfunden.
 #include "daten/speicher.h"
 #include "testregelwerk.h"
@@ -1761,6 +1762,19 @@ Gericht: 1 2 3 4 5 6 7 8 9
 Starter: 1 2 3 4 5 6
 Wertungen: 1x6x9
 Vermerk: Wertungsgericht: Ausfall von Wertungsrichter D WR D zurückgenommen; das bisherige Wertungsgericht gilt wieder. Begründung: Irrtum)"},
+        {"Wechsel zurück: Ersatz für einen bei absoluter Wertung Ausgefallenen, inzwischen Kreuze", [](Veranstaltung &v, auto &) {
+            Runde &r = ajsFinale(v);
+            nimmWertungsrichterHeraus(v.turniere[0], 4);
+            setzeErsatzwertungsrichter(v.turniere[0], 4, 11, "");
+            r.verfahren = Wertungsverfahren::Kreuze;
+            r.ajs = {};
+        }, nehmeZurueck, R"(ja
+Gericht: 1 2 3 5 6 7 8 9
+Wechsel: 4→0 ab 0, 1 2 3 4 5 6 7 8 9 → 1 2 3 5 6 7 8 9
+-- Runde 0
+Starter: 1 2 3 4 5 6
+Wertungen: 1x6x8
+Vermerk: Wertungsgericht: Ersatz von Wertungsrichter D WR D durch A WR A zurückgenommen; das bisherige Wertungsgericht gilt wieder. Begründung: Irrtum)"},
         {"Wechsel zurück: absolute Wertung, Runde nach dem Ersatz angelegt", [](Veranstaltung &v, auto &) {
             Runde &r = ajsFinale(v);
             Turnier &t = v.turniere[0];
@@ -1770,7 +1784,7 @@ Vermerk: Wertungsgericht: Ausfall von Wertungsrichter D WR D zurückgenommen; da
             r.wertungsrichterIds = t.wertungsrichterIds;
             setzeErsatzwertungsrichter(t, 4, 11, "");
             t.runden.push_back(leer);
-            t.runden[1].ajs.gruppen = {{1, 3, 5, 7, 9}, {2, 11, 6, 8}};
+            t.runden[1].ajs.gruppen = {{1, 3, 11, 7, 9}, {2, 5, 6, 8}}; // anders eingeteilt: zurück zur Runde davor
             t.ablauf.runde = 1;
         }, nehmeZurueck, R"(ja
 Gericht: 1 2 3 4 5 6 7 8 9
@@ -1895,6 +1909,12 @@ const std::vector<Korrekturfall> &korrekturfaelle()
                 x.wert1 = x.wert2 = x.startnummer > 3 ? 600 : 800;
             t.runden[1].feldBehalten = {1, 2, 3, 4};
         }, 0, false},
+        {"absolute Wertung: Gleichstand, anderes Feld gelassen", [](Veranstaltung &v, auto &) {
+            Turnier &t = ajsZwischenrunde(v);
+            for (AjsEintrag &x : t.runden[0].ajs.wertungen)
+                x.wert1 = x.wert2 = x.startnummer > 3 ? 600 : 800;
+            t.runden[1].feldBehalten = {1, 2, 3, 5};
+        }, 0, true},
         {"absolute Wertung: alle weiter, Schnitt nach Punkten", [](Veranstaltung &v, auto &) { Turnier &t = ajsZwischenrunde(v); t.runden[0].schnitt = 8; t.runden[1].startnummern = t.runden[0].startnummern; }, 0, false},
         {"absolute Wertung: alle weiter, alle gleich", [](Veranstaltung &v, auto &) {
             Turnier &t = ajsZwischenrunde(v);
