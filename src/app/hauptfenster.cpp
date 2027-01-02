@@ -37,6 +37,7 @@
 #include "druckoptionen.h"
 #include "kombinationsdialog.h"
 #include "exportdialoge.h"
+#include "digiabgabe.h"
 #include "digiseite.h"
 #include "digiuebersicht.h"
 #include "displaysdialog.h"
@@ -64,6 +65,7 @@
 #include "sicherungsdialog.h"
 #include "systemfarben.h"
 #include "turnierfilter.h"
+#include "turniertitel.h"
 #include "umbruchzeile.h"
 #include "fenstergroesse.h"
 #include "chairfreigabe.h"
@@ -123,7 +125,6 @@
 #include <QDesktopServices>
 #include <QToolButton>
 #include <QToolBar>
-#include <QRegularExpression>
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QHash>
@@ -411,21 +412,6 @@ bool istTurnierArt(Seitenart a)
     return a == Seitenart::Turnier;
 }
 
-QString turnierNavigationsTitel(const Turnier &t, int i)
-{
-    const QString original = anzeigeTitel(t, i).trimmed();
-    static const QRegularExpression datumImTitel(QStringLiteral(R"(^\s*\d{1,2}\.\d{1,2}\.,?\s*)"));
-    QString bereinigt = original;
-    const QString result = bereinigt.replace(datumImTitel, QString()).trimmed();
-    return result.isEmpty() ? original : result;
-}
-
-QString turnierSuchtext(const Turnier &t, int i)
-{
-    return turnierNavigationsTitel(t, i) + QLatin1Char(' ') + anzeigeTitel(t, i) + QLatin1Char(' ')
-           + QString::fromStdString(t.turnierNummer) + QLatin1Char(' ') + QString::fromStdString(t.wdsfNummer);
-}
-
 // Zustandszeichen, -farbe und -symbol: gemeinsam mit der Turniertabelle (seiten.h).
 
 // Turnierzeile der Navigation: Name (Spalte 0, mit Zustandszeichen), Kurzstand
@@ -481,30 +467,6 @@ void klappe(QTreeWidgetItem *i, bool offen)
 {
     const QSignalBlocker b(i->treeWidget());
     i->setExpanded(offen);
-}
-
-// Was für den Zettel eines Wertungsrichters schon in der Runde steht.
-bool ajsErfasst(const Runde &r, int tanz, int wr)
-{
-    return std::ranges::any_of(r.ajs.wertungen, [&](const AjsEintrag &e) {
-        return e.tanz == tanz && e.wertungsrichterId == wr && (e.wert1 >= 0 || e.wert2 >= 0);
-    });
-}
-
-bool zettelErfasst(const Runde &r, int wr)
-{
-    return std::ranges::count(r.erfassteZettel, wr)
-           || std::ranges::count(r.erfassteTanzzettel, wr, &Tanzzettel::wertungsrichterId)
-           || std::ranges::any_of(r.lifts, [wr](const auto &l) { return l.wertungsrichterId == wr; });
-}
-
-bool spalteBewertet(const Runde &r, std::ptrdiff_t j)
-{
-    for (const auto &tanz : r.wertungen)
-        for (const auto &paar : tanz)
-            if (j < static_cast<int>(paar.size()) && paar[j])
-                return true;
-    return false;
 }
 
 } // namespace
@@ -585,7 +547,7 @@ void Hauptfenster::richteServerEin()
 void Hauptfenster::verbindeDigis()
 {
     auto &digi = m_server.digi();
-    digi.pruefeAbgabe = [this](const DigiFreigabe &f, int wr) { return digiAbgabeHindernis(f, wr); };
+    digi.pruefeAbgabe = [this](const DigiFreigabe &f, int wr) { return digiAbgabeHindernis(m_veranstaltung, f, wr); };
     connect(&digi, &DigiDienst::bogenAbgesendet, this, &Hauptfenster::uebernehmeDigiBogen);
     // Öffnen der Runde für die Wertungsrichter = Startsignal im Zeitplan. Eingereiht: Der
     // Dienst ist sonst noch mitten in der Freigabe.
@@ -600,7 +562,7 @@ void Hauptfenster::verbindeDigis()
         return m_server.port() ? QStringLiteral("http://%1:%2").arg(lokaleAdresse()).arg(m_server.port()) : QString();
     };
     m_kontext.anzeigebilderGewaehlt = [this] { ladeAnzeigebilderNeu(); };
-    digi.darfEntsperren = [this](const DigiBogen &b) { return darfDigiEntsperren(b); };
+    digi.darfEntsperren = [this](const DigiBogen &b) { return bogenUnveraendertImModell(m_veranstaltung, b); };
     connect(&digi, &DigiDienst::bogenEntsperrt, this, &Hauptfenster::digiBogenEntsperrt);
     // Ein Wertungsrichter meldet ein Paar, das auf den Bögen fehlt (WDSF 7.21). Eingereiht: Der Dienst
     // beantwortet noch die Anfrage des Geräts.
@@ -608,46 +570,10 @@ void Hauptfenster::verbindeDigis()
     connect(&digi, &DigiDienst::statusGeaendert, this, &Hauptfenster::gleicheDigiSperrenAb);
 }
 
-// Laufende Runde des Turniers, wenn sie gerade gewertet wird.
-Runde *Hauptfenster::aktuelleRunde(int id, int ri)
-{
-    for (auto &t : m_veranstaltung.turniere)
-        if (t.id == id && t.ablauf.schritt == Ablaufschritt::Wertung
-            && turnierstand(t).zustand == Turnierzustand::Laeuft && t.ablauf.runde == ri
-            && ri >= 0 && ri < static_cast<int>(t.runden.size()))
-            return &t.runden[ri];
-    return nullptr;
-}
-
-QString Hauptfenster::digiAbgabeHindernis(const DigiFreigabe &f, int wr)
-{
-    const Runde *r = aktuelleRunde(f.turnierId, f.rundenIndex);
-    if (!r || r->eingabeart == Eingabeart::Kreuzsumme)
-        return tr("Die Runde ist nicht mehr zur Einzelwertung geöffnet.");
-    for (const auto &t : m_veranstaltung.turniere) {
-        if (t.id != f.turnierId)
-            continue;
-        const auto &ids = effektiveWertungsrichter(t, *r);
-        if (ids != f.wertungsrichterIds || effektiveTaenze(t, *r) != f.taenze || r->startnummern != f.startnummern)
-            return tr("Die Runde wurde geändert. Bitte gleich noch einmal versuchen.");
-        const auto j = std::find(ids.begin(), ids.end(), wr) - ids.begin();
-        if (f.tanz >= 0) { // AJS: ein Bogen je Tanz
-            if (ajsErfasst(*r, f.tanz, wr))
-                return tr("Für diesen Zettel liegen bereits manuelle Eingaben vor.");
-            continue;
-        }
-        if (zettelErfasst(*r, wr))
-            return tr("Für diesen Zettel liegt bereits eine Wertung vor.");
-        if (spalteBewertet(*r, j))
-            return tr("Für diesen Zettel liegen bereits manuelle Eingaben vor.");
-    }
-    return {};
-}
-
 void Hauptfenster::uebernehmeDigiBogen(int id, int ri, int wr, int tanz)
 {
     const auto *b = m_server.digi().bogen(id, ri, wr, tanz);
-    auto *r = aktuelleRunde(id, ri);
+    auto *r = gewerteteRunde(m_veranstaltung, id, ri);
     const bool uebernommen = r && b && trageBogenEin(m_veranstaltung, *b);
     m_server.digi().meldeUebernahme(id, ri, wr, uebernommen, tanz); // Protokoll der digitalen Wertung
     if (uebernommen) {
@@ -665,7 +591,7 @@ void Hauptfenster::uebernehmeDigiBogen(int id, int ri, int wr, int tanz)
 
 void Hauptfenster::digiRundeFreigegeben(int id, int ri, int tanz)
 {
-    if (!aktuelleRunde(id, ri)
+    if (!gewerteteRunde(m_veranstaltung, id, ri)
         || !meldeRundenstart(m_veranstaltung, id, ri, tanz, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString()))
         return;
     bearbeitet();
@@ -713,46 +639,9 @@ QString Hauptfenster::bucheCheckinVomTerminal(const Checkinbuchung &b)
     return fehler;
 }
 
-bool Hauptfenster::darfDigiEntsperren(const DigiBogen &b)
-{
-    const auto *r = aktuelleRunde(b.turnierId, b.rundenIndex);
-    if (!r || r->eingabeart == Eingabeart::Kreuzsumme)
-        return false;
-    // Nur den unveränderten Originalbogen zur Korrektur zurückgeben.
-    const auto &ts = m_veranstaltung.turniere;
-    const auto t = std::ranges::find(ts, b.turnierId, &Turnier::id);
-    if (b.tanz >= 0)
-        return effektiveTaenze(*t, *r) == b.taenze && ajsBogenStehtImModell(*r, b);
-    if (r->startnummern != b.startnummern || effektiveTaenze(*t, *r) != b.taenze
-        || r->wertungen.size() != b.werte.size()
-        || !std::ranges::count(r->erfassteZettel, b.wertungsrichterId))
-        return false;
-    std::set<std::pair<std::string, int>> liftsImModell, liftsAufDemBogen;
-    for (const auto &l : r->lifts)
-        if (l.wertungsrichterId == b.wertungsrichterId)
-            liftsImModell.emplace(l.tanz, l.startnummer);
-    for (size_t d = 0; d < b.lifts.size() && d < b.taenze.size(); ++d)
-        for (int nr : b.lifts[d])
-            liftsAufDemBogen.emplace(b.taenze[d], nr);
-    if (liftsImModell != liftsAufDemBogen)
-        return false;
-    const auto &ids = effektiveWertungsrichter(*t, *r);
-    const size_t j = std::find(ids.begin(), ids.end(), b.wertungsrichterId) - ids.begin();
-    if (j == ids.size())
-        return false;
-    for (size_t d = 0; d < b.werte.size(); ++d) {
-        if (r->wertungen[d].size() != b.werte[d].size())
-            return false;
-        for (size_t i = 0; i < b.werte[d].size(); ++i)
-            if (r->wertungen[d][i].size() <= j || r->wertungen[d][i][j] != b.werte[d][i])
-                return false;
-    }
-    return true;
-}
-
 void Hauptfenster::digiBogenEntsperrt(int id, int ri, int wr, int tanz, const QString &begruendung, const QString &wer)
 {
-    if (!aktuelleRunde(id, ri))
+    if (!gewerteteRunde(m_veranstaltung, id, ri))
         return;
     nimmBogenHeraus(m_veranstaltung, id, ri, wr, tanz, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(),
                     begruendung.toStdString(), wer.toStdString());
@@ -763,7 +652,7 @@ void Hauptfenster::digiBogenEntsperrt(int id, int ri, int wr, int tanz, const QS
 
 void Hauptfenster::digiPaarFehlt(int id, int ri, int wr, int nr)
 {
-    const Runde *r = aktuelleRunde(id, ri);
+    const Runde *r = gewerteteRunde(m_veranstaltung, id, ri);
     const auto t = std::ranges::find(m_veranstaltung.turniere, id, &Turnier::id);
     if (!r || t == m_veranstaltung.turniere.end())
         return;

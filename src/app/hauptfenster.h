@@ -491,13 +491,10 @@ private:
     void meldeRegelwerkeAn();
     void richteServerEin();
     void verbindeDigis();
-    Runde *aktuelleRunde(int id, int ri);
-    QString digiAbgabeHindernis(const DigiFreigabe &f, int wr); // leer = Bogen darf kommen
     void uebernehmeDigiBogen(int id, int ri, int wr, int tanz);
     void digiRundeFreigegeben(int id, int ri, int tanz);
     QString starteBlockVomTablet(int id, bool zurueck);
     QString bucheCheckinVomTerminal(const Checkinbuchung &b);
-    bool darfDigiEntsperren(const DigiBogen &b);
     void digiBogenEntsperrt(int id, int ri, int wr, int tanz, const QString &begruendung, const QString &wer);
     void digiPaarFehlt(int id, int ri, int wr, int nr);
     void verbindeKontext();
