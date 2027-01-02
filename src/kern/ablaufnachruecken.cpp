@@ -499,6 +499,23 @@ std::string nimmNachrueckenZurueck(Turnier &t, int ri, int startnummer, bool nur
     return {};
 }
 
+// Der Zurückgekehrte kommt wieder in seine bisherigen `gruppen`.
+static void nimmInAuslosungAuf(Turnier &t, int ri, int startnummer, const std::vector<int> &gruppen)
+{
+    Runde &r = t.runden[static_cast<size_t>(ri)];
+    for (std::size_t d = 0; d < r.auslosung.gruppen.size() && d < gruppen.size(); ++d)
+        if (const int g = gruppen[d]; g >= 0 && g < static_cast<int>(r.auslosung.gruppen[d].size()))
+            r.auslosung.gruppen[d][static_cast<std::size_t>(g)].push_back(startnummer);
+    sortiereGruppen(r.auslosung.gruppen);
+    // Inzwischen neu gelost: in die kleinste Gruppe, die übrigen bleiben stehen.
+    const std::vector<int> dabei = antretendePaare(r);
+    const int taenze = static_cast<int>(effektiveTaenze(t, r).size());
+    if (!r.einzelvortrag && !pruefeAuslosung(r.auslosung.gruppen, r.startnummern, taenze).empty())
+        passeRundenauslosungAn(t, r, dabei);
+    if (r.folgeNachNummer) // nach Startnummern gibt es nichts zu bewahren
+        loseStartfolge(t, ri, 0, {});
+}
+
 std::string nimmRueckzugZurueck(Turnier &t, int ri, int startnummer, bool nurPruefen)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
@@ -510,35 +527,24 @@ std::string nimmRueckzugZurueck(Turnier &t, int ri, int startnummer, bool nurPru
     const auto n = std::find_if(r.nachgerueckt.begin(), r.nachgerueckt.end(), [startnummer](const Nachruecker &x) { return x.fuer == startnummer; });
     const int ersatz = n == r.nachgerueckt.end() ? 0 : n->startnummer;
     const auto i = static_cast<std::size_t>(std::find(r.startnummern.begin(), r.startnummern.end(), ersatz) - r.startnummern.begin());
-    if (ersatz > 0 && i < r.startnummern.size()) {
-        if (etwasErfasst(r, i) || std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [&](const Rundenausfall &x) { return x.startnummer == ersatz; }))
-            return nachrueckerHindernis(r, i);
-    }
+    const bool nachgerueckt = ersatz > 0 && i < r.startnummern.size();
+    if (nachgerueckt
+        && (etwasErfasst(r, i) || std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [&](const Rundenausfall &x) { return x.startnummer == ersatz; })))
+        return nachrueckerHindernis(r, i);
     if (nurPruefen)
         return {};
     const std::vector<int> gruppen = a->gruppen;
     const bool vorRunde = a->abTanz <= 0;
     r.ausfaelle.erase(a);
-    if (ersatz > 0 && i < r.startnummern.size()) {
+    if (nachgerueckt) {
         r.nachgerueckt.erase(n);
         for (auto &tanz : r.auslosung.gruppen)
             for (auto &g : tanz)
                 std::replace(g.begin(), g.end(), ersatz, startnummer);
         entferneAusRunde(r, i);
     }
-    if (vorRunde && hatAuslosung(r)) {
-        for (std::size_t d = 0; d < r.auslosung.gruppen.size() && d < gruppen.size(); ++d)
-            if (const int g = gruppen[d]; g >= 0 && g < static_cast<int>(r.auslosung.gruppen[d].size()))
-                r.auslosung.gruppen[d][static_cast<std::size_t>(g)].push_back(startnummer);
-        sortiereGruppen(r.auslosung.gruppen);
-        // Inzwischen neu gelost: in die kleinste Gruppe, die übrigen bleiben stehen.
-        const std::vector<int> dabei = antretendePaare(r);
-        const int taenze = static_cast<int>(effektiveTaenze(t, r).size());
-        if (!r.einzelvortrag && !pruefeAuslosung(r.auslosung.gruppen, r.startnummern, taenze).empty())
-            passeRundenauslosungAn(t, r, dabei);
-        if (r.folgeNachNummer) // nach Startnummern gibt es nichts zu bewahren
-            loseStartfolge(t, ri, 0, {});
-    }
+    if (vorRunde && hatAuslosung(r))
+        nimmInAuslosungAuf(t, ri, startnummer, gruppen);
     normalisiere(t);
     return {};
 }
