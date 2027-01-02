@@ -1577,122 +1577,206 @@ QStringList abweichungen(const Veranstaltung &v, const Turnier &hier, const Vera
 
 // --- Was nur hier steht, über die Übernahme hinweg behalten.
 
+// Baut aus der Runde der WDSF `q` und der hiesigen `r` eine; siehe mitHiesigem().
+class Rundenmischung {
+public:
+    Rundenmischung(const Turnier &hier, const Runde &r, const Turnier &dort, const Runde &q, bool toleranzGenannt, QStringList &weg)
+        : m_hier(hier), m_r(r), m_dort(dort), m_q(q), m_toleranzGenannt(toleranzGenannt), m_weg(weg), m_feld(q.startnummern.begin(), q.startnummern.end()),
+          m_taenze(effektiveTaenze(dort, q)), m_richter(effektiveWertungsrichter(dort, q)),
+          m_gleichesFeld(m_feld == std::set<int>(r.startnummern.begin(), r.startnummern.end())), m_gleicheTaenze(m_taenze == effektiveTaenze(hier, r))
+    {
+    }
+    Runde mische();
 
-// Runde der WDSF `q` mit dem, was nur an der hiesigen `r` steht und zu Feld, Tänzen und Wertungsgericht noch passt. Beide tragen
-// dieselben Startnummern. `weg`: was nicht mehr passt.
-Runde mitHiesigem(const Turnier &hier, const Runde &r, const Turnier &dort, const Runde &q, bool toleranzGenannt, QStringList &weg)
+private:
+    bool gleicheBauart() const
+    {
+        return m_r.art == m_q.art && m_r.verfahren == m_q.verfahren && (!istAjsRunde(m_r) || ajsMitSkating(m_r.ajs.regeln) == ajsMitSkating(m_q.ajs.regeln));
+    }
+    Runde hiesigeMitWertungenVonDort() const;
+    Runde dortigeMitAngabenVonHier() const;
+    void uebernimmAjs(Runde &n) const;
+    bool kreuzzahlGiltWeiter() const;
+    void ohneUnpassendes(Runde &n);
+    void ohneUnpassendeVermerke(Runde &n);
+    void ohneUnpassendeAufstellungen(Runde &n);
+    template <typename Liste, typename Passt> void siebe(Liste &liste, const QString &was, const Passt &passt);
+    template <typename Liste> std::set<int> siebeTeams(Liste &liste) const;
+
+    const Turnier &m_hier;
+    const Runde &m_r;
+    const Turnier &m_dort;
+    const Runde &m_q;
+    bool m_toleranzGenannt;
+    QStringList &m_weg;
+    std::set<int> m_feld;
+    std::vector<std::string> m_taenze;
+    std::vector<int> m_richter;
+    bool m_gleichesFeld, m_gleicheTaenze;
+};
+
+Runde Rundenmischung::mische()
 {
-    const std::set<int> feld(q.startnummern.begin(), q.startnummern.end());
-    const std::vector<std::string> taenze = effektiveTaenze(dort, q);
-    const std::vector<int> richter = effektiveWertungsrichter(dort, q);
-    const bool gleichesFeld = feld == std::set<int>(r.startnummern.begin(), r.startnummern.end()), gleicheTaenze = taenze == effektiveTaenze(hier, r);
-    const bool gleicheBauart = r.art == q.art && r.verfahren == q.verfahren && (!istAjsRunde(r) || ajsMitSkating(r.ajs.regeln) == ajsMitSkating(q.ajs.regeln));
-    Runde n = gleicheBauart ? r : q;
-    if (gleicheBauart) {
-        n.startnummern = q.startnummern;
-        n.wertungen = q.wertungen;
-        n.taenze = q.taenze;
-        n.wertungsrichterIds = q.wertungsrichterIds;
-        n.eingabeart = q.eingabeart;
-        n.kreuzsummen = q.kreuzsummen;
-        n.erfassteZettel = q.erfassteZettel;
-        n.zettelstandBekannt = q.zettelstandBekannt;
-        n.erfassteTanzzettel.clear();
-        n.zettelsummen.clear();
-        if (n.maske == Eingabemaske::Summenzettel)
-            n.maske = q.maske;
-        n.ausfaelle = q.ausfaelle;
-        n.feldBehalten = q.feldBehalten;
-        n.ajs = q.ajs;
-        n.ajs.regeln = r.ajs.regeln;
-        n.ajs.regelwerk = r.ajs.regelwerk;
-        if (r.ajs.toleranz > 0 && !toleranzGenannt)
-            n.ajs.toleranz = r.ajs.toleranz;
-        for (AjsAbzug &a : n.ajs.abzuege) // mit dem Grund von hier
-            if (const auto x = std::ranges::find_if(r.ajs.abzuege, [&](const AjsAbzug &y) { return y.tanz == a.tanz && y.startnummer == a.startnummer && y.tausendstel == a.tausendstel; });
-                gleicheTaenze && x != r.ajs.abzuege.end())
-                a = *x;
-        // Die verlangte Kreuzzahl nennt die WDSF nicht immer. Gingen die Zettel hier mit der Zahl auf, gilt sie weiter.
-        if (!gleichesFeld || r.zuQualifizieren <= 0 || (q.schnitt > 0 && q.schnitt != r.schnitt && (istAjsRunde(r) || !werteRunde(hier, r).auswertbar)))
-            n.zuQualifizieren = q.zuQualifizieren;
-    } else {
-        n.eingabe = r.eingabe;
-        n.auslosung = r.auslosung;
-        n.partner = r.partner;
-        n.lifts = r.lifts;
-        n.schrittvermerke = r.schrittvermerke;
-        n.verwarnungen = r.verwarnungen;
-        n.trickvermerke = r.trickvermerke;
-        n.nachgerueckt = r.nachgerueckt;
-        n.schnittBegruendung = r.schnittBegruendung;
-        n.schnittVorschlag = r.schnittVorschlag;
-        n.beendet = r.beendet;
-        n.istzeiten = r.istzeiten;
-        n.aufstellungen = r.aufstellungen;
-        n.digitaleAufstellungen = r.digitaleAufstellungen;
+    Runde n = gleicheBauart() ? hiesigeMitWertungenVonDort() : dortigeMitAngabenVonHier();
+    std::erase_if(n.digitalAbgegeben, [&](int id) { return std::ranges::find(m_richter, id) == m_richter.end(); });
+    ohneUnpassendes(n);
+    ohneUnpassendeVermerke(n);
+    ohneUnpassendeAufstellungen(n);
+    return n;
+}
+
+Runde Rundenmischung::hiesigeMitWertungenVonDort() const
+{
+    Runde n = m_r;
+    n.startnummern = m_q.startnummern;
+    n.wertungen = m_q.wertungen;
+    n.taenze = m_q.taenze;
+    n.wertungsrichterIds = m_q.wertungsrichterIds;
+    n.eingabeart = m_q.eingabeart;
+    n.kreuzsummen = m_q.kreuzsummen;
+    n.erfassteZettel = m_q.erfassteZettel;
+    n.zettelstandBekannt = m_q.zettelstandBekannt;
+    n.erfassteTanzzettel.clear();
+    n.zettelsummen.clear();
+    if (n.maske == Eingabemaske::Summenzettel)
+        n.maske = m_q.maske;
+    n.ausfaelle = m_q.ausfaelle;
+    n.feldBehalten = m_q.feldBehalten;
+    uebernimmAjs(n);
+    if (!kreuzzahlGiltWeiter())
+        n.zuQualifizieren = m_q.zuQualifizieren;
+    return n;
+}
+
+void Rundenmischung::uebernimmAjs(Runde &n) const
+{
+    n.ajs = m_q.ajs;
+    n.ajs.regeln = m_r.ajs.regeln;
+    n.ajs.regelwerk = m_r.ajs.regelwerk;
+    if (m_r.ajs.toleranz > 0 && !m_toleranzGenannt)
+        n.ajs.toleranz = m_r.ajs.toleranz;
+    if (!m_gleicheTaenze)
+        return;
+    for (AjsAbzug &a : n.ajs.abzuege) // mit dem Grund von hier
+        if (const auto x = std::ranges::find_if(m_r.ajs.abzuege, [&](const AjsAbzug &y) { return y.tanz == a.tanz && y.startnummer == a.startnummer && y.tausendstel == a.tausendstel; });
+            x != m_r.ajs.abzuege.end())
+            a = *x;
+}
+
+// Die verlangte Kreuzzahl nennt die WDSF nicht immer. Gingen die Zettel hier mit der Zahl auf, gilt sie weiter.
+bool Rundenmischung::kreuzzahlGiltWeiter() const
+{
+    if (!m_gleichesFeld || m_r.zuQualifizieren <= 0)
+        return false;
+    return m_q.schnitt <= 0 || m_q.schnitt == m_r.schnitt || (!istAjsRunde(m_r) && werteRunde(m_hier, m_r).auswertbar);
+}
+
+Runde Rundenmischung::dortigeMitAngabenVonHier() const
+{
+    Runde n = m_q;
+    n.eingabe = m_r.eingabe;
+    n.auslosung = m_r.auslosung;
+    n.partner = m_r.partner;
+    n.lifts = m_r.lifts;
+    n.schrittvermerke = m_r.schrittvermerke;
+    n.verwarnungen = m_r.verwarnungen;
+    n.trickvermerke = m_r.trickvermerke;
+    n.nachgerueckt = m_r.nachgerueckt;
+    n.schnittBegruendung = m_r.schnittBegruendung;
+    n.schnittVorschlag = m_r.schnittVorschlag;
+    n.beendet = m_r.beendet;
+    n.istzeiten = m_r.istzeiten;
+    n.aufstellungen = m_r.aufstellungen;
+    n.digitaleAufstellungen = m_r.digitaleAufstellungen;
+    return n;
+}
+
+// Auslosung, Solotänze und Begründung der Paarzahl gelten nur für dasselbe Feld, dieselben Tänze und denselben Schnitt.
+void Rundenmischung::ohneUnpassendes(Runde &n)
+{
+    if (!m_gleichesFeld || !m_gleicheTaenze) {
+        if (m_r.auslosung.herkunft != Losherkunft::Keine || !m_r.auslosung.gruppen.empty())
+            m_weg << WdsfVeranstaltungslader::tr("Auslosung");
+        n.auslosung = m_q.auslosung;
+        n.partner = m_q.partner;
+        n.direktWeiter = m_q.direktWeiter;
     }
-    std::erase_if(n.digitalAbgegeben, [&](int id) { return std::ranges::find(richter, id) == richter.end(); });
-    if (!gleichesFeld || !gleicheTaenze) {
-        if (r.auslosung.herkunft != Losherkunft::Keine || !r.auslosung.gruppen.empty())
-            weg << WdsfVeranstaltungslader::tr("Auslosung");
-        n.auslosung = q.auslosung;
-        n.partner = q.partner;
-        n.direktWeiter = q.direktWeiter;
-    }
-    if (!gleicheTaenze) {
-        if (!r.solotaenze.empty())
-            weg << WdsfVeranstaltungslader::tr("Solotänze");
-        n.solotaenze = q.solotaenze;
-        n.duell = q.duell;
-        n.tanzwahlVon = q.tanzwahlVon;
+    if (!m_gleicheTaenze) {
+        if (!m_r.solotaenze.empty())
+            m_weg << WdsfVeranstaltungslader::tr("Solotänze");
+        n.solotaenze = m_q.solotaenze;
+        n.duell = m_q.duell;
+        n.tanzwahlVon = m_q.tanzwahlVon;
         if (n.istzeiten.size() > 1) { // je Tanz eine
             n.istzeiten.clear();
-            weg << WdsfVeranstaltungslader::tr("Ist-Zeiten");
+            m_weg << WdsfVeranstaltungslader::tr("Ist-Zeiten");
         }
     }
-    n.schnitt = q.schnitt;
-    if (q.schnitt != r.schnitt) {
-        if (!r.schnittBegruendung.empty())
-            weg << WdsfVeranstaltungslader::tr("Begründung der Paarzahl für die nächste Runde („%1“)").arg(QString::fromStdString(r.schnittBegruendung));
+    n.schnitt = m_q.schnitt;
+    if (m_q.schnitt != m_r.schnitt) {
+        if (!m_r.schnittBegruendung.empty())
+            m_weg << WdsfVeranstaltungslader::tr("Begründung der Paarzahl für die nächste Runde („%1“)").arg(QString::fromStdString(m_r.schnittBegruendung));
         n.schnittBegruendung.clear();
         n.schnittVorschlag = 0;
     }
-    const auto siebe = [&](auto &liste, const QString &was, const auto &passt) {
-        std::set<int> nummern;
-        std::erase_if(liste, [&](const auto &x) {
-            const bool raus = !passt(x);
-            if (raus)
-                nummern.insert(x.startnummer);
-            return raus;
-        });
-        for (int nr : nummern)
-            weg << WdsfVeranstaltungslader::tr("%1 Nr. %2").arg(was).arg(nr);
-    };
-    const auto dabei = [&](const auto &x) { return feld.contains(x.startnummer); };
+}
+
+// Behält, was `passt`; die Startnummern der übrigen stehen danach in `weg`.
+template <typename Liste, typename Passt>
+void Rundenmischung::siebe(Liste &liste, const QString &was, const Passt &passt)
+{
+    std::set<int> nummern;
+    std::erase_if(liste, [&](const auto &x) {
+        const bool raus = !passt(x);
+        if (raus)
+            nummern.insert(x.startnummer);
+        return raus;
+    });
+    for (int nr : nummern)
+        m_weg << WdsfVeranstaltungslader::tr("%1 Nr. %2").arg(was).arg(nr);
+}
+
+void Rundenmischung::ohneUnpassendeVermerke(Runde &n)
+{
+    const auto dabei = [&](const auto &x) { return m_feld.contains(x.startnummer); };
     siebe(n.lifts, WdsfVeranstaltungslader::tr("Lift"), [&](const Liftwertung &x) {
-        return dabei(x) && std::ranges::find(taenze, x.tanz) != taenze.end() && std::ranges::find(richter, x.wertungsrichterId) != richter.end();
+        return dabei(x) && std::ranges::find(m_taenze, x.tanz) != m_taenze.end() && std::ranges::find(m_richter, x.wertungsrichterId) != m_richter.end();
     });
     siebe(n.verwarnungen, WdsfVeranstaltungslader::tr("Verwarnung"), dabei);
     // Eine Disqualifikation steht bei der WDSF nicht; übernommen wird ihr Stand dann nur ausdrücklich.
     siebe(n.schrittvermerke, WdsfVeranstaltungslader::tr("Vermerk zur Schrittbegrenzung"), [&](const Schrittvermerk &x) { return dabei(x) && !x.disqualifikation; });
     siebe(n.trickvermerke, WdsfVeranstaltungslader::tr("Vermerk zur Trickbegrenzung"), [&](const Trickvermerk &x) { return dabei(x) && !x.disqualifikation; });
     siebe(n.nachgerueckt, WdsfVeranstaltungslader::tr("Nachrücker"), dabei);
-    const auto teams = [&](auto &liste) {
-        std::set<int> nummern;
-        std::erase_if(liste, [&](const auto &x) {
-            const Meldung *m = meldungVon(dort, x.starterId);
-            const bool raus = !m || !feld.contains(m->startnummer);
-            if (raus && m)
-                nummern.insert(m->startnummer);
-            return raus;
-        });
-        return nummern;
-    };
-    std::set<int> ohneAufstellung = teams(n.aufstellungen);
-    ohneAufstellung.merge(teams(n.digitaleAufstellungen));
+}
+
+// Nimmt Teams heraus, die nicht im Feld sind, und nennt ihre Startnummern.
+template <typename Liste>
+std::set<int> Rundenmischung::siebeTeams(Liste &liste) const
+{
+    std::set<int> nummern;
+    std::erase_if(liste, [&](const auto &x) {
+        const Meldung *m = meldungVon(m_dort, x.starterId);
+        const bool raus = !m || !m_feld.contains(m->startnummer);
+        if (raus && m)
+            nummern.insert(m->startnummer);
+        return raus;
+    });
+    return nummern;
+}
+
+void Rundenmischung::ohneUnpassendeAufstellungen(Runde &n)
+{
+    std::set<int> ohneAufstellung = siebeTeams(n.aufstellungen);
+    ohneAufstellung.merge(siebeTeams(n.digitaleAufstellungen));
     for (int nr : ohneAufstellung)
-        weg << WdsfVeranstaltungslader::tr("%1 Nr. %2").arg(WdsfVeranstaltungslader::tr("Aufstellung")).arg(nr);
-    return n;
+        m_weg << WdsfVeranstaltungslader::tr("%1 Nr. %2").arg(WdsfVeranstaltungslader::tr("Aufstellung")).arg(nr);
+}
+
+// Runde der WDSF `q` mit dem, was nur an der hiesigen `r` steht und zu Feld, Tänzen und Wertungsgericht noch passt. Beide tragen
+// dieselben Startnummern. `weg`: was nicht mehr passt.
+Runde mitHiesigem(const Turnier &hier, const Runde &r, const Turnier &dort, const Runde &q, bool toleranzGenannt, QStringList &weg)
+{
+    return Rundenmischung(hier, r, dort, q, toleranzGenannt, weg).mische();
 }
 
 // Hat die WDSF zu Runde `r` nichts anderes und nichts weiter als `q`?
@@ -1748,87 +1832,141 @@ bool nichtsNeues(const Turnier &hier, const Runde &r, const Turnier &dort, const
     return text(std::move(vorher)) == text(std::move(danach));
 }
 
+// Ein Lauf von nimmHiesigesMit().
+class Hiesiges {
+public:
+    Hiesiges(const Turnier &vorher, Turnier &t, WdsfImportbericht &b) : m_vorher(vorher), m_t(t), m_b(b), m_alt(vorher), m_wdsf(t) {}
+    void nimmMit();
+
+private:
+    void nummeriereUm();
+    bool neuZusammensetzen(std::size_t i) const;
+    Runde zusammengesetzt(std::size_t i);
+    Runde unveraendert(std::size_t i) const;
+    void ohneAusgefallene();
+    void behalteAblauf();
+    bool toleranzGenannt(std::size_t i) const { return m_b.toleranzGenannt.contains(static_cast<int>(i)); }
+
+    const Turnier &m_vorher;
+    Turnier &m_t;
+    WdsfImportbericht &m_b;
+    Turnier m_alt; // `vorher` mit den Startnummern von jetzt
+    const Turnier m_wdsf; // nur der Stand der WDSF
+    bool m_andereNummern = false;
+    std::vector<bool> m_gleich; // je Runde: nichts Neues
+    bool m_allesGleich = false;
+};
+
+void Hiesiges::nummeriereUm()
+{
+    std::vector<std::tuple<int, int, int>> nummern; // alt, Zwischennummer, neu: Zwei Starter können getauscht haben
+    for (const Meldung &m : m_vorher.meldungen)
+        if (const Meldung *x = meldungVon(m_t, m.starterId); x && x->startnummer != m.startnummer)
+            nummern.emplace_back(m.startnummer, 1000000 + static_cast<int>(nummern.size()), x->startnummer);
+    for (const auto &[von, ueber, nach] : nummern) {
+        for (const Runde &r : m_alt.runden)
+            m_andereNummern = m_andereNummern || std::ranges::find(r.startnummern, von) != r.startnummern.end();
+        ersetzeInRunden(m_alt, von, ueber);
+    }
+    for (const auto &[von, ueber, nach] : nummern)
+        ersetzeInRunden(m_alt, ueber, nach);
+    for (Meldung &m : m_alt.meldungen)
+        if (const Meldung *x = meldungVon(m_t, m.starterId))
+            m.startnummer = x->startnummer;
+}
+
+void Hiesiges::nimmMit()
+{
+    nummeriereUm();
+    m_gleich.assign(m_wdsf.runden.size(), false);
+    for (std::size_t i = 0; i < m_gleich.size() && i < m_alt.runden.size(); ++i)
+        m_gleich[i] = nichtsNeues(m_alt, m_alt.runden[i], m_wdsf, m_wdsf.runden[i], toleranzGenannt(i));
+    const auto gleiche = static_cast<int>(std::ranges::count(m_gleich, true));
+    m_allesGleich = gleiche == std::ssize(m_alt.runden) && m_alt.runden.size() == m_wdsf.runden.size();
+    for (std::size_t i = 0; i < m_gleich.size() && i < m_alt.runden.size(); ++i)
+        m_t.runden[i] = neuZusammensetzen(i) ? zusammengesetzt(i) : unveraendert(i);
+    m_b.rundenUnveraendert += gleiche;
+    m_b.rundenVerworfen += static_cast<int>(m_alt.runden.size()) - gleiche;
+    m_b.runden -= gleiche;
+    if (!m_allesGleich)
+        ohneAusgefallene();
+    else if (m_vorher.stichrunden.empty()) // Stichrunden ersetzt nur, wer es ausdrücklich wählt
+        behalteAblauf();
+}
+
+// Kommt danach etwas Neues, steht die Zahl der Weitergekommenen erst jetzt fest. Mit anderen Nummern gilt die Reihenfolge der WDSF.
+bool Hiesiges::neuZusammensetzen(std::size_t i) const
+{
+    return !m_gleich[i] || m_andereNummern || (i + 1 < m_gleich.size() && !m_gleich[i + 1] && m_alt.runden[i].schnitt != m_wdsf.runden[i].schnitt);
+}
+
+Runde Hiesiges::zusammengesetzt(std::size_t i)
+{
+    const Runde &r = m_alt.runden[i];
+    QStringList weg;
+    Runde n = mitHiesigem(m_alt, r, m_wdsf, m_wdsf.runden[i], toleranzGenannt(i), weg);
+    const QString gruppe = QString::fromStdString(m_t.startgruppe), art = QString::fromStdString(m_t.turnierart);
+    const QString runde = QString::fromStdString(rundenName(m_wdsf, static_cast<int>(i)));
+    if (istAjsRunde(r) && istAjsRunde(n) && r.ajs.toleranz > 0 && n.ajs.toleranz != r.ajs.toleranz)
+        m_b.hinweise << WdsfVeranstaltungslader::tr("%1 %2, %3: Es gilt jetzt die Toleranz der WDSF, %4 statt %5.")
+                            .arg(gruppe, art, runde, QString::fromStdString(ajsToleranzText(n.ajs.toleranz)), QString::fromStdString(ajsToleranzText(r.ajs.toleranz)));
+    if (!weg.isEmpty())
+        m_b.hinweise << WdsfVeranstaltungslader::tr("%1 %2: %3 steht bei der WDSF anders als bisher hier. Das passt nicht mehr dazu und ist entfallen: %4.")
+                            .arg(gruppe, art, runde, weg.join(QStringLiteral(", ")));
+    return n;
+}
+
+Runde Hiesiges::unveraendert(std::size_t i) const
+{
+    const Runde &r = m_alt.runden[i];
+    Runde n = r;
+    if (i > 0 && !m_gleich[i - 1])
+        n.feldBehalten = m_wdsf.runden[i].feldBehalten;
+    if (!m_allesGleich) { // das Wertungsgericht des Turniers kann jetzt ein anderes sein
+        if (const std::vector<int> richter = effektiveWertungsrichter(m_vorher, r); richter != effektiveWertungsrichter(m_t, n))
+            n.wertungsrichterIds = richter;
+    }
+    return n;
+}
+
+// Wer hier ohne Ersatz ausgefallen ist, bleibt bei der WDSF gemeldet. Ins Wertungsgericht kommt er dadurch nicht zurück.
+void Hiesiges::ohneAusgefallene()
+{
+    const std::vector<int> aus = ausgefalleneOhneErsatz(m_vorher);
+    if (aus.empty())
+        return;
+    std::vector<std::vector<int>> gerichte;
+    for (const Runde &r : m_t.runden)
+        gerichte.push_back(effektiveWertungsrichter(m_t, r));
+    std::erase_if(m_t.wertungsrichterIds, [&](int id) {
+        return std::ranges::find(aus, id) != aus.end() && std::ranges::find(m_vorher.wertungsrichterIds, id) == m_vorher.wertungsrichterIds.end();
+    });
+    for (std::size_t i = 0; i < gerichte.size(); ++i)
+        if (effektiveWertungsrichter(m_t, m_t.runden[i]) != gerichte[i])
+            m_t.runden[i].wertungsrichterIds = gerichte[i];
+    if (m_t.wertungsrichterIds == m_vorher.wertungsrichterIds)
+        m_b.gerichtGesetzt = false;
+}
+
+void Hiesiges::behalteAblauf()
+{
+    if (m_b.gerichtGesetzt && m_t.wertungsrichterIds != m_vorher.wertungsrichterIds)
+        m_b.gerichtGesetzt = false;
+    m_t.wertungsrichterIds = m_vorher.wertungsrichterIds; // wie bei jedem Turnier, das schon läuft
+    const Turnierablauf neu = std::exchange(m_t.ablauf, m_vorher.ablauf);
+    if (neu.zustand == Ablaufzustand::Abgeschlossen && m_t.ablauf.zustand != Ablaufzustand::Abgeschlossen) {
+        m_t.ablauf.zustand = neu.zustand;
+        m_t.ablauf.schritt = neu.schritt;
+        m_t.ablauf.runde = neu.runde;
+        m_t.ablauf.beginn = neu.beginn;
+    }
+}
+
 // Nach der Übernahme: Runden, zu denen die WDSF nichts Neues hat, stehen wieder da wie vorher. Die anderen behalten, was nur hier
 // steht. Hat sie gar nichts Neues, bleibt auch der Ablauf; ist der Wettbewerb dort vorbei, wird nur abgeschlossen.
 void nimmHiesigesMit(const Turnier &vorher, Turnier &t, WdsfImportbericht &b)
 {
-    Turnier alt = vorher;
-    bool andereNummern = false;
-    std::vector<std::tuple<int, int, int>> nummern; // alt, Zwischennummer, neu: Zwei Starter können getauscht haben
-    for (const Meldung &m : vorher.meldungen)
-        if (const Meldung *x = meldungVon(t, m.starterId); x && x->startnummer != m.startnummer)
-            nummern.emplace_back(m.startnummer, 1000000 + static_cast<int>(nummern.size()), x->startnummer);
-    for (const auto &[von, ueber, nach] : nummern) {
-        for (const Runde &r : alt.runden)
-            andereNummern = andereNummern || std::ranges::find(r.startnummern, von) != r.startnummern.end();
-        ersetzeInRunden(alt, von, ueber);
-    }
-    for (const auto &[von, ueber, nach] : nummern)
-        ersetzeInRunden(alt, ueber, nach);
-    for (Meldung &m : alt.meldungen)
-        if (const Meldung *x = meldungVon(t, m.starterId))
-            m.startnummer = x->startnummer;
-
-    const Turnier wdsf = t;
-    std::vector<bool> gleich(wdsf.runden.size(), false);
-    for (std::size_t i = 0; i < gleich.size() && i < alt.runden.size(); ++i)
-        gleich[i] = nichtsNeues(alt, alt.runden[i], wdsf, wdsf.runden[i], b.toleranzGenannt.contains(static_cast<int>(i)));
-    const auto unveraendert = static_cast<int>(std::ranges::count(gleich, true));
-    const bool allesGleich = unveraendert == std::ssize(alt.runden) && alt.runden.size() == wdsf.runden.size();
-    for (std::size_t i = 0; i < gleich.size() && i < alt.runden.size(); ++i) {
-        const Runde &r = alt.runden[i], &q = wdsf.runden[i];
-        Runde n = r;
-        // Kommt danach etwas Neues, steht die Zahl der Weitergekommenen erst jetzt fest. Mit anderen Nummern gilt die Reihenfolge der WDSF.
-        if (!gleich[i] || andereNummern || (i + 1 < gleich.size() && !gleich[i + 1] && r.schnitt != q.schnitt)) {
-            QStringList weg;
-            n = mitHiesigem(alt, r, wdsf, q, b.toleranzGenannt.contains(static_cast<int>(i)), weg);
-            if (istAjsRunde(r) && istAjsRunde(n) && r.ajs.toleranz > 0 && n.ajs.toleranz != r.ajs.toleranz)
-                b.hinweise << WdsfVeranstaltungslader::tr("%1 %2, %3: Es gilt jetzt die Toleranz der WDSF, %4 statt %5.")
-                                  .arg(QString::fromStdString(t.startgruppe), QString::fromStdString(t.turnierart), QString::fromStdString(rundenName(wdsf, static_cast<int>(i))),
-                                       QString::fromStdString(ajsToleranzText(n.ajs.toleranz)), QString::fromStdString(ajsToleranzText(r.ajs.toleranz)));
-            if (!weg.isEmpty())
-                b.hinweise << WdsfVeranstaltungslader::tr("%1 %2: %3 steht bei der WDSF anders als bisher hier. Das passt nicht mehr dazu und ist entfallen: %4.")
-                                  .arg(QString::fromStdString(t.startgruppe), QString::fromStdString(t.turnierart), QString::fromStdString(rundenName(wdsf, static_cast<int>(i))),
-                                       weg.join(QStringLiteral(", ")));
-        } else {
-            if (i > 0 && !gleich[i - 1])
-                n.feldBehalten = q.feldBehalten;
-            if (!allesGleich) { // das Wertungsgericht des Turniers kann jetzt ein anderes sein
-                if (const std::vector<int> richter = effektiveWertungsrichter(vorher, r); richter != effektiveWertungsrichter(t, n))
-                    n.wertungsrichterIds = richter;
-            }
-        }
-        t.runden[i] = std::move(n);
-    }
-    b.rundenUnveraendert += unveraendert;
-    b.rundenVerworfen += static_cast<int>(alt.runden.size()) - unveraendert;
-    b.runden -= unveraendert;
-    // Wer hier ohne Ersatz ausgefallen ist, bleibt bei der WDSF gemeldet. Ins Wertungsgericht kommt er dadurch nicht zurück.
-    if (const std::vector<int> aus = ausgefalleneOhneErsatz(vorher); !allesGleich && !aus.empty()) {
-        std::vector<std::vector<int>> gerichte;
-        for (const Runde &r : t.runden)
-            gerichte.push_back(effektiveWertungsrichter(t, r));
-        std::erase_if(t.wertungsrichterIds, [&](int id) {
-            return std::ranges::find(aus, id) != aus.end() && std::ranges::find(vorher.wertungsrichterIds, id) == vorher.wertungsrichterIds.end();
-        });
-        for (std::size_t i = 0; i < gerichte.size(); ++i)
-            if (effektiveWertungsrichter(t, t.runden[i]) != gerichte[i])
-                t.runden[i].wertungsrichterIds = gerichte[i];
-        if (t.wertungsrichterIds == vorher.wertungsrichterIds)
-            b.gerichtGesetzt = false;
-    }
-    if (!allesGleich || !vorher.stichrunden.empty()) // Stichrunden ersetzt nur, wer es ausdrücklich wählt
-        return;
-    if (b.gerichtGesetzt && t.wertungsrichterIds != vorher.wertungsrichterIds)
-        b.gerichtGesetzt = false;
-    t.wertungsrichterIds = vorher.wertungsrichterIds; // wie bei jedem Turnier, das schon läuft
-    const Turnierablauf neu = std::exchange(t.ablauf, vorher.ablauf);
-    if (neu.zustand == Ablaufzustand::Abgeschlossen && t.ablauf.zustand != Ablaufzustand::Abgeschlossen) {
-        t.ablauf.zustand = neu.zustand;
-        t.ablauf.schritt = neu.schritt;
-        t.ablauf.runde = neu.runde;
-        t.ablauf.beginn = neu.beginn;
-    }
+    Hiesiges(vorher, t, b).nimmMit();
 }
 
 } // namespace
