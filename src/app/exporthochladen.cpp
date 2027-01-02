@@ -66,6 +66,190 @@ HtmlExportDialog::~HtmlExportDialog()
     m_pool.waitForDone();
 }
 
+// Aufbau des Reiters; die Felder entstehen in der Reihenfolge, in der die Tabulatortaste sie erreicht.
+struct HtmlExportDialog::Hochladeaufbau {
+    Q_DECLARE_TR_FUNCTIONS(tz::HtmlExportDialog)
+public:
+    static void zugangsfelder(HtmlExportDialog *d, QFormLayout *form)
+    {
+        d->m_protokoll = new QComboBox(d->m_hochladen);
+        d->m_protokoll->addItem(tr("SFTP (SSH)"), static_cast<int>(UploadProtokoll::Sftp));
+        d->m_protokoll->addItem(tr("FTPES (FTP mit TLS)"), static_cast<int>(UploadProtokoll::Ftpes));
+        d->m_protokoll->setToolTip(tr("Unverschlüsseltes FTP wird nicht angeboten: Kennwort und Dateien gingen sonst im "
+                                   "Klartext durchs Netz."));
+        form->addRow(tr("Protokoll"), d->m_protokoll);
+        auto *serverZeile = new QHBoxLayout;
+        d->m_server = new QLineEdit(d->m_hochladen);
+        d->m_server->setPlaceholderText(tr("z. B. ssh.example.de"));
+        d->m_port = new QSpinBox(d->m_hochladen);
+        d->m_port->setRange(0, 65535);
+        d->m_port->setSpecialValueText(tr("Vorgabe"));
+        d->m_port->setToolTip(tr("Vorgabe: 22 für SFTP, 21 für FTPES"));
+        serverZeile->addWidget(d->m_server, 1);
+        form->addRow(tr("Server"), serverZeile);
+        d->m_benutzer = new QLineEdit(d->m_hochladen);
+        form->addRow(tr("Benutzer"), d->m_benutzer);
+        d->m_kennwort = new QLineEdit(d->m_hochladen);
+        d->m_kennwort->setEchoMode(QLineEdit::Password);
+        d->m_kennwort->setObjectName(QStringLiteral("kennwort"));
+        form->addRow(tr("Kennwort"), d->m_kennwort);
+        d->m_kennwortMerken = new QCheckBox(d->m_hochladen);
+        form->addRow(QString(), d->m_kennwortMerken);
+    }
+
+    static void schluesselzeile(HtmlExportDialog *d)
+    {
+        d->m_schluesselZeile = new QWidget(d->m_hochladen);
+        auto *sz = new QHBoxLayout(d->m_schluesselZeile);
+        sz->setContentsMargins(0, 0, 0, 0);
+        d->m_schluessel = new QLineEdit(d->m_schluesselZeile);
+        d->m_schluessel->setPlaceholderText(tr("optional: privater SSH-Schlüssel statt Kennwort"));
+        d->m_schluessel->setToolTip(tr("Mit Schlüsseldatei ist das Kennwortfeld die Passphrase des Schlüssels (leer lassen, "
+                                    "wenn er keine hat)."));
+        auto *waehlen = new QPushButton(tr("Wählen …"), d->m_schluesselZeile);
+        sz->addWidget(d->m_schluessel, 1);
+        sz->addWidget(waehlen);
+        QObject::connect(waehlen, &QPushButton::clicked, d, [d] {
+            const QString p = exportErsatz().dateiwahl ? exportErsatz().dateiwahl(d->m_schluessel->text())
+                                                       : QFileDialog::getOpenFileName(d, tr("Privater SSH-Schlüssel"),
+                                                                                      d->m_schluessel->text());
+            if (!p.isEmpty())
+                d->m_schluessel->setText(p);
+        });
+    }
+
+    static void zielfelder(HtmlExportDialog *d, QFormLayout *form)
+    {
+        d->m_verzeichnis = new QLineEdit(d->m_hochladen);
+        d->m_verzeichnis->setPlaceholderText(tr("z. B. htdocs/ergebnisse (leer = Anmeldeverzeichnis)"));
+        form->addRow(tr("Zielverzeichnis"), d->m_verzeichnis);
+        d->m_anhaengen = new QCheckBox(tr("Eigenes Unterverzeichnis für diese Veranstaltung (empfohlen)"), d->m_hochladen);
+        form->addRow(QString(), d->m_anhaengen);
+        d->m_zielAnzeige = new QLabel(d->m_hochladen);
+        setzeTextrolle(d->m_zielAnzeige, Farbrolle::Gedaempft);
+        d->m_zielAnzeige->setWordWrap(true);
+        form->addRow(QString(), d->m_zielAnzeige);
+        auto *adressZeile = new QHBoxLayout;
+        d->m_webadresse = new QLineEdit(d->m_hochladen);
+        d->m_webadresse->setPlaceholderText(tr("z. B. https://www.example.de/ergebnisse"));
+        d->m_webadresse->setToolTip(tr("Unter dieser Adresse ist das Zielverzeichnis im Internet zu sehen. Nur für „Ansehen“ und "
+                                    "„Link kopieren“."));
+        d->m_ansehen = new QPushButton(tr("Ansehen"), d->m_hochladen);
+        d->m_linkKopieren = new QPushButton(tr("Link kopieren"), d->m_hochladen);
+        adressZeile->addWidget(d->m_webadresse, 1);
+        adressZeile->addWidget(d->m_ansehen);
+        adressZeile->addWidget(d->m_linkKopieren);
+        form->addRow(tr("Adresse im Internet"), adressZeile);
+        QObject::connect(d->m_ansehen, &QPushButton::clicked, d,
+                [d] { QDesktopServices::openUrl(QUrl(uploadWebadresse(d->zugang(), QString::fromStdString(d->m_v.titel)))); });
+        QObject::connect(d->m_linkKopieren, &QPushButton::clicked, d, [d] {
+            QApplication::clipboard()->setText(uploadWebadresse(d->zugang(), QString::fromStdString(d->m_v.titel)));
+            d->m_hochladenStand->setText(tr("Link kopiert."));
+        });
+    }
+
+    static QHBoxLayout *hostzeile(HtmlExportDialog *d)
+    {
+        auto *hostZeile = new QHBoxLayout;
+        d->m_hostAnzeige = new QLabel(d->m_hochladen);
+        d->m_hostAnzeige->setWordWrap(true);
+        d->m_hostAnzeige->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        d->m_hostVergessen = new QPushButton(tr("Vergessen …"), d->m_hochladen);
+        d->m_hostVergessen->setToolTip(tr("Bestätigten Hostschlüssel löschen; beim nächsten Test wird er neu angezeigt."));
+        hostZeile->addWidget(d->m_hostAnzeige, 1);
+        hostZeile->addWidget(d->m_hostVergessen);
+        QObject::connect(d->m_hostVergessen, &QPushButton::clicked, d, [d] {
+            const UploadZugang z = d->zugang();
+            if (Systemmeldung::question(d, tr("Hostschlüssel vergessen"),
+                                      tr("Den bestätigten Hostschlüssel von %1 löschen? Beim nächsten „Verbindung testen“ "
+                                         "wird der Fingerabdruck erneut angezeigt und muss bestätigt werden.")
+                                          .arg(z.server.trimmed()))
+                != QMessageBox::Yes)
+                return;
+            vergissHostschluessel(z.server, z.portOderVorgabe());
+            d->zeigeHostschluessel();
+        });
+        return hostZeile;
+    }
+
+    static QHBoxLayout *testzeile(HtmlExportDialog *d)
+    {
+        auto *testZeile = new QHBoxLayout;
+        d->m_testen = new QPushButton(tr("Verbindung testen"), d->m_hochladen);
+        d->m_testen->setObjectName(QStringLiteral("verbindungTesten"));
+        d->m_hochladenStand = new QLabel(d->m_hochladen);
+        d->m_hochladenStand->setWordWrap(true);
+        testZeile->addWidget(d->m_testen);
+        testZeile->addWidget(d->m_hochladenStand, 1);
+        QObject::connect(d->m_testen, &QPushButton::clicked, d, &HtmlExportDialog::testeVerbindung);
+        return testZeile;
+    }
+
+    static void erweitert(HtmlExportDialog *d, QFormLayout *form, QHBoxLayout *hostZeile)
+    {
+        // Selten nötig, deshalb zugeklappt.
+        auto *mehr = new QToolButton(d->m_hochladen);
+        mehr->setText(tr("Erweitert"));
+        mehr->setCheckable(true);
+        mehr->setAutoRaise(true);
+        mehr->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        mehr->setArrowType(Qt::RightArrow);
+        form->addRow(mehr);
+        d->m_erweitert = new QWidget(d->m_hochladen);
+        auto *ef = new QFormLayout(d->m_erweitert);
+        ef->setContentsMargins(0, 0, 0, 0);
+        ef->addRow(tr("Port"), d->m_port);
+        ef->addRow(tr("Schlüsseldatei"), d->m_schluesselZeile);
+        ef->addRow(tr("Identität"), hostZeile);
+        d->m_unterverzeichnis = new QLineEdit(d->m_erweitert);
+        d->m_unterverzeichnis->setToolTip(tr("Name des eigenen Unterverzeichnisses. Nach dem ersten Hochladen bleibt er fest, auch wenn "
+                                          "sich der Titel der Veranstaltung ändert: Links und QR-Codes gelten weiter. Vor einer "
+                                          "Änderung die alten Seiten vom Server nehmen."));
+        ef->addRow(tr("Unterverzeichnis"), d->m_unterverzeichnis);
+        d->m_erweitert->setVisible(false);
+        form->addRow(d->m_erweitert);
+        QObject::connect(mehr, &QToolButton::toggled, d, [d, mehr](bool an) {
+            d->m_erweitert->setVisible(an);
+            mehr->setArrowType(an ? Qt::DownArrow : Qt::RightArrow);
+        });
+    }
+
+    static QHBoxLayout *vomServerZeile(HtmlExportDialog *d, QWidget *w)
+    {
+        // Außerhalb der Gruppe: auch erreichbar, wenn das Hochladen schon ausgeschaltet ist.
+        auto *zeile = new QHBoxLayout;
+        d->m_vomServer = new QPushButton(tr("Seiten wieder vom Server nehmen …"), w);
+        d->m_vomServer->setToolTip(tr("Entfernt die von hier hochgeladenen Seiten dieser Veranstaltung wieder vom Server."));
+        zeile->addWidget(d->m_vomServer);
+        zeile->addStretch();
+        QObject::connect(d->m_vomServer, &QPushButton::clicked, d, &HtmlExportDialog::nimmVomServer);
+        return zeile;
+    }
+
+    static void verbinde(HtmlExportDialog *d)
+    {
+        QObject::connect(d->m_webadresse, &QLineEdit::textChanged, d, &HtmlExportDialog::aktualisiereHochladen);
+        for (QLineEdit *e : {d->m_server, d->m_benutzer, d->m_verzeichnis, d->m_schluessel, d->m_unterverzeichnis})
+            QObject::connect(e, &QLineEdit::editingFinished, d, &HtmlExportDialog::aktualisiereHochladen);
+        QObject::connect(d->m_protokoll, &QComboBox::currentIndexChanged, d, &HtmlExportDialog::aktualisiereHochladen);
+        QObject::connect(d->m_port, &QSpinBox::editingFinished, d, &HtmlExportDialog::aktualisiereHochladen);
+        QObject::connect(d->m_anhaengen, &QCheckBox::toggled, d, &HtmlExportDialog::aktualisiereHochladen);
+        QObject::connect(d->m_kennwortMerken, &QCheckBox::toggled, d, [d](bool an) {
+            // Abwählen entfernt ein gespeichertes Kennwort aus dem Speicher des
+            // Systems; für diese Sitzung bleibt es erhalten.
+            const UploadZugang z = d->zugang();
+            if (!an && z.vollstaendig())
+                if (const auto k = geheimspeicher().lies(z.konto(), false))
+                    geheimspeicher().schreibe(z.konto(), *k, false, nullptr);
+        });
+        QObject::connect(d->m_abbrechen, &QPushButton::clicked, d, [d] {
+            d->m_abbruch = true;
+            if (d->m_abbrechenAktion)
+                d->m_abbrechenAktion();
+        });
+    }
+};
+
 QWidget *HtmlExportDialog::baueHochladen()
 {
     m_pool.setMaxThreadCount(1);
@@ -85,113 +269,14 @@ QWidget *HtmlExportDialog::baueHochladen()
     m_hochladen->setCheckable(true);
     m_hochladen->setChecked(false);
     auto *form = new QFormLayout(m_hochladen);
-    m_protokoll = new QComboBox(m_hochladen);
-    m_protokoll->addItem(tr("SFTP (SSH)"), static_cast<int>(UploadProtokoll::Sftp));
-    m_protokoll->addItem(tr("FTPES (FTP mit TLS)"), static_cast<int>(UploadProtokoll::Ftpes));
-    m_protokoll->setToolTip(tr("Unverschlüsseltes FTP wird nicht angeboten: Kennwort und Dateien gingen sonst im "
-                               "Klartext durchs Netz."));
-    form->addRow(tr("Protokoll"), m_protokoll);
-    auto *serverZeile = new QHBoxLayout;
-    m_server = new QLineEdit(m_hochladen);
-    m_server->setPlaceholderText(tr("z. B. ssh.example.de"));
-    m_port = new QSpinBox(m_hochladen);
-    m_port->setRange(0, 65535);
-    m_port->setSpecialValueText(tr("Vorgabe"));
-    m_port->setToolTip(tr("Vorgabe: 22 für SFTP, 21 für FTPES"));
-    serverZeile->addWidget(m_server, 1);
-    form->addRow(tr("Server"), serverZeile);
-    m_benutzer = new QLineEdit(m_hochladen);
-    form->addRow(tr("Benutzer"), m_benutzer);
-    m_kennwort = new QLineEdit(m_hochladen);
-    m_kennwort->setEchoMode(QLineEdit::Password);
-    m_kennwort->setObjectName(QStringLiteral("kennwort"));
-    form->addRow(tr("Kennwort"), m_kennwort);
-    m_kennwortMerken = new QCheckBox(m_hochladen);
-    form->addRow(QString(), m_kennwortMerken);
-
-    m_schluesselZeile = new QWidget(m_hochladen);
-    auto *sz = new QHBoxLayout(m_schluesselZeile);
-    sz->setContentsMargins(0, 0, 0, 0);
-    m_schluessel = new QLineEdit(m_schluesselZeile);
-    m_schluessel->setPlaceholderText(tr("optional: privater SSH-Schlüssel statt Kennwort"));
-    m_schluessel->setToolTip(tr("Mit Schlüsseldatei ist das Kennwortfeld die Passphrase des Schlüssels (leer lassen, "
-                                "wenn er keine hat)."));
-    auto *waehlen = new QPushButton(tr("Wählen …"), m_schluesselZeile);
-    sz->addWidget(m_schluessel, 1);
-    sz->addWidget(waehlen);
-
-    m_verzeichnis = new QLineEdit(m_hochladen);
-    m_verzeichnis->setPlaceholderText(tr("z. B. htdocs/ergebnisse (leer = Anmeldeverzeichnis)"));
-    form->addRow(tr("Zielverzeichnis"), m_verzeichnis);
-    m_anhaengen = new QCheckBox(tr("Eigenes Unterverzeichnis für diese Veranstaltung (empfohlen)"), m_hochladen);
-    form->addRow(QString(), m_anhaengen);
-    m_zielAnzeige = new QLabel(m_hochladen);
-    setzeTextrolle(m_zielAnzeige, Farbrolle::Gedaempft);
-    m_zielAnzeige->setWordWrap(true);
-    form->addRow(QString(), m_zielAnzeige);
-    auto *adressZeile = new QHBoxLayout;
-    m_webadresse = new QLineEdit(m_hochladen);
-    m_webadresse->setPlaceholderText(tr("z. B. https://www.example.de/ergebnisse"));
-    m_webadresse->setToolTip(tr("Unter dieser Adresse ist das Zielverzeichnis im Internet zu sehen. Nur für „Ansehen“ und "
-                                "„Link kopieren“."));
-    m_ansehen = new QPushButton(tr("Ansehen"), m_hochladen);
-    m_linkKopieren = new QPushButton(tr("Link kopieren"), m_hochladen);
-    adressZeile->addWidget(m_webadresse, 1);
-    adressZeile->addWidget(m_ansehen);
-    adressZeile->addWidget(m_linkKopieren);
-    form->addRow(tr("Adresse im Internet"), adressZeile);
-
-    auto *hostZeile = new QHBoxLayout;
-    m_hostAnzeige = new QLabel(m_hochladen);
-    m_hostAnzeige->setWordWrap(true);
-    m_hostAnzeige->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    m_hostVergessen = new QPushButton(tr("Vergessen …"), m_hochladen);
-    m_hostVergessen->setToolTip(tr("Bestätigten Hostschlüssel löschen; beim nächsten Test wird er neu angezeigt."));
-    hostZeile->addWidget(m_hostAnzeige, 1);
-    hostZeile->addWidget(m_hostVergessen);
-
-    auto *testZeile = new QHBoxLayout;
-    m_testen = new QPushButton(tr("Verbindung testen"), m_hochladen);
-    m_testen->setObjectName(QStringLiteral("verbindungTesten"));
-    m_hochladenStand = new QLabel(m_hochladen);
-    m_hochladenStand->setWordWrap(true);
-    testZeile->addWidget(m_testen);
-    testZeile->addWidget(m_hochladenStand, 1);
-    form->addRow(QString(), testZeile);
-
-    // Selten nötig, deshalb zugeklappt.
-    auto *mehr = new QToolButton(m_hochladen);
-    mehr->setText(tr("Erweitert"));
-    mehr->setCheckable(true);
-    mehr->setAutoRaise(true);
-    mehr->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    mehr->setArrowType(Qt::RightArrow);
-    form->addRow(mehr);
-    m_erweitert = new QWidget(m_hochladen);
-    auto *ef = new QFormLayout(m_erweitert);
-    ef->setContentsMargins(0, 0, 0, 0);
-    ef->addRow(tr("Port"), m_port);
-    ef->addRow(tr("Schlüsseldatei"), m_schluesselZeile);
-    ef->addRow(tr("Identität"), hostZeile);
-    m_unterverzeichnis = new QLineEdit(m_erweitert);
-    m_unterverzeichnis->setToolTip(tr("Name des eigenen Unterverzeichnisses. Nach dem ersten Hochladen bleibt er fest, auch wenn "
-                                      "sich der Titel der Veranstaltung ändert: Links und QR-Codes gelten weiter. Vor einer "
-                                      "Änderung die alten Seiten vom Server nehmen."));
-    ef->addRow(tr("Unterverzeichnis"), m_unterverzeichnis);
-    m_erweitert->setVisible(false);
-    form->addRow(m_erweitert);
-    connect(mehr, &QToolButton::toggled, this, [this, mehr](bool an) {
-        m_erweitert->setVisible(an);
-        mehr->setArrowType(an ? Qt::DownArrow : Qt::RightArrow);
-    });
+    Hochladeaufbau::zugangsfelder(this, form);
+    Hochladeaufbau::schluesselzeile(this);
+    Hochladeaufbau::zielfelder(this, form);
+    QHBoxLayout *hostZeile = Hochladeaufbau::hostzeile(this);
+    form->addRow(QString(), Hochladeaufbau::testzeile(this));
+    Hochladeaufbau::erweitert(this, form, hostZeile);
     l->addWidget(m_hochladen);
-    // Außerhalb der Gruppe: auch erreichbar, wenn das Hochladen schon ausgeschaltet ist.
-    auto *vomServerZeile = new QHBoxLayout;
-    m_vomServer = new QPushButton(tr("Seiten wieder vom Server nehmen …"), w);
-    m_vomServer->setToolTip(tr("Entfernt die von hier hochgeladenen Seiten dieser Veranstaltung wieder vom Server."));
-    vomServerZeile->addWidget(m_vomServer);
-    vomServerZeile->addStretch();
-    l->addLayout(vomServerZeile);
+    l->addLayout(Hochladeaufbau::vomServerZeile(this, w));
 
     QString grund;
     if (!hochladenVerfuegbar(&grund)) {
@@ -205,51 +290,7 @@ QWidget *HtmlExportDialog::baueHochladen()
     }
     l->addStretch();
 
-    connect(waehlen, &QPushButton::clicked, this, [this] {
-        const QString p = exportErsatz().dateiwahl ? exportErsatz().dateiwahl(m_schluessel->text())
-                                                   : QFileDialog::getOpenFileName(this, tr("Privater SSH-Schlüssel"),
-                                                                                  m_schluessel->text());
-        if (!p.isEmpty())
-            m_schluessel->setText(p);
-    });
-    connect(m_ansehen, &QPushButton::clicked, this,
-            [this] { QDesktopServices::openUrl(QUrl(uploadWebadresse(zugang(), QString::fromStdString(m_v.titel)))); });
-    connect(m_linkKopieren, &QPushButton::clicked, this, [this] {
-        QApplication::clipboard()->setText(uploadWebadresse(zugang(), QString::fromStdString(m_v.titel)));
-        m_hochladenStand->setText(tr("Link kopiert."));
-    });
-    connect(m_webadresse, &QLineEdit::textChanged, this, &HtmlExportDialog::aktualisiereHochladen);
-    connect(m_vomServer, &QPushButton::clicked, this, &HtmlExportDialog::nimmVomServer);
-    for (QLineEdit *e : {m_server, m_benutzer, m_verzeichnis, m_schluessel, m_unterverzeichnis})
-        connect(e, &QLineEdit::editingFinished, this, &HtmlExportDialog::aktualisiereHochladen);
-    connect(m_protokoll, &QComboBox::currentIndexChanged, this, &HtmlExportDialog::aktualisiereHochladen);
-    connect(m_port, &QSpinBox::editingFinished, this, &HtmlExportDialog::aktualisiereHochladen);
-    connect(m_anhaengen, &QCheckBox::toggled, this, &HtmlExportDialog::aktualisiereHochladen);
-    connect(m_kennwortMerken, &QCheckBox::toggled, this, [this](bool an) {
-        // Abwählen entfernt ein gespeichertes Kennwort aus dem Speicher des
-        // Systems; für diese Sitzung bleibt es erhalten.
-        const UploadZugang z = zugang();
-        if (!an && z.vollstaendig())
-            if (const auto k = geheimspeicher().lies(z.konto(), false))
-                geheimspeicher().schreibe(z.konto(), *k, false, nullptr);
-    });
-    connect(m_testen, &QPushButton::clicked, this, &HtmlExportDialog::testeVerbindung);
-    connect(m_hostVergessen, &QPushButton::clicked, this, [this] {
-        const UploadZugang z = zugang();
-        if (Systemmeldung::question(this, tr("Hostschlüssel vergessen"),
-                                  tr("Den bestätigten Hostschlüssel von %1 löschen? Beim nächsten „Verbindung testen“ "
-                                     "wird der Fingerabdruck erneut angezeigt und muss bestätigt werden.")
-                                      .arg(z.server.trimmed()))
-            != QMessageBox::Yes)
-            return;
-        vergissHostschluessel(z.server, z.portOderVorgabe());
-        zeigeHostschluessel();
-    });
-    connect(m_abbrechen, &QPushButton::clicked, this, [this] {
-        m_abbruch = true;
-        if (m_abbrechenAktion)
-            m_abbrechenAktion();
-    });
+    Hochladeaufbau::verbinde(this);
     return w;
 }
 

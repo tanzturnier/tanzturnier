@@ -117,6 +117,8 @@ public:
     void reject() override;
 
 private:
+    struct Aufbau;
+    struct Hochladeaufbau;
     bool ordnerErlaubt(const QString &ordner);
     void nimmVomServer();
     void aktualisiereExportKnopf();
@@ -126,8 +128,6 @@ private:
     void merkeJeVeranstaltung() const;
     void zeigeLiveStand();
     void waehleOrdner();
-    QWidget *baueVorlage();
-    QWidget *bauePhasen(QWidget *eltern);
     void setzePhasen(const HtmlPhasen &p, bool erstNachAbschluss);
     HtmlPhasen phasen() const;
     // Reiter „Hochladen“ (exporthochladen.cpp)

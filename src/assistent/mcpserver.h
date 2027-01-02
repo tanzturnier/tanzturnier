@@ -45,6 +45,9 @@ signals:
     void sende(const QByteArray &zeile); // ohne Zeilenende
 
 private:
+    void fuehreEin(const QJsonValue &id, const QJsonObject &params);
+    bool beantworteSofort(const QJsonValue &id, const QString &methode, bool neu);
+    bool vergeben(const QString &k) const;
     bool pruefeFassung(const QJsonValue &id, const QJsonObject &meta);
     void abonniere(const QJsonValue &id, const QJsonObject &params);
     void anfrage(const QJsonValue &id, const QString &methode, const QJsonObject &params);

@@ -88,6 +88,63 @@ public:
     QSize minimumSizeHint() const override { return {240, sizeHint().height()}; }
 
 protected:
+    void maleHintergrund(QPainter &p, const QRect &r, const Balkenzeile &z, bool unterMaus) const
+    {
+        if (z.rolle != Farbrolle::Keine) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(flaechenfarbe(z.rolle));
+            p.drawRoundedRect(r.adjusted(0, 1, 0, -1), 4, 4);
+            p.setBrush(farbe(z.rolle));
+            p.drawRect(QRect(r.left(), r.top() + 1, 3, r.height() - 2));
+        }
+        if (z.klick && unterMaus) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(flaechenfarbe(Farbrolle::Keine));
+            p.drawRoundedRect(r, 5, 5);
+        }
+    }
+
+    void maleText(QPainter &p, const QRect &r, const Balkenzeile &z, int breite, const QFont &klein) const
+    {
+        const QFontMetrics fm(font());
+        QRect text = r.adjusted(6, 0, 0, 0);
+        text.setWidth(breite);
+        p.setFont(font());
+        p.setPen(palette().color(QPalette::Text));
+        if (m_zweizeilig && !z.zusatz.isEmpty()) {
+            const int halb = r.top() + hoehe() / 2;
+            p.drawText(QRect(text.left(), halb - fm.height(), text.width(), fm.height()), Qt::AlignVCenter,
+                       fm.elidedText(z.text, Qt::ElideRight, text.width()));
+            p.setFont(klein);
+            p.setPen(farbe(z.rolle == Farbrolle::Keine ? Farbrolle::Gedaempft : z.rolle));
+            p.drawText(QRect(text.left(), halb, text.width(), fm.height()), Qt::AlignVCenter,
+                       QFontMetrics(klein).elidedText(z.zusatz, Qt::ElideRight, text.width()));
+            p.setFont(font());
+        } else {
+            p.drawText(text, Qt::AlignVCenter, fm.elidedText(z.text, Qt::ElideRight, text.width()));
+        }
+    }
+
+    void maleBalken(QPainter &p, const QRectF &bahn, const Balkenzeile &z) const
+    {
+        if (z.spurSichtbar) {
+            p.setPen(Qt::NoPen);
+            p.setBrush(spur(z.teile.empty() ? blau() : z.teile.front().farbe));
+            p.drawRoundedRect(bahn, 4, 4);
+        }
+        double x = bahn.left();
+        for (const Balkenteil &t : z.teile) {
+            if (t.wert <= 0)
+                continue;
+            const double b = bahn.width() * t.wert / z.gesamt;
+            const bool letztes = x + b >= bahn.right() - 1;
+            p.setPen(Qt::NoPen);
+            p.setBrush(t.farbe);
+            p.drawRoundedRect(QRectF(x, bahn.top(), std::max(3.0, b - (letztes ? 0 : 2)), bahn.height()), 4, 4);
+            x += b;
+        }
+    }
+
     void paintEvent(QPaintEvent *) override
     {
         QPainter p(this);
@@ -113,55 +170,14 @@ protected:
         for (int i = 0; i < static_cast<int>(m_zeilen.size()); ++i) {
             const Balkenzeile &z = m_zeilen[static_cast<size_t>(i)];
             const QRect r(0, i * hoehe(), width(), hoehe());
-            if (z.rolle != Farbrolle::Keine) {
-                p.setPen(Qt::NoPen);
-                p.setBrush(flaechenfarbe(z.rolle));
-                p.drawRoundedRect(r.adjusted(0, 1, 0, -1), 4, 4);
-                p.setBrush(farbe(z.rolle));
-                p.drawRect(QRect(r.left(), r.top() + 1, 3, r.height() - 2));
-            }
-            if (z.klick && i == m_unterMaus) {
-                p.setPen(Qt::NoPen);
-                p.setBrush(flaechenfarbe(Farbrolle::Keine));
-                p.drawRoundedRect(r, 5, 5);
-            }
-            QRect text = r.adjusted(6, 0, 0, 0);
-            text.setWidth(textBreite - 14);
-            p.setFont(font());
-            p.setPen(palette().color(QPalette::Text));
-            if (m_zweizeilig && !z.zusatz.isEmpty()) {
-                const int halb = r.top() + hoehe() / 2;
-                p.drawText(QRect(text.left(), halb - fm.height(), text.width(), fm.height()), Qt::AlignVCenter,
-                           fm.elidedText(z.text, Qt::ElideRight, text.width()));
-                p.setFont(klein);
-                p.setPen(farbe(z.rolle == Farbrolle::Keine ? Farbrolle::Gedaempft : z.rolle));
-                p.drawText(QRect(text.left(), halb, text.width(), fm.height()), Qt::AlignVCenter,
-                           QFontMetrics(klein).elidedText(z.zusatz, Qt::ElideRight, text.width()));
-                p.setFont(font());
-            } else {
-                p.drawText(text, Qt::AlignVCenter, fm.elidedText(z.text, Qt::ElideRight, text.width()));
-            }
+            maleHintergrund(p, r, z, i == m_unterMaus);
+            maleText(p, r, z, textBreite - 14, klein);
             p.setPen(palette().color(QPalette::Text));
             p.drawText(r.adjusted(0, 0, -6, 0), Qt::AlignVCenter | Qt::AlignRight, z.wert);
             if (z.gesamt <= 0)
                 continue;
             const QRectF bahn(textBreite, r.center().y() - 4, width() - textBreite - wertBreite - 20, 9);
-            if (z.spurSichtbar) {
-                p.setPen(Qt::NoPen);
-                p.setBrush(spur(z.teile.empty() ? blau() : z.teile.front().farbe));
-                p.drawRoundedRect(bahn, 4, 4);
-            }
-            double x = bahn.left();
-            for (const Balkenteil &t : z.teile) {
-                if (t.wert <= 0)
-                    continue;
-                const double b = bahn.width() * t.wert / z.gesamt;
-                const bool letztes = x + b >= bahn.right() - 1;
-                p.setPen(Qt::NoPen);
-                p.setBrush(t.farbe);
-                p.drawRoundedRect(QRectF(x, bahn.top(), std::max(3.0, b - (letztes ? 0 : 2)), bahn.height()), 4, 4);
-                x += b;
-            }
+            maleBalken(p, bahn, z);
         }
     }
     void mouseMoveEvent(QMouseEvent *e) override

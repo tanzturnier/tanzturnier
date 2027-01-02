@@ -144,6 +144,312 @@ QString esvHerunterladenHinweis()
 // HTML-Export
 // ---------------------------------------------------------------------------
 
+// Aufbau des Fensters; die Felder entstehen in der Reihenfolge, in der die Tabulatortaste sie erreicht.
+struct HtmlExportDialog::Aufbau {
+    Q_DECLARE_TR_FUNCTIONS(tz::HtmlExportDialog)
+public:
+    static QFormLayout *formular(HtmlExportDialog *d)
+    {
+        auto *form = new QFormLayout;
+        auto *ordnerZeile = new QHBoxLayout;
+        d->m_ordner = new QLineEdit(d);
+        d->m_ordner->setObjectName(QStringLiteral("zielordner"));
+        auto *waehlen = new QPushButton(tr("Wählen …"), d);
+        ordnerZeile->addWidget(d->m_ordner, 1);
+        ordnerZeile->addWidget(waehlen);
+        form->addRow(tr("Zielordner"), ordnerZeile);
+        QObject::connect(waehlen, &QPushButton::clicked, d, &HtmlExportDialog::waehleOrdner);
+
+        auto *umfangZeile = new QHBoxLayout;
+        d->m_umfang = new QComboBox(d);
+        d->m_umfang->addItem(tr("Ganze Veranstaltung"), static_cast<int>(HtmlUmfang::Veranstaltung));
+        d->m_umfang->addItem(tr("Ein Tag"), static_cast<int>(HtmlUmfang::Tag));
+        d->m_umfang->addItem(tr("Ein Turnier"), static_cast<int>(HtmlUmfang::Turnier));
+        d->m_auswahl = new QComboBox(d);
+        umfangZeile->addWidget(d->m_umfang);
+        umfangZeile->addWidget(d->m_auswahl, 1);
+        form->addRow(tr("Umfang"), umfangZeile);
+        d->m_nurGeaenderte = new QCheckBox(tr("Nur geänderte Turniere neu schreiben"), d);
+        d->m_nurGeaenderte->setToolTip(tr("Die Übersicht index.html wird immer neu geschrieben."));
+        form->addRow(QString(), d->m_nurGeaenderte);
+
+        d->m_titel = new QLineEdit(d);
+        d->m_titel->setPlaceholderText(qs(d->m_v.titel).isEmpty() ? tr("Titel der Veranstaltung") : qs(d->m_v.titel));
+        d->m_untertitel = new QLineEdit(d);
+        d->m_untertitel->setPlaceholderText(tr("Datum und Ort der Veranstaltung"));
+        form->addRow(tr("Titel"), d->m_titel);
+        form->addRow(tr("Untertitel"), d->m_untertitel);
+
+        auto *farbZeile = new QHBoxLayout;
+        d->m_farbschema = new QComboBox(d);
+        d->m_farbschema->addItem(tr("Blau"), static_cast<int>(HtmlFarbschema::Blau));
+        d->m_farbschema->addItem(tr("Grün"), static_cast<int>(HtmlFarbschema::Gruen));
+        d->m_farbschema->addItem(tr("Rot"), static_cast<int>(HtmlFarbschema::Rot));
+        d->m_farbschema->addItem(tr("Grau"), static_cast<int>(HtmlFarbschema::Grau));
+        d->m_farbschema->addItem(tr("Eigene Farbe"), static_cast<int>(HtmlFarbschema::Eigene));
+        d->m_farbe = new QLineEdit(QStringLiteral("#1d4f7a"), d);
+        d->m_farbe->setValidator(
+            new QRegularExpressionValidator(QRegularExpression(QStringLiteral("#[0-9a-fA-F]{6}")), d->m_farbe));
+        d->m_farbe->setMaximumWidth(100);
+        d->m_farbe->setToolTip(tr("Farbe als #rrggbb"));
+        farbZeile->addWidget(d->m_farbschema);
+        farbZeile->addWidget(d->m_farbe);
+        farbZeile->addStretch();
+        form->addRow(tr("Farbschema"), farbZeile);
+
+        d->m_sprache = new QComboBox(d);
+        d->m_sprache->addItem(tr("Deutsch"), static_cast<int>(HtmlSprache::Deutsch));
+        d->m_sprache->addItem(tr("Englisch"), static_cast<int>(HtmlSprache::Englisch));
+        d->m_sprache->setToolTip(tr("Feste Texte der Seiten; Namen und Tänze bleiben wie erfasst."));
+        form->addRow(tr("Sprache"), d->m_sprache);
+        auto *formatZeile = new QHBoxLayout;
+        d->m_formatHtml = new QCheckBox(tr("Webseiten (.html)"), d);
+        d->m_formatText = new QCheckBox(tr("Textdateien (.txt)"), d);
+        d->m_formatText->setToolTip(tr("Dieselben Listen als reiner Text (UTF-8, feste Spalten), z. B. für Presse oder "
+                                    "Vereinszeitung. Es erscheint nur, was auch auf den Webseiten steht."));
+        formatZeile->addWidget(d->m_formatHtml);
+        formatZeile->addWidget(d->m_formatText);
+        formatZeile->addStretch();
+        form->addRow(tr("Formate"), formatZeile);
+        return form;
+    }
+
+    static QWidget *phasen(HtmlExportDialog *d, QWidget *eltern)
+    {
+        auto *w = new QWidget(eltern);
+        auto *g = new QGridLayout(w);
+        g->setContentsMargins(0, 0, 0, 0);
+        auto *was = new QLabel(tr("Was je Turnier erscheint, abhängig vom Stand dieses Turniers:"), w);
+        was->setWordWrap(true);
+        g->addWidget(was, 0, 0, 1, 4);
+        const std::array spalten{tr("Vor dem Start"), tr("Nach dem Start"), tr("Nach dem Ende")};
+        for (int p = 0; p < 3; ++p)
+        {
+            auto *kopf = new QLabel(spalten[static_cast<std::size_t>(p)], w);
+            if (p == 1)
+                kopf->setToolTip(tr("Ab der ersten Runde. Während des Check-ins gilt noch „Vor dem Start“."));
+            g->addWidget(kopf, 1, p + 1, Qt::AlignHCenter);
+        }
+        struct Zeile {
+            QString text;
+            std::array<bool, 3> moeglich; // ein Ergebnis gibt es nicht vor dem Start, die Wertungstabelle erst am Ende
+        };
+        const std::array<Zeile, 5> zeilen{{{tr("Turnierleitung und Wertungsrichter"), {true, true, true}},
+                                           {tr("Startliste"), {true, true, true}},
+                                           {tr("Zwischenstand und Ergebnis"), {false, true, true}},
+                                           {tr("Vor- und Zwischenrunden mit Kreuzen"), {false, true, true}},
+                                           {tr("Wertungstabelle der Endrunde"), {false, false, true}}}};
+        for (std::size_t z = 0; z < zeilen.size(); ++z) {
+            const int reihe = static_cast<int>(z) + 2;
+            g->addWidget(new QLabel(zeilen[z].text, w), reihe, 0);
+            for (std::size_t p = 0; p < 3; ++p) {
+                if (!zeilen[z].moeglich[p]) {
+                    g->addWidget(new QLabel(QStringLiteral("–"), w), reihe, static_cast<int>(p) + 1, Qt::AlignHCenter);
+                    continue;
+                }
+                auto *c = new QCheckBox(w);
+                c->setAccessibleName(QStringLiteral("%1: %2").arg(zeilen[z].text, spalten[p]));
+                c->setToolTip(c->accessibleName());
+                g->addWidget(c, reihe, static_cast<int>(p) + 1, Qt::AlignHCenter);
+                d->m_phasen[z][p] = c;
+            }
+        }
+        d->m_ende = new QComboBox(w);
+        d->m_ende->setObjectName(QStringLiteral("turnierendeOnline"));
+        d->m_ende->addItem(tr("sobald die Endrunde vollständig gewertet ist"), false);
+        d->m_ende->addItem(tr("erst mit „Turnier abschließen“ (nach der Siegerehrung)"), true);
+        d->m_ende->setToolTip(tr("Solange das Turnier nicht abgeschlossen ist, steht auf den Seiten nur, dass die Endrunde "
+                              "läuft, auch bei einem Export der ganzen Veranstaltung. Bei der ersten Wahl erscheint das Ergebnis, "
+                              "sobald die Endrunde ausgewertet ist."));
+        auto *endeText = new QLabel(tr("„Nach dem Ende“ beginnt"), w);
+        endeText->setBuddy(d->m_ende);
+        g->addWidget(endeText, 7, 0);
+        g->addWidget(d->m_ende, 7, 1, 1, 3);
+        g->setColumnStretch(0, 1);
+        return w;
+    }
+
+    static QGroupBox *inhalt(HtmlExportDialog *d)
+    {
+        auto *inhalt = new QGroupBox(tr("Inhalt"), d);
+        auto *il = new QVBoxLayout(inhalt);
+        il->addWidget(phasen(d, inhalt)); // zuerst erzeugt: Tabulatorfolge wie auf dem Bildschirm
+        d->m_suchmaschinen = new QCheckBox(tr("In Suchmaschinen auffindbar"), inhalt);
+        d->m_wertungen = new QCheckBox(tr("Wertungen je Wertungsrichter zeigen"), inhalt);
+        d->m_gegenRegel = new QCheckBox(tr("auch bei Turnieren, deren Regelwerk das nicht vorsieht (TAF)"), inhalt);
+        d->m_gegenRegel->setToolTip(tr("Nach dem TAF-Reglement F.2.7 werden Wertungen nicht veröffentlicht."));
+        d->m_vereine = new QCheckBox(tr("Vereine zeigen"), inhalt);
+        d->m_nichtDurchgefuehrt = new QCheckBox(tr("Nicht durchgeführte Turniere (ohne Runde) als ausgefallen zeigen"), inhalt);
+        d->m_ausgefalleneWeg = new QCheckBox(tr("Ausgefallene Turniere nicht exportieren"), inhalt);
+        d->m_suchmaschinen->setToolTip(tr("Ausgeschaltet bitten die Seiten Suchmaschinen, sie nicht aufzunehmen. Namen von "
+                                       "Paaren tauchen dann nicht dauerhaft in Suchergebnissen auf. Textdateien (.txt) können diese "
+                                       "Bitte nicht enthalten; die Seiten verlinken sie nicht."));
+        d->m_paarlisten = new QCheckBox(tr("Verzeichnisse „Alle Paare A–Z“ und „Nach Vereinen“"), inhalt);
+        d->m_paarlisten->setToolTip(tr("Zwei Seiten, auf denen Paare und Angehörige ihr Turnier und ihren Platz am schnellsten finden."));
+        for (QCheckBox *c : {d->m_suchmaschinen, d->m_wertungen, d->m_gegenRegel, d->m_vereine, d->m_paarlisten, d->m_nichtDurchgefuehrt, d->m_ausgefalleneWeg})
+            il->addWidget(c);
+        return inhalt;
+    }
+
+    static QGroupBox *automatik(HtmlExportDialog *d, QWidget *seite1)
+    {
+        auto *auto_ = new QGroupBox(tr("Automatisch"), seite1);
+        auto *al = new QVBoxLayout(auto_);
+        d->m_live = new QCheckBox(tr("Webseiten automatisch aktuell halten"), auto_);
+        d->m_live->setObjectName(QStringLiteral("liveExport"));
+        d->m_live->setToolTip(tr("Exportiert nach jeder entschiedenen Runde und beim Abschluss, außerdem kurz nach Korrekturen "
+                              "und Änderungen an der Startliste. Geschrieben werden nur geänderte Seiten; ist „Nach dem "
+                              "Export hochladen“ eingeschaltet, gehen sie gleich ins Netz. Es erscheint nichts, was ein "
+                              "Export von Hand nicht auch zeigen würde: Wer weiterkommt, steht im Netz, sobald Sie die nächste "
+                              "Runde anlegen, der Sieger, sobald Sie das Turnier abschließen. Gilt für diese Veranstaltung auf diesem Rechner."));
+        d->m_liveStand = new QLabel(auto_);
+        d->m_liveStand->setWordWrap(true);
+        setzeTextrolle(d->m_liveStand, Farbrolle::Gedaempft);
+        al->addWidget(d->m_live);
+        auto *liveErklaerung = new QLabel(tr("Es gilt die Tabelle oben. Nach jeder entschiedenen Runde wird nur dieses Turnier mit der Übersicht "
+                                             "geschrieben, Startlisten, Korrekturen und Änderungen in diesem Dialog kurz danach."),
+                                          auto_);
+        liveErklaerung->setWordWrap(true);
+        al->addWidget(liveErklaerung);
+        al->addWidget(d->m_liveStand);
+        return auto_;
+    }
+
+    static QWidget *vorlage(HtmlExportDialog *d)
+    {
+        auto *w = new QWidget(d);
+        auto *l = new QVBoxLayout(w);
+        auto *info = new QLabel(tr("Eigene Kopf- und Fußzeile (HTML) und ein eigenes CSS, z. B. mit Vereinslogo und Link "
+                                   "zur Vereinsseite. Die Vorlage wird unverändert eingesetzt; Namen und Ergebnisse "
+                                   "bleiben maskiert. Gilt nur für die Webseiten."),
+                                w);
+        info->setWordWrap(true);
+        l->addWidget(info);
+        d->m_vorlage = new QGroupBox(tr("Eigenes Layout verwenden"), w);
+        d->m_vorlage->setCheckable(true);
+        d->m_vorlage->setChecked(false);
+        auto *form = new QFormLayout(d->m_vorlage);
+        auto wahlZeile = [&](QLineEdit *&feld, const QString &platzhalter, bool ordner) {
+            auto *zeile = new QHBoxLayout;
+            feld = new QLineEdit(d->m_vorlage);
+            feld->setPlaceholderText(platzhalter);
+            auto *knopf = new QPushButton(tr("Wählen …"), d->m_vorlage);
+            zeile->addWidget(feld, 1);
+            zeile->addWidget(knopf);
+            QLineEdit *f = feld;
+            QObject::connect(knopf, &QPushButton::clicked, d, [d, f, ordner] {
+                const QString p = exportErsatz().dateiwahl ? exportErsatz().dateiwahl(f->text())
+                                  : ordner ? QFileDialog::getExistingDirectory(d, tr("Vorlagenordner"), f->text())
+                                           : QFileDialog::getOpenFileName(d, tr("Eigenes CSS"), f->text(),
+                                                                          tr("Stildateien (*.css)"));
+                if (!p.isEmpty())
+                    f->setText(p);
+            });
+            return zeile;
+        };
+        form->addRow(tr("Vorlagenordner"), wahlZeile(d->m_vorlageOrdner, tr("optional: kopf.html, fuss.html, stil.css, Bilder"), true));
+        form->addRow(tr("Eigenes CSS"), wahlZeile(d->m_vorlageCss, tr("optional, sonst stil.css aus dem Ordner"), false));
+        d->m_stilErsetzen = new QCheckBox(tr("Standardstil ersetzen (nur das eigene CSS einbinden)"), d->m_vorlage);
+        form->addRow(QString(), d->m_stilErsetzen);
+        d->m_vorlageKopf = new QPlainTextEdit(d->m_vorlage);
+        d->m_vorlageKopf->setPlaceholderText(tr("z. B. <a href=\"https://…\"><img src=\"vorlage-logo.png\" alt=\"\"> {{titel}}</a>"));
+        d->m_vorlageKopf->setMaximumHeight(80);
+        d->m_vorlageFuss = new QPlainTextEdit(d->m_vorlage);
+        d->m_vorlageFuss->setPlaceholderText(tr("optional, sonst fuss.html aus dem Ordner"));
+        d->m_vorlageFuss->setMaximumHeight(80);
+        form->addRow(tr("Kopfzeile (HTML)"), d->m_vorlageKopf);
+        form->addRow(tr("Fußzeile (HTML)"), d->m_vorlageFuss);
+        l->addWidget(d->m_vorlage);
+        QStringList platzhalter;
+        for (const auto &[name, bedeutung] : htmlVorlagenPlatzhalter())
+            platzhalter << QStringLiteral("<code>%1</code> %2").arg(esc(name), esc(bedeutung));
+        auto *hilfe = new QLabel(tr("Platzhalter in Kopf- und Fußzeile:") + QStringLiteral("<br>")
+                                     + platzhalter.join(QStringLiteral("<br>"))
+                                     + QStringLiteral("<br>")
+                                     + tr("Bilder aus dem Vorlagenordner heißen im Export „vorlage-&lt;Dateiname&gt;“."),
+                                 w);
+        hilfe->setTextFormat(Qt::RichText);
+        hilfe->setWordWrap(true);
+        l->addWidget(hilfe);
+        l->addStretch();
+        return w;
+    }
+
+    static QDialogButtonBox *knoepfe(HtmlExportDialog *d)
+    {
+        auto *knoepfe = new QDialogButtonBox(d);
+        // Hauptaktion als AcceptRole: der Stil setzt sie an die Plattformstelle (macOS ganz
+        // rechts, Windows links von „Schließen“). accepted() ist bewusst nicht verbunden.
+        d->m_exportieren = knoepfe->addButton(tr("Exportieren"), QDialogButtonBox::AcceptRole);
+        d->m_exportieren->setDefault(true);
+        d->m_abbrechen = knoepfe->addButton(tr("Abbrechen"), QDialogButtonBox::ActionRole);
+        d->m_abbrechen->setVisible(false);
+        d->m_ordnerOeffnen = knoepfe->addButton(tr("Ordner öffnen"), QDialogButtonBox::ActionRole);
+        d->m_browser = knoepfe->addButton(tr("Lokale Kopie ansehen"), QDialogButtonBox::ActionRole);
+        knoepfe->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
+        d->m_browser->setToolTip(tr("Zeigt die Seiten aus dem Zielordner auf diesem Rechner, nicht die im Internet."));
+        d->m_ordnerOeffnen->setEnabled(false);
+        d->m_browser->setEnabled(false);
+        QObject::connect(d->m_exportieren, &QPushButton::clicked, d, [d] { d->exportiere(); });
+        QObject::connect(d->m_ordnerOeffnen, &QPushButton::clicked, d,
+                [d] { QDesktopServices::openUrl(QUrl::fromLocalFile(d->zielordner())); });
+        QObject::connect(d->m_browser, &QPushButton::clicked, d, [d] {
+            QDesktopServices::openUrl(QUrl::fromLocalFile(QDir(d->zielordner()).filePath(QStringLiteral("index.html"))));
+        });
+        QObject::connect(knoepfe, &QDialogButtonBox::rejected, d, &QDialog::reject);
+        return knoepfe;
+    }
+
+    static void stelleWertungenEin(HtmlExportDialog *d)
+    {
+        // Ohne Einzelwertungen gibt es keine Wertungstabelle.
+        const auto wertungstabelleSperren = [d](bool an) {
+            QCheckBox *c = d->m_phasen[4][2];
+            c->setEnabled(an);
+            c->setToolTip(an ? c->accessibleName() : tr("Braucht „Wertungen je Wertungsrichter zeigen“."));
+        };
+        wertungstabelleSperren(d->m_wertungen->isChecked());
+        QObject::connect(d->m_wertungen, &QCheckBox::toggled, d, wertungstabelleSperren);
+        d->m_gegenRegel->setVisible(std::any_of(d->m_v.turniere.begin(), d->m_v.turniere.end(), [d](const Turnier &t) {
+            return !regelnDesTurniers(d->m_v, t).regeln.schalter.einzelwertungenVeroeffentlichen;
+        }));
+        d->m_gegenRegel->setEnabled(d->m_wertungen->isChecked());
+        QObject::connect(d->m_wertungen, &QCheckBox::toggled, d->m_gegenRegel, &QCheckBox::setEnabled);
+    }
+
+    static void verbinde(HtmlExportDialog *d)
+    {
+        // Umschalten wirkt sofort: die aktuellen Einstellungen gelten dann für den
+        // automatischen Export dieser Veranstaltung.
+        QObject::connect(d->m_live, &QCheckBox::toggled, d, [d](bool an) {
+            if (an && d->zielordner().isEmpty()) {
+                d->m_live->setChecked(false);
+                d->m_bericht->setHtml(fehlerHtml(tr("Für den automatischen Export bitte zuerst einen Zielordner wählen.")));
+                return;
+            }
+            if (an && !d->ordnerErlaubt(d->zielordner())) {
+                d->m_live->setChecked(false);
+                return;
+            }
+            d->merkeJeVeranstaltung();
+            d->zeigeLiveStand();
+        });
+        // Einstellungen gelten auch ohne Export von Hand: für den automatischen
+        // Export und damit eingerichtete Zugangsdaten nicht verloren gehen.
+        QObject::connect(d, &QDialog::finished, d, [d] {
+            d->merkeKennwort();
+            if (d->m_hochladen->isChecked())
+                merkeZugang(d->zugang());
+            // Ein neuer Zielordner für den automatischen Export braucht dieselbe
+            // Zustimmung wie beim Export von Hand; sonst bleibt der alte.
+            if (const auto e = ladeExportEinstellungen(d->m_v);
+                d->m_live->isChecked() && e && e->ordner != d->zielordner() && !d->ordnerErlaubt(d->zielordner()))
+                d->m_ordner->setText(e->ordner);
+            d->merkeJeVeranstaltung();
+        });
+    }
+};
+
 HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWidget *eltern)
     : QDialog(eltern), m_v(v), m_turnier(turnierIndex)
 {
@@ -161,109 +467,13 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
     info->setWordWrap(true);
     l->addWidget(info);
 
-    auto *form = new QFormLayout;
-    auto *ordnerZeile = new QHBoxLayout;
-    m_ordner = new QLineEdit(this);
-    m_ordner->setObjectName(QStringLiteral("zielordner"));
-    auto *waehlen = new QPushButton(tr("Wählen …"), this);
-    ordnerZeile->addWidget(m_ordner, 1);
-    ordnerZeile->addWidget(waehlen);
-    form->addRow(tr("Zielordner"), ordnerZeile);
+    l->addLayout(Aufbau::formular(this));
 
-    auto *umfangZeile = new QHBoxLayout;
-    m_umfang = new QComboBox(this);
-    m_umfang->addItem(tr("Ganze Veranstaltung"), static_cast<int>(HtmlUmfang::Veranstaltung));
-    m_umfang->addItem(tr("Ein Tag"), static_cast<int>(HtmlUmfang::Tag));
-    m_umfang->addItem(tr("Ein Turnier"), static_cast<int>(HtmlUmfang::Turnier));
-    m_auswahl = new QComboBox(this);
-    umfangZeile->addWidget(m_umfang);
-    umfangZeile->addWidget(m_auswahl, 1);
-    form->addRow(tr("Umfang"), umfangZeile);
-    m_nurGeaenderte = new QCheckBox(tr("Nur geänderte Turniere neu schreiben"), this);
-    m_nurGeaenderte->setToolTip(tr("Die Übersicht index.html wird immer neu geschrieben."));
-    form->addRow(QString(), m_nurGeaenderte);
+    l->addWidget(Aufbau::inhalt(this));
 
-    m_titel = new QLineEdit(this);
-    m_titel->setPlaceholderText(qs(v.titel).isEmpty() ? tr("Titel der Veranstaltung") : qs(v.titel));
-    m_untertitel = new QLineEdit(this);
-    m_untertitel->setPlaceholderText(tr("Datum und Ort der Veranstaltung"));
-    form->addRow(tr("Titel"), m_titel);
-    form->addRow(tr("Untertitel"), m_untertitel);
-
-    auto *farbZeile = new QHBoxLayout;
-    m_farbschema = new QComboBox(this);
-    m_farbschema->addItem(tr("Blau"), static_cast<int>(HtmlFarbschema::Blau));
-    m_farbschema->addItem(tr("Grün"), static_cast<int>(HtmlFarbschema::Gruen));
-    m_farbschema->addItem(tr("Rot"), static_cast<int>(HtmlFarbschema::Rot));
-    m_farbschema->addItem(tr("Grau"), static_cast<int>(HtmlFarbschema::Grau));
-    m_farbschema->addItem(tr("Eigene Farbe"), static_cast<int>(HtmlFarbschema::Eigene));
-    m_farbe = new QLineEdit(QStringLiteral("#1d4f7a"), this);
-    m_farbe->setValidator(
-        new QRegularExpressionValidator(QRegularExpression(QStringLiteral("#[0-9a-fA-F]{6}")), m_farbe));
-    m_farbe->setMaximumWidth(100);
-    m_farbe->setToolTip(tr("Farbe als #rrggbb"));
-    farbZeile->addWidget(m_farbschema);
-    farbZeile->addWidget(m_farbe);
-    farbZeile->addStretch();
-    form->addRow(tr("Farbschema"), farbZeile);
-
-    m_sprache = new QComboBox(this);
-    m_sprache->addItem(tr("Deutsch"), static_cast<int>(HtmlSprache::Deutsch));
-    m_sprache->addItem(tr("Englisch"), static_cast<int>(HtmlSprache::Englisch));
-    m_sprache->setToolTip(tr("Feste Texte der Seiten; Namen und Tänze bleiben wie erfasst."));
-    form->addRow(tr("Sprache"), m_sprache);
-    auto *formatZeile = new QHBoxLayout;
-    m_formatHtml = new QCheckBox(tr("Webseiten (.html)"), this);
-    m_formatText = new QCheckBox(tr("Textdateien (.txt)"), this);
-    m_formatText->setToolTip(tr("Dieselben Listen als reiner Text (UTF-8, feste Spalten), z. B. für Presse oder "
-                                "Vereinszeitung. Es erscheint nur, was auch auf den Webseiten steht."));
-    formatZeile->addWidget(m_formatHtml);
-    formatZeile->addWidget(m_formatText);
-    formatZeile->addStretch();
-    form->addRow(tr("Formate"), formatZeile);
-    l->addLayout(form);
-
-    auto *inhalt = new QGroupBox(tr("Inhalt"), this);
-    auto *il = new QVBoxLayout(inhalt);
-    il->addWidget(bauePhasen(inhalt)); // zuerst erzeugt: Tabulatorfolge wie auf dem Bildschirm
-    m_suchmaschinen = new QCheckBox(tr("In Suchmaschinen auffindbar"), inhalt);
-    m_wertungen = new QCheckBox(tr("Wertungen je Wertungsrichter zeigen"), inhalt);
-    m_gegenRegel = new QCheckBox(tr("auch bei Turnieren, deren Regelwerk das nicht vorsieht (TAF)"), inhalt);
-    m_gegenRegel->setToolTip(tr("Nach dem TAF-Reglement F.2.7 werden Wertungen nicht veröffentlicht."));
-    m_vereine = new QCheckBox(tr("Vereine zeigen"), inhalt);
-    m_nichtDurchgefuehrt = new QCheckBox(tr("Nicht durchgeführte Turniere (ohne Runde) als ausgefallen zeigen"), inhalt);
-    m_ausgefalleneWeg = new QCheckBox(tr("Ausgefallene Turniere nicht exportieren"), inhalt);
-    m_suchmaschinen->setToolTip(tr("Ausgeschaltet bitten die Seiten Suchmaschinen, sie nicht aufzunehmen. Namen von "
-                                   "Paaren tauchen dann nicht dauerhaft in Suchergebnissen auf. Textdateien (.txt) können diese "
-                                   "Bitte nicht enthalten; die Seiten verlinken sie nicht."));
-    m_paarlisten = new QCheckBox(tr("Verzeichnisse „Alle Paare A–Z“ und „Nach Vereinen“"), inhalt);
-    m_paarlisten->setToolTip(tr("Zwei Seiten, auf denen Paare und Angehörige ihr Turnier und ihren Platz am schnellsten finden."));
-    for (QCheckBox *c : {m_suchmaschinen, m_wertungen, m_gegenRegel, m_vereine, m_paarlisten, m_nichtDurchgefuehrt, m_ausgefalleneWeg})
-        il->addWidget(c);
-    l->addWidget(inhalt);
-
-    auto *auto_ = new QGroupBox(tr("Automatisch"), seite1);
-    auto *al = new QVBoxLayout(auto_);
-    m_live = new QCheckBox(tr("Webseiten automatisch aktuell halten"), auto_);
-    m_live->setObjectName(QStringLiteral("liveExport"));
-    m_live->setToolTip(tr("Exportiert nach jeder entschiedenen Runde und beim Abschluss, außerdem kurz nach Korrekturen "
-                          "und Änderungen an der Startliste. Geschrieben werden nur geänderte Seiten; ist „Nach dem "
-                          "Export hochladen“ eingeschaltet, gehen sie gleich ins Netz. Es erscheint nichts, was ein "
-                          "Export von Hand nicht auch zeigen würde: Wer weiterkommt, steht im Netz, sobald Sie die nächste "
-                          "Runde anlegen, der Sieger, sobald Sie das Turnier abschließen. Gilt für diese Veranstaltung auf diesem Rechner."));
-    m_liveStand = new QLabel(auto_);
-    m_liveStand->setWordWrap(true);
-    setzeTextrolle(m_liveStand, Farbrolle::Gedaempft);
-    al->addWidget(m_live);
-    auto *liveErklaerung = new QLabel(tr("Es gilt die Tabelle oben. Nach jeder entschiedenen Runde wird nur dieses Turnier mit der Übersicht "
-                                         "geschrieben, Startlisten, Korrekturen und Änderungen in diesem Dialog kurz danach."),
-                                      auto_);
-    liveErklaerung->setWordWrap(true);
-    al->addWidget(liveErklaerung);
-    al->addWidget(m_liveStand);
-    l->addWidget(auto_);
+    l->addWidget(Aufbau::automatik(this, seite1));
     l->addStretch();
-    reiter->addTab(rollbar(baueVorlage()), tr("Eigenes Layout"));
+    reiter->addTab(rollbar(Aufbau::vorlage(this)), tr("Eigenes Layout"));
     reiter->addTab(rollbar(baueHochladen()), tr("Hochladen"));
 
     m_bericht = new QTextBrowser(this);
@@ -272,81 +482,21 @@ HtmlExportDialog::HtmlExportDialog(const Veranstaltung &v, int turnierIndex, QWi
     m_bericht->setMinimumHeight(90);
     haupt->addWidget(m_bericht, 1);
 
-    auto *knoepfe = new QDialogButtonBox(this);
-    // Hauptaktion als AcceptRole: der Stil setzt sie an die Plattformstelle (macOS ganz
-    // rechts, Windows links von „Schließen“). accepted() ist bewusst nicht verbunden.
-    m_exportieren = knoepfe->addButton(tr("Exportieren"), QDialogButtonBox::AcceptRole);
-    m_exportieren->setDefault(true);
-    m_abbrechen = knoepfe->addButton(tr("Abbrechen"), QDialogButtonBox::ActionRole);
-    m_abbrechen->setVisible(false);
-    m_ordnerOeffnen = knoepfe->addButton(tr("Ordner öffnen"), QDialogButtonBox::ActionRole);
-    m_browser = knoepfe->addButton(tr("Lokale Kopie ansehen"), QDialogButtonBox::ActionRole);
-    knoepfe->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
-    m_browser->setToolTip(tr("Zeigt die Seiten aus dem Zielordner auf diesem Rechner, nicht die im Internet."));
-    m_ordnerOeffnen->setEnabled(false);
-    m_browser->setEnabled(false);
-    haupt->addWidget(knoepfe);
+    haupt->addWidget(Aufbau::knoepfe(this));
 
-    connect(waehlen, &QPushButton::clicked, this, &HtmlExportDialog::waehleOrdner);
     connect(m_umfang, &QComboBox::currentIndexChanged, this, &HtmlExportDialog::fuelleAuswahl);
     connect(m_farbschema, &QComboBox::currentIndexChanged, this, [this] {
         m_farbe->setEnabled(m_farbschema->currentData().toInt() == static_cast<int>(HtmlFarbschema::Eigene));
     });
-    connect(m_exportieren, &QPushButton::clicked, this, [this] { exportiere(); });
-    connect(m_ordnerOeffnen, &QPushButton::clicked, this,
-            [this] { QDesktopServices::openUrl(QUrl::fromLocalFile(zielordner())); });
-    connect(m_browser, &QPushButton::clicked, this, [this] {
-        QDesktopServices::openUrl(QUrl::fromLocalFile(QDir(zielordner()).filePath(QStringLiteral("index.html"))));
-    });
-    connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
 
     ladeEinstellungen();
     if (m_turnier >= 0 && m_turnier < static_cast<int>(m_v.turniere.size()))
         m_umfang->setCurrentIndex(m_umfang->findData(static_cast<int>(HtmlUmfang::Turnier)));
     fuelleAuswahl();
     m_farbe->setEnabled(m_farbschema->currentData().toInt() == static_cast<int>(HtmlFarbschema::Eigene));
-    // Ohne Einzelwertungen gibt es keine Wertungstabelle.
-    const auto wertungstabelleSperren = [this](bool an) {
-        QCheckBox *c = m_phasen[4][2];
-        c->setEnabled(an);
-        c->setToolTip(an ? c->accessibleName() : tr("Braucht „Wertungen je Wertungsrichter zeigen“."));
-    };
-    wertungstabelleSperren(m_wertungen->isChecked());
-    connect(m_wertungen, &QCheckBox::toggled, this, wertungstabelleSperren);
-    m_gegenRegel->setVisible(std::any_of(m_v.turniere.begin(), m_v.turniere.end(), [this](const Turnier &t) {
-        return !regelnDesTurniers(m_v, t).regeln.schalter.einzelwertungenVeroeffentlichen;
-    }));
-    m_gegenRegel->setEnabled(m_wertungen->isChecked());
-    connect(m_wertungen, &QCheckBox::toggled, m_gegenRegel, &QCheckBox::setEnabled);
+    Aufbau::stelleWertungenEin(this);
     zeigeLiveStand();
-    // Umschalten wirkt sofort: die aktuellen Einstellungen gelten dann für den
-    // automatischen Export dieser Veranstaltung.
-    connect(m_live, &QCheckBox::toggled, this, [this](bool an) {
-        if (an && zielordner().isEmpty()) {
-            m_live->setChecked(false);
-            m_bericht->setHtml(fehlerHtml(tr("Für den automatischen Export bitte zuerst einen Zielordner wählen.")));
-            return;
-        }
-        if (an && !ordnerErlaubt(zielordner())) {
-            m_live->setChecked(false);
-            return;
-        }
-        merkeJeVeranstaltung();
-        zeigeLiveStand();
-    });
-    // Einstellungen gelten auch ohne Export von Hand: für den automatischen
-    // Export und damit eingerichtete Zugangsdaten nicht verloren gehen.
-    connect(this, &QDialog::finished, this, [this] {
-        merkeKennwort();
-        if (m_hochladen->isChecked())
-            merkeZugang(zugang());
-        // Ein neuer Zielordner für den automatischen Export braucht dieselbe
-        // Zustimmung wie beim Export von Hand; sonst bleibt der alte.
-        if (const auto e = ladeExportEinstellungen(m_v);
-            m_live->isChecked() && e && e->ordner != zielordner() && !ordnerErlaubt(zielordner()))
-            m_ordner->setText(e->ordner);
-        merkeJeVeranstaltung();
-    });
+    Aufbau::verbinde(this);
     connect(m_hochladen, &QGroupBox::toggled, this, &HtmlExportDialog::aktualisiereExportKnopf);
     aktualisiereExportKnopf();
     resize(640, 700);
@@ -393,61 +543,6 @@ bool HtmlExportDialog::ordnerErlaubt(const QString &ordner)
                              .arg(QDir::toNativeSeparators(ordner)));
 }
 
-QWidget *HtmlExportDialog::bauePhasen(QWidget *eltern)
-{
-    auto *w = new QWidget(eltern);
-    auto *g = new QGridLayout(w);
-    g->setContentsMargins(0, 0, 0, 0);
-    auto *was = new QLabel(tr("Was je Turnier erscheint, abhängig vom Stand dieses Turniers:"), w);
-    was->setWordWrap(true);
-    g->addWidget(was, 0, 0, 1, 4);
-    const std::array spalten{tr("Vor dem Start"), tr("Nach dem Start"), tr("Nach dem Ende")};
-    for (int p = 0; p < 3; ++p)
-    {
-        auto *kopf = new QLabel(spalten[static_cast<std::size_t>(p)], w);
-        if (p == 1)
-            kopf->setToolTip(tr("Ab der ersten Runde. Während des Check-ins gilt noch „Vor dem Start“."));
-        g->addWidget(kopf, 1, p + 1, Qt::AlignHCenter);
-    }
-    struct Zeile {
-        QString text;
-        std::array<bool, 3> moeglich; // ein Ergebnis gibt es nicht vor dem Start, die Wertungstabelle erst am Ende
-    };
-    const std::array<Zeile, 5> zeilen{{{tr("Turnierleitung und Wertungsrichter"), {true, true, true}},
-                                       {tr("Startliste"), {true, true, true}},
-                                       {tr("Zwischenstand und Ergebnis"), {false, true, true}},
-                                       {tr("Vor- und Zwischenrunden mit Kreuzen"), {false, true, true}},
-                                       {tr("Wertungstabelle der Endrunde"), {false, false, true}}}};
-    for (std::size_t z = 0; z < zeilen.size(); ++z) {
-        const int reihe = static_cast<int>(z) + 2;
-        g->addWidget(new QLabel(zeilen[z].text, w), reihe, 0);
-        for (std::size_t p = 0; p < 3; ++p) {
-            if (!zeilen[z].moeglich[p]) {
-                g->addWidget(new QLabel(QStringLiteral("–"), w), reihe, static_cast<int>(p) + 1, Qt::AlignHCenter);
-                continue;
-            }
-            auto *c = new QCheckBox(w);
-            c->setAccessibleName(QStringLiteral("%1: %2").arg(zeilen[z].text, spalten[p]));
-            c->setToolTip(c->accessibleName());
-            g->addWidget(c, reihe, static_cast<int>(p) + 1, Qt::AlignHCenter);
-            m_phasen[z][p] = c;
-        }
-    }
-    m_ende = new QComboBox(w);
-    m_ende->setObjectName(QStringLiteral("turnierendeOnline"));
-    m_ende->addItem(tr("sobald die Endrunde vollständig gewertet ist"), false);
-    m_ende->addItem(tr("erst mit „Turnier abschließen“ (nach der Siegerehrung)"), true);
-    m_ende->setToolTip(tr("Solange das Turnier nicht abgeschlossen ist, steht auf den Seiten nur, dass die Endrunde "
-                          "läuft, auch bei einem Export der ganzen Veranstaltung. Bei der ersten Wahl erscheint das Ergebnis, "
-                          "sobald die Endrunde ausgewertet ist."));
-    auto *endeText = new QLabel(tr("„Nach dem Ende“ beginnt"), w);
-    endeText->setBuddy(m_ende);
-    g->addWidget(endeText, 7, 0);
-    g->addWidget(m_ende, 7, 1, 1, 3);
-    g->setColumnStretch(0, 1);
-    return w;
-}
-
 void HtmlExportDialog::setzePhasen(const HtmlPhasen &p, bool erstNachAbschluss)
 {
     const std::array zeilen{&p.deckblatt, &p.startliste, &p.ergebnis, &p.runden, &p.endrundentabelle};
@@ -466,66 +561,6 @@ HtmlPhasen HtmlExportDialog::phasen() const
         for (std::size_t i = 0; i < 3; ++i)
             (*zeilen[z])[i] = m_phasen[z][i] && m_phasen[z][i]->isChecked();
     return p;
-}
-
-QWidget *HtmlExportDialog::baueVorlage()
-{
-    auto *w = new QWidget(this);
-    auto *l = new QVBoxLayout(w);
-    auto *info = new QLabel(tr("Eigene Kopf- und Fußzeile (HTML) und ein eigenes CSS, z. B. mit Vereinslogo und Link "
-                               "zur Vereinsseite. Die Vorlage wird unverändert eingesetzt; Namen und Ergebnisse "
-                               "bleiben maskiert. Gilt nur für die Webseiten."),
-                            w);
-    info->setWordWrap(true);
-    l->addWidget(info);
-    m_vorlage = new QGroupBox(tr("Eigenes Layout verwenden"), w);
-    m_vorlage->setCheckable(true);
-    m_vorlage->setChecked(false);
-    auto *form = new QFormLayout(m_vorlage);
-    auto wahlZeile = [&](QLineEdit *&feld, const QString &platzhalter, bool ordner) {
-        auto *zeile = new QHBoxLayout;
-        feld = new QLineEdit(m_vorlage);
-        feld->setPlaceholderText(platzhalter);
-        auto *knopf = new QPushButton(tr("Wählen …"), m_vorlage);
-        zeile->addWidget(feld, 1);
-        zeile->addWidget(knopf);
-        QLineEdit *f = feld;
-        connect(knopf, &QPushButton::clicked, this, [this, f, ordner] {
-            const QString p = exportErsatz().dateiwahl ? exportErsatz().dateiwahl(f->text())
-                              : ordner ? QFileDialog::getExistingDirectory(this, tr("Vorlagenordner"), f->text())
-                                       : QFileDialog::getOpenFileName(this, tr("Eigenes CSS"), f->text(),
-                                                                      tr("Stildateien (*.css)"));
-            if (!p.isEmpty())
-                f->setText(p);
-        });
-        return zeile;
-    };
-    form->addRow(tr("Vorlagenordner"), wahlZeile(m_vorlageOrdner, tr("optional: kopf.html, fuss.html, stil.css, Bilder"), true));
-    form->addRow(tr("Eigenes CSS"), wahlZeile(m_vorlageCss, tr("optional, sonst stil.css aus dem Ordner"), false));
-    m_stilErsetzen = new QCheckBox(tr("Standardstil ersetzen (nur das eigene CSS einbinden)"), m_vorlage);
-    form->addRow(QString(), m_stilErsetzen);
-    m_vorlageKopf = new QPlainTextEdit(m_vorlage);
-    m_vorlageKopf->setPlaceholderText(tr("z. B. <a href=\"https://…\"><img src=\"vorlage-logo.png\" alt=\"\"> {{titel}}</a>"));
-    m_vorlageKopf->setMaximumHeight(80);
-    m_vorlageFuss = new QPlainTextEdit(m_vorlage);
-    m_vorlageFuss->setPlaceholderText(tr("optional, sonst fuss.html aus dem Ordner"));
-    m_vorlageFuss->setMaximumHeight(80);
-    form->addRow(tr("Kopfzeile (HTML)"), m_vorlageKopf);
-    form->addRow(tr("Fußzeile (HTML)"), m_vorlageFuss);
-    l->addWidget(m_vorlage);
-    QStringList platzhalter;
-    for (const auto &[name, bedeutung] : htmlVorlagenPlatzhalter())
-        platzhalter << QStringLiteral("<code>%1</code> %2").arg(esc(name), esc(bedeutung));
-    auto *hilfe = new QLabel(tr("Platzhalter in Kopf- und Fußzeile:") + QStringLiteral("<br>")
-                                 + platzhalter.join(QStringLiteral("<br>"))
-                                 + QStringLiteral("<br>")
-                                 + tr("Bilder aus dem Vorlagenordner heißen im Export „vorlage-&lt;Dateiname&gt;“."),
-                             w);
-    hilfe->setTextFormat(Qt::RichText);
-    hilfe->setWordWrap(true);
-    l->addWidget(hilfe);
-    l->addStretch();
-    return w;
 }
 
 void HtmlExportDialog::fuelleAuswahl()

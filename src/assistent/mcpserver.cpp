@@ -179,46 +179,62 @@ void McpServer::abonniere(const QJsonValue &id, const QJsonObject &params)
         antworte(id, {{kMeta, QJsonObject{{kMetaAbo, id}}}}, true);
 }
 
-void McpServer::anfrage(const QJsonValue &id, const QString &methode, const QJsonObject &params)
+void McpServer::fuehreEin(const QJsonValue &id, const QJsonObject &params)
 {
-    const QJsonObject meta = params[kMeta].toObject();
-    const bool neu = meta.contains(kMetaFassung);
-    if (methode == QLatin1String("initialize") && !neu) {
-        m_alt = true;
-        merkeClient(params["clientInfo"].toObject());
-        const QString gewuenscht = params["protocolVersion"].toString();
-        return antworte(id,
-                        {{"protocolVersion", alteFassungen().contains(gewuenscht) ? gewuenscht : alteFassungen().first()},
-                         {"capabilities", faehigkeiten()},
-                         {"serverInfo", serverInfo()},
-                         {"instructions", m_anleitung}},
-                        false);
-    }
-    if (!pruefeFassung(id, meta))
-        return;
+    m_alt = true;
+    merkeClient(params["clientInfo"].toObject());
+    const QString gewuenscht = params["protocolVersion"].toString();
+    antworte(id,
+             {{"protocolVersion", alteFassungen().contains(gewuenscht) ? gewuenscht : alteFassungen().first()},
+              {"capabilities", faehigkeiten()},
+              {"serverInfo", serverInfo()},
+              {"instructions", m_anleitung}},
+             false);
+}
 
-    if (neu && methode == QLatin1String("server/discover"))
-        return antworte(id,
+// Anfragen ohne Rückfrage beim Programm; false: eine andere Anfrage.
+bool McpServer::beantworteSofort(const QJsonValue &id, const QString &methode, bool neu)
+{
+    if (neu && methode == QLatin1String("server/discover")) {
+        antworte(id,
                         {{"supportedVersions", QJsonArray{QLatin1String(kFassung)}},
                          {"capabilities", faehigkeiten()},
                          {"instructions", m_anleitung},
                          {"ttlMs", 3600000},
                          {"cacheScope", "private"}},
                         true);
-    if (!neu && methode == QLatin1String("ping"))
-        return antworte(id, {}, false);
+        return true;
+    }
+    if (!neu && methode == QLatin1String("ping")) {
+        antworte(id, {}, false);
+        return true;
+    }
+    return false;
+}
+
+bool McpServer::vergeben(const QString &k) const
+{
+    return m_offen.contains(k) || std::any_of(m_abos.cbegin(), m_abos.cend(), [&k](const QJsonValue &a) { return schluessel(a) == k; });
+}
+
+void McpServer::anfrage(const QJsonValue &id, const QString &methode, const QJsonObject &params)
+{
+    const QJsonObject meta = params[kMeta].toObject();
+    const bool neu = meta.contains(kMetaFassung);
+    if (methode == QLatin1String("initialize") && !neu)
+        return fuehreEin(id, params);
+    if (!pruefeFassung(id, meta))
+        return;
+
+    if (beantworteSofort(id, methode, neu))
+        return;
 
     const QString k = schluessel(id);
-    const auto vergeben = [&] {
-        return m_offen.contains(k) || std::any_of(m_abos.cbegin(), m_abos.cend(), [&k](const QJsonValue &a) { return schluessel(a) == k; });
-    };
-    if (vergeben())
+    if (vergeben(k))
         return fehler(id, kUngueltig, QStringLiteral("Diese id gehört zu einer laufenden Anfrage."));
 
-    if (neu && methode == QLatin1String("subscriptions/listen")) {
-        abonniere(id, params);
-        return;
-    }
+    if (neu && methode == QLatin1String("subscriptions/listen"))
+        return abonniere(id, params);
     const bool liste = methode == QLatin1String("tools/list");
     if (!liste && methode != QLatin1String("tools/call"))
         return fehler(id, kMethodeFehlt, QStringLiteral("Unbekannte Methode."));
