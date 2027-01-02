@@ -6,11 +6,13 @@
 // Veranstaltungsdatei gespeichert.
 #pragma once
 
+#include "arbeitsseiten.h"
 #include "auswahl.h"
 #include "checkin.h"
 #include "druckdialog.h"
 #include "druck/druck.h"
 #include "einstellungsseiten.h"
+#include "fensterrahmen.h"
 #include "fensterzugang.h"
 #include "kern/modell.h"
 #include "kern/regelwerk.h"
@@ -18,11 +20,12 @@
 #include "seiten.h"
 #include "seitenart.h"
 #include "seitensperre.h"
+#include "seitenwahl.h"
 #include "stammseiten.h"
 #include "startgeldzuweisung.h"
 #include "turnierfenster.h"
+#include "veranstaltungsregelwerk.h"
 #include "videoausgabe.h"
-#include "server/digisuche.h"
 #include "server/webserver.h"
 
 #include <memory>
@@ -49,8 +52,6 @@ class QStackedWidget;
 class QStatusBar;
 class QTimer;
 class QTreeWidget;
-class QToolBar;
-class QVBoxLayout;
 class QJsonObject;
 
 namespace tz {
@@ -70,7 +71,10 @@ class Seitenleiste;
 struct Veranstaltungsbefund;
 struct Teamaenderung;
 class ZeitplanSeite;
-class NativRahmen;
+class Netzansicht;
+class Nuransicht;
+class Serverbetrieb;
+class Videobetrieb;
 class NetzAnbindung;
 class UpdateAnbindung;
 class AssistentAnbindung;
@@ -109,9 +113,9 @@ public:
     // Im Netz nur, solange niemand Turnierliste oder Flächen bearbeitet; Grund oder leer. Danach vorbereitungLoslassen().
     QString vorbereitungHalten();
     void vorbereitungLoslassen();
-    VideoSteuerung *video() const { return m_video; }
+    VideoSteuerung *video() const; // nullptr = kein Videofenster offen
     // Verdeckt QMainWindow::statusBar(): Mit nativem Rahmen steht die Zeile unter der Arbeitsseite.
-    QStatusBar *statusBar() const { return m_statuszeile ? m_statuszeile : QMainWindow::statusBar(); }
+    QStatusBar *statusBar() const { return m_rahmen && m_rahmen->statuszeile() ? m_rahmen->statuszeile() : QMainWindow::statusBar(); }
     // Arbeitsplatz: nur Ansicht (alle Bearbeitungswege gesperrt, nichts wird
     // gespeichert). Einschalten verlässt die offene Veranstaltung (speichert
     // sie vorher); false, wenn das scheitert.
@@ -156,19 +160,19 @@ public:
     RundenSeite *rundenSeite() const;
     EndrundeSeite *endrundeSeite() const;
     ErgebnisSeite *ergebnisSeite() const;
-    TurnierSeite *turnierSeite() const { return m_turnierSeite; }
-    VeranstaltungSeite *veranstaltungSeite() const { return m_veranstaltungSeite; }
+    TurnierSeite *turnierSeite() const { return m_seiten.turnier; }
+    VeranstaltungSeite *veranstaltungSeite() const { return m_seiten.veranstaltung; }
     StartlisteSeite *startlisteSeite() const;
-    StarterSeite *starterSeite() const { return m_starter; }
-    WertungsrichterSeite *wertungsrichterSeite() const { return m_wertungsrichter; }
-    TurniereSeite *turniereSeite() const { return m_turniere; }
-    UebersichtSeite *uebersichtSeite() const { return m_uebersicht; }
-    ZeitplanSeite *zeitplanSeite() const { return m_zeitplan; }
-    PersonalplanSeite *personalplanSeite() const { return m_personalplan; }
+    StarterSeite *starterSeite() const { return m_seiten.starter; }
+    WertungsrichterSeite *wertungsrichterSeite() const { return m_seiten.wertungsrichter; }
+    TurniereSeite *turniereSeite() const { return m_seiten.turniere; }
+    UebersichtSeite *uebersichtSeite() const { return m_seiten.uebersicht; }
+    ZeitplanSeite *zeitplanSeite() const { return m_seiten.zeitplan; }
+    PersonalplanSeite *personalplanSeite() const { return m_seiten.personalplan; }
     Pruefungsfenster *zeigePruefung();                  // „Veranstaltung prüfen“ (nicht modal)
     void zeigeBefund(const Veranstaltungsbefund &b);    // Sprung zur betroffenen Stelle
-    FlaechenSeite *flaechenSeite() const { return m_flaechen; }
-    PanelSeite *panelSeite() const { return m_panels; }
+    FlaechenSeite *flaechenSeite() const { return m_seiten.flaechen; }
+    PanelSeite *panelSeite() const { return m_seiten.panels; }
     QLineEdit *turnierFilter() const;
     QComboBox *tagFilter() const;
     QComboBox *flaechenFilter() const;
@@ -211,21 +215,21 @@ public:
     void oeffneEsvDatei(int turnier, bool ausfall);
     QTreeWidget *turnierNavigation() const;
 
-    bool regelwerkGeladen() const { return !m_regelwerk.wettbewerbsarten.empty(); }
+    bool regelwerkGeladen() const { return !m_regelwerk->regeln().wettbewerbsarten.empty(); }
     // Prüfsummen-Abweichung beim Öffnen (ADR „Regelwerk als Daten“): Rückfrage
     // „beim gespeicherten Stand bleiben?“; Ersatz für den Selbsttest.
-    void setzeRegelwerkRueckfrage(std::function<bool(const QString &, const QString &)> f) { m_regelwerkFrage = std::move(f); }
+    void setzeRegelwerkRueckfrage(std::function<bool(const QString &, const QString &)> f) { m_regelwerk->setzeFrage(std::move(f)); }
     // Hinweis ohne Wahl (Altdatei ohne eingebetteten Stand); Ersatz für Tests/Selbsttest.
-    void setzeRegelwerkMeldung(std::function<void(const QString &, const QString &)> f) { m_regelwerkMeldung = std::move(f); }
+    void setzeRegelwerkMeldung(std::function<void(const QString &, const QString &)> f) { m_regelwerk->setzeMeldung(std::move(f)); }
     // Die Datei steht als „auf einem anderen Rechner geöffnet“ da: trotzdem öffnen? Ersatz für den Selbsttest.
     void setzeSperrfrage(std::function<bool(const QString &, const QString &)> f);
     // Ein anderer hat die Datei geändert, seit dieses Fenster sie gelesen oder geschrieben hat: seinen Stand
     // als Sicherung ablegen und mit dem hier gezeigten überschreiben.
     bool ueberschreibeFremdes(QString *fehler = nullptr);
     // Lader-Warnungen der Regeldateien beim Start (unbekannte Zusatzfelder).
-    QStringList regelwerkWarnungen() const { return m_regelwerkWarnungen; }
-    QString regelwerkHinweis() const { return m_regelwerkHinweis; }
-    const Regelwerk &regelwerk() const { return m_regelwerk; }
+    QStringList regelwerkWarnungen() const { return m_regelwerk->warnungen(); }
+    QString regelwerkHinweis() const { return m_regelwerk->hinweis(); }
+    const Regelwerk &regelwerk() const { return m_regelwerk->regeln(); }
 
     // Drucken: jeder Weg endet in der Vorschau (zeigeVorschau), siehe vorschau.h.
     void druckeListe(Liste liste, int turnier);         // Vorschau einer Liste
@@ -298,86 +302,42 @@ private:
     void wechsleSprache();
     void fuelleOffeneListe();
     void aktualisiereNavigationsfarben();
-    // Nativer Rahmen (nativ/nativrahmen.h): Die Qt-Bäume bleiben das Modell der
-    // Navigation, der Rahmen zeigt sie an und meldet Klicks zurück.
-    void verbindeRahmen();
+    void rahmenaktion(const QString &name);
     int gewaehltesTurnier() const;
     QString druckOrdner() const;
     void neuesTurnier();
     // nutzer = false: Änderung aus dem Netz, Filter und Rollstand bleiben.
     void baueNavigation(Seitenart art, int turnier, bool nutzer = true);
-    // Gezeigte Seite unabhängig von Baum und Index, um sie nach einem Wechsel
-    // des Modells wiederzufinden.
-    struct Seitenwahl {
-        Seitenart art;
-        int turnierId = 0;
-        int index = -1; // Turnier
-    };
     Seitenwahl seitenwahl() const;
     // Dieselbe Seite nach dem Modellwechsel; Turnier weg: Übersicht mit Meldung.
-    void zeigeWieder(Seitenwahl w);
+    void zeigeWieder(const Seitenwahl &w);
     void zieheLeisteNach();
-    void ladeSeite(Seitenart art, int turnier); // die in der Leiste gewählte
     void bearbeitet();
-    void bearbeitetAmArbeitsplatz();
-    void zeigeTurnierNeu(int turnierId);
-    void zieheFensterNach(const QList<int> &vorher);
-    void uebernehmeNebenEingabe(const Veranstaltung &v, const Seitenwahl &gezeigt, const QList<int> &vorher);
     void startgelderFestlegen();
     void aktualisiereTitel();
     void fehler(const QString &titel, const QString &text);
 
     Veranstaltung m_veranstaltung;
-    Regelwerk m_regelwerk;                       // Regelwerk der Fassung der Veranstaltung
-    std::function<bool(const QString &, const QString &)> m_regelwerkFrage;
-    std::function<void(const QString &, const QString &)> m_regelwerkMeldung;
-    QStringList m_regelwerkWarnungen;
-    QString m_regelwerkHinweis;
-    bool pruefeRegelwerksstand(Veranstaltung &v);
-    void waehleRegelwerk();
+    std::unique_ptr<Veranstaltungsregelwerk> m_regelwerk; // Regelwerk der Fassung der Veranstaltung
     Kontext m_kontext;
     Startgeldverlauf m_startgeldVerlauf; // zum Zurücknehmen, nur für die geöffnete Veranstaltung
     Webserver m_server;
-    DigiSuche m_digiSuche; // die Digi-App findet diesen Rechner von selbst
-    QTimer *m_serverTakt = nullptr;
+    std::unique_ptr<Serverbetrieb> m_serverbetrieb;
+    Arbeitsseiten m_seiten;
 
-    QStackedWidget *m_zentral = nullptr;
-    QStatusBar *m_statuszeile = nullptr;
-    NativRahmen *m_rahmen = nullptr; // nullptr = Qt-Navigation
     AuswahlSeite *m_auswahl = nullptr;
     bool m_sprachwechsel = false;
-    QWidget *m_arbeit = nullptr;
     Seitenleiste *m_leiste = nullptr;
-    QStackedWidget *m_stapel = nullptr;
-    TurniereSeite *m_turniere = nullptr;
-    UebersichtSeite *m_uebersicht = nullptr;
-    ZeitplanSeite *m_zeitplan = nullptr;
-    PersonalplanSeite *m_personalplan = nullptr;
-    FlaechenSeite *m_flaechen = nullptr;
-    PanelSeite *m_panels = nullptr;
+    Fensterrahmen *m_rahmen = nullptr;
     bool m_ausNetz = false; // bearbeitet() für ein Turnier vom Arbeitsplatz: nur dessen Fenster nachladen
-    VeranstaltungSeite *m_veranstaltungSeite = nullptr;
-    WertungsrichterSeite *m_wertungsrichter = nullptr;
-    OffizielleSeite *m_offizielle = nullptr;
-    StarterSeite *m_starter = nullptr;
-    TurnierSeite *m_turnierSeite = nullptr;
-    StartlisteSeite *m_startliste = nullptr;
-    RundenSeite *m_runden = nullptr;
-    ErgebnisSeite *m_ergebnis = nullptr;
-    QLabel *m_adresse = nullptr;
     QPointer<Pruefungsfenster> m_pruefung;
-    void zeigeStartlisteNeu();
     bool m_wirdGeladen = false; // standGeaendert kommt vom Öffnen, nicht von einer Änderung
-    QPointer<VideoSteuerung> m_video;
 
     NetzAnbindung *m_netz = nullptr;     // Mehrplatz Stufe 2a
     UpdateAnbindung *m_update = nullptr;
     DiagnoseAnbindung *m_diagnose = nullptr;
     AssistentAnbindung *m_assistent = nullptr;
     bool m_nurAnsicht = false;
-    QToolBar *m_netzLeiste = nullptr;
-    QLabel *m_netzHinweis = nullptr;
-    QObject *m_ansichtsSperre = nullptr;
     void nurAnsichtAktionen();
     void schalteMenues(bool nurLesen);
     void merkeDruck(Liste liste, int turnier);
@@ -391,6 +351,9 @@ private:
     Ausgaben *m_ausgaben = nullptr;
     Seitenbereiche *m_bereiche = nullptr;
     Hauptmenue *m_menue = nullptr;
+    Videobetrieb *m_video = nullptr;
+    Nuransicht *m_ansicht = nullptr;
+    Netzansicht *m_netzansicht = nullptr;
     Turnierfensterliste *m_turnierfenster = nullptr;
     Digianbindung *m_digis = nullptr;
     Checkinbetrieb *m_checkin = nullptr;
@@ -399,28 +362,19 @@ private:
     Fensterzugang fensterzugang(); // für die herausgelösten Teile
 
     // Aufbau, in der Reihenfolge des Konstruktors
-    void meldeRegelwerkeAn();
     void baueTeile();
     void baueMenues();
     void richteServerEin();
     void verbindeKontext();
     void verbindeDruckUndCheckin();
     void verbindeAblaufaktionen();
-    bool sichereJetzt(Sicherungsanlass anlass, QString *fehler);
     QString veroeffentlicheSofort();
     void setzeProgrammstil();
     void baueLeiste();
-    void baueSeiten();
-    void verbindeUebersicht();
     QWidget *baueSeitenrahmen();
-    void baueArbeitsteiler(QWidget *seitenRahmen);
     void baueAuswahl();
-    void baueZentral(QWidget *seitenRahmen);
-    void baueNativeStatuszeile(QVBoxLayout *seitenLayout, QVBoxLayout *zentralLayout);
     void baueStatusanzeigen();
-    void baueTakte();
-    void zeigeSicherungen();
-    void baueHilfemenue();
+    void baueNetzansicht();
 
 protected:
     void closeEvent(QCloseEvent *e) override;

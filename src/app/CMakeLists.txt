@@ -45,6 +45,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ${TANZTURNIER_RAHMEN}
     hauptfenster.h
     hauptfenster.cpp
+    hilfemenue.h
+    hilfemenue.cpp
     hilfefenster.h
     hilfefenster.cpp
     ausgaben.h
@@ -55,6 +57,26 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     digianbindung.cpp
     netzuebernahme.h
     netzuebernahme.cpp
+    ansichtssperre.h
+    ansichtssperre.cpp
+    arbeitsseiten.h
+    arbeitsseiten.cpp
+    fensterrahmen.h
+    fensterrahmen.cpp
+    netzansicht.h
+    netzansicht.cpp
+    netzwege.h
+    netzwege.cpp
+    nuransicht.h
+    nuransicht.cpp
+    speicherziel.h
+    speicherziel.cpp
+    serverbetrieb.h
+    serverbetrieb.cpp
+    veranstaltungsregelwerk.h
+    veranstaltungsregelwerk.cpp
+    videobetrieb.h
+    videobetrieb.cpp
     sicherungsanzeige.h
     sicherungsanzeige.cpp
     standardmenues.h
@@ -382,6 +404,8 @@ add_library(ablauflogik STATIC digiabgabe.h digiabgabe.cpp esvnachlauf.h esvnach
     turnierfilter.h turnierfilter.cpp turniertitel.h turniertitel.cpp webstand.h webstand.cpp)
 target_include_directories(ablauflogik PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(ablauflogik PUBLIC kern daten server texte sprache Qt6::Core)
+# Anteil des Hauptfensters: gezeigte Seite wiederfinden, Fenstertitel
+target_sources(ablauflogik PRIVATE seitenwahl.h seitenwahl.cpp fenstertitel.h fenstertitel.cpp)
 # Anteil der Ablaufseite
 target_sources(ablauflogik PRIVATE namenstext.h namenstext.cpp papierstand.h papierstand.cpp zettelpruefung.h zettelpruefung.cpp
     auslosungstext.h auslosungstext.cpp gerichtstext.h gerichtstext.cpp statuszeile.h statuszeile.cpp
@@ -465,7 +489,7 @@ if(BUILD_TESTING)
     target_link_libraries(tst_netzteile PRIVATE netzbetrieb Qt6::Test)
     add_test(NAME tst_netzteile COMMAND tst_netzteile)
     # Logik ohne Oberfläche (ablauflogik); englische Texte liegen in sprache.
-    foreach(t tst_digiabgabe tst_esvnachlauf tst_netzabgleich tst_regelstandabgleich tst_seitenleistenstand tst_seitensperre tst_turnierfilter tst_turniertitel tst_webstand)
+    foreach(t tst_digiabgabe tst_esvnachlauf tst_netzabgleich tst_regelstandabgleich tst_seitenleistenstand tst_seitensperre tst_seitenwahl tst_turnierfilter tst_turniertitel tst_webstand)
         add_executable(${t} ${t}.cpp)
         target_include_directories(${t} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
         target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)
