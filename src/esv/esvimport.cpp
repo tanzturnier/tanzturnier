@@ -1052,237 +1052,322 @@ QString esvAbgleichGrund(const Veranstaltung &v)
     return {};
 }
 
+namespace {
+
+// Ein Starter der ESV beim Abgleich: wie ihn die ESV führt und unter welcher id er hier steht (0: noch nicht).
+struct Listenstarter {
+    const EsvStarter &es;
+    Starter neu;
+    QString name;
+    bool gruppe = false;
+    int id = 0;
+};
+
+// Die neu geladene Startliste der ESV mit der Veranstaltung abgleichen.
+class Startlistenabgleich {
+public:
+    Startlistenabgleich(Veranstaltung &v, const EsvVeranstaltungsdaten &daten, EsvAbgleichbericht &bericht) : m_v(v), m_daten(daten), m_b(bericht) {}
+
+    void gleicheAb()
+    {
+        uebernimmKennungen();
+        nenneGeaendert(m_v, m_daten.veranstaltung, m_b.hinweise);
+        sammleTurniere();
+        for (const EsvStarter &es : m_daten.startliste.starter)
+            gleicheStarterAb(es);
+        for (const int index : std::as_const(m_turniere))
+            entferneNichtGenannte(m_v.turniere[static_cast<std::size_t>(index)]);
+        entferneOhneMeldung();
+        nenneOffenes();
+        m_v.esv.status = m_daten.startliste.status;
+        m_v.esv.geladen = ss(QDateTime::currentDateTime().toString(Qt::ISODate));
+        merkeLizenzen(m_v, m_daten);
+        normalisiere(m_v);
+    }
+
+private:
+    Turnier *turnier(int esvId)
+    {
+        const auto it = m_turniere.constFind(esvId);
+        return it == m_turniere.constEnd() ? nullptr : &m_v.turniere[static_cast<std::size_t>(*it)];
+    }
+
+    void uebernimmKennungen()
+    {
+        for (Turnier &t : m_v.turniere)
+            for (const EsvTurnier &et : m_daten.veranstaltung.turniere)
+                if (ausDiesem(t, et) && !et.ranglistenId.isEmpty())
+                    t.esvRanglistenId = ss(et.ranglistenId);
+        // Die WDSF-Nummer kann bei der ESV nachträglich dazukommen.
+        for (Turnier &t : m_v.turniere)
+            for (const EsvTurnier &et : m_daten.veranstaltung.turniere)
+                if (ausDiesem(t, et) && et.wdsfTurnierId > 0)
+                    uebernimmWdsfNummer(t, et);
+    }
+    void uebernimmWdsfNummer(Turnier &t, const EsvTurnier &et)
+    {
+        if (t.wdsfNummer.empty()) {
+            const bool passt = setzeWdsfNummer(m_v, t, et);
+            m_b.hinweise << EsvVeranstaltungslader::tr("%1: WDSF-Nummer %2 aus der ESV übernommen.").arg(turnierKurz(t)).arg(et.wdsfTurnierId);
+            if (!passt)
+                m_b.hinweise << EsvVeranstaltungslader::tr("%1: Das Turnier läuft weiter nach den Regeln des DTV, weil schon Runden angelegt sind oder es mit einem anderen kombiniert ist.").arg(turnierKurz(t));
+        } else if (t.wdsfNummer != std::to_string(et.wdsfTurnierId)) {
+            m_b.hinweise << EsvVeranstaltungslader::tr("%1: Die ESV nennt die WDSF-Nummer %2, eingetragen ist %3; bitte prüfen.")
+                                .arg(turnierKurz(t)).arg(et.wdsfTurnierId).arg(QString::fromStdString(t.wdsfNummer));
+        }
+    }
+    void sammleTurniere()
+    {
+        for (std::size_t i = 0; i < m_v.turniere.size(); ++i) {
+            Turnier &t = m_v.turniere[i];
+            if (!t.ausEsv)
+                continue;
+            const int nummer = QString::fromStdString(t.turnierNummer).toInt();
+            m_turniere.insert(nummer, static_cast<int>(i));
+            t.esvNachmeldung = m_daten.startliste.nachmeldungen.contains(nummer);
+            t.digitaleAufstellung = m_daten.startliste.digitaleStartaufstellung.contains(nummer);
+            t.esvGesperrt.clear();
+        }
+    }
+
+    void gleicheStarterAb(const EsvStarter &es)
+    {
+        Listenstarter l{es, {}, {}};
+        bool betrifft = false;
+        for (const EsvMeldung &m : es.meldungen)
+            if (const Turnier *t = turnier(m.turnierId)) {
+                betrifft = true;
+                l.gruppe = l.gruppe || t->wettbewerbsart == "Formation" || t->wettbewerbsart == "FormationJMC" || t->wettbewerbsart == "SmallGroup";
+            }
+        if (!betrifft)
+            return;
+        if (!fuelleStarter(l.neu, es, l.gruppe)) {
+            m_b.hinweise << EsvVeranstaltungslader::tr("Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.").arg(es.id);
+            return;
+        }
+        l.name = QString::fromStdString(anzeigename(l.neu));
+        const Startertreffer treffer = findeTreffer(l);
+        l.id = treffer.starterId;
+        if (l.id) {
+            aktualisiereStarter(l, treffer.art);
+            nenneNeueStartkarte(l);
+        }
+        for (const EsvMeldung &em : es.meldungen)
+            if (Turnier *t = turnier(em.turnierId))
+                gleicheMeldungAb(l, em, *t);
+    }
+    // Schon da: an der Starter-ID; von Hand oder von der WDSF gemeldet: an DTV-Nummern und MIN.
+    Startertreffer findeTreffer(const Listenstarter &l)
+    {
+        Startertreffer treffer;
+        for (const EsvMeldung &m : l.es.meldungen)
+            if (Turnier *t = turnier(m.turnierId)) {
+                const Startertreffer x = findeGleichenStarter(m_v, l.neu, meldestelle(m_v, *t).turnier);
+                if (x.art > treffer.art)
+                    treffer = x;
+            }
+        return treffer;
+    }
+    void aktualisiereStarter(const Listenstarter &l, Gleichheit art)
+    {
+        Starter &s = *findeStarter(m_v, l.id);
+        if (art == Gleichheit::Teilweise)
+            m_b.hinweise << EsvVeranstaltungslader::tr("%1: als derselbe Starter geführt wie %2, erkannt nur an einem Teil der Nummern; bitte prüfen.")
+                                .arg(l.name, QString::fromStdString(anzeigename(s)));
+        const std::string bisher = anzeigename(s);
+        if (!ergaenzeStarter(m_v, s, l.neu, l.es, l.gruppe))
+            m_b.hinweise << EsvVeranstaltungslader::tr("%1: Die hier gewählte Aufstellung bleibt, sie weicht von der ESV ab; bitte unter „Aufstellungen …“ prüfen.")
+                                .arg(l.name);
+        if (anzeigename(s) != bisher)
+            s.kurzname.clear(); // von Hand zum alten Namen eingetragen
+        ++m_b.aktualisiert;
+    }
+    void nenneNeueStartkarte(const Listenstarter &l)
+    {
+        const Starter &s = *findeStarter(m_v, l.id);
+        for (const EsvMeldung &m : l.es.meldungen) {
+            Turnier *t = turnier(m.turnierId);
+            if (!t || !m_daten.startliste.digitaleStartaufstellung.contains(m.turnierId))
+                continue;
+            if (const int geprueft = vorliegendeStartkarte(*meldestelle(m_v, *t).turnier, s); s.startkarteEsv > geprueft) {
+                m_b.hinweise << EsvVeranstaltungslader::tr("%1: Die ESV führt Startkarte Version %2, geprüft ist Version %3. Sie gilt weiter, bis unter "
+                                                           "„Aufstellungen …“ die neue als geprüft bestätigt ist.")
+                                    .arg(l.name).arg(s.startkarteEsv).arg(geprueft);
+                return;
+            }
+        }
+    }
+
+    void gleicheMeldungAb(Listenstarter &l, const EsvMeldung &em, Turnier &t)
+    {
+        const Meldestelle ort = meldestelle(m_v, t);
+        Meldung *m = l.id ? meldungVon(*ort.turnier, l.id) : nullptr;
+        if (m && umgemeldet(l, em, ort, *m)) {
+            // Ab- oder nachgemeldet bleibt sie; eine Abmeldung aus der ESV hebt der Abgleich unten auf.
+            m->ursprungTurnierId = ort.ursprung;
+            m_b.hinweise << EsvVeranstaltungslader::tr("%1: bei der ESV zu %2 umgemeldet.").arg(l.name, turnierKurz(t));
+        }
+        if (m && m->ursprungTurnierId != ort.ursprung) {
+            m_b.hinweise << EsvVeranstaltungslader::tr("%1 ist im kombinierten Turnier schon gemeldet; die Meldung zu %2 bleibt weg.").arg(l.name, turnierKurz(t));
+            return;
+        }
+        // In einer älteren Datei im Partner liegen geblieben: hier nicht noch einmal anlegen.
+        if (!m && l.id && !kombinationSperrtMeldung(m_v, t, l.id).empty()) {
+            m_b.hinweise << l.name + QStringLiteral(": ") + QString::fromStdString(kombinationSperrtMeldung(m_v, t, l.id));
+            return;
+        }
+        if (!m && l.id && !gestartet(*ort.turnier) && meldungVon(t, l.id))
+            m = &melde(m_v, t, l.id);
+        if (m)
+            m_genannt.insert({t.id, l.id});
+        if (gestartet(*ort.turnier)) {
+            if (!m || em.startsperre || em.meldung == (m->status == Meldestatus::Abgemeldet))
+                m_b.hinweise << EsvVeranstaltungslader::tr("%1: %2 hat begonnen, die Meldung bleibt dort unverändert.").arg(l.name, turnierKurz(t));
+        } else if (em.startsperre) {
+            sperre(l, t, ort, m != nullptr);
+        } else if (m) {
+            uebernimmMeldestand(l, em, t, *m);
+        } else {
+            meldeNeu(l, em, t, ort);
+        }
+    }
+    // Bei der ESV von einem der gemeinsam getanzten Turniere in das andere umgemeldet.
+    bool umgemeldet(const Listenstarter &l, const EsvMeldung &em, const Meldestelle &ort, const Meldung &m)
+    {
+        if (m.ursprungTurnierId == ort.ursprung || !m.ausEsv || !em.meldung || em.startsperre || gestartet(*ort.turnier))
+            return false;
+        return std::none_of(l.es.meldungen.begin(), l.es.meldungen.end(), [&](const EsvMeldung &x) {
+            const Turnier *t = turnier(x.turnierId);
+            return x.meldung && t && t->id == ursprungDerMeldung(*ort.turnier, m);
+        });
+    }
+    void sperre(const Listenstarter &l, Turnier &t, const Meldestelle &ort, bool gemeldet)
+    {
+        m_b.hinweise << gesperrtText(l.es, t);
+        if (istWdsfTurnier(t))
+            t.esvGesperrt.push_back(l.neu);
+        if (gemeldet) {
+            entferneMeldung(*ort.turnier, l.id);
+            ++m_b.gesperrt;
+        }
+    }
+    void uebernimmMeldestand(const Listenstarter &l, const EsvMeldung &em, const Turnier &t, Meldung &m)
+    {
+        const bool abgemeldet = m.status == Meldestatus::Abgemeldet;
+        if (!em.meldung && !abgemeldet) {
+            if (m.anwesenheit == Anwesenheit::Anwesend) {
+                m_b.hinweise << EsvVeranstaltungslader::tr("%1: laut ESV zu %2 abgemeldet, hier aber eingecheckt; bitte prüfen.").arg(l.name, turnierKurz(t));
+            } else {
+                m.status = Meldestatus::Abgemeldet;
+                m.abmeldungAusEsv = true;
+                ++m_b.abgemeldet;
+            }
+        } else if (em.meldung && abgemeldet && m.abmeldungAusEsv) {
+            m.status = Meldestatus::Regulaer;
+            ++m_b.neu;
+        } else if (em.meldung && abgemeldet) {
+            // Entschuldigt im Programm geht vor (1.2.3, 1.2.10).
+            m_b.hinweise << EsvVeranstaltungslader::tr("%1: im Programm zu %2 abgemeldet, laut ESV gemeldet; die Abmeldung bleibt.").arg(l.name, turnierKurz(t));
+        }
+        m.ausEsv = true;
+        m.meldedatum = ss(em.bestaetigt.toString(Qt::ISODate));
+        if (m.status != Meldestatus::Abgemeldet)
+            m.abmeldungAusEsv = false;
+    }
+    void meldeNeu(Listenstarter &l, const EsvMeldung &em, Turnier &t, const Meldestelle &ort)
+    {
+        if (!l.id) {
+            l.neu.id = l.id = naechsteId(m_v.starter);
+            m_v.starter.push_back(l.neu);
+        }
+        const auto nurWdsf = [&](const Meldung &x) {
+            const Starter *s = findeStarter(m_v, x.starterId);
+            return x.wdsfTeilnehmer > 0 && s && !s->ausEsv;
+        };
+        if (em.meldung && istWdsfTurnier(t) && ohneWdsfNummer(*findeStarter(m_v, l.id)) && !m_ohneMin.contains(l.name)
+            && std::any_of(ort.turnier->meldungen.begin(), ort.turnier->meldungen.end(), nurWdsf))
+            m_ohneMin << l.name;
+        Meldung &dazu = melde(m_v, t, l.id);
+        dazu.ausEsv = true;
+        dazu.meldedatum = ss(em.bestaetigt.toString(Qt::ISODate));
+        dazu.status = em.meldung ? Meldestatus::Regulaer : Meldestatus::Abgemeldet;
+        dazu.abmeldungAusEsv = !em.meldung;
+        m_genannt.insert({t.id, l.id});
+        ++(em.meldung ? m_b.neu : m_b.abgemeldet);
+        if (em.startNr > 0 && !setzeStartnummer(m_v, *ort.turnier, l.id, em.startNr))
+            m_b.hinweise << EsvVeranstaltungslader::tr("%1: Startnummer %2 der ESV ist schon vergeben; es bleibt bei %3.").arg(l.name).arg(em.startNr).arg(dazu.startnummer);
+    }
+
+    // Was die ESV nicht mehr nennt, fällt weg; von Hand Gemeldetes und begonnene Turniere bleiben.
+    void entferneNichtGenannte(Turnier &t)
+    {
+        const Meldestelle ort = meldestelle(m_v, t);
+        if (gestartet(*ort.turnier))
+            return;
+        std::vector<int> weg;
+        for (const Meldung &m : ort.turnier->meldungen)
+            if (m.ausEsv && m.ursprungTurnierId == ort.ursprung && !m_genannt.count({t.id, m.starterId}))
+                weg.push_back(m.starterId);
+        for (const int id : weg) {
+            Meldung *m = meldungVon(*ort.turnier, id);
+            const QString name = QString::fromStdString(anzeigename(*findeStarter(m_v, id)));
+            if (m->anwesenheit == Anwesenheit::Anwesend) {
+                m_b.hinweise << EsvVeranstaltungslader::tr("%1: laut ESV nicht mehr zu %2 gemeldet, hier aber eingecheckt; bitte prüfen.").arg(name, turnierKurz(t));
+            } else if (m->wdsfTeilnehmer > 0) {
+                m->ausEsv = false;
+                m_b.hinweise << EsvVeranstaltungslader::tr("%1: laut ESV nicht mehr zu %2 gemeldet, steht aber in der Startliste der WDSF; die Meldung bleibt.").arg(name, turnierKurz(t));
+            } else {
+                entferneMeldung(*ort.turnier, id);
+                m_b.hinweise << EsvVeranstaltungslader::tr("%1: laut ESV nicht mehr zu %2 gemeldet, Meldung entfernt.").arg(name, turnierKurz(t));
+                ++m_b.entfernt;
+            }
+        }
+    }
+    // Starter der ESV ohne eine einzige Meldung, sofern keine Buchung an ihnen hängt.
+    void entferneOhneMeldung()
+    {
+        std::vector<int> ohne;
+        for (const Starter &s : m_v.starter)
+            if (s.ausEsv && std::none_of(m_v.turniere.begin(), m_v.turniere.end(), [&](const Turnier &t) { return meldungVon(t, s.id) != nullptr; })
+                && zahlungenDesStarters(m_v, s.id).empty())
+                ohne.push_back(s.id);
+        for (const int id : ohne)
+            entferneStarter(m_v, id);
+    }
+    void nenneOffenes()
+    {
+        for (const EsvTurnier &et : m_daten.veranstaltung.turniere)
+            if (!m_turniere.contains(et.id) && esvTurnierUebernehmbar(et))
+                m_b.hinweise << EsvVeranstaltungslader::tr("%1 (ESV-Nr. %2) steht bei der ESV, aber nicht in dieser Veranstaltung.").arg(esvTurnierKurz(et)).arg(et.id);
+        if (!m_ohneMin.isEmpty())
+            m_b.hinweise.prepend(EsvVeranstaltungslader::tr("Die ESV nennt zu diesen Startern keine MIN (bei Teams: im Programm fehlt die WDSF-Kennung): %1. Sie lassen sich nicht "
+                                     "mit der Startliste der WDSF abgleichen und werden neu angelegt. Stehen sie dort auch, sind sie danach doppelt: "
+                                     "vorher beim Starter der WDSF die DTV-Nummern oder die Paar- bzw. Teamnummer nachtragen.")
+                                   .arg(m_ohneMin.join(QStringLiteral("; "))));
+        for (const int index : std::as_const(m_turniere))
+            if (const Turnier &t = m_v.turniere[static_cast<std::size_t>(index)]; istWdsfTurnier(t))
+                if (const QStringList l = doppeltGemeldet(m_v, t); !l.isEmpty())
+                    m_b.hinweise << EsvVeranstaltungslader::tr("%1: doppelt gemeldet (gleiche DTV-Nummer oder MIN), bitte prüfen: %2.").arg(turnierKurz(t), l.join(QStringLiteral("; ")));
+    }
+
+    Veranstaltung &m_v;
+    const EsvVeranstaltungsdaten &m_daten;
+    EsvAbgleichbericht &m_b;
+    QHash<int, int> m_turniere; // ESV-Turnier-ID → Index
+    QStringList m_ohneMin; // neu aus der ESV in ein Turnier mit Startern der WDSF, ohne gemeinsame Nummer
+    std::set<std::pair<int, int>> m_genannt; // Turnier-ID, Starter-ID
+};
+
+} // namespace
+
 EsvAbgleichbericht aktualisiereAusEsv(Veranstaltung &v, const EsvVeranstaltungsdaten &daten)
 {
     EsvAbgleichbericht b;
     b.fehler = esvAbgleichGrund(v);
     if (b.fehler.isEmpty() && daten.startliste.starter.isEmpty())
         b.fehler = EsvVeranstaltungslader::tr("Die ESV liefert eine leere Startliste. Der vorhandene Stand bleibt.");
-    if (!b.fehler.isEmpty())
-        return b;
-
-    for (Turnier &t : v.turniere)
-        for (const EsvTurnier &et : daten.veranstaltung.turniere)
-            if (t.ausEsv && t.turnierNummer == std::to_string(et.id) && !et.ranglistenId.isEmpty())
-                t.esvRanglistenId = ss(et.ranglistenId);
-    // Die WDSF-Nummer kann bei der ESV nachträglich dazukommen.
-    for (Turnier &t : v.turniere)
-        for (const EsvTurnier &et : daten.veranstaltung.turniere)
-            if (t.ausEsv && t.turnierNummer == std::to_string(et.id) && et.wdsfTurnierId > 0) {
-                if (t.wdsfNummer.empty()) {
-                    const bool passt = setzeWdsfNummer(v, t, et);
-                    b.hinweise << EsvVeranstaltungslader::tr("%1: WDSF-Nummer %2 aus der ESV übernommen.").arg(turnierKurz(t)).arg(et.wdsfTurnierId);
-                    if (!passt)
-                        b.hinweise << EsvVeranstaltungslader::tr("%1: Das Turnier läuft weiter nach den Regeln des DTV, weil schon Runden angelegt sind oder es mit einem anderen kombiniert ist.").arg(turnierKurz(t));
-                } else if (t.wdsfNummer != std::to_string(et.wdsfTurnierId)) {
-                    b.hinweise << EsvVeranstaltungslader::tr("%1: Die ESV nennt die WDSF-Nummer %2, eingetragen ist %3; bitte prüfen.")
-                                      .arg(turnierKurz(t)).arg(et.wdsfTurnierId).arg(QString::fromStdString(t.wdsfNummer));
-                }
-            }
-    nenneGeaendert(v, daten.veranstaltung, b.hinweise);
-    QHash<int, int> turniere; // ESV-Turnier-ID → Index
-    for (std::size_t i = 0; i < v.turniere.size(); ++i) {
-        Turnier &t = v.turniere[i];
-        if (!t.ausEsv)
-            continue;
-        const int nummer = QString::fromStdString(t.turnierNummer).toInt();
-        turniere.insert(nummer, static_cast<int>(i));
-        t.esvNachmeldung = daten.startliste.nachmeldungen.contains(nummer);
-        t.digitaleAufstellung = daten.startliste.digitaleStartaufstellung.contains(nummer);
-        t.esvGesperrt.clear();
-    }
-    QStringList ohneMin; // neu aus der ESV in ein Turnier mit Startern der WDSF, ohne gemeinsame Nummer
-    std::set<std::pair<int, int>> genannt; // Turnier-ID, Starter-ID
-    for (const EsvStarter &es : daten.startliste.starter) {
-        bool gruppe = false, betrifft = false;
-        for (const EsvMeldung &m : es.meldungen)
-            if (const auto it = turniere.constFind(m.turnierId); it != turniere.constEnd()) {
-                const std::string &art = v.turniere[static_cast<std::size_t>(*it)].wettbewerbsart;
-                betrifft = true;
-                gruppe = gruppe || art == "Formation" || art == "FormationJMC" || art == "SmallGroup";
-            }
-        Starter neu;
-        if (!betrifft)
-            continue;
-        if (!fuelleStarter(neu, es, gruppe)) {
-            b.hinweise << EsvVeranstaltungslader::tr("Starter %1 der ESV kommt ohne Personen und ohne Team; nicht übernommen.").arg(es.id);
-            continue;
-        }
-        // Schon da: an der Starter-ID; von Hand oder von der WDSF gemeldet: an DTV-Nummern und MIN.
-        Startertreffer treffer;
-        for (const EsvMeldung &m : es.meldungen)
-            if (const auto it = turniere.constFind(m.turnierId); it != turniere.constEnd()) {
-                const Startertreffer t = findeGleichenStarter(v, neu, meldestelle(v, v.turniere[static_cast<std::size_t>(*it)]).turnier);
-                if (t.art > treffer.art)
-                    treffer = t;
-            }
-        int id = treffer.starterId;
-        const QString name = QString::fromStdString(anzeigename(neu));
-        if (id) {
-            Starter &s = *findeStarter(v, id);
-            if (treffer.art == Gleichheit::Teilweise)
-                b.hinweise << EsvVeranstaltungslader::tr("%1: als derselbe Starter geführt wie %2, erkannt nur an einem Teil der Nummern; bitte prüfen.")
-                                  .arg(name, QString::fromStdString(anzeigename(s)));
-            const std::string bisher = anzeigename(s);
-            if (!ergaenzeStarter(v, s, neu, es, gruppe))
-                b.hinweise << EsvVeranstaltungslader::tr("%1: Die hier gewählte Aufstellung bleibt, sie weicht von der ESV ab; bitte unter „Aufstellungen …“ prüfen.")
-                                  .arg(name);
-            if (anzeigename(s) != bisher)
-                s.kurzname.clear(); // von Hand zum alten Namen eingetragen
-            ++b.aktualisiert;
-            for (const EsvMeldung &m : es.meldungen)
-                if (const auto it = turniere.constFind(m.turnierId); it != turniere.constEnd() && daten.startliste.digitaleStartaufstellung.contains(m.turnierId))
-                    if (const int geprueft = vorliegendeStartkarte(*meldestelle(v, v.turniere[static_cast<std::size_t>(*it)]).turnier, s); s.startkarteEsv > geprueft) {
-                        b.hinweise << EsvVeranstaltungslader::tr("%1: Die ESV führt Startkarte Version %2, geprüft ist Version %3. Sie gilt weiter, bis unter "
-                                                                 "„Aufstellungen …“ die neue als geprüft bestätigt ist.")
-                                          .arg(name).arg(s.startkarteEsv).arg(geprueft);
-                        break;
-                    }
-        }
-        for (const EsvMeldung &em : es.meldungen) {
-            const auto it = turniere.constFind(em.turnierId);
-            if (it == turniere.constEnd())
-                continue;
-            Turnier &t = v.turniere[static_cast<std::size_t>(*it)];
-            const Meldestelle ort = meldestelle(v, t);
-            Meldung *m = id ? meldungVon(*ort.turnier, id) : nullptr;
-            // Bei der ESV von einem der gemeinsam getanzten Turniere in das andere umgemeldet.
-            if (m && m->ursprungTurnierId != ort.ursprung && m->ausEsv && em.meldung && !em.startsperre && !gestartet(*ort.turnier)
-                && std::none_of(es.meldungen.begin(), es.meldungen.end(), [&](const EsvMeldung &x) {
-                       const auto i = turniere.constFind(x.turnierId);
-                       return x.meldung && i != turniere.constEnd() && v.turniere[static_cast<std::size_t>(*i)].id == ursprungDerMeldung(*ort.turnier, *m);
-                   })) {
-                // Ab- oder nachgemeldet bleibt sie; eine Abmeldung aus der ESV hebt der Abgleich unten auf.
-                m->ursprungTurnierId = ort.ursprung;
-                b.hinweise << EsvVeranstaltungslader::tr("%1: bei der ESV zu %2 umgemeldet.").arg(name, turnierKurz(t));
-            }
-            if (m && m->ursprungTurnierId != ort.ursprung) {
-                b.hinweise << EsvVeranstaltungslader::tr("%1 ist im kombinierten Turnier schon gemeldet; die Meldung zu %2 bleibt weg.").arg(name, turnierKurz(t));
-                continue;
-            }
-            if (m)
-                genannt.insert({t.id, id});
-            // In einer älteren Datei im Partner liegen geblieben: hier nicht noch einmal anlegen.
-            if (!m && id && !kombinationSperrtMeldung(v, t, id).empty()) {
-                b.hinweise << name + QStringLiteral(": ") + QString::fromStdString(kombinationSperrtMeldung(v, t, id));
-                continue;
-            }
-            if (!m && id && !gestartet(*ort.turnier) && meldungVon(t, id)) {
-                m = &melde(v, t, id);
-                genannt.insert({t.id, id});
-            }
-            if (gestartet(*ort.turnier)) {
-                if (!m || em.startsperre || em.meldung == (m->status == Meldestatus::Abgemeldet))
-                    b.hinweise << EsvVeranstaltungslader::tr("%1: %2 hat begonnen, die Meldung bleibt dort unverändert.").arg(name, turnierKurz(t));
-                continue;
-            }
-            if (em.startsperre) {
-                b.hinweise << gesperrtText(es, t);
-                if (istWdsfTurnier(t))
-                    t.esvGesperrt.push_back(neu);
-                if (m) {
-                    entferneMeldung(*ort.turnier, id);
-                    ++b.gesperrt;
-                }
-                continue;
-            }
-            if (m) {
-                if (!em.meldung && m->status != Meldestatus::Abgemeldet) {
-                    if (m->anwesenheit == Anwesenheit::Anwesend) {
-                        b.hinweise << EsvVeranstaltungslader::tr("%1: laut ESV zu %2 abgemeldet, hier aber eingecheckt; bitte prüfen.").arg(name, turnierKurz(t));
-                    } else {
-                        m->status = Meldestatus::Abgemeldet;
-                        m->abmeldungAusEsv = true;
-                        ++b.abgemeldet;
-                    }
-                } else if (em.meldung && m->status == Meldestatus::Abgemeldet && m->abmeldungAusEsv) {
-                    m->status = Meldestatus::Regulaer;
-                    ++b.neu;
-                } else if (em.meldung && m->status == Meldestatus::Abgemeldet) {
-                    // Entschuldigt im Programm geht vor (1.2.3, 1.2.10).
-                    b.hinweise << EsvVeranstaltungslader::tr("%1: im Programm zu %2 abgemeldet, laut ESV gemeldet; die Abmeldung bleibt.").arg(name, turnierKurz(t));
-                }
-                m->ausEsv = true;
-                m->meldedatum = ss(em.bestaetigt.toString(Qt::ISODate));
-                if (m->status != Meldestatus::Abgemeldet)
-                    m->abmeldungAusEsv = false;
-                continue;
-            }
-            if (!id) {
-                neu.id = id = naechsteId(v.starter);
-                v.starter.push_back(neu);
-            }
-            const auto nurWdsf = [&](const Meldung &x) {
-                const Starter *s = findeStarter(v, x.starterId);
-                return x.wdsfTeilnehmer > 0 && s && !s->ausEsv;
-            };
-            if (em.meldung && istWdsfTurnier(t) && ohneWdsfNummer(*findeStarter(v, id)) && !ohneMin.contains(name)
-                && std::any_of(ort.turnier->meldungen.begin(), ort.turnier->meldungen.end(), nurWdsf))
-                ohneMin << name;
-            Meldung &dazu = melde(v, t, id);
-            dazu.ausEsv = true;
-            dazu.meldedatum = ss(em.bestaetigt.toString(Qt::ISODate));
-            dazu.status = em.meldung ? Meldestatus::Regulaer : Meldestatus::Abgemeldet;
-            dazu.abmeldungAusEsv = !em.meldung;
-            genannt.insert({t.id, id});
-            ++(em.meldung ? b.neu : b.abgemeldet);
-            if (em.startNr > 0 && !setzeStartnummer(v, *ort.turnier, id, em.startNr))
-                b.hinweise << EsvVeranstaltungslader::tr("%1: Startnummer %2 der ESV ist schon vergeben; es bleibt bei %3.").arg(name).arg(em.startNr).arg(dazu.startnummer);
-        }
-    }
-
-    // Was die ESV nicht mehr nennt, fällt weg; von Hand Gemeldetes und begonnene Turniere bleiben.
-    for (const int index : std::as_const(turniere)) {
-        Turnier &t = v.turniere[static_cast<std::size_t>(index)];
-        const Meldestelle ort = meldestelle(v, t);
-        if (gestartet(*ort.turnier))
-            continue;
-        std::vector<int> weg;
-        for (const Meldung &m : ort.turnier->meldungen)
-            if (m.ausEsv && m.ursprungTurnierId == ort.ursprung && !genannt.count({t.id, m.starterId}))
-                weg.push_back(m.starterId);
-        for (const int id : weg) {
-            const Meldung *m = meldungVon(*ort.turnier, id);
-            const QString name = QString::fromStdString(anzeigename(*findeStarter(v, id)));
-            if (m->anwesenheit == Anwesenheit::Anwesend) {
-                b.hinweise << EsvVeranstaltungslader::tr("%1: laut ESV nicht mehr zu %2 gemeldet, hier aber eingecheckt; bitte prüfen.").arg(name, turnierKurz(t));
-                continue;
-            }
-            if (m->wdsfTeilnehmer > 0) {
-                meldungVon(*ort.turnier, id)->ausEsv = false;
-                b.hinweise << EsvVeranstaltungslader::tr("%1: laut ESV nicht mehr zu %2 gemeldet, steht aber in der Startliste der WDSF; die Meldung bleibt.").arg(name, turnierKurz(t));
-                continue;
-            }
-            entferneMeldung(*ort.turnier, id);
-            b.hinweise << EsvVeranstaltungslader::tr("%1: laut ESV nicht mehr zu %2 gemeldet, Meldung entfernt.").arg(name, turnierKurz(t));
-            ++b.entfernt;
-        }
-    }
-    // Starter der ESV ohne eine einzige Meldung, sofern keine Buchung an ihnen hängt.
-    std::vector<int> ohne;
-    for (const Starter &s : v.starter)
-        if (s.ausEsv && std::none_of(v.turniere.begin(), v.turniere.end(), [&](const Turnier &t) { return meldungVon(t, s.id) != nullptr; })
-            && zahlungenDesStarters(v, s.id).empty())
-            ohne.push_back(s.id);
-    for (const int id : ohne)
-        entferneStarter(v, id);
-
-    for (const EsvTurnier &et : daten.veranstaltung.turniere)
-        if (!turniere.contains(et.id) && esvTurnierUebernehmbar(et))
-            b.hinweise << EsvVeranstaltungslader::tr("%1 (ESV-Nr. %2) steht bei der ESV, aber nicht in dieser Veranstaltung.").arg(esvTurnierKurz(et)).arg(et.id);
-    if (!ohneMin.isEmpty())
-        b.hinweise.prepend(EsvVeranstaltungslader::tr("Die ESV nennt zu diesen Startern keine MIN (bei Teams: im Programm fehlt die WDSF-Kennung): %1. Sie lassen sich nicht "
-                                 "mit der Startliste der WDSF abgleichen und werden neu angelegt. Stehen sie dort auch, sind sie danach doppelt: "
-                                 "vorher beim Starter der WDSF die DTV-Nummern oder die Paar- bzw. Teamnummer nachtragen.")
-                               .arg(ohneMin.join(QStringLiteral("; "))));
-    for (const int index : std::as_const(turniere))
-        if (const Turnier &t = v.turniere[static_cast<std::size_t>(index)]; istWdsfTurnier(t))
-            if (const QStringList l = doppeltGemeldet(v, t); !l.isEmpty())
-                b.hinweise << EsvVeranstaltungslader::tr("%1: doppelt gemeldet (gleiche DTV-Nummer oder MIN), bitte prüfen: %2.").arg(turnierKurz(t), l.join(QStringLiteral("; ")));
-    v.esv.status = daten.startliste.status;
-    v.esv.geladen = ss(QDateTime::currentDateTime().toString(Qt::ISODate));
-    merkeLizenzen(v, daten);
-    normalisiere(v);
+    if (b.fehler.isEmpty())
+        Startlistenabgleich(v, daten, b).gleicheAb();
     return b;
 }
 
