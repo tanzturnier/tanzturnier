@@ -134,6 +134,7 @@ private slots:
     void wiederGeoeffnetLoeschtErgebnis();
     void disqualifikationInDerOffenenRunde();
     void hoffnungsrundeNenntNiemandAusgeschieden();
+    void zwischenstandWaehrendDerPruefung();
     void absoluteWertungInPunkten();
     void absoluteWertungInKreuzen();
 };
@@ -282,6 +283,12 @@ void TstTvExport::hoffnungsrundeNenntNiemandAusgeschieden()
     zweite.startnummern = {4, 5};
     zweite.zuQualifizieren = 1;
     QVERIFY(folgerundeOhneBeste(v.turniere[0], 0));
+    // Ohne die Angabe der direkt Qualifizierten (Import) passt das Feld nicht zu den Wertungen: Die Runde bleibt zurück (R4-MP-1).
+    const TvExportPlan import = planeTvExport(v, QStringLiteral("/ziel"));
+    const QMap<int, QString> alle{{1, "|"}, {2, "|"}, {3, "|"}, {4, "|"}, {5, "|"}};
+    QCOMPARE(stand(inhalt(import, "overall/data.csv")), alle);
+    QCOMPARE(stand(inhalt(import, "current/data.csv")), alle);
+    zweite.direktWeiter = {1, 2, 3}; // so legt das Programm sie an
     const TvExportPlan p = planeTvExport(v, QStringLiteral("/ziel"));
     QCOMPARE(stand(inhalt(p, "overall/data.csv")), (QMap<int, QString>{{1, "|"}, {2, "|"}, {3, "|"}, {4, "|"}, {5, "|"}}));
     QCOMPARE(stand(inhalt(p, "current/data.csv")), (QMap<int, QString>{{4, "|"}, {5, "|"}}));
@@ -315,6 +322,41 @@ void TstTvExport::absoluteWertungInKreuzen()
 }
 
 // Der Rangschlüssel hält Tausendstel, score nennt Punkte.
+// R4-MP-1: Eine Korrektur der Vorrunde ändert, wer in die Endrunde gehört. Bis das geklärt ist, gehen weder Plätze
+// noch Ausgeschiedene noch das Feld der Endrunde an die Sendegrafik.
+void TstTvExport::zwischenstandWaehrendDerPruefung()
+{
+    for (const bool fertig : {false, true}) {
+        Veranstaltung v = gewertet();
+        Turnier &t = v.turniere.front();
+        t.runden[0].beendet = "2026-10-04T12:00:00";
+        t.ablauf.zustand = fertig ? Ablaufzustand::Abgeschlossen : Ablaufzustand::Laeuft;
+        t.runden[0].auslosung.gruppen = {{{1, 2, 3, 4, 5}}};
+        t.runden[1].auslosung.gruppen = {{{1, 2, 3}}};
+        TvExportOptionen o;
+        o.xml = true;
+        const auto plan = [&] { return planeTvExport(v, QStringLiteral("/ziel"), o); };
+        const auto plaetze = [](const QString &csv) {
+            int n = 0;
+            for (const QString &x : stand(csv))
+                n += !x.startsWith(u'|');
+            return n;
+        };
+        // Ohne Widerspruch stehen Plätze da, sonst prüfte der Test nichts.
+        QVERIFY(plaetze(inhalt(plan(), "overall/data.csv")) > 0);
+        QCOMPARE(stand(inhalt(plan(), "current/data.csv")).size(), 3);
+        t.runden[0].wertungen = {{{1, 1, 1}, {1, 1, 1}, {0, 0, 0}, {1, 1, 1}, {0, 0, 0}}}; // Nr. 4 statt Nr. 3
+        const TvExportPlan p = plan();
+        QCOMPARE(stand(inhalt(p, "overall/data.csv")).size(), 5);
+        QCOMPARE(plaetze(inhalt(p, "overall/data.csv")), 0);
+        QCOMPARE(plaetze(inhalt(p, "current/data.csv")), 0);
+        QCOMPARE(stand(inhalt(p, "current/data.csv")).size(), 5); // nicht das alte Feld der Endrunde
+        QVERIFY(inhalt(p, "data.xml").contains(QStringLiteral("Couples=\"1 2 3 4 5\"")));
+        QVERIFY(inhalt(p, "final/results.csv").isEmpty());
+        QVERIFY(p.veraltet.contains(QStringLiteral("turnier-1/final/results.csv")));
+    }
+}
+
 void TstTvExport::absoluteWertungInPunkten()
 {
     Veranstaltung v = gewertet();

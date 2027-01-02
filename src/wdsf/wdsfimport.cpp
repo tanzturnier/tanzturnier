@@ -297,7 +297,12 @@ WdsfArt wdsfArtDesWettbewerbs(const WdsfWettbewerb &w, const Regelwerk &regeln)
 
 std::pair<std::string, std::string> wdsfFormUndGruppe(const WdsfWettbewerb &w, const Regelwerk &regeln)
 {
-    const std::string form = ss(wdsfTurnierform(w.art)), gruppe = ss(wdsfStartgruppe(w.altersgruppe));
+    std::string form = ss(wdsfTurnierform(w.art));
+    const std::string gruppe = ss(wdsfStartgruppe(w.altersgruppe));
+    // Das Einladungsturnier der Formationen führt das Regelwerk unter eigenem Namen, mit Kreuzen und Plätzen (WDSF Rules F.7).
+    if (const Wettbewerbsart *formation = enthaeltWort(suchtext(w.disziplin), "FORMATION") ? regeln.wettbewerbsart("Formation") : nullptr;
+        formation && form == "WDSF International Invitational" && !formation->turnierform(form) && formation->turnierform("WDSF Invitational"))
+        form = "WDSF Invitational";
     const QString text = suchtext(w.disziplin + QLatin1Char(' ') + w.art + QLatin1Char(' ') + w.altersgruppe + QLatin1Char(' ') + nameOhneOrt(w));
     const Wettbewerbsart *einzel = regeln.wettbewerbsart("Einzel");
     const auto formGefuehrt = [&](const std::string &f) { return einzel && einzel->turnierform(f); };
@@ -1411,6 +1416,20 @@ void nimmHiesigesMit(const Turnier &vorher, Turnier &t, WdsfImportbericht &b)
     b.rundenUnveraendert += unveraendert;
     b.rundenVerworfen += static_cast<int>(alt.runden.size()) - unveraendert;
     b.runden -= unveraendert;
+    // Wer hier ohne Ersatz ausgefallen ist, bleibt bei der WDSF gemeldet. Ins Wertungsgericht kommt er dadurch nicht zurück.
+    if (const std::vector<int> aus = ausgefalleneOhneErsatz(vorher); !allesGleich && !aus.empty()) {
+        std::vector<std::vector<int>> gerichte;
+        for (const Runde &r : t.runden)
+            gerichte.push_back(effektiveWertungsrichter(t, r));
+        std::erase_if(t.wertungsrichterIds, [&](int id) {
+            return std::ranges::find(aus, id) != aus.end() && std::ranges::find(vorher.wertungsrichterIds, id) == vorher.wertungsrichterIds.end();
+        });
+        for (std::size_t i = 0; i < gerichte.size(); ++i)
+            if (effektiveWertungsrichter(t, t.runden[i]) != gerichte[i])
+                t.runden[i].wertungsrichterIds = gerichte[i];
+        if (t.wertungsrichterIds == vorher.wertungsrichterIds)
+            b.gerichtGesetzt = false;
+    }
     if (!allesGleich || !vorher.stichrunden.empty()) // Stichrunden ersetzt nur, wer es ausdrücklich wählt
         return;
     if (b.gerichtGesetzt && t.wertungsrichterIds != vorher.wertungsrichterIds)

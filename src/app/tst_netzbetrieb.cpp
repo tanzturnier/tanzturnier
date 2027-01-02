@@ -30,6 +30,9 @@
 #include <QWebSocketServer>
 
 #include <functional>
+#ifndef Q_OS_WIN
+#include <sys/stat.h>
+#endif
 #include <memory>
 #include <optional>
 #include <vector>
@@ -1909,6 +1912,72 @@ private slots:
         QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/nicht-uebertragen"))).entryList(QDir::Files).isEmpty());
     }
 
+    // Prüfrunde 4, R4-NP-2 und R4-TQ-5: Von Nachmeldung und Rücknahme desselben Paars gilt nach einer älteren Fassung nur die letzte.
+    // Vorher lag die überholte in der Prüfliste und kehrte nachgetragen den letzten Stand um.
+    void zurueckgenommeneNachmeldungUndAeltereFassung_data()
+    {
+        QTest::addColumn<QString>("folge"); // N = nachgemeldet, A = danach eingecheckt, R = zurückgenommen
+        QTest::addColumn<int>("sicherungNach");
+        QTest::addColumn<int>("fehlend");
+        QTest::newRow("aktueller Stand") << QStringLiteral("NR") << 2 << 0;
+        QTest::newRow("Sicherung vor der Nachmeldung") << QStringLiteral("NR") << 0 << 0;
+        QTest::newRow("dazwischen eingecheckt") << QStringLiteral("NAR") << 0 << 0;
+        QTest::newRow("erneut nachgemeldet") << QStringLiteral("NRN") << 1 << 0;
+        QTest::newRow("erneut nachgemeldet, Sicherung davor") << QStringLiteral("NRN") << 0 << 1;
+        QTest::newRow("erneut nachgemeldet, ohne Check-in von vorher") << QStringLiteral("NARN") << 2 << 0;
+        QTest::newRow("R4-TQ-5: Rücknahme fehlt") << QStringLiteral("NR") << 1 << 1;
+    }
+    void zurueckgenommeneNachmeldungUndAeltereFassung()
+    {
+        QFETCH(QString, folge);
+        QFETCH(int, sicherungNach);
+        QFETCH(int, fehlend);
+        Feld f;
+        Platz hr, a1, a2;
+        Veranstaltung v = probe2b(qPrintable(QStringLiteral("kennung-r4np2-%1%2").arg(folge).arg(sicherungNach)), 2, 9);
+        v.checkin.nachmeldung = Nachmeldemodus::NurEintragen;
+        std::erase_if(v.turniere[1].meldungen, [](const Meldung &m) { return m.starterId == 9; });
+        QVERIFY(aufbau(f, hr, a1, a2, v));
+        const auto gemeldet = [](const Veranstaltung &x) {
+            const Meldung *m = meldungVon(x.turniere[1], 9);
+            return m && m->status != Meldestatus::Abgemeldet;
+        };
+        Veranstaltung sicherung = hr.v;
+        for (int i = 0; i < folge.size(); ++i) {
+            const QChar was = folge[i];
+            const Checkinbuchung::Eintrag e = was == u'N'   ? Checkinbuchung::Eintrag{2, {}, {}, true, Sonderstart::Keine}
+                                              : was == u'A' ? da(2)
+                                                            : Checkinbuchung::Eintrag{2, {}, {}, false, Sonderstart::Keine, true};
+            QVERIFY(stelle(a1, checkin(qPrintable(QStringLiteral("r4-%1").arg(i)), 9, {e})));
+            QVERIFY(allesBestaetigt(a1));
+            QCOMPARE(gemeldet(hr.v), was != u'R');
+            if (i + 1 == sicherungNach)
+                QVERIFY(ausJson(nachJson(hr.v), sicherung));
+        }
+        const bool zuletzt = gemeldet(hr.v);
+        QTRY_COMPARE_WITH_TIMEOUT(gemeldet(a1.v), zuletzt, 5000);
+        QSignalSpy fehlt(a1.b, &Netzbetrieb::checkinsFehlen);
+        const quint64 vorher = a1.b->knoten()->verbindung()->amtszeitHauptrechner();
+        hr.v = sicherung;
+        hr.b->standErsetzt();
+        QVERIFY(QTest::qWaitFor([&] { return a1.b->kannBuchen() && a1.b->knoten()->verbindung()->amtszeitHauptrechner() > vorher; }, 15000));
+        QTest::qWait(1200);
+        QCOMPARE(fehlt.size(), fehlend);
+        QList<GesicherteEingabe> liste;
+        for (const GesicherteEingabe &e : gesicherteEingaben(f.dir.filePath(QStringLiteral("AP1"))))
+            if (e.bereich == kPruefCheckin)
+                liste << e;
+        QCOMPARE(liste.size(), fehlend);
+        if (fehlend) {
+            QCOMPARE(gemeldet(hr.v), !zuletzt);
+            const Checkinnachtrag n = offeneCheckins(a1.v, liste.first());
+            QVERIFY(n.hindernisse.isEmpty());
+            QTRY_VERIFY_WITH_TIMEOUT(a1.b->checkinMoeglich(), 5000);
+            QVERIFY(a1.b->checkinsNachtragen(liste.first().pfad, n.buchungen, true));
+        }
+        QTRY_COMPARE_WITH_TIMEOUT(gemeldet(hr.v), zuletzt, 8000);
+    }
+
     // Die Sicherung ist älter als der Check-in am Hauptrechner: „offen“ von dort ist keine neuere Buchung.
     void aeltereFassungNimmtCheckinNichtZurueck()
     {
@@ -2738,6 +2807,85 @@ private slots:
         QCOMPARE(aktive(ziel), QStringLiteral("Alt Bleibt* Neu*"));
     }
 
+    static void stelleAuf(Platz &p, const std::vector<std::string> &startende, int ueber = 1) // nur die Auswahl, über Turnier `ueber`
+    {
+        Teamaenderung t;
+        t.vorher = {aufgestellte(*findeStarter(p.v, 1))};
+        t.startende = true;
+        setzeStartende(p.v, *p.turnier(1), 0, 1, startende);
+        p.b->teamGeaendert(ueber, 1, t);
+        p.b->turnierBearbeitet(ueber);
+        p.b->standJetztSenden();
+    }
+
+    // Prüfrunde 4, R4-NP-1: Nach einer zweiten Änderung desselben Teams meldete der Arbeitsplatz beim nächsten Bereitstellen die erste
+    // als fehlend, und „Übernehmen“ holte die überholte Aufstellung zurück.
+    void aufstellungZweimalGeaendert_data()
+    {
+        QTest::addColumn<int>("zweite");
+        QTest::addColumn<bool>("sicherungDazwischen");
+        QTest::addColumn<QString>("soll");
+        QTest::newRow("zurück") << 0 << false << QStringLiteral("Alt* Bleibt* Neu");
+        QTest::newRow("jemand Drittes") << 1 << false << QStringLiteral("Alt Bleibt* Dritte* Neu");
+        QTest::newRow("danach am Hauptrechner") << 2 << false << QStringLiteral("Alt* Bleibt* Neu");
+        QTest::newRow("über das zweite Turnier zurück") << 3 << false << QStringLiteral("Alt* Bleibt* Neu");
+        QTest::newRow("Sicherung zwischen beiden") << 1 << true << QStringLiteral("Alt Bleibt* Dritte* Neu");
+    }
+    void aufstellungZweimalGeaendert()
+    {
+        QFETCH(int, zweite);
+        QFETCH(bool, sicherungDazwischen);
+        QFETCH(QString, soll);
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, mitTeam(qPrintable(QStringLiteral("kennung-r4np1-%1%2").arg(zweite).arg(sicherungDazwischen)))));
+        QVERIFY(a1.sperre(1));
+        const auto angekommen = [&](const QString &x) {
+            return QTest::qWaitFor([&] { return aktive(hr.v) == x && a1.b->nichtUebertragen() == 0; }, 5000);
+        };
+        wechsleAktive(a1, {1, {}, neuerAktiver("Neu")}, {"Bleibt, Probe", "Neu, Probe"});
+        QVERIFY(angekommen(QStringLiteral("Alt Bleibt* Neu*")));
+        QTest::qWait(300); // der Kopf danach
+        const Veranstaltung dazwischen = hr.v;
+        const std::vector<std::string> wiederAlt{"Alt, Probe", "Bleibt, Probe"};
+        if (zweite == 1) {
+            wechsleAktive(a1, {1, {}, neuerAktiver("Dritte")}, {"Bleibt, Probe", "Dritte, Probe"});
+        } else if (zweite == 2) {
+            setzeStartende(hr.v, *hr.turnier(1), 0, 1, wiederAlt);
+            hr.b->standGeaendert();
+        } else if (zweite == 3) {
+            QVERIFY(a1.sperre(2));
+            stelleAuf(a1, wiederAlt, 2);
+        } else {
+            stelleAuf(a1, wiederAlt);
+        }
+        QVERIFY(angekommen(soll));
+        QTest::qWait(300);
+        for (int t : {1, 2})
+            a1.b->sperreFreigeben(t);
+        QTest::qWait(300);
+        QSignalSpy fehlt(a1.b, &Netzbetrieb::bestaetigtesFehlt);
+        Veranstaltung datei;
+        QVERIFY(ausJson(nachJson(sicherungDazwischen ? dazwischen : hr.v), datei)); // gespeichert und wieder geöffnet
+        const quint64 vorher = a1.b->knoten()->verbindung()->amtszeitHauptrechner();
+        hr.v = datei;
+        hr.b->standErsetzt();
+        QVERIFY(QTest::qWaitFor([&] { return a1.b->kannBuchen() && a1.b->knoten()->verbindung()->amtszeitHauptrechner() > vorher; }, 15000));
+        QTest::qWait(1200);
+        QList<GesicherteEingabe> teams;
+        for (const GesicherteEingabe &e : gesicherteEingaben(f.dir.filePath(QStringLiteral("AP1"))))
+            if (e.nurTeam)
+                teams << e;
+        QCOMPARE(fehlt.size(), sicherungDazwischen ? 1 : 0);
+        QCOMPARE(teams.size(), sicherungDazwischen ? 1 : 0);
+        QCOMPARE(aktive(hr.v), sicherungDazwischen ? QStringLiteral("Alt Bleibt* Neu*") : soll);
+        if (sicherungDazwischen) { // nur die zweite fehlt, und sie ergibt den letzten Stand
+            Veranstaltung ziel = hr.v;
+            QVERIFY(wendeGesicherteEingabeAn(ziel, teams.first(), {}));
+            QCOMPARE(aktive(ziel), soll);
+        }
+    }
+
     // Gegenprüfung zur Prüfrunde 3, N3: Der Hauptrechner hat dasselbe Team inzwischen selbst geändert und trägt die Änderung vom
     // Arbeitsplatz nicht ein. Dort gilt sie dann nicht als erledigt, sondern liegt in der Prüfliste.
     void aufstellungGleichzeitigGeaendert()
@@ -3503,6 +3651,10 @@ private slots:
                                                             {QStringLiteral("bereich"), kSperreFlaechen},
                                                             {QStringLiteral("stand"), QJsonObject{{QStringLiteral("flaechen"), QJsonArray()}}}})
                                       .toJson();
+#ifndef Q_OS_WIN
+        const mode_t maske = umask(022); // sonst verdeckt eine strengere Vorgabe des Kontos den Fehler
+        const auto zurueck = qScopeGuard([maske] { umask(maske); });
+#endif
         for (int runde = 1; runde <= 2; ++runde) {
             const QString pfad = schreibe(ordner, QStringLiteral("a-flaechen.json"), inhalt);
             QVERIFY(!pfad.isEmpty());
@@ -3510,6 +3662,10 @@ private slots:
             QVERIFY2(legeGesicherteEingabeAb(pfad, Pruefablage::Verworfen, QStringLiteral("AP1"), QStringLiteral("Test"),
                                              &ziel, &fehler),
                      qPrintable(fehler));
+#ifndef Q_OS_WIN
+            // Prüfrunde 4, R4-DS-1: Auch erledigt enthält sie Starterdaten.
+            QVERIFY(!(QFile::permissions(ziel) & (QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ReadOther | QFileDevice::WriteOther)));
+#endif
             QVERIFY(!QFile::exists(pfad));
             QFile d(ziel);
             QVERIFY(d.open(QIODevice::ReadOnly));
@@ -3728,6 +3884,33 @@ private slots:
         QVERIFY(apLog.open(QIODevice::ReadOnly) && hrLog.open(QIODevice::ReadOnly));
         QVERIFY(apLog.readAll().contains("Zahlung gestellt"));
         QVERIFY(hrLog.readAll().contains("Zahlung von „AP1“ empfangen"));
+    }
+
+    // Prüfrunde 4, R4-KW-2: Ein Arbeitsplatz zahlt eine Überweisung bar aus. Die Zahlarten stimmen an allen Rechnern.
+    void ueberweisungBarErstattet()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        Veranstaltung v = probe2b("kennung-r4kw2");
+        v.turniere[0].startgeld = 1200;
+        QVERIFY(aufbau(f, hr, a1, a2, v));
+        Zahlung u = zahlung("u-1", 1, 1200);
+        u.art = Zahlart::Ueberweisung;
+        QVERIFY(a1.b->zahlungStellen(u));
+        QTRY_COMPARE_WITH_TIMEOUT(a2.v.zahlungen.size(), size_t(1), 5000);
+        Zahlung r = ruecknahmeVon(a2.v.zahlungen[0], "r-1", "2027-03-15T09:40:00", "AP2", "kasse");
+        r.art = Zahlart::Bar;
+        QVERIFY(a2.b->zahlungStellen(r));
+        for (const Platz *p : {&hr, &a1, &a2}) {
+            QTRY_COMPARE_WITH_TIMEOUT(p->v.zahlungen.size(), size_t(2), 5000);
+            const Startgeldabrechnung a = berechneStartgeld(p->v);
+            QCOMPARE(a.gesamt.bar, Cent(-1200));
+            QCOMPARE(a.gesamt.ueberweisung, Cent(1200));
+            QCOMPARE(a.jeTag.at("2027-03-15").bar, Cent(-1200));
+            QCOMPARE(a.jeTag.at("2027-03-15").ueberweisung, Cent(0));
+            QCOMPARE(a.jeKasse.at("AP2 (kasse)").bar, Cent(-1200));
+            QCOMPARE(a.jeKasse.at("AP2 (kasse)").ueberweisung, Cent(0));
+        }
     }
 
     // Eine Buchung, während ein anderer Arbeitsplatz ein Turnier hält und

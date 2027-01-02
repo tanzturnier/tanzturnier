@@ -53,6 +53,9 @@ public:
     // die geschriebene Zeile als Objekt.
     QJsonObject haengeAn(const QString &art, const QString &text, QJsonObject daten, qint64 ms);
 
+    // Trägt nach, was sich nicht schreiben ließ (Platte voll). false: Es fehlt weiter etwas in der Datei.
+    bool schreibeOffene();
+
     const QList<QJsonObject> &eintraege() const { return m_eintraege; }
     qint64 letzteNr() const { return m_nr; }
     QString letzterHash() const { return m_hash; }

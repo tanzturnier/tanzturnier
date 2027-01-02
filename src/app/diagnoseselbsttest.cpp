@@ -208,8 +208,18 @@ void diagnoseTest(Hauptfenster &f, const QString &bildPfad, const std::function<
         ProblemDialog *p = f.diagnose()->offenerDialog();
         pruefe(p && p->isVisible() && p->parentWidget() == &lizenz && QApplication::activeModalWidget() == p,
                QStringLiteral("Diagnose: „Problem melden“ geht auch bei offenem Dialog"));
-        if (p)
+        if (p) {
+            // R4-DS-1: Der gespeicherte Bericht enthält Protokolle und Bilder, andere Konten lesen ihn nicht.
+            const QString bericht = ort.filePath(QStringLiteral("bericht.zip"));
+            p->speichere(bericht);
+            const bool da = warteAuf([&bericht] { return QFileInfo::exists(bericht); });
+            bool eigen = da;
+#ifndef Q_OS_WIN
+            eigen = da && !(QFile::permissions(bericht) & (QFileDevice::ReadGroup | QFileDevice::ReadOther));
+#endif
+            pruefe(eigen, QStringLiteral("Diagnose: R4-DS-1 gespeicherter Bericht nur für das eigene Konto lesbar"));
             p->close();
+        }
     }
     f.schliesseTurnierfenster();
     f.schliesseDatei();

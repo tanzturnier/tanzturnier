@@ -310,6 +310,10 @@ Die Kanten sind vereinfacht (fachliche Nutzung, nicht jedes `#include`).
 - Wertungen: `Runde::wertungen[tanz][starter][wertungsrichter]`. Kreuzrunde 1/0, Endrunde Platz 1…n.
 - Ausfälle, Lifts, Schrittvermerke werden getrennt von den Wertungen gespeichert und erst bei der Auswertung angewandt. Eine Korrektur bleibt so umkehrbar.
 - `Turnierablauf` hält Zustand, Schritt, Runde, Beginn/Ende und `Vermerk`e (Zeitpunkt, Art, Text) für den Turnierbericht.
+- Die Prüfung „wertet und leitet zugleich“ (`doppelrollenHinweise`) speist Startwarnung, Ersatz, Leitungswechsel und Turnierbericht.
+- Passt das Feld einer Runde nach einer Korrektur nicht mehr (`folgefeldWarnung`), halten HTML-Export, Live-Feed, Saalmonitor, Video und TV-Export das Ergebnis zurück, bis es geklärt ist.
+- Tablet der Turnierleitung: `tanzfolge` ist eine Liste, damit jeder Tanz einzeln übersetzt wird. `/api/veranstaltung` liefert vor dem Start einer Meisterschaft `startnummer: 0`, nach Namen sortiert.
+- ESV und WDSF: Beim erneuten Abruf bleibt die im Programm gewählte Teamaufstellung, Abweichungen stehen im Bericht (`behalteAufstellung`). `ergebnisAbdruck` umfasst alles, was in die WDSF-Meldung eingeht. Teilnehmer, die nur die WDSF führt, machen das Hochladen unvollständig (`nurBeiDerWdsf`). Ohne Ersatz ausgefallene Wertungsrichter kommen durch „WDSF aktualisieren“ nicht ins Gericht zurück.
 
 ### 5.3 Ebene 2: app
 
@@ -362,6 +366,8 @@ flowchart TB
 - Videoausgabe (2026-12-20): `videoausgabe.h` mit drei Schichten – `videoszene.cpp` (Modell + Auswahl → Texte, Sperre gegen vorzeitige Veröffentlichung), `videozeichnen.cpp` (QPainter, 1080er-Raster, `--video-beispiele`), `videofenster.cpp` (`VideoSteuerung`, `VideoAusgabe` als Fenster oder Vollbild auf einem Bildschirm). Seit 2026-12-24 zeigt `videogpu.cpp` das Bild wahlweise über die Grafikkarte (ADR-24), Bewegungen, Warteschlange und Zeichnen bleiben in `VideoAusgabe`. Rein lesend, deshalb auch am Arbeitsplatz „nur Ansicht“; Bedienung in `docs/videoausgabe.md`.
 
 ---
+- Seit 2027-01-02 liegt der Schritt „Wertung“ als Ganzes in einem Rollbereich. Beim Öffnen zeigt die Erfassung zuerst einen angefangenen Zettel, erst danach den ersten offenen.
+- Ein Wechsel der AJS-Fassung behält Startfolge, Tanzfolge und Solotänze. Gingen sie beim Wechsel des Wertungssystems verloren, fragt das Programm vorher.
 
 ## 6 Laufzeitsicht
 
@@ -591,6 +597,11 @@ flowchart TB
 
 - Seit 2027-01-01: Begrenzt sind die Verbindungen am Hauptrechner (200 Rechner, 40 unangemeldete je Adresse) und die Digi-Verbindungen ohne Anmeldung (100 je Adresse, 300 zusammen). Doppelte Rechnerkennungen (kopiertes Rechnerabbild) erkennt `netz::Knoten` am Laufwert der Ankündigung; der Rechner zieht eine neue Kennung.
 
+Seit 2027-01-02 (Prüfrunde 4), Protokoll 13:
+
+- `Netzstand::teams` nennt je Rechner den letzten übernommenen Auftrag mit einer Aufstellung. Beim nächsten Bereitstellen gelten Aufträge bis dahin als angekommen; spätere Änderungen eines Teams werden zusammen geprüft.
+- Nachmeldung und Rücknahme desselben Paars überholen einander in der Merkliste, die Rücknahme auch frühere Check-ins.
+
 ## 8 Querschnittliche Konzepte
 
 ### 8.1 Datenmodell und Dateiformat [gebaut]
@@ -602,6 +613,7 @@ flowchart TB
 - `kFormatHoffnungsrunde = 4` (2026-12-29): wie 3, dazu an einer Hoffnungsrunde `direktWeiter` (Startnummern, die an ihr vorbeigehen). Geschrieben wird 4 nur, wenn eine Runde das Feld hat; alle anderen Dateien bleiben bei 3 und bytegleich. Ein älterer Stand lehnt Format 4 ab, statt die direkt Qualifizierten für ausgeschieden zu halten. Beim Laden abgelehnt: leere Liste, doppelte Nummern, Nummern, die die Runde selbst tanzen, das Feld an der ersten Runde oder einer Endrunde.
 - `kFormatTaf = 5` (2026-12-29): wie 4, dazu `verband` an Turnieren des TAF und die Fassung des TAF-Regelwerks unter `regelwerk`. Geschrieben wird 5 nur mit einem TAF-Turnier. Ein älterer Stand hielte das Turnier für ein DTV-Turnier und meldete es an die ESV; deshalb lehnt er die Datei ab. Beim Laden abgelehnt: ein unbekannter Verband.
 - `kFormatSperreDuell = 6` (2026-12-30): dazu `gesperrt` am Starter, `sperre` am Ausfall (vorläufige Sperre) und `duell` an einer Runde (Duell-Finale). Geschrieben wird 6 nur, wenn eines davon vorkommt. Ein älterer Stand überginge die Felder, zeigte das gesperrte Paar öffentlich und verlöre sie beim Speichern; deshalb lehnt er die Datei ab. Wird die Sperre aufgehoben, bekommt die Datei wieder die niedrigere Nummer. Im Netz Protokollversion 5.
+- Format 10 (2027-01-01): geschrieben nur, wenn `esvWettbewerbsart`, `abmeldungAusEsv`, `esvAngenommen`, `wdsfHochgeladen` oder `netz.teams` vorkommt. Ein älterer Stand lehnt die Datei ab, statt die Felder beim Speichern zu löschen.
 - `kFormatNachmeldungUnterschrift = 7` (2026-12-31): für `nachmeldungOffen` an der Meldung, `digitalAbgegeben` an der Runde und `esvRanglistenId` am Turnier. Geschrieben wird 7 nur, wenn eines davon vorkommt. Ein älterer Stand löschte sie beim Speichern still; damit hielte eine unbestätigte Nachmeldung nichts mehr auf und unterschriebene Bögen wären wieder von Hand änderbar.
 - `kFormatZielzahl = 9` (2027-01-01): für `zielzahl` und `kreuzeAusRunden` an der Runde (Diamond Cup). Geschrieben wird 9 nur, wenn eines davon vorkommt. Ein älterer Stand hielte die Kreuzvorgabe für die Zielzahl, zählte nur die Kreuze der letzten Runde und ließe andere Paare weiter. Beim Laden abgelehnt: Zielzahl 0 oder unter -1, keine frühere oder doppelte Runde. Im Netz Protokollversion 10.
 - **Additive Weiterentwicklung**: Neue Felder bekommen eine Vorgabe, die dem alten Verhalten entspricht (im Modell als „additiv" kommentiert, z. B. `Sonderstart`, `Turnierablauf`, `Ablaufzustand::Unbestimmt` für alte Dateien).
@@ -683,6 +695,10 @@ Letzter. Mehrere solche Paare teilen den letzten Platz. Der Sonderfall
 - **Digi-Zustand dauerhaft [gebaut 2026-12-19]** (`src/server/digiablage.cpp`, ADR-15): `<name>.digi` neben der Veranstaltungsdatei mit PINs, PIN-Freigaben, Digis samt Name, Bindung und Zuordnung, Einmal-Tokens, Sitzungen, Freigaben (ID + Fingerabdruck), Entwürfen (Revision, Gerät) und abgesendeten Bögen (Zeit, Gerät). Schreiben über `QSaveFile`, entprellt höchstens 250 ms nach einer Änderung, Absenden/Freigabe/Sperre/Entsperren/neue PINs sofort, Ausstehendes beim Beenden und Veranstaltungswechsel. Neustart/Öffnen lädt den Zustand (gleiche Freigabe-IDs, Geräte arbeiten ohne neue Anmeldung weiter), fehlende abgesendete Bögen werden ins Modell nachgeholt (`meldeAbgesendeteNach`). „Speichern unter“ nimmt Zustand und Protokoll mit. Unlesbare `.digi` → `*.defekt-<zeit>`. Ohne Veranstaltungsdatei nur im Speicher. Das Hauptfenster ruft nur `setzeAblage(m_pfad)` in `setzeVeranstaltung()` und nach erfolgreichem Speichern. Tests: `tst_digiablage`, Selbsttest `digiAblageTest`.
 - **Protokoll der digitalen Wertung [gebaut 2026-12-19]** (`src/server/digiprotokoll.*`): `<name>.digiprotokoll`, nur anhängend, eine JSON-Zeile je Ereignis mit laufender Nummer, Zeit und SHA-256 der Vorzeile; Anker (letzte Nr./Hash) in `.digi`. Details und Ereignisliste in `docs/digitale-wertung.md`.
 - **Seit 2027-01-01**: Veranstaltungsdatei, Sicherungen und Digi-Dateien sind außerhalb von Windows nur für das eigene Konto lesbar; unter 500 MB freiem Platz wird gewarnt. Solange Digi-Geräte oder Arbeitsplätze verbunden sind, hält `Wachbedarf` den Rechner wach (der Bildschirm darf ausgehen).
+- **Seit 2027-01-02** (Prüfrunde 4): Auch Export, umbenannte Dateien und abgelegte Prüflisteneinträge sind nur für das eigene Konto lesbar (Mac, Linux; unter Windows gelten die Rechte des Ordners, ungeprüft). Sicherungen mit einer Zeit in der Zukunft stehen hinter allen anderen; `letzteLesbareSicherung` nimmt sie nur, wenn es keine andere gibt.
+- **Wachhalten**: `Wachzaehler` fasst alle Anforderungen zu einem Zustand zusammen. Check-in-Terminals zählen bis 60 Sekunden nach dem letzten Kontakt.
+- **Digi-Protokoll nachtragen**: Fehlende Zeilen (volle Platte) trägt das Programm vor jedem Speichern des Digi-Zustands nach; die Warnung verschwindet dann.
+- **Korrektur einer Abgabe**: Das Öffnen zur Korrektur erhöht die `revision` des Bogens, der Auftrag nennt `bogen.korrektur`. Eine Abgabe mit kleinerer Revision lehnt der Server mit 409 `abgesendet` ab.
 
 ### 8.4 Druckpipeline [gebaut]
 
@@ -778,6 +794,9 @@ Letzter. Mehrere solche Paare teilen den letzten Platz. Der Sonderfall
 - Jede Buchung verteilt den ganzen Kopf an alle Arbeitsplätze (wie jede Stammdatenänderung). Bei 30 Rechnern und starkem Andrang am Check-in ist das die Last, die zuerst steigt; gemessen ist sie nicht.
 - Grenzen: Gebühren und Befreiung werden nur am Hauptrechner gesetzt. Lehnt der Hauptrechner eine schon angenommene Buchung fachlich ab (z. B. Starter inzwischen gelöscht), erscheint dort eine Meldung; der Arbeitsplatz sieht die Buchung dann nicht. Weitere Gebührenregeln wie Ermäßigung ab der zweiten Meldung, Tageshöchstsätze und Preissprung ab Stichtag sind nicht gebaut.
 - **Ausdrucke** (`src/druck/startgeldlisten.cpp`, 2026-12-20): `startgeldquittung(v, starterId, sprache)` je Starter (Meldungen mit Soll, alle Buchungen mit Datum, Zahlart, Betrag, Rechner/Benutzer, Rücknahmen sichtbar, volle Kennungen, Stand) und `startgeldabrechnung(v, mitJournal, sprache)` = `Liste::StartgeldAbrechnung` (je Turnier, Gesamt mit Kasse = zugeordnet + Überzahlungen, Kasse je Zahlart, offene Starter, Überzahlungen, Journal chronologisch; A4 quer). Keine eigene Rechnung, nur `berechneStartgeld`/`startgeldDesStarters`. Keine Unterschriftslinie. Die Quittung steht nicht im Listenkatalog, weil `Druckauftrag` keinen Starter trägt; die Abrechnung ist immer druckbar (ohne Startgeld Nullsummen mit Hinweis), damit der Menüpunkt nie ins Leere führt. Beträge in der Drucksprache (Englisch „€1,234.50“). Aufrufe nur über die Vorschau: Knopf „Quittung …“ im `StartgeldBereich` (Paar-Dialog, Starter-Dialog; erst mit Buchung, am Arbeitsplatz erst nach Bestätigung), in `StartgeldFenster` „Quittung …“ und „Abrechnung …“ (Häkchen „mit Buchungsjournal“), Menü „Drucken → Veranstaltung → Startgeld-Abrechnung“.
+- **Rücknahme (seit 2027-01-02)**: Sie trägt die Zahlart der Auszahlung, vorbelegt mit der ursprünglichen; eine Überweisung lässt sich also bar auszahlen. Summen je Zahlart, Tag und Kasse folgen ihr. Zahlung und volle Rücknahme heben sich beim Nachtragen nur bei gleicher Zahlart auf; gleiche Kennung mit anderer Zahlart wird abgelehnt.
+- **Partnerturnier gelöscht**: Die bisherige Gebühr seiner Meldungen bleibt als abweichender Betrag stehen, wenn sie von der des führenden Turniers abweicht.
+- **Nachmeldung zurücknehmen**: gesperrt erst, wenn das Bezahlte das Soll der übrigen Meldungen übersteigt.
 
 ### 8.12 Oberfläche: systemnahes Aussehen, Hell und Dunkel [gebaut 2026-12-21, Windows ungetestet]
 

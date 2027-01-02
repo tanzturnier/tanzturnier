@@ -323,7 +323,7 @@
 === veranstaltung gesamte-startliste
   kopf Gesamte Startliste | Vergleichslauf | 01.01.2027 |  |  |  |  |  | hoch
   -- 
-    s Nr. | Paar | Verein | LTV | Turniere
+    s Nr. | Paar | Verein | Nation | Turniere
        100 |  |  |  | 1
        101 |  |  |  | 1
        102 |  |  |  | 1
@@ -1783,7 +1783,6 @@
        Überweisung | 0,00 €
        sonstige | 0,00 €
     *  Summe | 0,00 €
-    h Rücknahmen sind bei der Zahlart der zurückgenommenen Buchung abgezogen.
   -- Offene Beträge
     k Keine offenen Beträge.
     h Abrechnung ohne Unterschrift; maßgeblich sind die gespeicherten Buchungen.
@@ -3240,7 +3239,9 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 1,
-    "tanzfolge": "LW",
+    "tanzfolge": [
+        "LW"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -3275,7 +3276,9 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Vorrunde",
     "runde": 0,
-    "tanzfolge": "LW",
+    "tanzfolge": [
+        "LW"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -3318,7 +3321,9 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 1,
-    "tanzfolge": "LW",
+    "tanzfolge": [
+        "LW"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -3353,7 +3358,9 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "Endrunde",
-    "tanzfolge": "LW",
+    "tanzfolge": [
+        "LW"
+    ],
     "teil": "auslosung"
 }
 
@@ -3362,7 +3369,9 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 0,
     "rundenname": "Vorrunde",
-    "tanzfolge": "LW",
+    "tanzfolge": [
+        "LW"
+    ],
     "teil": "auslosung"
 }
 
@@ -3371,7 +3380,9 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "Endrunde",
-    "tanzfolge": "LW",
+    "tanzfolge": [
+        "LW"
+    ],
     "teil": "auslosung"
 }
 
@@ -4814,7 +4825,9 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 1,
-    "tanzfolge": "LW",
+    "tanzfolge": [
+        "LW"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -4849,7 +4862,9 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Vorrunde",
     "runde": 0,
-    "tanzfolge": "LW",
+    "tanzfolge": [
+        "LW"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -4892,7 +4907,9 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 1,
-    "tanzfolge": "LW",
+    "tanzfolge": [
+        "LW"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -4927,7 +4944,9 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "Endrunde",
-    "tanzfolge": "LW",
+    "tanzfolge": [
+        "LW"
+    ],
     "teil": "auslosung"
 }
 
@@ -4936,7 +4955,9 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 0,
     "rundenname": "Vorrunde",
-    "tanzfolge": "LW",
+    "tanzfolge": [
+        "LW"
+    ],
     "teil": "auslosung"
 }
 
@@ -4945,7 +4966,9 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "Endrunde",
-    "tanzfolge": "LW",
+    "tanzfolge": [
+        "LW"
+    ],
     "teil": "auslosung"
 }
 

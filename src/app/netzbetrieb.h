@@ -634,6 +634,7 @@ private:
     void pruefeBestaetigteTurnierliste();
     QString merklistePfad(const QString &art) const;
     bool hierBestaetigt(const QJsonObject &gemerkt) const;
+    bool schonEnthalten(const QJsonObject &gemerkt, const char *liste) const;
     void merke(const QString &art, const QJsonObject &eintrag);
     QList<QJsonObject> gemerkte(const QString &art) const;
     bool schreibeMerkliste(const QString &art, const QList<QJsonObject> &eintraege);
@@ -778,6 +779,7 @@ private:
         int stand = 0, gestellt = 0; // Zahl der Änderungen, davon im letzten Auftrag
         quint64 bestaetigt = 0;      // Nummer beim Hauptrechner, 0 = offen
         Starter team;                // wie hier geändert; der Arbeitsstand kann inzwischen wieder den Hauptrechner zeigen
+        quint64 amtszeit = 0, auftrag = 0; // womit bestätigt (Netzstand::teams)
     };
     // Bestätigte Änderungen, deren Kopf da ist: Was der Hauptrechner davon nicht eingetragen hat, kommt in die Prüfliste.
     bool schliesseTeamsAb(bool voll); // true = etwas davon fehlt dort

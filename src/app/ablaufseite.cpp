@@ -655,12 +655,12 @@ AblaufSeite::AblaufSeite(Kontext &k, RundenSeite *runden, QWidget *eltern)
 
     auto *mitte = new QHBoxLayout;
     m_stapel = new Seitenstapel(this);
-    // Hohe Schritte rollen als Ganzes, damit das Fenster auf ein Notebook passt. Nur die Erfassung nicht:
-    // dort rollt der Zettel selbst.
+    // Hohe Schritte rollen als Ganzes, damit das Fenster auf ein Notebook passt. In der Erfassung rollt zuerst der Zettel
+    // selbst; erst wenn auch zwei seiner Zeilen nicht mehr passen, der ganze Schritt (R4-FL-2).
     m_stapel->addWidget(rollbar(bauePruefung()));
     m_stapel->addWidget(rollbar(baueCheckin()));
     m_stapel->addWidget(rollbar(baueRundenermittlung()));
-    m_stapel->addWidget(baueWertung());
+    m_stapel->addWidget(rollbar(baueWertung()));
     m_stapel->addWidget(rollbar(baueQualifikation()));
     m_stapel->addWidget(rollbar(baueErgebnis()));
     m_stapel->addWidget(rollbar(baueEnde()));
@@ -2429,7 +2429,11 @@ QWidget *AblaufSeite::baueEnde()
     m_offen->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
     m_offen->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_offen->setResizeMode(QListView::Adjust); // sonst bleiben die Zeilen beim Verkleinern breit und die Knöpfe rutschen hinaus
-    m_offen->viewport()->installEventFilter(new Breitenwache([this] { passeOffeneAn(); }, m_offen));
+    m_offen->viewport()->installEventFilter(new Breitenwache([this] {
+        passeOffeneAn();
+        // R4-FL-1: Die Zeilen behalten sonst die alte Breite; neu anordnen geht erst, wenn die Liste die neue kennt.
+        QTimer::singleShot(0, m_offen, [this] { m_offen->doItemsLayout(); });
+    }, m_offen));
     m_wiederOeffnen = knopf(tr("Korrektur: Turnier wieder öffnen …"), w);
     // B20: „Trotzdem abschließen …“ links neben dem (gesperrten) Hauptknopf; sichtbar nur
     // am Turnierende mit offenen Punkten. Ein normaler Knopf, damit der Weg zu finden ist,
@@ -2718,9 +2722,21 @@ void AblaufSeite::beginneErfassung()
     }
     if (m_zettelLeiste->anzahl() == 0)
         return;
+    // R4-PF-1: Ein angefangener Zettel geht vor, auch wenn davor noch einer fehlt; sonst landen die nächsten Tasten dort.
+    const auto &ids = effektiveWertungsrichter(*t, *r);
+    const auto angefangen = [&](int i) {
+        const auto w = static_cast<size_t>(std::find(ids.begin(), ids.end(), m_zettelLeiste->id(i)) - ids.begin());
+        return zettelzustand(*t, *r, m_zettelLeiste->id(i)) == Zettelzustand::Offen
+               && std::any_of(r->wertungen.begin(), r->wertungen.end(), [w](const auto &tanz) {
+                      return std::any_of(tanz.begin(), tanz.end(), [w](const auto &z) { return w < z.size() && z[w] != 0; });
+                  });
+    };
     int index = 0;
-    while (index < m_zettelLeiste->anzahl() && zettelErfasst(*t, *r, m_zettelLeiste->id(index)))
+    while (index < m_zettelLeiste->anzahl() && !angefangen(index))
         ++index;
+    if (index == m_zettelLeiste->anzahl()) // keiner angefangen: der erste offene
+        for (index = 0; index < m_zettelLeiste->anzahl() && zettelErfasst(*t, *r, m_zettelLeiste->id(index));)
+            ++index;
     const bool alleDa = index == m_zettelLeiste->anzahl();
     m_zettelLeiste->waehle(alleDa ? 0 : index);
     if (alleDa && m_weiter->isEnabled()) {
@@ -3024,7 +3040,9 @@ void AblaufSeite::aktualisiereSonderfaelle()
     m_nachruecken->setVisible(ermittlung && !ajs && t->ablauf.runde > 0 && verbandDesTurniers(*t) != Verband::DTV && !(jetzige && jetzige->begegnungen && verbandDesTurniers(*t) == Verband::TAF)); // erst ab der zweiten Runde, nicht bei absoluter Wertung und nicht beim DTV (F5)
     // R2-UX-3: Auch beim Blick auf die Qualifikation wird disqualifiziert oder zurückgezogen.
     const bool quali = s == Ablaufschritt::Qualifikation && r && !ajs;
-    m_ausfallPaar->setVisible(wertung || quali);
+    // R4-UX-1: ebenso nach der Endrunde. Bei absoluter Wertung nennt der Eintrag dann den Weg.
+    const bool gewertet = r && t->ablauf.zustand != Ablaufzustand::Abgeschlossen && s > Ablaufschritt::Wertung;
+    m_ausfallPaar->setVisible(wertung || gewertet);
     // Auch noch bei der Qualifikation: Oft fällt erst dort auf, dass jemand gar nicht getanzt hat.
     m_nichtAngetreten->setVisible(r && erfassungsart(*r) == Erfassungsart::Kreuze && (wertung || s == Ablaufschritt::Qualifikation));
     m_kreuzeUmsetzen->setVisible(wertung && !m_nurAnsicht && std::ranges::any_of(effektiveWertungsrichter(*t, *r), [&](int id) { return !umsetzbareKreuze(*t, *r, id).empty(); }));
@@ -4990,6 +5008,28 @@ void AblaufSeite::waehleWertungsverfahren()
     const bool ajs = verfahren == Wertungsverfahren::Ajs;
     std::string fehler;
     const std::string wertung = m_wertungsverfahren->currentData(Qt::UserRole + 1).toString().toStdString();
+    // R4-TL-3: Startfolge, eigene Tanzfolge und Solotänze gelten nur für ein Wertungssystem. Verloren geht, was hin und zurück
+    // nicht wieder entsteht.
+    Turnier probe = *t;
+    if (stelleRundeAufWertungUm(probe, ri, wertung, regeln, nullptr)) {
+        const bool gelost = hatAuslosung(*r) && !hatAuslosung(probe.runden[static_cast<std::size_t>(ri)]);
+        bool eigene = false;
+        if (istPlatzierungsrunde(*r)
+            && (istAjsRunde(*r) ? stelleRundeAufAjsUm(probe, ri, regeln, nullptr, r->ajs.regeln.fassung) : stelleRundeAufKreuzeUm(probe, ri, nullptr, true))) {
+            const Runde &zurueck = probe.runden[static_cast<std::size_t>(ri)];
+            eigene = effektiveTaenze(probe, zurueck) != effektiveTaenze(*t, *r) || zurueck.solotaenze != r->solotaenze
+                     || zurueck.duell != r->duell || zurueck.ajs.tanzarten != r->ajs.tanzarten;
+        }
+        if ((gelost || eigene)
+            && !frage(tr("Wertungssystem"),
+                      gelost ? tr("Die Startfolge dieser Runde ist schon festgelegt. Sie entfällt und muss neu gelost werden; bereits "
+                                  "gedruckte Zettel und Listen werden ungültig.\n\nWirklich ändern?")
+                             : tr("Ihre Wahl der Tanzfolge und der Solotänze entfällt, es gilt wieder die Vorgabe.\n\nWirklich ändern?"),
+                      tr("Ändern"))) {
+            aktualisiere(); // die Auswahl zeigt wieder den Stand
+            return;
+        }
+    }
     const bool ok = stelleRundeAufWertungUm(*t, ri, wertung, regeln, &fehler);
     if (ok) {
         vermerke(*t, jetzt(), "AJS",
@@ -5729,7 +5769,8 @@ void AblaufSeite::setzeDigis(DigiSeite *digis)
 {
     m_digis = digis;
     digis->hide();
-    static_cast<QVBoxLayout *>(m_stapel->widget(static_cast<int>(Ablaufschritt::Wertung))->layout())->addWidget(digis, 1);
+    auto *seite = static_cast<QScrollArea *>(m_stapel->widget(static_cast<int>(Ablaufschritt::Wertung)))->widget(); // im Rollbereich
+    static_cast<QVBoxLayout *>(seite->layout())->addWidget(digis, 1);
     connect(digis, &DigiSeite::standGeaendert, this, &AblaufSeite::zeigeWertungsansicht);
     connect(digis, &DigiSeite::weitergegangen, this, &AblaufSeite::aktualisiere);
 }
@@ -6524,7 +6565,7 @@ void AblaufSeite::sperreSchritte()
 {
     for (int i = 0; i < m_stapel->count(); ++i) {
         QWidget *w = m_stapel->widget(i);
-        const bool lesetabelle = w->isAncestorOf(m_quali) || w->isAncestorOf(m_ergebnis); // wer kommt weiter, wer hat gewonnen
+        const bool lesetabelle = w->isAncestorOf(m_quali) || w->isAncestorOf(m_ergebnis) || w->isAncestorOf(m_maske); // wer kommt weiter, wer hat gewonnen, die Zettel
         auto *rollbar = qobject_cast<QScrollArea *>(w);
         if (rollbar && rollbar->widget())
             w = rollbar->widget(); // die Rollbalken daneben bleiben frei
@@ -7117,6 +7158,13 @@ void AblaufSeite::ausfallDialog()
     Runde *r = runde();
     if (!t || !r)
         return;
+    const bool gewertet = t->ablauf.schritt > Ablaufschritt::Wertung;
+    if (gewertet && istAjsRunde(*r)) {
+        meldung(tr("Ausfall / Disqualifikation"),
+                tr("Bei absoluter Wertung steht das im Fenster der Erfassung: mit „‹ Zurück“ zum Schritt „Wertungen erfassen“, "
+                   "dort „Rückzug / Disqualifikation …“."));
+        return;
+    }
     QDialog d(this);
     d.setWindowTitle(tr("Ausfall / Disqualifikation"));
     auto *form = new QFormLayout(&d);
@@ -7138,7 +7186,7 @@ void AblaufSeite::ausfallDialog()
     art->addItems({tr("nicht angetreten"), tr("Aufgabe"), tr("Verletzung"), tr("Disqualifikation")});
     art->setPlaceholderText(tr("bitte wählen"));
     art->setCurrentIndex(-1);
-    if (t->ablauf.schritt == Ablaufschritt::Qualifikation) { // nach der Wertung: in der Regel eine Disqualifikation
+    if (gewertet) { // nach der Wertung: in der Regel eine Disqualifikation
         ab->setCurrentIndex(danach);
         art->setCurrentIndex(static_cast<int>(Ausfallart::Disqualifikation));
     }
@@ -7478,8 +7526,8 @@ void AblaufSeite::trageAusfallEin(const Rundenausfall &a)
     r->ausfaelle.push_back(a);
     geaendert();
     fuelleWertung();
-    if (t->ablauf.schritt == Ablaufschritt::Qualifikation)
-        fuelleQualifikation();
+    if (t->ablauf.schritt > Ablaufschritt::Wertung)
+        fuelleSchritt();
     if (istPlatzierungsrunde(*r)) // wer nicht mehr tanzt, bekommt keinen Platz: weiter zum nächsten Feld
         maskeOffen() ? m_maske->tabelle()->verlasseGesperrtes() : m_zettel->verlasseAusfall();
     aktualisiereStatus();

@@ -216,6 +216,7 @@ Geprüft werden immer die geplanten Zeiten, nicht die Prognose.
 | Finale und Siegerehrung: Juvenile bis 21 Uhr, Junior I bis 22 Uhr, Junior II bis 23 Uhr | WDSF Rules E.9.2 | Verstoß |
 | Kinder, Junioren und Jugend: ein Turnier nicht auf zwei Tage geteilt | TSO C 17.2 | Verstoß |
 | Beginn nicht vor der angekündigten Zeit des Turniers | TSO C 17.1 | Hinweis |
+| Formationsturniere JMC nicht mit anderen geschachtelt | TSO I 16.2 | Hinweis |
 | Eingetragene Uhrzeit („nicht vor“) gehalten | Zeitplan | Hinweis |
 | Meisterschaften und Cups: nicht vor 9 Uhr, höchstens 4 Stunden zwischen zwei Runden | WDSF-Organisationshinweise | Hinweis |
 | Paare und Wertungsrichter nicht gleichzeitig auf zwei Flächen | – | Hinweis |
@@ -248,6 +249,8 @@ zeigt das Programm Ende und Leerlauf je Fläche, vorher und nachher. Ein Schritt
   sie noch nötig sind. Andere freie Blöcke bleiben hinter ihrem Vorgänger, am
   Tagesanfang bleiben sie dort.
 - Eine Siegerehrung direkt nach dem Finale bleibt dort.
+- Runden eines Formationsturniers JMC bleiben beieinander, außer der Plan
+  schachtelt sie schon.
 - Die Rückfrage nennt auch, vor welchen eingetragenen Uhrzeiten Leerlauf bleibt.
 - Kein Turnier beginnt vor seiner angekündigten Zeit. Turniere mit gemeinsamen
   Paaren oder Wertungsrichtern laufen nicht neu gleichzeitig; Paaren, die in
@@ -425,8 +428,13 @@ Online-Tool Gateway für die Verteilung im Internet.
 
 So ist es gebaut, soweit das Konzept oben es offen lässt:
 
-- Verschieben ändert nur den Zeitplan, nicht Datum und Fläche in den
-  Turnierdaten. Weichen sie voneinander ab, steht das unter „Hinweise“.
+- Verschieben ändert nur den Zeitplan, nicht das Datum in den Turnierdaten.
+  Weichen sie voneinander ab, steht das unter „Hinweise“.
+- Wechseln Turniere ganz in einen anderen Saal, fragt das Programm einmal, ob
+  der Saalmonitor mit umzieht (R4-GV-2). Bei „Ja“ ändert sich die Fläche in den
+  Turnierdaten, nach der sich Saalmonitor und Tablet der Turnierleitung
+  richten, auch bei gemeinsam getanzten Partnerturnieren. „Widerrufen“ nimmt
+  beides zurück. Wechselt nur ein Teil der Runden, bleibt der Saalmonitor.
 - Ziehen und Verschieben wird abgelehnt, wenn dadurch ein neuer harter Verstoß
   entsteht. Eingaben in Feldern (Dauer, „nicht vor“) gehen immer, ein Verstoß
   steht dann unter „Hinweise“. Bestehende Verstöße (etwa aus einer

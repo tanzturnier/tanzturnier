@@ -243,13 +243,15 @@ std::set<std::string> nichtNachzutragen(const std::vector<Zahlung> &fehlend, con
             continue;
         }
         Cent rest = z.betrag; // eine Teilerstattung gehört mit ihrer Zahlung nachgetragen
+        bool gleicheArt = true; // sonst fehlten die Beträge in beiden Zahlarten
         std::vector<std::string> ruecknahmen;
         for (const Zahlung &x : fehlend)
             if (x.ruecknahmeVon == z.kennung) {
                 rest += x.betrag;
+                gleicheArt = gleicheArt && x.art == z.art;
                 ruecknahmen.push_back(x.kennung);
             }
-        if (!ruecknahmen.empty() && rest <= 0) {
+        if (!ruecknahmen.empty() && rest <= 0 && gleicheArt) {
             r.insert(z.kennung);
             r.insert(ruecknahmen.begin(), ruecknahmen.end());
         }
@@ -273,7 +275,7 @@ std::string bucheZahlung(Veranstaltung &v, const Zahlung &z, bool *neu)
     if (z.kennung.empty())
         return satz("Buchung ohne Kennung.");
     if (const Zahlung *alt = findeZahlung(v, z.kennung)) {
-        if (alt->starterId != z.starterId || alt->betrag != z.betrag || alt->ruecknahmeVon != z.ruecknahmeVon)
+        if (alt->starterId != z.starterId || alt->betrag != z.betrag || alt->art != z.art || alt->ruecknahmeVon != z.ruecknahmeVon)
             return satz("Eine andere Buchung mit derselben Kennung ist schon vorhanden.");
         return {}; // erneut übertragen: schon gebucht
     }

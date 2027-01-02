@@ -6,6 +6,7 @@
 #include "gestaltung.h"
 #include "sprache.h"
 #include "displaysdialog.h"
+#include "kern/kombiniert.h"
 #include "kern/planoptimierung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
@@ -412,10 +413,11 @@ ZeitplanSeite::ZeitplanSeite(Kontext &k, QWidget *eltern) : Seite(k, eltern)
 
 ZeitplanSeite::Planstand ZeitplanSeite::planstand() const
 {
-    Planstand s{m_k.v->zeitplan, {}, {}};
+    Planstand s{m_k.v->zeitplan, {}, {}, {}};
     for (const Turnier &t : m_k.v->turniere)
     {
         s.vorgaben[t.id] = t.zeitvorgaben;
+        s.flaechen[t.id] = t.flaecheId;
         std::vector<Istzeit> ist{t.siegerehrungIst};
         for (const Runde &r : t.runden)
             ist.insert(ist.end(), r.istzeiten.begin(), r.istzeiten.end());
@@ -440,14 +442,21 @@ bool ZeitplanSeite::wendeAn(const Planstand &s)
     Veranstaltung &v = *m_k.v;
     for (Turnier &t : v.turniere) {
         const auto it = s.vorgaben.find(t.id);
-        if (it == s.vorgaben.end() || it->second == t.zeitvorgaben)
+        if (it == s.vorgaben.end())
+            continue;
+        const int flaeche = s.flaechen.at(t.id);
+        const bool umzug = flaeche != t.flaecheId && (flaeche == 0 || findeFlaeche(v, flaeche));
+        if (it->second == t.zeitvorgaben && !umzug)
             continue;
         if (const QString bei = m_k.turnierBearbeitetVon ? m_k.turnierBearbeitetVon(t.id) : QString(); !bei.isEmpty()) {
-            melde(tr("Die Zeitvorgaben von „%1“ bleiben, das Turnier wird gerade an Rechner „%2“ bearbeitet.")
+            melde((umzug ? tr("Der Saalmonitor von „%1“ zieht nicht mit um, das Turnier wird gerade an Rechner „%2“ bearbeitet.")
+                         : tr("Die Zeitvorgaben von „%1“ bleiben, das Turnier wird gerade an Rechner „%2“ bearbeitet."))
                       .arg(turnierName(t.id), bei));
             continue;
         }
         t.zeitvorgaben = it->second;
+        if (umzug)
+            t.flaecheId = flaeche;
     }
     v.zeitplan = s.plan;
     // Inzwischen gelöschte Turniere und Flächen nicht wiederbeleben.
@@ -1108,7 +1117,7 @@ void ZeitplanSeite::fuelleHinweise()
             if (!x->datum.empty() && x->datum != t.tag)
                 anders << anzeigeLocale().toString(QDate::fromString(qs(x->datum), Qt::ISODate), datumsmuster(QStringLiteral("dddd, dd.MM.")));
             if (!anders.isEmpty())
-                m_hinweisliste.append({tr("%1: In den Turnierdaten steht noch %2. Der Zeitplan ändert sie nicht.")
+                m_hinweisliste.append({tr("%1: In den Turnierdaten steht noch %2. Danach richten sich Saalmonitor und Tablet.")
                                            .arg(turnierName(p.turnierId), anders.join(QStringLiteral(", "))),
                                        p.id, {}, {}, 0});
         }
@@ -1435,8 +1444,60 @@ QString ZeitplanSeite::pruefeAblage(const QByteArray &nutzlast, int flaecheId, i
     return grund;
 }
 
+std::map<int, int> ZeitplanSeite::frageSaalmonitor(const Zeitplan &neu, QString *gesperrt)
+{
+    const Veranstaltung &v = *m_k.v;
+    const auto flaechenVon = [](const Zeitplan &z) {
+        std::map<int, std::set<int>> l;
+        for (const Zeitplantag &t : z.tage)
+            for (const Zeitplanposition &p : t.positionen)
+                if (p.art != Positionsart::FreierBlock)
+                    l[p.turnierId].insert(t.flaecheId);
+        return l;
+    };
+    const auto vorher = flaechenVon(v.zeitplan);
+    std::map<int, int> umzug;
+    QStringList namen;
+    std::set<int> ziele;
+    for (const auto &[id, flaechen] : flaechenVon(neu)) {
+        const auto alt = vorher.find(id);
+        const int ziel = *flaechen.begin();
+        if (flaechen.size() != 1 || ziel == 0 || (alt != vorher.end() && alt->second == flaechen))
+            continue; // läuft in mehreren Sälen oder bleibt, wo es war
+        const Turnier *t = findeTurnierMitId(v, id);
+        if (!t)
+            continue;
+        std::vector<const Turnier *> alle = partnerturniere(v, *t); // stehen nicht selbst im Plan
+        alle.insert(alle.begin(), t);
+        for (const Turnier *x : alle) {
+            if (x->flaecheId == 0 || x->flaecheId == ziel)
+                continue;
+            if (const QString bei = m_k.turnierBearbeitetVon ? m_k.turnierBearbeitetVon(x->id) : QString(); !bei.isEmpty()) {
+                *gesperrt = tr("Der Saalmonitor von „%1“ zieht nicht mit um, das Turnier wird gerade an Rechner „%2“ bearbeitet.")
+                                .arg(turnierName(x->id), bei);
+                continue;
+            }
+            umzug[x->id] = ziel;
+            namen << turnierName(x->id);
+            ziele.insert(ziel);
+        }
+    }
+    if (umzug.empty())
+        return {};
+    const QString titel = tr("Saalmonitor mit umziehen?");
+    const QString text = tr("Soll der Saalmonitor mit auf %1 umziehen? Er zeigt diese Turniere sonst weiter im bisherigen Saal, ebenso das Tablet der Turnierleitung:")
+                             .arg(flaechenName(*ziele.begin()))
+                         + QStringLiteral("\n\n") + namen.join(QLatin1Char('\n'));
+    if (m_frage ? !m_frage(titel, text)
+                : Systemmeldung::question(this, titel, text, QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) != QMessageBox::Yes)
+        return {};
+    return umzug;
+}
+
 void ZeitplanSeite::legeAb(const QByteArray &nutzlast, int flaecheId, int vorId)
 {
+    if (gesperrt())
+        return;
     bool ganz = false;
     QList<int> ids;
     if (nutzlast.startsWith("p:")) {
@@ -1469,14 +1530,27 @@ void ZeitplanSeite::legeAb(const QByteArray &nutzlast, int flaecheId, int vorId)
         melde(kernText(grund));
         return;
     }
+    QString monitorGesperrt;
+    const auto umzug = frageSaalmonitor(neu->zeitplan, &monitorGesperrt);
+    // Während der Frage kann im Netz etwas dazugekommen sein.
+    neu = probe(nutzlast, flaecheId, vorId, ganz, &grund);
+    if (!neu) {
+        melde(kernText(grund));
+        return;
+    }
     if (ids.isEmpty())
         for (int id = naechstePositionId(m_k.v->zeitplan); id < naechstePositionId(neu->zeitplan); ++id)
             ids << id;
     m_auswahl = ids;
     aendere(nutzlast.startsWith("p:") ? tr("Verschieben") : tr("Einplanen"), [&](Veranstaltung &v) {
         v.zeitplan = std::move(neu->zeitplan);
+        for (Turnier &t : v.turniere)
+            if (const auto it = umzug.find(t.id); it != umzug.end())
+                t.flaecheId = it->second;
         return true;
     });
+    if (!monitorGesperrt.isEmpty())
+        melde(monitorGesperrt);
 }
 
 void ZeitplanSeite::verschiebeAuswahl(int schritt)

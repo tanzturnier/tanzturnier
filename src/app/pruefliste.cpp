@@ -778,6 +778,7 @@ bool legeGesicherteEingabeAb(const QString &pfad, Pruefablage art, const QString
     QSaveFile s(zielPfad);
     if (!s.open(QIODevice::WriteOnly))
         return fehlschlag(s.errorString());
+    nurFuerBesitzer(s);
     s.write(QJsonDocument(o).toJson(QJsonDocument::Indented));
     if (!s.commit())
         return fehlschlag(s.errorString());

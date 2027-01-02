@@ -178,8 +178,11 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         return json("participants.couple", "[{\"id\":501,\"number\":12,\"name\":\"Muster, Max - Beispiel, Erika\",\"country\":\"Germany\",\"status\":\"Present\"},"
                                            "{\"id\":502,\"number\":14,\"name\":\"Probe, Paul - Test, Tina\",\"country\":\"Austria\",\"status\":\"Registered\"}]");
     });
+    bool schreibfehler = false;      // die WDSF lehnt jede Änderung mit einem Serverfehler ab
     QMap<int, QByteArray> geaendert; // PUT participant/{id}: nur der Schritt „WDSF-Hochladen“ darf das
     http.route(QStringLiteral("/api/2/participant/<arg>"), HttpMethode::Put, [&](int id, const HttpAnfrage &a) {
+        if (schreibfehler)
+            return HttpAntwort(HttpStatus::NotImplemented);
         geaendert[id] = a.body();
         return json("status", "{\"code\":200,\"messageId\":3,\"message\":\"Entity updated.\"}");
     });
@@ -1394,6 +1397,9 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
         }
         pruefe(ok && h.ergebnis().gesendet == 1 && h.ergebnis().ganz() && !h.vollstaendig(),
                QStringLiteral("WDSF-Hochladen: eine strittige Startnummer bleibt offen (%1 %2 %3)").arg(ok).arg(h.ergebnis().gesendet).arg(h.vollstaendig()));
+        // R4-WS-3: Der dritte Teilnehmer ist bei der WDSF noch offen; die Meldung nach dem Lauf nennt ihn.
+        pruefe(h.meldung()->text().contains(QStringLiteral("Bei der WDSF noch offen")) && h.meldung()->text().contains(QStringLiteral("Fremd, Fritz")),
+               QStringLiteral("WDSF-Hochladen: wer nur bei der WDSF steht, wird genannt: %1").arg(h.meldung()->text()));
         eineNummerFremd = false;
         geaendert.clear();
         // R2-WS-3: Das Hauptfenster merkt am Turnier, was hochgeladen wurde.
@@ -1442,6 +1448,14 @@ void wdsfTest(const std::function<void(bool, const QString &)> &pruefe)
             pruefe(gesendet && !merker.empty() && merker != "offen",
                    QStringLiteral("WDSF-Hochladen aus dem Hauptfenster steht am Turnier (%1 %2 %3)")
                        .arg(hochladen != nullptr).arg(gesendet).arg(QString::fromStdString(merker)));
+            // R4-TQ-6: Kommt beim nächsten Lauf nicht alles an, steht am Turnier „offen“ statt des früheren Erfolgs.
+            schreibfehler = true;
+            gesendet = true;
+            if (hochladen)
+                hochladen->trigger();
+            schreibfehler = false;
+            const std::string danach = h.veranstaltung().turniere[0].ablauf.wdsfHochgeladen;
+            pruefe(!gesendet && danach == "offen", QStringLiteral("WDSF-Hochladen mit Serverfehler steht am Turnier als offen (%1 %2)").arg(gesendet).arg(QString::fromStdString(danach)));
             geaendert.clear();
             setzeGeheimspeicher(nullptr);
         }

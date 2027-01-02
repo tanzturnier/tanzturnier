@@ -291,14 +291,12 @@ Dokument startgeldabrechnungInhalt(const Veranstaltung &v, bool mitJournal)
     d.abschnitte.last().hinweise << sg("Kasse gesamt = bezahlt (den Turnieren zugeordnet) + Überzahlungen.")
                                  << sg("%1 Paare mit offenem Betrag.").arg(g.starterMitOffen);
 
-    Abschnitt kasse = summenTabelle(sg("Kasse nach Zahlart"),
+    d.abschnitte << summenTabelle(sg("Kasse nach Zahlart"),
                                     {{sg("bar"), g.bar},
                                      {sg("Überweisung"), g.ueberweisung},
                                      {sg("sonstige"), g.sonstige},
                                      {sg("Summe"), g.bar + g.ueberweisung + g.sonstige}},
-                                    3);
-    kasse.hinweise << sg("Rücknahmen sind bei der Zahlart der zurückgenommenen Buchung abgezogen.");
-    d.abschnitte << kasse;
+                                  3);
 
     // Je Tag und je Kasse (R2-KW-4): was an dem Tag bzw. an dem Platz eingenommen wurde.
     auto kassenTabelle = [](const QString &ueberschrift, const QString &kopfspalte,

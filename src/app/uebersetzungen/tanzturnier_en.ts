@@ -2137,6 +2137,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation> (dropped out)</translation>
     </message>
     <message>
+        <source>Es wurde nur ein Teil geschrieben.</source>
+        <translation>Only part of it was written.</translation>
+    </message>
+    <message>
         <source>%1 von %2 Tänzen</source>
         <translation>%1 of %2 dances</translation>
     </message>
@@ -14201,6 +14205,22 @@ Really change?</translation>
         <translation>The partners no longer match those competing, please draw again.</translation>
     </message>
     <message>
+        <source>Die Startfolge dieser Runde ist schon festgelegt. Sie entfällt und muss neu gelost werden; bereits gedruckte Zettel und Listen werden ungültig.
+
+Wirklich ändern?</source>
+        <translation>The starting order of this round has already been set. It will be discarded and must be drawn again; sheets and lists already printed become invalid.
+
+Really change?</translation>
+    </message>
+    <message>
+        <source>Ihre Wahl der Tanzfolge und der Solotänze entfällt, es gilt wieder die Vorgabe.
+
+Wirklich ändern?</source>
+        <translation>Your choice of dance order and solo dances will be discarded, and the default applies again.
+
+Really change?</translation>
+    </message>
+    <message>
         <source>Für diese Runde liegen schon Wertungen vor. Die Partner bleiben, wie sie sind.</source>
         <translation>There are already marks for this round. The partners stay as they are.</translation>
     </message>
@@ -14243,6 +14263,10 @@ Really draw again?</translation>
     <message>
         <source>steht Nr. %1 auf dem Papier in der zuletzt getippten Zeile? Es gibt Zettel mit und ohne Nr. %2 (F8 fragt neu)</source>
         <translation>is No. %1 on the line of the paper typed last? There are sheets with and without No. %2 (F8 asks again)</translation>
+    </message>
+    <message>
+        <source>Bei absoluter Wertung steht das im Fenster der Erfassung: mit „‹ Zurück“ zum Schritt „Wertungen erfassen“, dort „Rückzug / Disqualifikation …“.</source>
+        <translation>With absolute judging this is in the entry window: use “‹ Back” to go to the step “Enter marks”, then “Withdrawal / disqualification …”.</translation>
     </message>
     <message>
         <source>Kreuze umsetzen: %1</source>
@@ -16240,6 +16264,10 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         <translation>As of %1</translation>
     </message>
     <message>
+        <source>Ihr Zeitpunkt liegt in der Zukunft: Die Uhr dieses Rechners ging beim Sichern vermutlich vor. Andere lesbare Sicherungen gibt es nicht.</source>
+        <translation>Its time is in the future: the clock of this computer was probably fast when the backup was made. There are no other readable backups.</translation>
+    </message>
+    <message>
         <source>Neue Veranstaltung</source>
         <translation>New event</translation>
     </message>
@@ -16743,6 +16771,10 @@ The program sends nothing from a test event to the ESV or the WDSF. An active we
     <message>
         <source>–</source>
         <translation>–</translation>
+    </message>
+    <message>
+        <source>„Nur offene“ blendet hier aus, wer schon eingecheckt oder als fehlend vermerkt ist (%1). Zum Anzeigen den Haken entfernen.</source>
+        <translation>“Open only” hides those already checked in or marked as missing (%1). Clear the checkbox to show them.</translation>
     </message>
     <message>
         <source>Nachname (Teil), Kennbuchstabe oder gescannter Code – Pfeil runter zu den Treffern, Eingabe öffnet</source>
@@ -19567,6 +19599,14 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
     <message>
         <source>Der Meldestand ist noch nicht final. Den finalen gibt es frühestens am Tag vor dem Turnier.</source>
         <translation>The entries are not yet final. The final list is available on the day before the competition at the earliest.</translation>
+    </message>
+    <message>
+        <source>%1: Die hier gewählte Aufstellung bleibt, sie weicht von der ESV ab; bitte unter „Aufstellungen …“ prüfen.</source>
+        <translation>%1: The line-up chosen here is kept, it differs from ESV; please check it under “Line-ups …”.</translation>
+    </message>
+    <message>
+        <source>%1: bei der ESV zu %2 umgemeldet.</source>
+        <translation>%1: entry moved to %2 in ESV.</translation>
     </message>
     <message>
         <source>Lade die Veranstaltungen von der ESV …</source>
@@ -28184,6 +28224,10 @@ Differences:
         <translation>No payment yet – a receipt is only available after a payment has been recorded.</translation>
     </message>
     <message>
+        <source>Ausgezahlt als</source>
+        <translation>Paid out by</translation>
+    </message>
+    <message>
         <source>Die Buchung ist nicht vorhanden.</source>
         <translation>The payment does not exist.</translation>
     </message>
@@ -30250,6 +30294,10 @@ Reason for the competition report:</translation>
         <translation>%1 entries will be removed; the entrants stay in the central list.</translation>
     </message>
     <message>
+        <source>Das Turnier wird gemeinsam mit „%1“ getanzt. Seine %2 Meldungen stehen dort und bleiben dort stehen; seine eigenen Plätze gibt es danach nicht mehr. Sollen die Meldungen wegfallen, bitte zuerst dort die Kombination lösen. Das Startgeld dieser Paare bleibt so hoch wie bisher.</source>
+        <translation>The competition is danced together with “%1”. Its %2 entries are there and stay there; it will no longer have places of its own. To drop the entries, first undo the combination there. The entry fee of these couples stays as it was.</translation>
+    </message>
+    <message>
         <source>Das Turnier enthält schon Wertungen – sie gehen verloren.</source>
         <translation>The competition already contains marks – they will be lost.</translation>
     </message>
@@ -30284,10 +30332,6 @@ Reason for the competition report:</translation>
     <message>
         <source>Das Turnier ist mit „%1“ kombiniert. Dessen %2 Meldungen gehen dorthin zurück und bleiben erhalten.</source>
         <translation>The competition is combined with “%1”. Its %2 entries go back there and are kept.</translation>
-    </message>
-    <message>
-        <source>Das Turnier wird gemeinsam mit „%1“ getanzt. Seine %2 Meldungen stehen dort und bleiben dort stehen; seine eigenen Plätze gibt es danach nicht mehr. Sollen die Meldungen wegfallen, bitte zuerst dort die Kombination lösen.</source>
-        <translation>The competition is danced together with “%1”. Its %2 entries are there and stay there; it will no longer have places of its own. To drop the entries, first undo the combination there.</translation>
     </message>
 </context>
 <context>
@@ -35646,6 +35690,10 @@ Import the WDSF data anyway?</translation>
         <translation>Incomplete: the WDSF accepted %1 of %2 entries. It is safe to send again.</translation>
     </message>
     <message>
+        <source>Bei der WDSF noch offen, in dieser Meldung nicht enthalten: %1. Bitte hier aufnehmen oder bei der WDSF austragen; vorher lässt sich der Wettbewerb dort nicht abschließen.</source>
+        <translation>Still open at the WDSF and not included in this upload: %1. Please add them here or withdraw them at the WDSF; until then the competition cannot be closed there.</translation>
+    </message>
+    <message>
         <source>… und %1 weitere</source>
         <translation>… and %1 more</translation>
     </message>
@@ -37588,6 +37636,10 @@ Download from the WDSF anyway?</translation>
         <translation>Planning is done on the main computer, this is view only.</translation>
     </message>
     <message>
+        <source>Der Saalmonitor von „%1“ zieht nicht mit um, das Turnier wird gerade an Rechner „%2“ bearbeitet.</source>
+        <translation>The hall monitor of “%1” does not move along, the competition is currently being edited on computer “%2”.</translation>
+    </message>
+    <message>
         <source>Die Zeitvorgaben von „%1“ bleiben, das Turnier wird gerade an Rechner „%2“ bearbeitet.</source>
         <translation>The default times of “%1” stay as they are, the competition is currently being edited on computer “%2”.</translation>
     </message>
@@ -37852,10 +37904,6 @@ Download from the WDSF anyway?</translation>
         <translation>Split by dance</translation>
     </message>
     <message>
-        <source>%1: In den Turnierdaten steht noch %2. Der Zeitplan ändert sie nicht.</source>
-        <translation>%1: the competition data still says %2. The timetable does not change it.</translation>
-    </message>
-    <message>
         <source>Verstoß: </source>
         <translation>Violation: </translation>
     </message>
@@ -37962,6 +38010,14 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>Unbekannter Inhalt.</source>
         <translation>Unknown content.</translation>
+    </message>
+    <message>
+        <source>Saalmonitor mit umziehen?</source>
+        <translation>Move the hall monitor too?</translation>
+    </message>
+    <message>
+        <source>Soll der Saalmonitor mit auf %1 umziehen? Er zeigt diese Turniere sonst weiter im bisherigen Saal, ebenso das Tablet der Turnierleitung:</source>
+        <translation>Move the hall monitor to %1 as well? Otherwise it keeps showing these competitions in the previous hall, and so does the tablet for officials:</translation>
     </message>
     <message>
         <source>Soll das ganze Turnier „%1“ wechseln oder nur die Auswahl?</source>
@@ -38094,6 +38150,10 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>mit %1 min Umziehpause</source>
         <translation>with %1 min changing break</translation>
+    </message>
+    <message>
+        <source>%1: In den Turnierdaten steht noch %2. Danach richten sich Saalmonitor und Tablet.</source>
+        <translation>%1: the competition data still says %2. The hall monitor and the tablet follow it.</translation>
     </message>
     <message>
         <source>Achtung: Der Plan verstößt an %1 Stellen gegen die Regeln, siehe „Hinweise“.</source>

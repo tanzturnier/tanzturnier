@@ -653,6 +653,32 @@ private slots:
         QCOMPARE(d.vorgabe(2), zweite);
     }
 
+    // R4-WT-2: Die Quittung ging verloren, inzwischen ist der Bogen zur Korrektur geöffnet. Die wiederholte alte Abgabe
+    // zählt nicht als Korrektur, auch nicht von einem Gerät mit älterem Programm.
+    void alteAbgabeIstKeineKorrektur()
+    {
+        DigiDienst d;
+        d.setzeVeranstaltung(erfunden());
+        const QString id = d.gibFrei(7, 0);
+        const QString s = d.anmelden({{"pin", d.pin(1)}, {"geraet", "g"}}, QHostAddress::LocalHost).inhalt["sitzung"].toString();
+        const auto wertung = [](int rev, int letztes) { return QJsonObject{{"werte", matrix({{1, 1, 1, 0, 0, 0}, {1, 1, letztes, 1 - letztes, 0, 0}})}, {"revision", rev}, {"verworfen", 0}}; };
+        QCOMPARE(d.sendeAb(s, id, wertung(5, 1)).status, 200);
+        QVERIFY(d.sendeAb(s, id, wertung(5, 1)).inhalt["wiederholt"].toBool()); // ohne Korrektur wie bisher
+        QVERIFY(d.entsperreBogen(7, 0, 1, QStringLiteral("Tippfehler"), QStringLiteral("TL")));
+        const auto h = d.sendeAb(s, id, wertung(5, 1));
+        QCOMPARE(h.status, 409);
+        QCOMPARE(h.inhalt["fehler"].toString(), QString("abgesendet")); // kennt jedes Gerät: nicht mehr senden, neuen Stand holen
+        QVERIFY(!d.bogen(7, 0, 1)->abgesendet);
+        const QJsonObject b = d.auftrag(s, -1, -1).inhalt["runden"].toArray()[0].toObject()["bogen"].toObject();
+        QVERIFY(b["korrektur"].toBool() && !b["abgesendet"].toBool());
+        QVERIFY(b["revision"].toInt() > 5);
+        // Die Korrektur selbst geht durch, unverändert neu unterschrieben oder geändert.
+        QCOMPARE(d.sendeAb(s, id, wertung(b["revision"].toInt(), 1)).status, 200);
+        QVERIFY(d.entsperreBogen(7, 0, 1, QStringLiteral("Noch einmal"), QStringLiteral("TL")));
+        QCOMPARE(d.sendeAb(s, id, wertung(d.bogen(7, 0, 1)->revision + 1, 0)).status, 200);
+        QCOMPARE(d.bogen(7, 0, 1)->werte[1][3], 1);
+    }
+
     // Die PIN-Freigabe genügt: Die Runde öffnet und schließt sich mit dem Ablauf, ohne eigene Freigabe.
     void pinFreigabeOeffnetDieLaufendeRunde()
     {

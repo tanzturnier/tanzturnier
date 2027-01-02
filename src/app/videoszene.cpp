@@ -931,7 +931,7 @@ Videoszene zeitplanSzene(const Veranstaltung &v, const Videowahl &w)
     const auto uhr = [](const std::string &iso) { return q(iso.substr(std::min<std::size_t>(11, iso.size()), 5)); };
     const auto turnier = [&](const Programmpunkt &x) {
         const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &y) { return y.id == x.turnierId; });
-        return t == v.turniere.end() ? QString() : videoTurnierName(*t);
+        return t == v.turniere.end() ? QString() : videoKlassenName(v, *t); // R4-TV-1: gemeinsam getanzt beide Klassen
     };
     // Fläche nur nennen, wenn es mehrere gibt; ein anderer Tag gehört immer dazu.
     QString wo = p.flaechen.size() > 1 && !f->name.empty() ? tr("Fläche %1").arg(q(f->name)) : QString();
@@ -1352,7 +1352,7 @@ Videoszene baueSzene(const Veranstaltung &v, const Videowahl &w)
         s.form = Videoform::Tafel;
         s.titel = q(v.titel);
         if (gueltig(v.turniere, w.turnier))
-            s.hervorgehoben = videoTurnierName(v.turniere[static_cast<std::size_t>(w.turnier)]);
+            s.hervorgehoben = videoKlassenName(v, v.turniere[static_cast<std::size_t>(w.turnier)]);
         s.untertitel = verbinde(q(v.turnierstaette.ort.empty() ? v.turnierstaette.name : v.turnierstaette.ort), datumText(v));
         return s;
     case Videobild::Infotext: {
