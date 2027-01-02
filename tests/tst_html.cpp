@@ -1090,8 +1090,7 @@ private slots:
         const QString seite = lies(dir.filePath("turnier-7.html"));
         QVERIFY(seite.contains(QStringLiteral("wird geprüft")));
         QVERIFY2(!seite.contains(QStringLiteral("id=\"endrunde\"")), qPrintable(seite));
-        const QString tabelle = lies(dir.filePath("turnier-7-endrunde.html"));
-        QVERIFY2(!tabelle.contains(QStringLiteral("<table")), qPrintable(tabelle));
+        QVERIFY(!QFile::exists(dir.filePath("turnier-7-endrunde.html")));
     }
 
     // Wer nie auf der Fläche stand, fehlt in den Tabellen der Endrunde.

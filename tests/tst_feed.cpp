@@ -827,6 +827,12 @@ void TstFeed::absoluteWertungMitSkating()
     QCOMPARE(l[0].toObject()["total"].toInt(), 6); // 2 Tänze, 3 Wertungsrichter
     QCOMPARE(l[2].toObject()["total"].toInt(), 0);
     QVERIFY(!vor.contains("judges") && !l[0].toObject().contains("marks"));
+    // Vor der Runde zurückgezogen: keine Summe statt null Kreuze.
+    QVERIFY(l[3].toObject()["number"].toInt() == 4 && l[3].toObject().contains("total"));
+    t.runden[0].ausfaelle = {ausfall(4, Ausfallart::NichtAngetreten)};
+    const QJsonObject weg = dok("t7.r1.round")["results"].toArray()[3].toObject();
+    QVERIFY(weg["number"].toInt() == 4 && !weg.contains("total"));
+    t.runden[0].ausfaelle.clear();
 
     werte(t.runden[1], 1, 850);
     werte(t.runden[1], 2, 900);
