@@ -665,254 +665,345 @@ bool zaehltJeTurnier(const Veranstaltung &v, const QList<EsvZuordnung> &meldunge
     return false;
 }
 
-} // namespace
+// Turniere einer Sorte; der Bericht am Ende macht daraus eine Zeile. Einmal der Name, einmal mit Tag und ESV-Nr.,
+// weil Turniere gleich heißen können.
+struct Betroffen {
+    QStringList namen, einzeln;
+};
 
-Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QList<int> &auswahl, EsvImportbericht *bericht)
-{
-    const EsvVeranstaltung &e = daten.veranstaltung;
-    EsvImportbericht b;
-    Veranstaltung v;
-    v.titel = ss(e.titel.isEmpty() ? QStringLiteral("%1 %2").arg(e.staetteOrt).arg(e.von.year()).simplified() : e.titel);
-    v.datumVon = ss(e.von.toString(Qt::ISODate));
-    v.datumBis = ss((e.bis.isValid() ? e.bis : e.von).toString(Qt::ISODate));
-    v.turnierstaette = {ss(e.staetteName), ss(e.staetteAnschrift), ss(e.staettePlz), ss(e.staetteOrt)};
-    v.veranstalter = vereinAus(e.veranstalter, QStringLiteral("GER"));
-    v.ausrichter = vereinAus(e.ausrichter, QStringLiteral("GER"));
-    v.esv = {e.id, daten.startliste.status, ss(QDateTime::currentDateTime().toString(Qt::ISODate))};
-    belegeRegelwerkVor(v);
+// Wie ein Turnier der ESV im Bericht heißt.
+struct Turniernennung {
+    QString kurz, lang;
 
-    // Je Sorte gesammelt; der Bericht am Ende macht daraus eine Zeile. Einmal der Name, einmal mit Tag und ESV-Nr.,
-    // weil Turniere gleich heißen können.
-    struct Betroffen {
-        QStringList namen, einzeln;
-    };
-    Betroffen nichtUebernommen, ligen, tanzWaehlen, taenzePruefen, wdsfSolo, dtvSolo, jmcOhne, gebuehren, wdsf;
-    QStringList nurNummer, bemerkungen, gesperrt, ohneNamen, andereNummer;
-    const QHash<QString, int> flaechen = legeFlaechenAn(v, e);
-    Offiziellenanlage offizielle(v, e, nurNummer);
-
-    QList<EsvTurnier> sortiert = e.turniere;
-    std::stable_sort(sortiert.begin(), sortiert.end(), [](const EsvTurnier &x, const EsvTurnier &y) {
-        const QString zx = uhrzeit(x.startzeitKorrigiert.isEmpty() ? x.startzeit : x.startzeitKorrigiert);
-        const QString zy = uhrzeit(y.startzeitKorrigiert.isEmpty() ? y.startzeit : y.startzeitKorrigiert);
-        return x.von.date() != y.von.date() ? x.von.date() < y.von.date() : zx < zy;
-    });
-    QHash<int, int> turnierIndex; // ESV-Turnier-ID → Index in v.turniere
-    QSet<int> gruppenturniere; // Formation, Small Group: Starter sind Teams
-    for (const EsvTurnier &et : sortiert) {
-        if (!auswahl.isEmpty() && !auswahl.contains(et.id))
-            continue;
-        const QString kurz = esvTurnierKurz(et);
-        const QString zeit = uhrzeit(et.startzeitKorrigiert.isEmpty() ? et.startzeit : et.startzeitKorrigiert);
-        const QDate tag = et.von.isValid() ? et.von.date() : e.von;
-        QStringList angaben{tag.toString(QStringLiteral("dd.MM.")), zeit, QStringLiteral("ESV-Nr. %1").arg(et.id)};
+    Turniernennung(const EsvTurnier &et, const QDate &beginn) : kurz(esvTurnierKurz(et))
+    {
+        const QDate tag = et.von.isValid() ? et.von.date() : beginn;
+        QStringList angaben{tag.toString(QStringLiteral("dd.MM.")), startzeit(et), QStringLiteral("ESV-Nr. %1").arg(et.id)};
         angaben.removeAll(QString());
-        const QString lang = QStringLiteral("%1 (%2)").arg(kurz, angaben.join(QStringLiteral(", ")));
-        const auto merke = [&](Betroffen &x, const QString &dazu = {}) {
-            x.namen << kurz;
-            x.einzeln << (dazu.isEmpty() ? lang : QStringLiteral("%1: %2").arg(lang, dazu));
-        };
+        lang = QStringLiteral("%1 (%2)").arg(kurz, angaben.join(QStringLiteral(", ")));
+    }
+    void merke(Betroffen &x, const QString &dazu = {}) const
+    {
+        x.namen << kurz;
+        x.einzeln << (dazu.isEmpty() ? lang : QStringLiteral("%1: %2").arg(lang, dazu));
+    }
+};
+
+QString wettbewerbsartDerEsv(const EsvTurnier &et) { return et.wettbewerbsart.isEmpty() ? QStringLiteral("Einzel") : et.wettbewerbsart; }
+
+// Ohne Regelwerk alle Tänze der Turnierart; D- und C-Klassen tanzen weniger.
+std::vector<std::string> alleTaenze(const std::string &turnierart)
+{
+    static const std::vector<std::string> standard{"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"};
+    static const std::vector<std::string> latein{"Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"};
+    std::vector<std::string> taenze;
+    if (turnierart != "Latein")
+        taenze = standard;
+    if (turnierart != "Standard")
+        taenze.insert(taenze.end(), latein.begin(), latein.end());
+    return taenze;
+}
+
+// Legt eine Veranstaltung aus den Daten der ESV an und führt den Bericht darüber.
+class Veranstaltungsanlage {
+public:
+    explicit Veranstaltungsanlage(const EsvVeranstaltungsdaten &daten) : m_daten(daten), m_e(daten.veranstaltung), m_offizielle(m_v, m_e, m_nurNummer)
+    {
+        m_v.titel = ss(m_e.titel.isEmpty() ? QStringLiteral("%1 %2").arg(m_e.staetteOrt).arg(m_e.von.year()).simplified() : m_e.titel);
+        m_v.datumVon = ss(m_e.von.toString(Qt::ISODate));
+        m_v.datumBis = ss((m_e.bis.isValid() ? m_e.bis : m_e.von).toString(Qt::ISODate));
+        m_v.turnierstaette = {ss(m_e.staetteName), ss(m_e.staetteAnschrift), ss(m_e.staettePlz), ss(m_e.staetteOrt)};
+        m_v.veranstalter = vereinAus(m_e.veranstalter, QStringLiteral("GER"));
+        m_v.ausrichter = vereinAus(m_e.ausrichter, QStringLiteral("GER"));
+        m_v.esv = {m_e.id, daten.startliste.status, ss(QDateTime::currentDateTime().toString(Qt::ISODate))};
+        belegeRegelwerkVor(m_v);
+        m_flaechen = legeFlaechenAn(m_v, m_e);
+    }
+    Veranstaltungsanlage(const Veranstaltungsanlage &) = delete; // m_offizielle verweist auf m_v
+    Veranstaltungsanlage &operator=(const Veranstaltungsanlage &) = delete;
+
+    Veranstaltung lege(const QList<int> &auswahl)
+    {
+        uebernimmTurniere(auswahl);
+        for (const EsvStarter &es : m_daten.startliste.starter)
+            uebernimmStarter(es);
+        uebernimmMeldungen();
+        m_b.wertungsrichter = static_cast<int>(m_v.wertungsrichter.size());
+        merkeLizenzen(m_v, m_daten);
+        normalisiere(m_v);
+        return m_v;
+    }
+    // Erst was fehlt, dann was zu tun ist, dann der Stand.
+    EsvImportbericht bericht()
+    {
+        berichteFehlendes();
+        berichteAufgaben();
+        berichteStand();
+        for (const Importpunkt &p : std::as_const(m_b.punkte))
+            m_b.hinweise << importText(p);
+        return m_b;
+    }
+
+private:
+    void uebernimmTurniere(const QList<int> &auswahl)
+    {
+        QList<EsvTurnier> sortiert = m_e.turniere;
+        std::stable_sort(sortiert.begin(), sortiert.end(), [](const EsvTurnier &x, const EsvTurnier &y) {
+            return x.von.date() != y.von.date() ? x.von.date() < y.von.date() : startzeit(x) < startzeit(y);
+        });
+        for (const EsvTurnier &et : std::as_const(sortiert))
+            if (auswahl.isEmpty() || auswahl.contains(et.id))
+                uebernimmTurnier(et);
+        // Wertungsrichter der Veranstaltung, die noch keinem Turnier zugeteilt sind, stehen trotzdem bereit.
+        for (const auto &l : m_e.wertungsrichter)
+            m_offizielle.richter(l.id);
+    }
+    void uebernimmTurnier(const EsvTurnier &et)
+    {
+        const Turniernennung nennung(et, m_e.von);
         QString grund;
         if (!esvTurnierUebernehmbar(et, &grund)) {
-            merke(nichtUebernommen, grund);
-            continue;
+            nennung.merke(m_nichtUebernommen, grund);
+            return;
         }
+        Turnier t = grunddaten(et);
+        if (!t.wdsfNummer.empty())
+            nennung.merke(m_wdsf);
+        belegeTaenze(t, et, nennung);
+        if (!et.startgebuehr.isEmpty()) {
+            if (const Cent c = cent(et.startgebuehr); c >= 0)
+                t.startgeld = c;
+            else
+                nennung.merke(m_gebuehren, QStringLiteral("„%1“").arg(et.startgebuehr));
+        }
+        if (!et.bemerkungen.isEmpty())
+            m_bemerkungen << QStringLiteral("%1: %2").arg(nennung.lang, et.bemerkungen);
+        teileOffizielleZu(t, et);
+        m_turnierIndex.insert(et.id, static_cast<int>(m_v.turniere.size()));
+        if (esvIstGruppe(wettbewerbsartDerEsv(et)))
+            m_gruppenturniere.insert(et.id);
+        m_v.turniere.push_back(std::move(t));
+        ++m_b.turniere;
+    }
+    Turnier grunddaten(const EsvTurnier &et) const
+    {
         Turnier t;
-        t.id = naechsteId(v.turniere);
+        t.id = naechsteId(m_v.turniere);
         t.titel = ss(et.titel);
-        const QString art = et.wettbewerbsart.isEmpty() ? QStringLiteral("Einzel") : et.wettbewerbsart;
-        const bool einzel = art == QLatin1String("Einzel"), jmc = esvIstJmc(art, et.turnierart),
-                   soloDuo = esvIstSoloDuoStdLat(art, et.turnierart);
+        const QString art = wettbewerbsartDerEsv(et);
         t.wettbewerbsart = ss(esvWettbewerbsartIntern(art, et.turnierart));
         t.turnierform = ss(esvTurnierformIntern(et));
         t.startgruppe = ss(esvStartgruppeLang(et.startgruppe));
         t.startklasse = ss(esvLigaLang(et.startklasseLiga));
         t.turnierart = ss(esvTurnierartLang(et.turnierart));
-        if (soloDuo)
+        if (esvIstSoloDuoStdLat(art, et.turnierart))
             t.esvWettbewerbsart = ss(art); // die Kennung gibt die ESV vor, sie geht so zurück
-        t.datum = ss((et.von.isValid() ? et.von.date() : e.von).toString(Qt::ISODate));
-        t.uhrzeit = ss(uhrzeit(et.startzeitKorrigiert.isEmpty() ? et.startzeit : et.startzeitKorrigiert));
+        t.datum = ss((et.von.isValid() ? et.von.date() : m_e.von).toString(Qt::ISODate));
+        t.uhrzeit = ss(startzeit(et));
         t.ausEsv = true;
-        t.esvNachmeldung = daten.startliste.nachmeldungen.contains(et.id);
-        t.digitaleAufstellung = daten.startliste.digitaleStartaufstellung.contains(et.id);
+        t.esvNachmeldung = m_daten.startliste.nachmeldungen.contains(et.id);
+        t.digitaleAufstellung = m_daten.startliste.digitaleStartaufstellung.contains(et.id);
         t.turnierNummer = std::to_string(et.id); // ESV-Turnier-ID, Schlüssel für den Ergebnis-Upload
         t.zulassung = ss(et.zulassung.join(QStringLiteral(", ")));
         t.esvRanglistenId = ss(et.ranglistenId);
-        setzeWdsfNummer(v, t, et);
-        if (!t.wdsfNummer.empty())
-            merke(wdsf);
-        t.flaecheId = flaechen.value(et.flaeche);
+        setzeWdsfNummer(m_v, t, et);
+        t.flaecheId = m_flaechen.value(et.flaeche);
         t.ablauf.turnierrang = et.turnierrang == 1 ? "I" : et.turnierrang == 2 ? "II" : "";
-        const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart);
+        return t;
+    }
+    void belegeTaenze(Turnier &t, const EsvTurnier &et, const Turniernennung &nennung)
+    {
+        const QString art = wettbewerbsartDerEsv(et);
+        const bool einzel = art == QLatin1String("Einzel"), soloDuo = esvIstSoloDuoStdLat(art, et.turnierart);
+        const Wettbewerbsart *w = regelnDesTurniers(m_v, t).wettbewerbsart(t.wettbewerbsart);
         // Klasse E: Die ESV nennt den einen Tanz (TSO F I 3.2) als Turnierart, z. B. „TG“.
         if (const QString tanz = einzel || soloDuo ? esvEinzeltanz(et.turnierart) : QString(); !tanz.isEmpty())
             t.taenze = {ss(tanz)};
         else if (w)
             t.taenze = w->vorbelegteTaenze(t.turnierart, t.startklasse, t.startgruppe);
         if (soloDuo && !w)
-            merke(verbandDesTurniers(t) == Verband::WDSF ? wdsfSolo : dtvSolo);
+            nennung.merke(verbandDesTurniers(t) == Verband::WDSF ? m_wdsfSolo : m_dtvSolo);
         if (!einzel && !soloDuo) {
-            // Formation und JMC zeigen eine Choreografie je Runde.
-            if (t.taenze.empty())
-                t.taenze = {"Vortrag"};
-            if (jmc && !w)
-                merke(jmcOhne);
-            // Die ESV kennt bei der 2. Bundesliga keine Staffel; das Regelwerk führt sie je Staffel.
-            if (w && std::find(w->startklassen.begin(), w->startklassen.end(), t.startklasse) == w->startklassen.end())
-                merke(ligen, QStringLiteral("„%1“").arg(QString::fromStdString(t.startklasse)));
-        } else if (const int n = w ? w->tanzanzahl(t.turnierart, t.startklasse) : 0; n && t.taenze.empty()) {
+            belegeVortrag(t, w, esvIstJmc(art, et.turnierart), nennung);
+            return;
+        }
+        if (!t.taenze.empty())
+            return;
+        if (const int n = w ? w->tanzanzahl(t.turnierart, t.startklasse) : 0) {
             // Klasse E nur mit Standard oder Latein statt eines Tanzes: Dann ist er zu wählen.
-            merke(tanzWaehlen, EsvVeranstaltungslader::tr("Anzahl nach dem Regelwerk: %1").arg(n));
-        } else if (t.taenze.empty()) {
-            // Ohne Regelwerk alle Tänze der Turnierart; D- und C-Klassen tanzen weniger.
-            static const std::vector<std::string> standard{"Langsamer Walzer", "Tango", "Wiener Walzer", "Slowfox", "Quickstep"};
-            static const std::vector<std::string> latein{"Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"};
-            if (t.turnierart != "Latein")
-                t.taenze = standard;
-            if (t.turnierart != "Standard")
-                t.taenze.insert(t.taenze.end(), latein.begin(), latein.end());
-            if (!soloDuo || w) // sonst steht es schon beim Regelwerk
-                merke(taenzePruefen);
+            nennung.merke(m_tanzWaehlen, EsvVeranstaltungslader::tr("Anzahl nach dem Regelwerk: %1").arg(n));
+            return;
         }
-        if (!et.startgebuehr.isEmpty()) {
-            if (const Cent c = cent(et.startgebuehr); c >= 0)
-                t.startgeld = c;
-            else
-                merke(gebuehren, QStringLiteral("„%1“").arg(et.startgebuehr));
-        }
-        if (!et.bemerkungen.isEmpty())
-            bemerkungen << QStringLiteral("%1: %2").arg(lang, et.bemerkungen);
-        for (const QString &pid : et.wertungsrichter)
-            if (const int id = offizielle.richter(pid); id && std::find(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), id) == t.wertungsrichterIds.end())
-                t.wertungsrichterIds.push_back(id);
-        t.rollen.turnierleiterId = offizielle.funktionaer(et.turnierleiter, EsvVeranstaltungslader::tr("Turnierleiter"));
-        if (const int id = offizielle.funktionaer(et.beisitzer, EsvVeranstaltungslader::tr("Beisitzer")))
-            t.rollen.beisitzerIds.push_back(id);
-        t.rollen.chairmanId = offizielle.funktionaer(et.chairman, EsvVeranstaltungslader::tr("Chairperson"));
-        turnierIndex.insert(et.id, static_cast<int>(v.turniere.size()));
-        if (esvIstGruppe(art))
-            gruppenturniere.insert(et.id);
-        v.turniere.push_back(std::move(t));
-        ++b.turniere;
+        t.taenze = alleTaenze(t.turnierart);
+        if (!soloDuo || w) // sonst steht es schon beim Regelwerk
+            nennung.merke(m_taenzePruefen);
     }
-    // Wertungsrichter der Veranstaltung, die noch keinem Turnier zugeteilt sind, stehen trotzdem bereit.
-    for (const auto &l : e.wertungsrichter)
-        offizielle.richter(l.id);
+    // Formation und JMC zeigen eine Choreografie je Runde.
+    void belegeVortrag(Turnier &t, const Wettbewerbsart *w, bool jmc, const Turniernennung &nennung)
+    {
+        if (t.taenze.empty())
+            t.taenze = {"Vortrag"};
+        if (jmc && !w)
+            nennung.merke(m_jmcOhne);
+        // Die ESV kennt bei der 2. Bundesliga keine Staffel; das Regelwerk führt sie je Staffel.
+        if (w && std::find(w->startklassen.begin(), w->startklassen.end(), t.startklasse) == w->startklassen.end())
+            nennung.merke(m_ligen, QStringLiteral("„%1“").arg(QString::fromStdString(t.startklasse)));
+    }
+    void teileOffizielleZu(Turnier &t, const EsvTurnier &et)
+    {
+        for (const QString &pid : et.wertungsrichter)
+            if (const int id = m_offizielle.richter(pid); id && std::find(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), id) == t.wertungsrichterIds.end())
+                t.wertungsrichterIds.push_back(id);
+        t.rollen.turnierleiterId = m_offizielle.funktionaer(et.turnierleiter, EsvVeranstaltungslader::tr("Turnierleiter"));
+        if (const int id = m_offizielle.funktionaer(et.beisitzer, EsvVeranstaltungslader::tr("Beisitzer")))
+            t.rollen.beisitzerIds.push_back(id);
+        t.rollen.chairmanId = m_offizielle.funktionaer(et.chairman, EsvVeranstaltungslader::tr("Chairperson"));
+    }
 
-    QList<EsvZuordnung> meldungen;
-    for (const EsvStarter &es : daten.startliste.starter) {
+    void uebernimmStarter(const EsvStarter &es)
+    {
         // Meldungen mit Startsperre kommen gar nicht erst in die Startliste (Zertifizierungsanforderung 1.2.4).
         QList<const EsvMeldung *> hier;
-        Starter neu;
+        bool gruppe = false;
         for (const EsvMeldung &m : es.meldungen) {
-            if (!turnierIndex.contains(m.turnierId))
+            if (!m_turnierIndex.contains(m.turnierId))
                 continue;
             if (m.startsperre) {
-                Turnier &t = v.turniere[static_cast<std::size_t>(turnierIndex.value(m.turnierId))];
-                gesperrt << EsvVeranstaltungslader::tr("%1 zu %2").arg(starterKurz(es), turnierKurz(t));
-                if (Starter x; istWdsfTurnier(t) && fuelleStarter(x, es, gruppenturniere.contains(m.turnierId)))
-                    t.esvGesperrt.push_back(x);
-            } else
-                hier << &m;
+                merkeGesperrt(es, m);
+                continue;
+            }
+            hier << &m;
+            gruppe = gruppe || m_gruppenturniere.contains(m.turnierId);
         }
         if (hier.isEmpty())
-            continue;
-        bool gruppe = false;
-        for (const EsvMeldung *m : hier)
-            gruppe = gruppe || gruppenturniere.contains(m->turnierId);
+            return;
+        Starter neu;
         if (!fuelleStarter(neu, es, gruppe)) {
-            ohneNamen << QStringLiteral("Starter-ID %1").arg(es.id);
-            continue;
+            m_ohneNamen << QStringLiteral("Starter-ID %1").arg(es.id);
+            return;
         }
-        neu.id = naechsteId(v.starter);
-        const Starter s = neu;
-        v.starter.push_back(s);
-        ++b.starter;
-        for (const EsvMeldung *em : hier)
-            meldungen << EsvZuordnung{em, s.id, static_cast<std::size_t>(turnierIndex.value(em->turnierId))};
+        neu.id = naechsteId(m_v.starter);
+        m_v.starter.push_back(neu);
+        ++m_b.starter;
+        for (const EsvMeldung *em : std::as_const(hier))
+            m_meldungen << EsvZuordnung{em, neu.id, static_cast<std::size_t>(m_turnierIndex.value(em->turnierId))};
     }
-    const bool nummernJeTurnier = zaehltJeTurnier(v, meldungen);
-    if (nummernJeTurnier)
-        v.startnummernModus = StartnummernModus::JeTurnier;
-    // Erst die Meldungen mit Nummer der ESV, damit keine selbst vergebene Nummer im Weg ist.
-    std::stable_partition(meldungen.begin(), meldungen.end(), [](const EsvZuordnung &z) { return z.meldung->startNr > 0; });
-    for (const EsvZuordnung &z : std::as_const(meldungen)) {
+    void merkeGesperrt(const EsvStarter &es, const EsvMeldung &m)
+    {
+        Turnier &t = m_v.turniere[static_cast<std::size_t>(m_turnierIndex.value(m.turnierId))];
+        m_gesperrt << EsvVeranstaltungslader::tr("%1 zu %2").arg(starterKurz(es), turnierKurz(t));
+        if (Starter x; istWdsfTurnier(t) && fuelleStarter(x, es, m_gruppenturniere.contains(m.turnierId)))
+            t.esvGesperrt.push_back(x);
+    }
+    void uebernimmMeldungen()
+    {
+        m_nummernJeTurnier = zaehltJeTurnier(m_v, m_meldungen);
+        if (m_nummernJeTurnier)
+            m_v.startnummernModus = StartnummernModus::JeTurnier;
+        // Erst die Meldungen mit Nummer der ESV, damit keine selbst vergebene Nummer im Weg ist.
+        std::stable_partition(m_meldungen.begin(), m_meldungen.end(), [](const EsvZuordnung &z) { return z.meldung->startNr > 0; });
+        for (const EsvZuordnung &z : std::as_const(m_meldungen))
+            uebernimmMeldung(z);
+        // Reihenfolge der Startliste wiederherstellen; die IDs steigen mit ihr.
+        for (Turnier &t : m_v.turniere)
+            std::stable_sort(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &x, const Meldung &y) { return x.starterId < y.starterId; });
+    }
+    void uebernimmMeldung(const EsvZuordnung &z)
+    {
         const EsvMeldung &em = *z.meldung;
-        Turnier &t = v.turniere[z.turnier];
+        Turnier &t = m_v.turniere[z.turnier];
         if (meldungVon(t, z.starterId))
-            continue;
-        Meldung &m = melde(v, t, z.starterId);
+            return;
+        Meldung &m = melde(m_v, t, z.starterId);
         m.ausEsv = true;
         m.meldedatum = ss(em.bestaetigt.toString(Qt::ISODate));
-        if (!em.meldung) {
+        if (em.meldung) {
+            ++m_b.meldungen;
+        } else {
             m.status = Meldestatus::Abgemeldet;
             m.abmeldungAusEsv = true;
         }
-        else
-            ++b.meldungen;
-        if (em.startNr > 0 && !setzeStartnummer(v, t, z.starterId, em.startNr))
-            andereNummer << EsvVeranstaltungslader::tr("%1: Startnummer %2 der ESV ist schon vergeben; es bleibt bei %3.")
-                              .arg(QString::fromStdString(anzeigename(*findeStarter(v, z.starterId)))).arg(em.startNr).arg(m.startnummer);
+        if (em.startNr > 0 && !setzeStartnummer(m_v, t, z.starterId, em.startNr))
+            m_andereNummer << EsvVeranstaltungslader::tr("%1: Startnummer %2 der ESV ist schon vergeben; es bleibt bei %3.")
+                                  .arg(QString::fromStdString(anzeigename(*findeStarter(m_v, z.starterId)))).arg(em.startNr).arg(m.startnummer);
     }
-    // Reihenfolge der Startliste wiederherstellen; die IDs steigen mit ihr.
-    for (Turnier &t : v.turniere)
-        std::stable_sort(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &x, const Meldung &y) { return x.starterId < y.starterId; });
-    b.wertungsrichter = static_cast<int>(v.wertungsrichter.size());
-    merkeLizenzen(v, daten);
-    normalisiere(v);
 
-    // --- Bericht: erst was fehlt, dann was zu tun ist, dann der Stand -------------
-    const auto punkt = [&b](const QString &text, const QStringList &einzelheiten = {}) { b.punkte << Importpunkt{text, einzelheiten}; };
-    const auto zahl = [](qsizetype n) { return EsvVeranstaltungslader::tr("%1 Turniere").arg(n); };
-    const auto turniere = [&](const Betroffen &x, const QString &satz) {
+    void punkt(const QString &text, const QStringList &einzelheiten = {}) { m_b.punkte << Importpunkt{text, einzelheiten}; }
+    static QString zahl(qsizetype n) { return EsvVeranstaltungslader::tr("%1 Turniere").arg(n); }
+    void turniere(const Betroffen &x, const QString &satz)
+    {
         if (!x.namen.isEmpty())
             punkt(satz.arg(importNennung(x.namen, zahl(x.namen.size()))), x.einzeln);
-    };
-    const auto liste = [&](const QStringList &l, const QString &satz, const QString &mehrere) {
+    }
+    void liste(const QStringList &l, const QString &satz, const QString &mehrere)
+    {
         if (!l.isEmpty())
             punkt(satz.arg(importNennung(l, mehrere.arg(l.size()))), l.size() > 3 ? l : QStringList());
-    };
-    turniere(nichtUebernommen, EsvVeranstaltungslader::tr("Nicht übernommen: %1."));
-    liste(gesperrt, EsvVeranstaltungslader::tr("Wegen Startsperre nicht übernommen: %1."), EsvVeranstaltungslader::tr("%1 Meldungen"));
-    liste(ohneNamen, EsvVeranstaltungslader::tr("Von der ESV ohne Namen geliefert und nicht übernommen: %1."), EsvVeranstaltungslader::tr("%1 Starter"));
-    if (!andereNummer.isEmpty())
-        punkt(EsvVeranstaltungslader::tr("Andere Startnummer als bei der ESV, weil die Nummer schon vergeben ist: %1 Starter.").arg(andereNummer.size()), andereNummer);
-    for (const QString &h : daten.hinweise)
-        punkt(h);
-
-    if (!wdsf.namen.isEmpty())
-        punkt(EsvVeranstaltungslader::tr("WDSF: %1. „WDSF aktualisieren“ unten in der Statusleiste holt Offizielle und Startlisten dazu.")
-                  .arg(importNennung(wdsf.namen, zahl(wdsf.namen.size()))),
-              wdsf.einzeln);
-    // Turniere der WDSF rechnen nach deren Regelwerk; eine andere TSO hilft ihnen nicht.
-    turniere(wdsfSolo, EsvVeranstaltungslader::tr("Solo und Synchro Duo der WDSF: %1. Bitte Wettbewerbsart und Tänze in den Turnierdaten wählen."));
-    turniere(dtvSolo, EsvVeranstaltungslader::tr("Solo und Synchro Duo: %1. Das gewählte Regelwerk führt sie nicht; bitte die TSO 2027 wählen und die Tänze prüfen."));
-    turniere(jmcOhne, EsvVeranstaltungslader::tr("JMC: %1. Das gewählte Regelwerk führt JMC nicht; bitte die TSO 2027 wählen."));
-    turniere(ligen, EsvVeranstaltungslader::tr("Liga oder Staffel in den Turnierdaten wählen, das Regelwerk führt die der ESV so nicht: %1."));
-    turniere(tanzWaehlen, EsvVeranstaltungslader::tr("Die ESV nennt den Tanz nicht, bitte in den Turnierdaten wählen: %1."));
-    turniere(taenzePruefen, EsvVeranstaltungslader::tr("Tänze in den Turnierdaten prüfen, eingetragen sind alle der Turnierart: %1."));
-    turniere(gebuehren, EsvVeranstaltungslader::tr("Startgebühr von Hand eintragen, die ESV nennt sie nur als Text: %1."));
-    liste(nurNummer, EsvVeranstaltungslader::tr("Namen nachtragen, die ESV nennt nur die Nummer: %1."), EsvVeranstaltungslader::tr("%1 Offizielle"));
-
-    if (!e.bemerkung.isEmpty()) {
-        const bool kurz = e.bemerkung.size() <= 120 && !e.bemerkung.contains(QLatin1Char('\n'));
-        punkt(kurz ? EsvVeranstaltungslader::tr("Bemerkung der ESV: %1").arg(e.bemerkung)
-                   : EsvVeranstaltungslader::tr("Die ESV hat eine längere Bemerkung zur Veranstaltung, siehe Einzelheiten."),
-              kurz ? QStringList() : QStringList{e.bemerkung});
     }
-    if (!bemerkungen.isEmpty())
-        punkt(EsvVeranstaltungslader::tr("Bemerkungen der ESV zu %1, siehe Einzelheiten.").arg(zahl(bemerkungen.size())), bemerkungen);
-    if (daten.startliste.status == 0)
-        punkt(EsvVeranstaltungslader::tr("Die Meldungen haben bei der ESV noch nicht begonnen; die Startliste ist leer oder unvollständig."));
-    else if (daten.startliste.status == 1)
-        punkt(EsvVeranstaltungslader::tr("Der Meldestand ist noch nicht final. Den finalen gibt es frühestens am Tag vor dem Turnier."));
-    if (nummernJeTurnier)
-        punkt({}, {EsvVeranstaltungslader::tr("Die ESV nummeriert jedes Turnier für sich. Die Startnummern sind so übernommen; dieselbe Nummer kann "
-                                              "deshalb in mehreren Turnieren vorkommen.")});
-    for (const Importpunkt &p : std::as_const(b.punkte))
-        b.hinweise << importText(p);
+    void berichteFehlendes()
+    {
+        turniere(m_nichtUebernommen, EsvVeranstaltungslader::tr("Nicht übernommen: %1."));
+        liste(m_gesperrt, EsvVeranstaltungslader::tr("Wegen Startsperre nicht übernommen: %1."), EsvVeranstaltungslader::tr("%1 Meldungen"));
+        liste(m_ohneNamen, EsvVeranstaltungslader::tr("Von der ESV ohne Namen geliefert und nicht übernommen: %1."), EsvVeranstaltungslader::tr("%1 Starter"));
+        if (!m_andereNummer.isEmpty())
+            punkt(EsvVeranstaltungslader::tr("Andere Startnummer als bei der ESV, weil die Nummer schon vergeben ist: %1 Starter.").arg(m_andereNummer.size()), m_andereNummer);
+        for (const QString &h : m_daten.hinweise)
+            punkt(h);
+    }
+    void berichteAufgaben()
+    {
+        turniere(m_wdsf, EsvVeranstaltungslader::tr("WDSF: %1. „WDSF aktualisieren“ unten in der Statusleiste holt Offizielle und Startlisten dazu."));
+        // Turniere der WDSF rechnen nach deren Regelwerk; eine andere TSO hilft ihnen nicht.
+        turniere(m_wdsfSolo, EsvVeranstaltungslader::tr("Solo und Synchro Duo der WDSF: %1. Bitte Wettbewerbsart und Tänze in den Turnierdaten wählen."));
+        turniere(m_dtvSolo, EsvVeranstaltungslader::tr("Solo und Synchro Duo: %1. Das gewählte Regelwerk führt sie nicht; bitte die TSO 2027 wählen und die Tänze prüfen."));
+        turniere(m_jmcOhne, EsvVeranstaltungslader::tr("JMC: %1. Das gewählte Regelwerk führt JMC nicht; bitte die TSO 2027 wählen."));
+        turniere(m_ligen, EsvVeranstaltungslader::tr("Liga oder Staffel in den Turnierdaten wählen, das Regelwerk führt die der ESV so nicht: %1."));
+        turniere(m_tanzWaehlen, EsvVeranstaltungslader::tr("Die ESV nennt den Tanz nicht, bitte in den Turnierdaten wählen: %1."));
+        turniere(m_taenzePruefen, EsvVeranstaltungslader::tr("Tänze in den Turnierdaten prüfen, eingetragen sind alle der Turnierart: %1."));
+        turniere(m_gebuehren, EsvVeranstaltungslader::tr("Startgebühr von Hand eintragen, die ESV nennt sie nur als Text: %1."));
+        liste(m_nurNummer, EsvVeranstaltungslader::tr("Namen nachtragen, die ESV nennt nur die Nummer: %1."), EsvVeranstaltungslader::tr("%1 Offizielle"));
+    }
+    void berichteStand()
+    {
+        if (!m_e.bemerkung.isEmpty()) {
+            const bool kurz = m_e.bemerkung.size() <= 120 && !m_e.bemerkung.contains(QLatin1Char('\n'));
+            punkt(kurz ? EsvVeranstaltungslader::tr("Bemerkung der ESV: %1").arg(m_e.bemerkung)
+                       : EsvVeranstaltungslader::tr("Die ESV hat eine längere Bemerkung zur Veranstaltung, siehe Einzelheiten."),
+                  kurz ? QStringList() : QStringList{m_e.bemerkung});
+        }
+        if (!m_bemerkungen.isEmpty())
+            punkt(EsvVeranstaltungslader::tr("Bemerkungen der ESV zu %1, siehe Einzelheiten.").arg(zahl(m_bemerkungen.size())), m_bemerkungen);
+        if (m_daten.startliste.status == 0)
+            punkt(EsvVeranstaltungslader::tr("Die Meldungen haben bei der ESV noch nicht begonnen; die Startliste ist leer oder unvollständig."));
+        else if (m_daten.startliste.status == 1)
+            punkt(EsvVeranstaltungslader::tr("Der Meldestand ist noch nicht final. Den finalen gibt es frühestens am Tag vor dem Turnier."));
+        if (m_nummernJeTurnier)
+            punkt({}, {EsvVeranstaltungslader::tr("Die ESV nummeriert jedes Turnier für sich. Die Startnummern sind so übernommen; dieselbe Nummer kann "
+                                                  "deshalb in mehreren Turnieren vorkommen.")});
+    }
+
+    const EsvVeranstaltungsdaten &m_daten;
+    const EsvVeranstaltung &m_e;
+    Veranstaltung m_v;
+    EsvImportbericht m_b;
+    Betroffen m_nichtUebernommen, m_ligen, m_tanzWaehlen, m_taenzePruefen, m_wdsfSolo, m_dtvSolo, m_jmcOhne, m_gebuehren, m_wdsf;
+    QStringList m_nurNummer, m_bemerkungen, m_gesperrt, m_ohneNamen, m_andereNummer;
+    QHash<QString, int> m_flaechen;
+    Offiziellenanlage m_offizielle;
+    QHash<int, int> m_turnierIndex; // ESV-Turnier-ID → Index in turniere
+    QSet<int> m_gruppenturniere; // Formation, Small Group: Starter sind Teams
+    QList<EsvZuordnung> m_meldungen;
+    bool m_nummernJeTurnier = false;
+};
+
+} // namespace
+
+Veranstaltung veranstaltungAusEsv(const EsvVeranstaltungsdaten &daten, const QList<int> &auswahl, EsvImportbericht *bericht)
+{
+    Veranstaltungsanlage anlage(daten);
+    Veranstaltung v = anlage.lege(auswahl);
     if (bericht)
-        *bericht = b;
+        *bericht = anlage.bericht();
     return v;
 }
 
