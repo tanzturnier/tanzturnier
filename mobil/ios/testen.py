@@ -16,7 +16,7 @@ import threading
 import time
 
 EINHEIT = float(os.environ.get("DIGI_TEST_MINUTE", "60"))  # Sekunden je Minute, kürzer nur im Test dieses Skripts
-BAU, START, BEGINN, GESAMT = 10, 5, 6, 14  # Minuten; üblich sind 1, 1, 3 und 6
+BAU, START, BEGINN, GESAMT = 10, 5, 9, 14  # Minuten; üblich sind 1, 1 bis 2, 3 bis 5 und 6 bis 7
 NICHT_BEGONNEN = 75
 
 
@@ -51,6 +51,7 @@ def laufe(befehl, grenze, beginn=None):
                 ergebnis = NICHT_BEGONNEN
             elif vergangen <= grenze:
                 continue
+        lage()  # vor dem Abbruch, danach ist nicht mehr zu sehen, woran es hing
         try:
             os.killpg(p.pid, signal.SIGKILL)
         except ProcessLookupError:
@@ -79,10 +80,12 @@ def neuer_simulator():
 
 def lage():
     sag("Zustand des Rechners")
-    for befehl in (["uptime"], ["vm_stat"], ["df", "-h", "/"], ["ps", "-Arcwwwxo", "pid,%cpu,%mem,etime,comm"]):
+    # Die Stichprobe zeigt, wo der Hauptfaden der App steht. Ohne laufende App meldet sample nur das.
+    for befehl, zeilen in ((["uptime"], 1), (["vm_stat"], 15), (["df", "-h", "/"], 2), (["ps", "-Arcwwwxo", "pid,%cpu,%mem,etime,comm"], 15),
+                           (["sample", "Digi", "2", "-file", "/dev/stdout"], 300)):
         try:
-            aus = subprocess.run(befehl, capture_output=True, text=True, timeout=EINHEIT / 2).stdout
-            print("\n".join(aus.splitlines()[:15]), flush=True)
+            r = subprocess.run(befehl, capture_output=True, text=True, errors="replace", timeout=EINHEIT / 2)
+            print("\n".join((r.stdout or r.stderr).splitlines()[:zeilen]), flush=True)
         except (OSError, subprocess.TimeoutExpired) as e:
             print(e, flush=True)
 
@@ -111,7 +114,6 @@ def main():
                         sag("Tests gescheitert" if ergebnis else "Ein Test hängt")
                         return 1
                 sag("Der Simulator ist nicht bereit, es lief kein Test")
-                lage()
             finally:
                 if kennung:
                     simctl("shutdown", kennung)

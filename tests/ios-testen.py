@@ -17,6 +17,7 @@ build-for-testing*) exit "${BAU:-0}" ;;
 "simctl bootstatus"*) [ "$FALL" != boot ] || sleep 60 ;;
 test-without-building*)
     [ "$FALL" = nie ] && sleep 60
+    [ "$FALL" = langsam ] && sleep 7
     [ "$FALL" = einmal ] && [ "$(cat "$ORT/n")" = 1 ] && sleep 60
     [ "$FALL" = abbruch ] && exit 70
     echo "Test Suite 'All tests' started at jetzt"
@@ -44,6 +45,10 @@ class Testen(unittest.TestCase):
     def test_gruen(self):
         self.assertEqual(self.fahre("gut")[:3], (0, 1, 1))
 
+    def test_langsamer_beginn_ist_kein_haenger(self):
+        # Auf GitHub vergingen in einem grünen Lauf 4,4 Minuten bis zum ersten Test.
+        self.assertEqual(self.fahre("langsam")[:3], (0, 1, 1))
+
     def test_zweiter_versuch_hilft(self):
         self.assertEqual(self.fahre("einmal")[:3], (0, 2, 2))
 
@@ -57,7 +62,10 @@ class Testen(unittest.TestCase):
     def test_fehler_der_app_wird_nicht_wiederholt(self):
         for fall in ("rot", "haengt"):
             with self.subTest(fall):
-                self.assertEqual(self.fahre(fall)[:3], (1, 1, 1))
+                code, laeufe, simulatoren, aus = self.fahre(fall)
+                self.assertEqual((code, laeufe, simulatoren), (1, 1, 1))
+                # Nur beim Hänger: Das Protokoll muss zeigen, woran es lag.
+                self.assertEqual("Zustand des Rechners" in aus, fall == "haengt")
 
     def test_bau_gescheitert(self):
         self.assertEqual(self.fahre("gut", BAU="65")[:3], (1, 0, 0))
