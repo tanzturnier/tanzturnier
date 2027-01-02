@@ -2259,82 +2259,102 @@ void WdsfVeranstaltungslader::ladeDaten(const WdsfGruppe &gruppe, const QList<Wd
         }, Qt::QueuedConnection);
         return;
     }
-    for (qsizetype i = 0; i < wettbewerbe.size(); ++i) {
-        const int id = wettbewerbe.at(i).id;
-        if (brauchtStatus(wettbewerbe.at(i)))
-            m_client.wettbewerb(id, [this, lauf, i](const WdsfErgebnis<WdsfWettbewerb> &e) {
-                if (lauf != m_lauf)
-                    return;
-                if (!e.ok())
-                    return fehler(e.fehler);
-                WdsfWettbewerb &w = m_daten.wettbewerbe[i].wettbewerb;
-                w.status = e.wert.status;
-                if (w.disziplin.isEmpty()) {
-                    w.name = e.wert.name;
-                    w.disziplin = e.wert.disziplin;
-                    w.altersgruppe = e.wert.altersgruppe;
-                    w.art = e.wert.art;
-                    w.land = e.wert.land;
-                }
-                --m_offen;
-                schritt();
-            });
-        if (was.offizielle)
-            m_client.offizielleGanz(id, [this, lauf, i](const WdsfErgebnis<QList<WdsfOffizieller>> &e) {
-            if (lauf != m_lauf)
+    for (qsizetype i = 0; i < wettbewerbe.size(); ++i)
+        ladeWettbewerb(i, brauchtStatus(wettbewerbe.at(i)), was);
+}
+
+void WdsfVeranstaltungslader::ladeWettbewerb(qsizetype i, bool status, const WdsfUebernahme &was)
+{
+    const int lauf = m_lauf;
+    const int id = m_daten.wettbewerbe.at(i).wettbewerb.id;
+    if (status)
+        m_client.wettbewerb(id, [this, lauf, i](const WdsfErgebnis<WdsfWettbewerb> &e) {
+            if (gilt(lauf, e))
+                nimmStatus(i, e.wert);
+        });
+    if (was.offizielle)
+        m_client.offizielleGanz(id, [this, lauf, i](const WdsfErgebnis<QList<WdsfOffizieller>> &e) {
+            if (!gilt(lauf, e))
                 return;
-            if (!e.ok())
-                return fehler(e.fehler);
             m_daten.wettbewerbe[i].offizielle = e.wert;
-            --m_offen;
-            schritt();
+            erledigt();
         });
-        if (was.startliste)
-            m_client.teilnehmerliste(id, [this, lauf, i](const WdsfErgebnis<QList<WdsfTeilnehmer>> &e) {
-            if (lauf != m_lauf)
-                return;
-            if (!e.ok())
-                return fehler(e.fehler);
-            m_daten.wettbewerbe[i].teilnehmer = e.wert;
-            m_offen += static_cast<int>(e.wert.size()) - 1;
-            m_gesamt += static_cast<int>(e.wert.size());
-            for (qsizetype k = 0; k < e.wert.size(); ++k)
-                m_client.teilnehmer(e.wert.at(k).id, [this, lauf, i, k](const WdsfErgebnis<WdsfTeilnehmer> &t) {
-                    if (lauf != m_lauf)
-                        return;
-                    if (!t.ok())
-                        return fehler(t.fehler);
-                    // Startnummer und Status stehen verlässlich in der Liste.
-                    WdsfTeilnehmer ganz = t.wert;
-                    const WdsfTeilnehmer &kurz = m_daten.wettbewerbe[i].teilnehmer[k];
-                    ganz.art = kurz.art;
-                    if (ganz.name.isEmpty())
-                        ganz.name = kurz.name;
-                    if (ganz.startnummer == 0)
-                        ganz.startnummer = kurz.startnummer;
-                    if (ganz.status.isEmpty())
-                        ganz.status = kurz.status;
-                    if (!m_mitErgebnissen)
-                        ganz.runden.clear();
-                    m_daten.wettbewerbe[i].teilnehmer[k] = ganz;
-                    const int teamId = ganz.art == WdsfTeilnehmerart::Team ? ganz.paarId.toInt() : 0;
-                    if (teamId <= 0) {
-                        --m_offen;
-                        return schritt();
-                    }
-                    // Geschlecht und Staatsangehörigkeit stehen nur beim Team. Scheitert das, bleibt es bei den Namen der Meldung.
-                    m_client.team(teamId, [this, lauf, i, k](const WdsfErgebnis<WdsfTeam> &g) {
-                        if (lauf != m_lauf)
-                            return;
-                        if (g.ok())
-                            m_daten.wettbewerbe[i].teilnehmer[k].mitglieder = g.wert.mitglieder;
-                        --m_offen;
-                        schritt();
-                    });
-                });
-            schritt();
+    if (was.startliste)
+        m_client.teilnehmerliste(id, [this, lauf, i](const WdsfErgebnis<QList<WdsfTeilnehmer>> &e) {
+            if (gilt(lauf, e))
+                nimmTeilnehmerliste(i, e.wert);
         });
+}
+
+// Gehört die Antwort zum laufenden Abruf, und ist sie gut? Ein Fehler beendet ihn.
+template <typename T>
+bool WdsfVeranstaltungslader::gilt(int lauf, const WdsfErgebnis<T> &e)
+{
+    if (lauf != m_lauf)
+        return false;
+    if (!e.ok())
+        fehler(e.fehler);
+    return e.ok();
+}
+
+void WdsfVeranstaltungslader::erledigt()
+{
+    --m_offen;
+    schritt();
+}
+
+void WdsfVeranstaltungslader::nimmStatus(qsizetype i, const WdsfWettbewerb &neu)
+{
+    WdsfWettbewerb &w = m_daten.wettbewerbe[i].wettbewerb;
+    w.status = neu.status;
+    if (w.disziplin.isEmpty()) {
+        w.name = neu.name;
+        w.disziplin = neu.disziplin;
+        w.altersgruppe = neu.altersgruppe;
+        w.art = neu.art;
+        w.land = neu.land;
     }
+    erledigt();
+}
+
+void WdsfVeranstaltungslader::nimmTeilnehmerliste(qsizetype i, const QList<WdsfTeilnehmer> &liste)
+{
+    m_daten.wettbewerbe[i].teilnehmer = liste;
+    m_offen += static_cast<int>(liste.size()) - 1;
+    m_gesamt += static_cast<int>(liste.size());
+    for (qsizetype k = 0; k < liste.size(); ++k)
+        m_client.teilnehmer(liste.at(k).id, [this, lauf = m_lauf, i, k](const WdsfErgebnis<WdsfTeilnehmer> &t) {
+            if (gilt(lauf, t))
+                nimmTeilnehmer(i, k, t.wert);
+        });
+    schritt();
+}
+
+void WdsfVeranstaltungslader::nimmTeilnehmer(qsizetype i, qsizetype k, WdsfTeilnehmer ganz)
+{
+    // Startnummer und Status stehen verlässlich in der Liste.
+    const WdsfTeilnehmer &kurz = m_daten.wettbewerbe[i].teilnehmer[k];
+    ganz.art = kurz.art;
+    if (ganz.name.isEmpty())
+        ganz.name = kurz.name;
+    if (ganz.startnummer == 0)
+        ganz.startnummer = kurz.startnummer;
+    if (ganz.status.isEmpty())
+        ganz.status = kurz.status;
+    if (!m_mitErgebnissen)
+        ganz.runden.clear();
+    m_daten.wettbewerbe[i].teilnehmer[k] = ganz;
+    const int teamId = ganz.art == WdsfTeilnehmerart::Team ? ganz.paarId.toInt() : 0;
+    if (teamId <= 0)
+        return erledigt();
+    // Geschlecht und Staatsangehörigkeit stehen nur beim Team. Scheitert das, bleibt es bei den Namen der Meldung.
+    m_client.team(teamId, [this, lauf = m_lauf, i, k](const WdsfErgebnis<WdsfTeam> &g) {
+        if (lauf != m_lauf)
+            return;
+        if (g.ok())
+            m_daten.wettbewerbe[i].teilnehmer[k].mitglieder = g.wert.mitglieder;
+        erledigt();
+    });
 }
 
 } // namespace tz
