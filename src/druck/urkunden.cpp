@@ -309,67 +309,98 @@ struct Nummernblatt {
     int starterId = 0;
     QString vermerk; // Tag und Starterart, wo die Nummer allein nicht eindeutig ist
 };
+// Auf welchen Blättern eine Startnummer steht und mit welchem Vermerk.
+class Nummernsammlung {
+public:
+    Nummernsammlung(const Veranstaltung &v, const Startnummernauftrag &a)
+        : v_(v), a_(a), alleTurniere_(a.turnierIndex < 0), jeTag_(v.startnummernModus == StartnummernModus::JeTag),
+          jeTurnier_(v.startnummernModus == StartnummernModus::JeTurnier)
+    {
+        if (!jeTurnier_)
+            for (const Turnier &t : v.turniere)
+                for (const Meldung &m : t.meldungen)
+                    if (const Starter *s = findeStarter(v, m.starterId); s && m.status != Meldestatus::Abgemeldet)
+                        arten_[{tag(t), m.startnummer}].insert(s->art);
+    }
+    void nimm(const Turnier &t);
+    std::vector<Nummernblatt> blaetter() const
+    {
+        std::vector<Nummernblatt> l;
+        for (const auto &[schluessel, b] : blaetter_)
+            l.push_back(b);
+        return l;
+    }
+
+private:
+    std::string tag(const Turnier &t) const { return jeTag_ ? nummerntag(v_, t) : std::string(); }
+    int index(const Turnier &t) const { return static_cast<int>(&t - v_.turniere.data()); }
+    // Je Turnier vergeben und alle gewählt: ein Blatt je Meldung, nach Turnieren.
+    std::string kreis(const Turnier &t) const
+    {
+        return jeTurnier_ ? QStringLiteral("%1").arg(&t - v_.turniere.data(), 5, 10, QLatin1Char('0')).toStdString() : tag(t);
+    }
+    bool gewaehlt(const Meldung &m) const;
+    Nummernblatt blatt(const Turnier &t, const Meldung &m) const;
+
+    const Veranstaltung &v_;
+    const Startnummernauftrag &a_;
+    const bool alleTurniere_, jeTag_, jeTurnier_;
+    // Welche Starterarten tragen die Nummer (am Tag)?
+    std::map<std::pair<std::string, int>, std::set<StarterArt>> arten_;
+    std::map<std::tuple<std::string, int, int, int>, Nummernblatt> blaetter_;
+};
+
+bool Nummernsammlung::gewaehlt(const Meldung &m) const
+{
+    if (m.startnummer <= 0 || m.status == Meldestatus::Abgemeldet)
+        return false;
+    switch (a_.auswahl) {
+    case Startnummernauftrag::Auswahl::NurAnwesende: return m.anwesenheit == Anwesenheit::Anwesend;
+    case Startnummernauftrag::Auswahl::Bereich: return m.startnummer >= a_.von && m.startnummer <= a_.bis;
+    case Startnummernauftrag::Auswahl::Einzeln: return m.startnummer == a_.nummer;
+    default: return true;
+    }
+}
+
+Nummernblatt Nummernsammlung::blatt(const Turnier &t, const Meldung &m) const
+{
+    QStringList vermerk;
+    if (jeTag_)
+        vermerk << datum(tag(t));
+    if (jeTurnier_ && alleTurniere_)
+        vermerk << kurzTitel(t, index(t));
+    const Starter *s = findeStarter(v_, m.starterId);
+    if (const auto x = arten_.find({tag(t), m.startnummer}); s && x != arten_.end() && x->second.size() > 1)
+        vermerk << (s->art == StarterArt::Paar ? tx("Paar") : s->art == StarterArt::Einzel ? tx("Einzel") : tx("Team"));
+    return Nummernblatt{m.startnummer, m.starterId, vermerk.join(QStringLiteral(" · "))};
+}
+
+void Nummernsammlung::nimm(const Turnier &t)
+{
+    for (const Meldung &m : t.meldungen) {
+        if (!gewaehlt(m))
+            continue;
+        if (!alleTurniere_) {
+            blaetter_.emplace(std::tuple(std::string(), 0, m.startnummer, 0), blatt(t, m));
+            continue;
+        }
+        const Starter *s = findeStarter(v_, m.starterId);
+        blaetter_.emplace(std::tuple(kreis(t), s ? static_cast<int>(s->art) : 0, m.startnummer, m.starterId), blatt(t, m));
+    }
+}
+
 std::vector<Nummernblatt> nummernblaetter(const Veranstaltung &v, const Startnummernauftrag &a)
 {
-    std::map<std::tuple<std::string, int, int, int>, Nummernblatt> n;
-    const bool alleTurniere = a.turnierIndex < 0;
-    const bool jeTag = v.startnummernModus == StartnummernModus::JeTag;
-    const bool jeTurnier = v.startnummernModus == StartnummernModus::JeTurnier;
-    // Je Turnier vergeben und alle gewählt: ein Blatt je Meldung, nach Turnieren.
-    const auto kreis = [&](const Turnier &t) {
-        return jeTurnier ? QStringLiteral("%1").arg(&t - v.turniere.data(), 5, 10, QLatin1Char('0')).toStdString()
-                         : jeTag ? nummerntag(v, t) : std::string();
-    };
-    // Welche Starterarten tragen die Nummer (am Tag)?
-    std::map<std::pair<std::string, int>, std::set<StarterArt>> arten;
-    if (v.startnummernModus != StartnummernModus::JeTurnier)
-        for (const Turnier &t : v.turniere)
-            for (const Meldung &m : t.meldungen)
-                if (const Starter *s = findeStarter(v, m.starterId); s && m.status != Meldestatus::Abgemeldet)
-                    arten[{jeTag ? nummerntag(v, t) : std::string(), m.startnummer}].insert(s->art);
-    const auto blatt = [&](const Turnier &t, const Meldung &m) {
-        QStringList vermerk;
-        const std::string tag = jeTag ? nummerntag(v, t) : std::string();
-        if (jeTag)
-            vermerk << datum(tag);
-        if (jeTurnier && alleTurniere)
-            vermerk << kurzTitel(t, static_cast<int>(&t - v.turniere.data()));
-        const Starter *s = findeStarter(v, m.starterId);
-        if (const auto x = arten.find({tag, m.startnummer}); s && x != arten.end() && x->second.size() > 1)
-            vermerk << (s->art == StarterArt::Paar ? tx("Paar") : s->art == StarterArt::Einzel ? tx("Einzel") : tx("Team"));
-        return Nummernblatt{m.startnummer, m.starterId, vermerk.join(QStringLiteral(" · "))};
-    };
-    auto nimm = [&](const Turnier &t) {
-        for (const Meldung &m : t.meldungen) {
-            if (m.startnummer <= 0 || m.status == Meldestatus::Abgemeldet)
-                continue;
-            if (a.auswahl == Startnummernauftrag::Auswahl::NurAnwesende && m.anwesenheit != Anwesenheit::Anwesend)
-                continue;
-            if (a.auswahl == Startnummernauftrag::Auswahl::Bereich && (m.startnummer < a.von || m.startnummer > a.bis))
-                continue;
-            if (a.auswahl == Startnummernauftrag::Auswahl::Einzeln && m.startnummer != a.nummer)
-                continue;
-            if (!alleTurniere) {
-                n.emplace(std::tuple(std::string(), 0, m.startnummer, 0), blatt(t, m));
-                continue;
-            }
-            const Starter *s = findeStarter(v, m.starterId);
-            n.emplace(std::tuple(kreis(t), s ? static_cast<int>(s->art) : 0, m.startnummer,
-                                 m.starterId),
-                      blatt(t, m));
-        }
-    };
-    if (alleTurniere)
-        for (const Turnier &t : v.turniere) {
-            if (a.tag.empty() || nummerntag(v, t) == a.tag)
-                nimm(t);
-        }
-    else if (a.turnierIndex < static_cast<int>(v.turniere.size()))
-        nimm(v.turniere[static_cast<std::size_t>(a.turnierIndex)]);
-    std::vector<Nummernblatt> l;
-    for (const auto &[schluessel, b] : n)
-        l.push_back(b);
-    return l;
+    Nummernsammlung n(v, a);
+    if (a.turnierIndex >= 0) {
+        if (a.turnierIndex < static_cast<int>(v.turniere.size()))
+            n.nimm(v.turniere[static_cast<std::size_t>(a.turnierIndex)]);
+        return n.blaetter();
+    }
+    for (const Turnier &t : v.turniere)
+        if (a.tag.empty() || nummerntag(v, t) == a.tag)
+            n.nimm(t);
+    return n.blaetter();
 }
 
 } // namespace
