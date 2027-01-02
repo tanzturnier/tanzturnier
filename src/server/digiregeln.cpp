@@ -3,7 +3,6 @@
 #include "digihilfen.h"
 
 #include "kern/ajs.h"
-#include "kern/auslosung.h"
 #include "kern/formation.h"
 #include "kern/engine.h"
 #include "kern/phasenstand.h"

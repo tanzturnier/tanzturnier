@@ -7,7 +7,6 @@
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
-#include "kern/begriffe.h"
 #include "kern/rundenablauf.h"
 #include "kern/satz.h"
 #include "kern/stammdaten.h"

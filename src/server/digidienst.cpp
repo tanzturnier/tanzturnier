@@ -8,31 +8,19 @@
 #include "digiregeln.h"
 #include "digitexte.h"
 #include "digianzeige.h"
-#include "monitorfolge.h"
 
 #include "kern/qsatz.h"
 #include "kern/satz.h"
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
-#include "kern/formation.h"
-#include "kern/auslosung.h"
-#include "kern/auswertung.h"
-#include "kern/begriffe.h"
 #include "kern/engine.h"
 #include "kern/regelfassung.h"
-#include "kern/phasenstand.h"
-#include "kern/punktzettel.h"
-#include "kern/rundenablauf.h"
-#include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
 #include <QByteArray>
-#include <QCryptographicHash>
 #include <QDateTime>
-#include <QJsonDocument>
 #include <QNetworkInterface>
-#include <QRandomGenerator>
 #include <QSet>
 #include <QTimer>
 

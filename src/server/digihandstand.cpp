@@ -6,7 +6,6 @@
 #include "kern/ajs.h"
 #include "kern/qsatz.h"
 #include "kern/satz.h"
-#include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
 #include <QJsonArray>

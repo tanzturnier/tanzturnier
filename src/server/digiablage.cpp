@@ -16,12 +16,9 @@
 // angelegt (unter Windows wirkungslos, siehe arc42 Risiken).
 #include "digidienst.h"
 #include "digizustand.h"
-#include "monitorfolge.h"
 
 #include "daten/speicher.h"
 #include "kern/qsatz.h"
-#include "kern/rundenablauf.h"
-#include "kern/stammdaten.h"
 
 #include <QDateTime>
 #include <QFile>
@@ -31,7 +28,6 @@
 #include <QTimer>
 
 #include <algorithm>
-#include <map>
 
 namespace tz {
 

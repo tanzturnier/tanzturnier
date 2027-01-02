@@ -12,7 +12,6 @@
 #include "kern/punktzettel.h"
 #include "kern/regelfassung.h"
 #include "kern/solofinale.h"
-#include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
 #include <algorithm>

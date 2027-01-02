@@ -38,7 +38,7 @@ Veranstaltung erfunden(Rundenart art, std::vector<std::string> taenze = {"Tango"
         v.starter.push_back({nr});
         r.startnummern.push_back(nr);
     }
-    r.zuQualifizieren = art == Rundenart::Endrunde ? 0 : kreuze;
+    r.zuQualifizieren = istPlatzierungsrunde(r) ? 0 : kreuze;
     t.runden = {r};
     normalisiere(t);
     v.turniere = {t};
