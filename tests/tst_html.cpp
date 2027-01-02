@@ -1063,6 +1063,100 @@ private slots:
             }
     }
 
+    // Passt das Feld der Endrunde nicht mehr zu den Kreuzen, stehen weder die Endrunde auf der Übersicht
+    // noch ihre Tabelle im Export, auch wenn jede Phase freigegeben ist.
+    void endrundeFehltWaehrendDerPruefung()
+    {
+        Veranstaltung v = fixture();
+        v.turniere.resize(1);
+        HtmlExportOptionen o = festeZeit();
+        o.phasen.endrundentabelle = {true, true, true};
+        QTemporaryDir vorher, dir;
+        QVERIFY(exportiereHtml(v, vorher.path(), o).ok);
+        QVERIFY(lies(vorher.filePath("turnier-7.html")).contains(QStringLiteral("id=\"endrunde\"")));
+        QVERIFY(QFile::exists(vorher.filePath("turnier-7-endrunde.html")));
+        v.turniere[0].ablauf.zustand = Ablaufzustand::Laeuft; // abgeschlossen gilt das Ergebnis, wie es ist
+        // Ein Paar außerhalb der Endrunde bekommt die meisten Kreuze der Zwischenrunde.
+        Turnier &t = v.turniere[0];
+        Runde &zr = t.runden[1];
+        for (std::size_t i = 0; i < zr.startnummern.size(); ++i)
+            if (const auto &er = t.runden[2].startnummern; zr.startnummern[i] != zr.ausfaelle[0].startnummer
+                                                           && std::find(er.begin(), er.end(), zr.startnummern[i]) == er.end()) {
+                zr.kreuzsummen[i] = 200;
+                break;
+            }
+        zr.schnitt = zr.zuQualifizieren;
+        QVERIFY(exportiereHtml(v, dir.path(), o).ok);
+        const QString seite = lies(dir.filePath("turnier-7.html"));
+        QVERIFY(seite.contains(QStringLiteral("wird geprüft")));
+        QVERIFY2(!seite.contains(QStringLiteral("id=\"endrunde\"")), qPrintable(seite));
+        const QString tabelle = lies(dir.filePath("turnier-7-endrunde.html"));
+        QVERIFY2(!tabelle.contains(QStringLiteral("<table")), qPrintable(tabelle));
+    }
+
+    // Wer nie auf der Fläche stand, fehlt in den Tabellen der Endrunde.
+    void nieAngetretenFehltInDerEndrundentabelle()
+    {
+        Veranstaltung v = fixture();
+        v.turniere.resize(1);
+        Turnier &t = v.turniere[0];
+        t.runden.erase(t.runden.begin(), t.runden.begin() + 2);
+        Runde &er = t.runden[0];
+        std::erase_if(t.meldungen, [&](const Meldung &m) { return std::find(er.startnummern.begin(), er.startnummern.end(), m.startnummer) == er.startnummern.end(); });
+        const int weg = er.startnummern.back();
+        const auto seite = [&] {
+            QTemporaryDir dir;
+            return exportiereHtml(v, dir.path(), festeZeit()).ok ? lies(dir.filePath("turnier-7-endrunde.html")) : QString();
+        };
+        const QString zelle = QStringLiteral("id=\"t7-d1-%1\"").arg(weg);
+        QVERIFY(seite().contains(zelle));
+        er.ausfaelle.push_back({weg, 0, Ausfallart::NichtAngetreten, false, kGeheim1});
+        const QString ohne = seite();
+        QVERIFY(ohne.contains(QStringLiteral("<table")));
+        QVERIFY2(!ohne.contains(zelle), qPrintable(ohne));
+    }
+
+    // Ist das Ergebnis in keiner Phase freigegeben, nennt auch das Verzeichnis der Paare keinen Platz.
+    void verzeichnisOhneErgebnisOhnePlatz()
+    {
+        Veranstaltung v = fixture();
+        v.turniere.resize(1);
+        HtmlExportOptionen o = festeZeit();
+        QTemporaryDir mit, ohne;
+        QVERIFY(exportiereHtml(v, mit.path(), o).ok);
+        QVERIFY(lies(mit.filePath("paare.html")).contains(QStringLiteral("Platz ")));
+        o.phasen.ergebnis = {false, false, false};
+        QVERIFY(exportiereHtml(v, ohne.path(), o).ok);
+        const QString seite = lies(ohne.filePath("paare.html"));
+        QVERIFY(seite.contains(QStringLiteral("Hgr. C Standard")));
+        QVERIFY2(!seite.contains(QStringLiteral("Platz ")), qPrintable(seite));
+    }
+
+    // Kreuzrunde: erst die Weitergekommenen, in beiden Gruppen die meisten Kreuze zuerst, dann nach Startnummer.
+    void kreuzrundeNachKreuzenGeordnet()
+    {
+        Veranstaltung v = fixture();
+        v.turniere.resize(1);
+        QTemporaryDir dir;
+        QVERIFY(exportiereHtml(v, dir.path(), festeZeit()).ok);
+        const Turnier &t = v.turniere[0];
+        const std::vector<int> summen = kreuzsummenDerRunde(t.runden[0]);
+        std::vector<std::tuple<bool, int, int>> soll;
+        for (std::size_t i = 0; i < summen.size(); ++i) {
+            const int nr = t.runden[0].startnummern[i];
+            const auto &naechste = t.runden[1].startnummern;
+            soll.emplace_back(std::find(naechste.begin(), naechste.end(), nr) == naechste.end(), -summen[i], nr);
+        }
+        std::sort(soll.begin(), soll.end());
+        QStringList erwartet, gelesen;
+        for (const auto &[aus, summe, nr] : soll)
+            erwartet << QString::number(nr);
+        static const QRegularExpression id(QStringLiteral("<tr id=\"t7-r1-(\\d+)\""));
+        for (auto it = id.globalMatch(lies(dir.filePath("turnier-7-runde-1.html"))); it.hasNext();)
+            gelesen << it.next().captured(1);
+        QCOMPARE(gelesen, erwartet);
+    }
+
     // OP-1: Ein widersprüchliches Feld wird öffentlich zurückgehalten.
     void widerspruechlichesFeld()
     {
