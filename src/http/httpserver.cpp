@@ -1,4 +1,5 @@
 #include "http/httpserver.h"
+#include "http/anfragekopf.h"
 #include "http/httpverbindung.h"
 
 #include <QNetworkProxy>
@@ -42,58 +43,12 @@ QByteArray statustext(HttpStatus s)
     return "Status";
 }
 
-std::optional<HttpMethode> methodeAus(QByteArrayView name)
-{
-    static constexpr std::pair<const char *, HttpMethode> alle[] = {
-        {"GET", HttpMethode::Get},       {"HEAD", HttpMethode::Head},       {"POST", HttpMethode::Post},
-        {"PUT", HttpMethode::Put},       {"DELETE", HttpMethode::Delete},   {"OPTIONS", HttpMethode::Options},
-        {"PATCH", HttpMethode::Patch},
-    };
-    for (const auto &[n, m] : alle)
-        if (name == QByteArrayView(n))
-            return m;
-    return std::nullopt;
-}
-
-bool istNamenszeichen(char c) // „tchar“, RFC 9110 5.6.2
-{
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
-           || QByteArrayView("!#$%&'*+-.^_`|~").contains(c);
-}
-
-bool istName(QByteArrayView s)
-{
-    return !s.isEmpty() && std::all_of(s.begin(), s.end(), istNamenszeichen);
-}
-
-bool istWert(QByteArrayView s) // Tabulator ist erlaubt, andere Steuerzeichen nicht
-{
-    return std::all_of(s.begin(), s.end(), [](char c) {
-        const auto u = static_cast<unsigned char>(c);
-        return u == '\t' || (u >= 0x20 && u != 0x7f);
-    });
-}
-
-bool gleich(QByteArrayView a, QByteArrayView b)
-{
-    return a.compare(b, Qt::CaseInsensitive) == 0;
-}
-
-// Enthält eine Kommaliste (z. B. Connection) dieses Wort?
-bool nennt(const QByteArray &liste, QByteArrayView wort)
-{
-    for (const QByteArray &teil : liste.split(','))
-        if (gleich(teil.trimmed(), wort))
-            return true;
-    return false;
-}
-
 void setze(HttpKoepfe &koepfe, const QByteArray &name, const QByteArray &wert)
 {
-    if (!istName(name) || !istWert(wert))
+    if (!istKopfname(name) || !istKopfwert(wert))
         return;
     for (auto &[n, w] : koepfe)
-        if (gleich(n, name)) {
+        if (gleicherKopfname(n, name)) {
             w = wert;
             return;
         }
@@ -112,7 +67,7 @@ QStringList abschnitte(const QString &pfad)
 QByteArray HttpAnfrage::value(QByteArrayView name) const
 {
     for (const auto &[n, w] : m_koepfe)
-        if (gleich(n, name))
+        if (gleicherKopfname(n, name))
             return w;
     return {};
 }
@@ -356,23 +311,11 @@ void HttpVerbindung::verarbeite()
         m_socket->readAll();
         return;
     }
-    const QPointer<HttpVerbindung> selbst(this);
     for (;;) {
         if (m_socket->bytesToWrite() > kSendestau)
             return; // bytesWritten macht weiter
-        if (m_puffer.size() < qMax<qsizetype>(kLesepuffer, m_rumpfLaenge))
-            m_puffer += m_socket->readAll();
-        if (m_puffer.isEmpty()) {
-            if (m_stand == Stand::Senden && m_socket->bytesToWrite() == 0) {
-                m_stand = Stand::Leerlauf;
-                setzeFrist(m_server->m_grenzen.leerlaufMs);
-            }
+        if (!empfange())
             return;
-        }
-        if (m_stand != Stand::Empfang) {
-            m_stand = Stand::Empfang;
-            setzeFrist(m_server->m_grenzen.anfrageMs);
-        }
         if (m_rumpfLaenge < 0) {
             switch (liesKopf()) {
             case Gelesen::Unvollstaendig: return;
@@ -380,50 +323,73 @@ void HttpVerbindung::verarbeite()
             case Gelesen::Fertig: break;
             }
         }
-        if (m_puffer.size() < m_rumpfLaenge) {
-            if (m_socket->bytesAvailable() > 0)
-                continue; // der Lesepuffer ist kleiner als der Rumpf
+        if (m_puffer.size() >= m_rumpfLaenge) {
+            beantworte();
             return;
         }
-        m_anfrage.m_rumpf = m_puffer.first(m_rumpfLaenge);
-        m_puffer.remove(0, m_rumpfLaenge);
-        m_rumpfLaenge = -1;
-        m_gesucht = 0;
+        if (m_socket->bytesAvailable() <= 0)
+            return; // sonst weiter: der Lesepuffer ist kleiner als der Rumpf
+    }
+}
 
-        m_stand = Stand::Arbeit;
-        m_frist.stop();
-        const HttpAnfrage anfrage = std::exchange(m_anfrage, {});
-        const HttpAntwort antwort = m_server->beantworte(anfrage);
-        if (!selbst)
-            return; // im Handler abgebaut
-        if (m_socket->state() != QAbstractSocket::ConnectedState) {
-            m_stand = Stand::Schluss;
-            return;
+// Liest, was da ist. false: Es gibt nichts zu verarbeiten.
+bool HttpVerbindung::empfange()
+{
+    if (m_puffer.size() < qMax<qsizetype>(kLesepuffer, m_rumpfLaenge))
+        m_puffer += m_socket->readAll();
+    if (m_puffer.isEmpty()) {
+        if (m_stand == Stand::Senden && m_socket->bytesToWrite() == 0) {
+            m_stand = Stand::Leerlauf;
+            setzeFrist(m_server->m_grenzen.leerlaufMs);
         }
-        const bool offen = m_offenHalten && !m_beenden;
-        sende(antwort, offen);
-        if (!offen)
-            schluss();
-        else if (!m_puffer.isEmpty() || m_socket->bytesAvailable() > 0) // nächste Anfrage, andere kommen auch dran
-            plane();
+        return false;
+    }
+    if (m_stand != Stand::Empfang) {
+        m_stand = Stand::Empfang;
+        setzeFrist(m_server->m_grenzen.anfrageMs);
+    }
+    return true;
+}
+
+// Die Anfrage ist vollständig. Im Handler kann diese Verbindung gelöscht werden.
+void HttpVerbindung::beantworte()
+{
+    const QPointer<HttpVerbindung> selbst(this);
+    m_anfrage.m_rumpf = m_puffer.first(m_rumpfLaenge);
+    m_puffer.remove(0, m_rumpfLaenge);
+    m_rumpfLaenge = -1;
+    m_gesucht = 0;
+
+    m_stand = Stand::Arbeit;
+    m_frist.stop();
+    const HttpAnfrage anfrage = std::exchange(m_anfrage, {});
+    const HttpAntwort antwort = m_server->beantworte(anfrage);
+    if (!selbst)
+        return; // im Handler abgebaut
+    if (m_socket->state() != QAbstractSocket::ConnectedState) {
+        m_stand = Stand::Schluss;
         return;
     }
+    const bool offen = m_offenHalten && !m_beenden;
+    sende(antwort, offen);
+    if (!offen)
+        schluss();
+    else if (!m_puffer.isEmpty() || m_socket->bytesAvailable() > 0) // nächste Anfrage, andere kommen auch dran
+        plane();
 }
 
 HttpVerbindung::Gelesen HttpVerbindung::liesKopf()
 {
-    const auto fehler = [this](HttpStatus s) {
-        m_fehler = s;
-        return Gelesen::Fehler;
-    };
     while (m_puffer.startsWith("\r\n")) { // RFC 9112 2.2: Leerzeilen davor übergehen
         m_puffer.remove(0, 2);
         m_gesucht = 0;
     }
     const qsizetype ende = m_puffer.indexOf("\r\n\r\n", m_gesucht);
     const qsizetype grenze = m_server->m_grenzen.kopfBytes;
-    if (ende > grenze || (ende < 0 && m_puffer.size() > grenze))
-        return fehler(HttpStatus::RequestHeaderFieldsTooLarge);
+    if (ende > grenze || (ende < 0 && m_puffer.size() > grenze)) {
+        m_fehler = HttpStatus::RequestHeaderFieldsTooLarge;
+        return Gelesen::Fehler;
+    }
     if (ende < 0) {
         m_gesucht = qMax<qsizetype>(0, m_puffer.size() - 3);
         return Gelesen::Unvollstaendig;
@@ -431,78 +397,22 @@ HttpVerbindung::Gelesen HttpVerbindung::liesKopf()
     const QByteArray kopf = m_puffer.first(ende);
     m_puffer.remove(0, ende + 4);
 
-    QList<QByteArray> zeilen = kopf.split('\n');
-    for (qsizetype i = 0; i < zeilen.size(); ++i) {
-        if (i + 1 < zeilen.size()) {
-            if (!zeilen[i].endsWith('\r'))
-                return fehler(HttpStatus::BadRequest); // einzelnes LF
-            zeilen[i].chop(1);
-        }
-        if (!istWert(zeilen[i])) // auch einzelnes CR und NUL
-            return fehler(HttpStatus::BadRequest);
+    Anfragekopf k;
+    if (const auto fehler = zerlegeAnfragekopf(kopf, m_server->m_grenzen.rumpfBytes, k)) {
+        m_fehler = *fehler;
+        return Gelesen::Fehler;
     }
-
-    // Anfragezeile: genau „METHODE /ziel HTTP/1.x“
-    const QList<QByteArray> erste = zeilen.takeFirst().split(' ');
-    if (erste.size() != 3 || !istName(erste[0]) || !erste[1].startsWith('/') || !erste[2].startsWith("HTTP/"))
-        return fehler(HttpStatus::BadRequest);
-    if (erste[2] != "HTTP/1.1" && erste[2] != "HTTP/1.0")
-        return fehler(HttpStatus::VersionNotSupported);
-
-    HttpAnfrage a;
-    a.m_gegenstelle = m_gegenstelle;
-    a.m_verschluesselt = qobject_cast<QSslSocket *>(m_socket) != nullptr;
-    for (const QByteArray &zeile : std::as_const(zeilen)) {
-        const qsizetype p = zeile.indexOf(':');
-        // Fortsetzungszeilen und Leerzeichen vor dem Doppelpunkt fallen hier durch.
-        if (p < 0 || !istName(QByteArrayView(zeile).first(p)))
-            return fehler(HttpStatus::BadRequest);
-        a.m_koepfe.append({zeile.first(p), zeile.mid(p + 1).trimmed()});
-    }
-
-    // Länge des Rumpfs: Unklares wird abgelehnt, nie geraten.
-    qsizetype laenge = 0;
-    bool genannt = false;
-    bool verlaengert = false;
-    for (const auto &[name, wert] : std::as_const(a.m_koepfe)) {
-        if (gleich(name, "Transfer-Encoding"))
-            return fehler(HttpStatus::NotImplemented);
-        if (gleich(name, "Expect") && gleich(wert, "100-continue"))
-            verlaengert = true;
-        if (!gleich(name, "Content-Length"))
-            continue;
-        if (wert.isEmpty() || !std::all_of(wert.begin(), wert.end(), [](char c) { return c >= '0' && c <= '9'; }))
-            return fehler(HttpStatus::BadRequest);
-        bool ok = false;
-        const qulonglong n = wert.toULongLong(&ok);
-        if (!ok || n > static_cast<qulonglong>(m_server->m_grenzen.rumpfBytes))
-            return fehler(HttpStatus::PayloadTooLarge);
-        if (genannt && laenge != static_cast<qsizetype>(n))
-            return fehler(HttpStatus::BadRequest);
-        laenge = static_cast<qsizetype>(n);
-        genannt = true;
-    }
-
-    const std::optional<HttpMethode> methode = methodeAus(erste[0]);
-    if (!methode)
-        return fehler(HttpStatus::NotImplemented);
-    a.m_methode = *methode;
-
-    // Erst zerlegen, dann entschlüsseln: %2F bleibt innerhalb eines Abschnitts.
-    const QByteArray ziel = erste[1].first(erste[1].contains('#') ? erste[1].indexOf('#') : erste[1].size());
-    const qsizetype frage = ziel.indexOf('?');
-    const QByteArray pfad = frage < 0 ? ziel : ziel.first(frage);
-    for (const QByteArray &teil : pfad.mid(1).split('/'))
-        a.m_pfad.append(QString::fromUtf8(QByteArray::fromPercentEncoding(teil)));
-    if (frage >= 0)
-        a.m_query = QUrlQuery(QUrl::fromEncoded("http://x/" + ziel.mid(frage)));
-
-    const QByteArray verbindung = a.value("Connection");
-    m_offenHalten = erste[2] == "HTTP/1.1" ? !nennt(verbindung, "close") : nennt(verbindung, "keep-alive");
-    if (verlaengert && laenge > m_puffer.size())
+    m_offenHalten = k.offenHalten;
+    if (k.verlaengert && k.rumpfLaenge > m_puffer.size())
         m_socket->write("HTTP/1.1 100 Continue\r\n\r\n");
-    m_anfrage = std::move(a);
-    m_rumpfLaenge = laenge;
+    m_anfrage = {};
+    m_anfrage.m_methode = k.methode;
+    m_anfrage.m_pfad = std::move(k.pfad);
+    m_anfrage.m_query = std::move(k.query);
+    m_anfrage.m_koepfe = std::move(k.koepfe);
+    m_anfrage.m_gegenstelle = m_gegenstelle;
+    m_anfrage.m_verschluesselt = qobject_cast<QSslSocket *>(m_socket) != nullptr;
+    m_rumpfLaenge = k.rumpfLaenge;
     return Gelesen::Fertig;
 }
 
