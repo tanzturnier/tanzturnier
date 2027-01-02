@@ -1162,74 +1162,82 @@ void zeichneZiffern(QPainter &p, const FreiesFeld &f, const QRectF &r, double mm
     }
 }
 
-// Ein frei gesetztes Feld; `mm` = Gerätepunkte je Millimeter. Felder mit
-// Schriftgröße 0 werden so groß gesetzt, wie Breite und Höhe es erlauben.
-void zeichneFeld(QPainter &p, const FreiesFeld &f, double mm, QPaintDevice &geraet)
+// Bild (Logo): seitentreu eingepasst, mittig im Feld.
+void zeichneBild(QPainter &p, const FreiesFeld &f, const QRectF &r)
 {
-    const QRectF r(f.x * mm, f.y * mm, f.b * mm, f.h * mm);
-    const QColor farbe = f.farbe.isEmpty() ? QColor(Qt::black) : QColor(f.farbe);
-    if (!f.bild.isEmpty()) {
-        // Bild (Logo): seitentreu eingepasst, mittig im Feld.
-        const QImage bild = QImage::fromData(f.bild);
-        if (!bild.isNull() && f.bildFuellt) {
-            p.drawImage(r, bild);
-        } else if (!bild.isNull()) {
-            const QSizeF g = QSizeF(bild.size()).scaled(r.size(), Qt::KeepAspectRatio);
-            p.drawImage(QRectF(r.center().x() - g.width() / 2, r.center().y() - g.height() / 2, g.width(),
-                               g.height()),
-                        bild);
+    const QImage bild = QImage::fromData(f.bild);
+    if (bild.isNull())
+        return;
+    if (f.bildFuellt) {
+        p.drawImage(r, bild);
+        return;
+    }
+    const QSizeF g = QSizeF(bild.size()).scaled(r.size(), Qt::KeepAspectRatio);
+    p.drawImage(QRectF(r.center().x() - g.width() / 2, r.center().y() - g.height() / 2, g.width(),
+                       g.height()),
+                bild);
+}
+
+// QR-Code: Module als gefüllte Quadrate, mittig im Feld.
+void zeichneQrCode(QPainter &p, const FreiesFeld &f, const QRectF &r)
+{
+    const double n = static_cast<double>(f.module.size());
+    const double kante = std::min(r.width(), r.height()) / n;
+    const QPointF o(r.center().x() - kante * n / 2, r.center().y() - kante * n / 2);
+    p.setPen(Qt::NoPen);
+    p.setBrush(Qt::black);
+    for (std::size_t z = 0; z < f.module.size(); ++z)
+        for (std::size_t sp = 0; sp < f.module[z].size(); ++sp)
+            if (f.module[z][sp])
+                p.drawRect(QRectF(o.x() + sp * kante, o.y() + z * kante, kante + 0.01, kante + 0.01));
+    p.setBrush(Qt::NoBrush);
+}
+
+// Strichcode: zusammenhängende Striche als ein Rechteck (keine Haarlinien dazwischen).
+void zeichneStrichcode(QPainter &p, const FreiesFeld &f, const QRectF &r)
+{
+    const double breite = r.width() / static_cast<double>(f.striche.size());
+    p.setPen(Qt::NoPen);
+    p.setBrush(Qt::black);
+    for (std::size_t i = 0; i < f.striche.size();) {
+        if (!f.striche[i]) {
+            ++i;
+            continue;
         }
-        return;
+        std::size_t ende = i;
+        while (ende < f.striche.size() && f.striche[ende])
+            ++ende;
+        p.drawRect(QRectF(r.left() + static_cast<double>(i) * breite, r.top(),
+                          static_cast<double>(ende - i) * breite, r.height()));
+        i = ende;
     }
-    if (f.strecke) {
-        p.setPen(QPen(farbe, (f.strichMm > 0 ? f.strichMm : 0.25) * mm));
-        p.drawLine(r.topLeft(), r.bottomRight());
-        return;
-    }
-    if (f.rahmen) {
-        p.setPen(QPen(farbe, (f.strichMm > 0 ? f.strichMm : 0.4) * mm));
-        p.setBrush(Qt::NoBrush);
-        p.drawRect(r);
-    }
-    if (!f.module.empty()) {
-        // QR-Code: Module als gefüllte Quadrate, mittig im Feld.
-        const double n = static_cast<double>(f.module.size());
-        const double kante = std::min(r.width(), r.height()) / n;
-        const QPointF o(r.center().x() - kante * n / 2, r.center().y() - kante * n / 2);
-        p.setPen(Qt::NoPen);
-        p.setBrush(Qt::black);
-        for (std::size_t z = 0; z < f.module.size(); ++z)
-            for (std::size_t sp = 0; sp < f.module[z].size(); ++sp)
-                if (f.module[z][sp])
-                    p.drawRect(QRectF(o.x() + sp * kante, o.y() + z * kante, kante + 0.01, kante + 0.01));
-        p.setBrush(Qt::NoBrush);
-        return;
-    }
-    if (!f.striche.empty()) {
-        // Strichcode: zusammenhängende Striche als ein Rechteck (keine Haarlinien dazwischen).
-        const double breite = r.width() / static_cast<double>(f.striche.size());
-        p.setPen(Qt::NoPen);
-        p.setBrush(Qt::black);
-        for (std::size_t i = 0; i < f.striche.size();) {
-            if (!f.striche[i]) {
-                ++i;
-                continue;
-            }
-            std::size_t ende = i;
-            while (ende < f.striche.size() && f.striche[ende])
-                ++ende;
-            p.drawRect(QRectF(r.left() + static_cast<double>(i) * breite, r.top(),
-                              static_cast<double>(ende - i) * breite, r.height()));
-            i = ende;
-        }
-        p.setBrush(Qt::NoBrush);
-        return;
-    }
-    if (f.linie) {
-        p.setPen(QPen(farbe, (f.strichMm > 0 ? f.strichMm : 0.25) * mm));
-        p.drawLine(QPointF(r.left(), r.bottom()), QPointF(r.right(), r.bottom()));
-        return;
-    }
+    p.setBrush(Qt::NoBrush);
+}
+
+// Text so groß, wie Breite und Höhe des Felds es erlauben.
+void zeichneGrossenText(QPainter &p, const FreiesFeld &f, const QRectF &r, QFont schrift, const QColor &farbe, QPaintDevice &geraet)
+{
+    // Höhe in Punkt als Start, dann auf Breite und Höhe begrenzen.
+    double punkt = std::max(4.0, f.h * 72.0 / 25.4);
+    schrift.setPointSizeF(punkt);
+    const QFontMetricsF m(schrift, &geraet);
+    const QRectF t = m.tightBoundingRect(f.text);
+    const double faktor = std::min(r.width() / std::max(1.0, m.horizontalAdvance(f.text)),
+                                   r.height() / std::max(1.0, t.height()));
+    punkt = std::max(4.0, punkt * faktor * 0.97);
+    schrift.setPointSizeF(punkt);
+    // Ziffern optisch mittig: am engen Umriss ausrichten statt an der Schriftlinie.
+    const QFontMetricsF m2(schrift, &geraet);
+    const QRectF t2 = m2.tightBoundingRect(f.text);
+    p.setFont(schrift);
+    p.setPen(farbe);
+    const double x = r.left() + (r.width() - m2.horizontalAdvance(f.text)) / 2;
+    const double y = r.top() + (r.height() - t2.height()) / 2 - t2.top();
+    p.drawText(QPointF(x, y), f.text);
+}
+
+void zeichneText(QPainter &p, const FreiesFeld &f, const QRectF &r, double mm, const QColor &farbe, QPaintDevice &geraet)
+{
     if (f.text.isEmpty())
         return;
     if (f.ziffern.hoehe > 0) {
@@ -1239,28 +1247,11 @@ void zeichneFeld(QPainter &p, const FreiesFeld &f, double mm, QPaintDevice &gera
     QFont schrift = druckintern::druckschrift(f.schrift);
     schrift.setBold(f.fett);
     schrift.setItalic(f.kursiv);
-    double punkt = f.punkt;
-    if (punkt <= 0) {
-        // Höhe in Punkt als Start, dann auf Breite und Höhe begrenzen.
-        punkt = std::max(4.0, f.h * 72.0 / 25.4);
-        schrift.setPointSizeF(punkt);
-        const QFontMetricsF m(schrift, &geraet);
-        const QRectF t = m.tightBoundingRect(f.text);
-        const double faktor = std::min(r.width() / std::max(1.0, m.horizontalAdvance(f.text)),
-                                       r.height() / std::max(1.0, t.height()));
-        punkt = std::max(4.0, punkt * faktor * 0.97);
-        schrift.setPointSizeF(punkt);
-        // Ziffern optisch mittig: am engen Umriss ausrichten statt an der Schriftlinie.
-        const QFontMetricsF m2(schrift, &geraet);
-        const QRectF t2 = m2.tightBoundingRect(f.text);
-        p.setFont(schrift);
-        p.setPen(farbe);
-        const double x = r.left() + (r.width() - m2.horizontalAdvance(f.text)) / 2;
-        const double y = r.top() + (r.height() - t2.height()) / 2 - t2.top();
-        p.drawText(QPointF(x, y), f.text);
+    if (f.punkt <= 0) {
+        zeichneGrossenText(p, f, r, schrift, farbe, geraet);
         return;
     }
-    schrift.setPointSizeF(punkt);
+    schrift.setPointSizeF(f.punkt);
     p.setFont(schrift);
     p.setPen(farbe);
     if (f.text.contains(QLatin1Char('\n'))) { // mehrzeilig (Layout): umbrechen, nicht kürzen
@@ -1269,6 +1260,39 @@ void zeichneFeld(QPainter &p, const FreiesFeld &f, double mm, QPaintDevice &gera
     }
     const QFontMetricsF m(schrift, &geraet);
     p.drawText(r, f.ausrichtung, m.elidedText(f.text, Qt::ElideRight, r.width()));
+}
+
+// Ein frei gesetztes Feld; `mm` = Gerätepunkte je Millimeter. Felder mit
+// Schriftgröße 0 werden so groß gesetzt, wie Breite und Höhe es erlauben.
+void zeichneFeld(QPainter &p, const FreiesFeld &f, double mm, QPaintDevice &geraet)
+{
+    const QRectF r(f.x * mm, f.y * mm, f.b * mm, f.h * mm);
+    const QColor farbe = f.farbe.isEmpty() ? QColor(Qt::black) : QColor(f.farbe);
+    const auto stift = [&](double vorgabe) { return QPen(farbe, (f.strichMm > 0 ? f.strichMm : vorgabe) * mm); };
+    if (!f.bild.isEmpty()) {
+        zeichneBild(p, f, r);
+        return;
+    }
+    if (f.strecke) {
+        p.setPen(stift(0.25));
+        p.drawLine(r.topLeft(), r.bottomRight());
+        return;
+    }
+    if (f.rahmen) {
+        p.setPen(stift(0.4));
+        p.setBrush(Qt::NoBrush);
+        p.drawRect(r);
+    }
+    if (!f.module.empty()) {
+        zeichneQrCode(p, f, r);
+    } else if (!f.striche.empty()) {
+        zeichneStrichcode(p, f, r);
+    } else if (f.linie) {
+        p.setPen(stift(0.25));
+        p.drawLine(QPointF(r.left(), r.bottom()), QPointF(r.right(), r.bottom()));
+    } else {
+        zeichneText(p, f, r, mm, farbe, geraet);
+    }
 }
 
 // Frei gesetzte Blätter (Urkunden, Startnummern).
