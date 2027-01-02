@@ -1,6 +1,7 @@
 // Rechnen und Ordnen für die HTML-Seiten (html/seitenlogik.h) und die
 // Textfassung, ohne Export und ohne Veranstaltung.
 #include "html/seitenlogik.h"
+#include "html/textfassung.h"
 
 #include <QtTest>
 
@@ -107,6 +108,24 @@ private slots:
         QCOMPARE(mitNaechsterRunde(QStringLiteral("läuft – Vorrunde"), QStringLiteral("Endrunde, geplant 16:00 Uhr")),
                  QStringLiteral("läuft – Vorrunde (Endrunde, geplant 16:00 Uhr)"));
         QCOMPARE(mitNaechsterRunde(QStringLiteral("läuft"), QString()), QStringLiteral("läuft"));
+    }
+
+    void textAusTabelle()
+    {
+        const QString html = QStringLiteral(
+            "<nav><p>Weg</p></nav><h1>Titel &amp; &lt;mehr&gt;</h1>\n<dl class=\"angaben\"><div><dt>Ort</dt><dd>A<br>B</dd></div></dl>\n"
+            "<table><caption>Liste</caption><thead><tr><th scope=\"col\" class=\"f1 zahl\">Nr.</th><th scope=\"col\">Paar</th></tr></thead>"
+            "<tbody><tr class=\"gruppe\"><th colspan=\"2\">Endrunde</th></tr><tr><th scope=\"row\" class=\"zahl\">7</th><td>Muster</td></tr></tbody></table>"
+            "<p></p><p class=\"hinweis\">Ende</p>");
+        QCOMPARE(htmlZuText(html), QStringLiteral("Titel & <mehr>\n==============\nOrt: A · B\n\nListe\nNr.  Paar\n---  ------\n— Endrunde —\n  7  Muster\n\nEnde"));
+    }
+
+    void textAusTurnierliste()
+    {
+        const QString html = QStringLiteral(
+            "<h2>Samstag</h2><ul class=\"turniere\"><li><a href=\"x\"><span class=\"zeit\">10:00</span> <span class=\"name\">Latein</span> "
+            "<span class=\"zustand z-offen\">offen</span></a></li><li><span class=\"ohne-seite\"><span class=\"zeit\">9:00</span> <span class=\"name\">Standard</span></span></li></ul>");
+        QCOMPARE(htmlZuText(html), QStringLiteral("Samstag\n-------\n10:00  Latein    offen\n9:00   Standard"));
     }
 };
 
