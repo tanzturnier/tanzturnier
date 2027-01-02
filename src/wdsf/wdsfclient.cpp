@@ -248,6 +248,20 @@ void WdsfClient::zeichneAuf(QNetworkReply *a, const Auftrag &auftrag, QByteArray
         qWarning("WDSF: Die Antwort ließ sich nicht aufzeichnen.");
 }
 
+// Warum gar keine Antwort der WDSF kam.
+std::pair<WdsfFehler::Art, QString> WdsfClient::ohneAntwort(QNetworkReply::NetworkError grund, bool schreibend)
+{
+    using Art = WdsfFehler::Art;
+    if (grund == QNetworkReply::SslHandshakeFailedError)
+        return {Art::Zertifikat, schreibend ? tr("Das Zertifikat der WDSF ist nicht gültig. Es wurde nichts gesendet.")
+                                            : tr("Das Zertifikat der WDSF ist nicht gültig. Es wurde nichts abgerufen.")};
+    if (schreibend)
+        return {Art::Netz, tr("Die WDSF antwortet nicht. Ob die Daten angekommen sind, ist nicht sicher.")};
+    return {Art::Netz, grund == QNetworkReply::OperationCanceledError || grund == QNetworkReply::TimeoutError
+                           ? tr("Die WDSF antwortet nicht.")
+                           : tr("Die WDSF ist nicht erreichbar. Besteht eine Verbindung zum Internet?")};
+}
+
 WdsfFehler WdsfClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, bool schreibend) const
 {
     using Art = WdsfFehler::Art;
@@ -260,14 +274,8 @@ WdsfFehler WdsfClient::fehlerAus(QNetworkReply *a, const QByteArray &inhalt, boo
     if (a->property(kZuGross).toBool())
         return f(Art::Antwort, tr("Die Antwort der WDSF ist zu groß."));
     if (s == 0) {
-        if (a->error() == QNetworkReply::SslHandshakeFailedError)
-            return f(Art::Zertifikat, schreibend ? tr("Das Zertifikat der WDSF ist nicht gültig. Es wurde nichts gesendet.")
-                                                 : tr("Das Zertifikat der WDSF ist nicht gültig. Es wurde nichts abgerufen."));
-        if (schreibend)
-            return f(Art::Netz, tr("Die WDSF antwortet nicht. Ob die Daten angekommen sind, ist nicht sicher."));
-        return f(Art::Netz, a->error() == QNetworkReply::OperationCanceledError || a->error() == QNetworkReply::TimeoutError
-                                ? tr("Die WDSF antwortet nicht.")
-                                : tr("Die WDSF ist nicht erreichbar. Besteht eine Verbindung zum Internet?"));
+        const auto [art, text] = ohneAntwort(a->error(), schreibend);
+        return f(art, text);
     }
     if (s == 401)
         return f(Art::Token, tr("Die WDSF nimmt das Token nicht an."));
@@ -336,37 +344,42 @@ void WdsfClient::holeSeite(std::shared_ptr<Seitenlauf<T>> lauf, int seite)
     const bool gross = lauf->grossgeschrieben;
     p.append({gross ? QStringLiteral("Page") : QStringLiteral("page"), QString::number(seite)});
     p.append({gross ? QStringLiteral("PageSize") : QStringLiteral("pageSize"), QString::number(kSeitengroesse)});
-    hole(lauf->pfad, p, gefiltert ? Klasse::Gefiltert : Klasse::Liste, [this, lauf, seite](const Roh &r) {
-        const auto ende = [&lauf](const WdsfFehler &f) { lauf->antwort({f, f ? QList<T>() : lauf->alle}); };
-        if (r.fehler) {
-            const bool hinterDemEnde = r.fehler.http == 400 && r.fehler.nummer == kSeiteUngueltig;
-            if (hinterDemEnde && seite == 0 && lauf->geholt == 0)
-                return holeSeite<T>(lauf, 1);
-            return ende(hinterDemEnde ? WdsfFehler() : r.fehler);
-        }
-        bool ok = false;
-        const QList<T> l = lauf->lies(r.inhalt, r.medientyp, &ok);
-        if (!ok)
-            return ende({WdsfFehler::Art::Antwort, 200, 0, tr("Die Antwort der WDSF ist nicht lesbar.")});
-        if (l.isEmpty())
+    hole(lauf->pfad, p, gefiltert ? Klasse::Gefiltert : Klasse::Liste, [this, lauf, seite](const Roh &r) { nimmSeite<T>(lauf, seite, r); });
+}
+
+// Antwort auf eine Seite: dazunehmen und die nächste holen, oder den Lauf beenden.
+template <typename T>
+void WdsfClient::nimmSeite(std::shared_ptr<Seitenlauf<T>> lauf, int seite, const Roh &r)
+{
+    const auto ende = [&lauf](const WdsfFehler &f) { lauf->antwort({f, f ? QList<T>() : lauf->alle}); };
+    if (r.fehler) {
+        const bool hinterDemEnde = r.fehler.http == 400 && r.fehler.nummer == kSeiteUngueltig;
+        if (hinterDemEnde && seite == 0 && lauf->geholt == 0)
+            return holeSeite<T>(lauf, 1);
+        return ende(hinterDemEnde ? WdsfFehler() : r.fehler);
+    }
+    bool ok = false;
+    const QList<T> l = lauf->lies(r.inhalt, r.medientyp, &ok);
+    if (!ok)
+        return ende({WdsfFehler::Art::Antwort, 200, 0, tr("Die Antwort der WDSF ist nicht lesbar.")});
+    if (l.isEmpty())
+        return ende({});
+    if (r.inhalt == lauf->vorige) {
+        // Einmal ist das die Zählung ab 1; zweimal blättert die API gar nicht.
+        if (++lauf->doppelt > 1)
             return ende({});
-        if (r.inhalt == lauf->vorige) {
-            // Einmal ist das die Zählung ab 1; zweimal blättert die API gar nicht.
-            if (++lauf->doppelt > 1)
-                return ende({});
-            return holeSeite<T>(lauf, seite + 1);
-        }
-        ++lauf->geholt;
-        lauf->alle += l;
-        lauf->vorige = r.inhalt;
-        if (l.size() < lauf->laengste)
-            return ende({});
-        lauf->laengste = l.size();
-        if (lauf->geholt >= kMaxSeiten)
-            return ende({WdsfFehler::Art::Antwort, 200, 0,
-                         tr("Die WDSF liefert dazu mehr als %1 Einträge. Bitte die Suche eingrenzen.").arg(kMaxSeiten * kSeitengroesse)});
-        holeSeite<T>(lauf, seite + 1);
-    });
+        return holeSeite<T>(lauf, seite + 1);
+    }
+    ++lauf->geholt;
+    lauf->alle += l;
+    lauf->vorige = r.inhalt;
+    if (l.size() < lauf->laengste)
+        return ende({});
+    lauf->laengste = l.size();
+    if (lauf->geholt >= kMaxSeiten)
+        return ende({WdsfFehler::Art::Antwort, 200, 0,
+                     tr("Die WDSF liefert dazu mehr als %1 Einträge. Bitte die Suche eingrenzen.").arg(kMaxSeiten * kSeitengroesse)});
+    holeSeite<T>(lauf, seite + 1);
 }
 
 void WdsfClient::gemerkt(const QString &pfad, Fertig fertig)

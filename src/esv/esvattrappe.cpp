@@ -227,15 +227,18 @@ QJsonObject EsvAttrappe::vorlageStartliste() { return startliste(true, false); }
 EsvAttrappe::EsvAttrappe(const QByteArray &benutzer, const QByteArray &kennwort, const QByteArray &token)
     : m_anmeldung("Basic " + (benutzer + ':' + kennwort).toBase64()), m_token(token)
 {
-    const QString b = QStringLiteral("/api/v1");
-    const auto get = [&](const QString &pfad, auto handler) { m_http.route(b + pfad, HttpMethode::Get, handler); };
-    const auto post = [&](const QString &pfad, auto handler) { m_http.route(b + pfad, HttpMethode::Post, handler); };
-
     get(QStringLiteral("/fremd"), [this] {
         ++fremd;
         return HttpAntwort("application/json", "[]");
     });
+    veranstaltungsrouten();
+    ranglistenrouten();
+    funktionaersrouten();
+    schreibrouten();
+}
 
+void EsvAttrappe::veranstaltungsrouten()
+{
     get(QStringLiteral("/veranstaltungen"), [this](const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("GET /api/v1/veranstaltungen"), a, "veranstaltungsliste", false))
             return *v;
@@ -262,34 +265,7 @@ EsvAttrappe::EsvAttrappe(const QByteArray &benutzer, const QByteArray &kennwort,
     get(QStringLiteral("/startaufstellung/<arg>/<arg>"), [this](int turnier, int team, const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("GET /api/v1/startaufstellung/%1/%2").arg(turnier).arg(team), a, QByteArray(), false))
             return *v;
-        const auto wert = [&](const char *name) { return a.query().queryItemValue(QLatin1String(name), QUrl::FullyDecoded); };
-        abfragen << a.query().toString(QUrl::FullyDecoded);
-        bool ok = false;
-        const int karte = wert("startkarte").toInt(&ok);
-        const QString runde = wert("gelesen"), zeitpunkt = wert("zeitpunkt");
-        static const QRegularExpression kuerzel(QStringLiteral("^[A-Za-z0-9._-]{1,10}$"));
-        if (!ok || (a.query().hasQueryItem(QStringLiteral("gelesen")) && !kuerzel.match(runde).hasMatch())
-            || (!zeitpunkt.isEmpty() && !QDateTime::fromString(zeitpunkt, Qt::ISODate).isValid()))
-            return meldung(400, fehlertext(400));
-        if (turnier != kTurnierFormation || team != kTeamFormation)
-            return meldung(404, QStringLiteral("Mannschaft nicht gefunden"));
-        if (aufstellungVersion == 0)
-            return meldung(404, QStringLiteral("Keine Startaufstellung vorhanden"));
-        if (karte > startkarte || karte < startkarteGenuegt)
-            return meldung(409, QStringLiteral("Startkartenversion %1 ist veraltet, aktuell ist Version %2").arg(karte).arg(startkarte));
-        if (!runde.isEmpty())
-            gelesen << runde;
-        const auto personen = [](const QStringList &ids) {
-            A l;
-            for (const QString &id : ids)
-                l.append(O{{"id", id}, {"vorname", "Vorname"}, {"nachname", "Nachname"}, {"geschlecht", "w"}});
-            return l;
-        };
-        return HttpAntwort("application/json",
-                           json(O{{"turnier", turnier}, {"mannschaft", team}, {"startkarte", startkarte}, {"version", aufstellungVersion},
-                                  {"erstelltAm", "2027-03-13T13:41:07+01:00"},
-                                  {"gelesenAm", gelesen.isEmpty() ? QJsonValue() : QJsonValue("2027-03-13T14:02:11+01:00")},
-                                  {"einsatz", personen(einsatz)}, {"ersatz", personen(ersatzleute)}}));
+        return startaufstellung(turnier, team, a.query());
     });
     get(QStringLiteral("/startliste/wettbewerbsart/<arg>"), [this](const QString &art, const HttpAnfrage &a) {
         if (auto v = vorab(QStringLiteral("GET /api/v1/startliste/wettbewerbsart/%1").arg(art), a, "startliste", false))
@@ -301,90 +277,141 @@ EsvAttrappe::EsvAttrappe(const QByteArray &benutzer, const QByteArray &kennwort,
             return HttpAntwort("application/vnd.tanzsport.esv.v1.startliste.l2+json", ersatz.value("starterliste"));
         return daten("startliste", json(startliste(false, formation)));
     });
+}
 
-    const auto ranglisten = [this](const QString &stichtag, const QString &ids, const HttpAnfrage &a) {
-        const QString pfad = stichtag.isEmpty() ? ids : stichtag + QLatin1Char('/') + ids;
-        if (auto v = vorab(QStringLiteral("GET /api/v1/ranglisten/") + pfad, a, "ranglisten", false))
-            return *v;
-        A listen;
-        for (const QString &id : ids.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
-            if (id != QLatin1String("Hgr-Std") && id != QLatin1String("Hgr-Lat"))
-                return meldung(404, fehlertext(404));
-            listen.append(O{{"id", id},
-                            {"stand", stichtag.isEmpty() ? "2027-03-01T00:00:00+01:00" : "2027-01-15T00:00:00+01:00"},
-                            {"starter", A{O{{"id", 70001}, {"rang", O{{"rl", 1}, {"dm", 3}}},
-                                            {"personen", A{O{{"id", "DE200000001"}, {"titel", QJsonValue()}, {"vorname", "Max"}, {"nachname", "Muster"}},
-                                                           O{{"id", "DE200000002"}, {"titel", QJsonValue()}, {"vorname", "Erika"}, {"nachname", "Beispiel"}}}},
-                                            {"club", verein(502, "TSC Erfunden Musterstadt")}, {"punkte", 1234.5}, {"anzahlTurniere", 6}}}}});
+// Antwort auf /startaufstellung/<turnier>/<team>; `q` sind die Parameter.
+HttpAntwort EsvAttrappe::startaufstellung(int turnier, int team, const QUrlQuery &q)
+{
+    const auto wert = [&](const char *name) { return q.queryItemValue(QLatin1String(name), QUrl::FullyDecoded); };
+    abfragen << q.toString(QUrl::FullyDecoded);
+    bool ok = false;
+    const int karte = wert("startkarte").toInt(&ok);
+    const QString runde = wert("gelesen"), zeitpunkt = wert("zeitpunkt");
+    static const QRegularExpression kuerzel(QStringLiteral("^[A-Za-z0-9._-]{1,10}$"));
+    if (!ok || (q.hasQueryItem(QStringLiteral("gelesen")) && !kuerzel.match(runde).hasMatch())
+        || (!zeitpunkt.isEmpty() && !QDateTime::fromString(zeitpunkt, Qt::ISODate).isValid()))
+        return meldung(400, fehlertext(400));
+    if (turnier != kTurnierFormation || team != kTeamFormation)
+        return meldung(404, QStringLiteral("Mannschaft nicht gefunden"));
+    if (aufstellungVersion == 0)
+        return meldung(404, QStringLiteral("Keine Startaufstellung vorhanden"));
+    if (karte > startkarte || karte < startkarteGenuegt)
+        return meldung(409, QStringLiteral("Startkartenversion %1 ist veraltet, aktuell ist Version %2").arg(karte).arg(startkarte));
+    if (!runde.isEmpty())
+        gelesen << runde;
+    const auto personen = [](const QStringList &ids) {
+        A l;
+        for (const QString &id : ids)
+            l.append(O{{"id", id}, {"vorname", "Vorname"}, {"nachname", "Nachname"}, {"geschlecht", "w"}});
+        return l;
+    };
+    return HttpAntwort("application/json",
+                       json(O{{"turnier", turnier}, {"mannschaft", team}, {"startkarte", startkarte}, {"version", aufstellungVersion},
+                              {"erstelltAm", "2027-03-13T13:41:07+01:00"},
+                              {"gelesenAm", gelesen.isEmpty() ? QJsonValue() : QJsonValue("2027-03-13T14:02:11+01:00")},
+                              {"einsatz", personen(einsatz)}, {"ersatz", personen(ersatzleute)}}));
+}
+
+void EsvAttrappe::ranglistenrouten()
+{
+    get(QStringLiteral("/ranglisten/<arg>"), [this](const QString &ids, const HttpAnfrage &a) { return ranglisten(QString(), ids, a); });
+    get(QStringLiteral("/ranglisten/<arg>/<arg>"), [this](const QString &stichtag, const QString &ids, const HttpAnfrage &a) { return ranglisten(stichtag, ids, a); });
+}
+
+HttpAntwort EsvAttrappe::ranglisten(const QString &stichtag, const QString &ids, const HttpAnfrage &a)
+{
+    const QString pfad = stichtag.isEmpty() ? ids : stichtag + QLatin1Char('/') + ids;
+    if (auto v = vorab(QStringLiteral("GET /api/v1/ranglisten/") + pfad, a, "ranglisten", false))
+        return *v;
+    A listen;
+    for (const QString &id : ids.split(QLatin1Char(','), Qt::SkipEmptyParts)) {
+        if (id != QLatin1String("Hgr-Std") && id != QLatin1String("Hgr-Lat"))
+            return meldung(404, fehlertext(404));
+        listen.append(O{{"id", id},
+                        {"stand", stichtag.isEmpty() ? "2027-03-01T00:00:00+01:00" : "2027-01-15T00:00:00+01:00"},
+                        {"starter", A{O{{"id", 70001}, {"rang", O{{"rl", 1}, {"dm", 3}}},
+                                        {"personen", A{O{{"id", "DE200000001"}, {"titel", QJsonValue()}, {"vorname", "Max"}, {"nachname", "Muster"}},
+                                                       O{{"id", "DE200000002"}, {"titel", QJsonValue()}, {"vorname", "Erika"}, {"nachname", "Beispiel"}}}},
+                                        {"club", verein(502, "TSC Erfunden Musterstadt")}, {"punkte", 1234.5}, {"anzahlTurniere", 6}}}}});
+    }
+    return daten("ranglisten", json(listen));
+}
+
+void EsvAttrappe::funktionaersrouten()
+{
+    get(QStringLiteral("/funktionaer/<arg>"), [this](const QString &id, const HttpAnfrage &a) { return funktionaer(id, QString(), a); });
+    get(QStringLiteral("/funktionaer/<arg>/<arg>"), [this](const QString &id, const QString &jahr, const HttpAnfrage &a) { return funktionaer(id, jahr, a); });
+    get(QStringLiteral("/funktionaere"), [this](const HttpAnfrage &a) { return funktionaere(QString(), a); });
+    get(QStringLiteral("/funktionaere/<arg>"), [this](const QString &jahr, const HttpAnfrage &a) { return funktionaere(jahr, a); });
+    get(QStringLiteral("/aufstiegstabelle/<arg>/<arg>"), [this](const QString &art, int jahr, const HttpAnfrage &a) { return aufstiegstabelle(art, jahr, a); });
+}
+
+HttpAntwort EsvAttrappe::funktionaer(const QString &id, const QString &jahr, const HttpAnfrage &a)
+{
+    if (auto v = vorab(QStringLiteral("GET /api/v1/funktionaer/") + id + (jahr.isEmpty() ? QString() : QLatin1Char('/') + jahr), a,
+                       "funktionaer", false))
+        return *v;
+    if (lehneJahrAb && !jahr.isEmpty())
+        return jahrAbgelehnt(jahr);
+    for (const auto &e : alleLizenztraeger())
+        if (e.toObject().value("id").toString() == id) {
+            O o = e.toObject();
+            if (jahr == QLatin1String("2026")) // im Vorjahr hatte niemand eine Lizenz
+                o["lizenzen"] = A{};
+            return daten("funktionaer", json(o));
         }
-        return daten("ranglisten", json(listen));
-    };
-    get(QStringLiteral("/ranglisten/<arg>"), [ranglisten](const QString &ids, const HttpAnfrage &a) { return ranglisten(QString(), ids, a); });
-    get(QStringLiteral("/ranglisten/<arg>/<arg>"),
-        [ranglisten](const QString &stichtag, const QString &ids, const HttpAnfrage &a) { return ranglisten(stichtag, ids, a); });
+    return meldung(404, fehlertext(404));
+}
 
-    const auto funktionaer = [this](const QString &id, const QString &jahr, const HttpAnfrage &a) {
-        if (auto v = vorab(QStringLiteral("GET /api/v1/funktionaer/") + id + (jahr.isEmpty() ? QString() : QLatin1Char('/') + jahr), a,
-                           "funktionaer", false))
-            return *v;
-        if (lehneJahrAb && !jahr.isEmpty())
-            return jahrAbgelehnt(jahr);
-        for (const auto &e : alleLizenztraeger())
-            if (e.toObject().value("id").toString() == id) {
-                O o = e.toObject();
-                if (jahr == QLatin1String("2026")) // im Vorjahr hatte niemand eine Lizenz
-                    o["lizenzen"] = A{};
-                return daten("funktionaer", json(o));
-            }
+HttpAntwort EsvAttrappe::funktionaere(const QString &jahr, const HttpAnfrage &a)
+{
+    if (auto v = vorab(QStringLiteral("GET /api/v1/funktionaere") + (jahr.isEmpty() ? QString() : QLatin1Char('/') + jahr), a, "funktionaere",
+                       false))
+        return *v;
+    if (lehneJahrAb && !jahr.isEmpty())
+        return jahrAbgelehnt(jahr);
+    return daten("funktionaere", json(alleLizenztraeger()));
+}
+
+HttpAntwort EsvAttrappe::aufstiegstabelle(const QString &art, int jahr, const HttpAnfrage &a)
+{
+    if (auto v = vorab(QStringLiteral("GET /api/v1/aufstiegstabelle/%1/%2").arg(art).arg(jahr), a, "aufstiegstabellen", false))
+        return *v;
+    if (art != QLatin1String("Einzel"))
         return meldung(404, fehlertext(404));
+    const auto k = [](const QString &klasse, const QJsonValue &ziel, int punkte, int plaetze, bool doppelstart = false) {
+        return O{{"klasse", klasse}, {"zielklasse", ziel}, {"punkte", punkte}, {"plaetze", plaetze}, {"bisPlatz", 5}, {"doppelstart", doppelstart}};
     };
-    get(QStringLiteral("/funktionaer/<arg>"), [funktionaer](const QString &id, const HttpAnfrage &a) { return funktionaer(id, QString(), a); });
-    get(QStringLiteral("/funktionaer/<arg>/<arg>"),
-        [funktionaer](const QString &id, const QString &jahr, const HttpAnfrage &a) { return funktionaer(id, jahr, a); });
-    const auto funktionaere = [this](const QString &jahr, const HttpAnfrage &a) {
-        if (auto v = vorab(QStringLiteral("GET /api/v1/funktionaere") + (jahr.isEmpty() ? QString() : QLatin1Char('/') + jahr), a, "funktionaere",
-                           false))
-            return *v;
-        if (lehneJahrAb && !jahr.isEmpty())
-            return jahrAbgelehnt(jahr);
-        return daten("funktionaere", json(alleLizenztraeger()));
-    };
-    get(QStringLiteral("/funktionaere"), [funktionaere](const HttpAnfrage &a) { return funktionaere(QString(), a); });
-    get(QStringLiteral("/funktionaere/<arg>"), [funktionaere](const QString &jahr, const HttpAnfrage &a) { return funktionaere(jahr, a); });
+    return daten("aufstiegstabellen",
+                 json(A{O{{"ltv", A{"TBW", "HTV"}},
+                          {"minPunkte", 2},
+                          {"tabellen", A{O{{"startgruppen", A{"Hgr", "HgrII"}}, {"turnierart", "Std"},
+                                           {"kriterien", A{k("BSW", QJsonValue(), 0, 0), k("D", "C", 100, 7), k("C", "B", 150, 7), k("B", "A", 200, 7, true)}}}}}}}));
+}
 
-    get(QStringLiteral("/aufstiegstabelle/<arg>/<arg>"), [this](const QString &art, int jahr, const HttpAnfrage &a) {
-        if (auto v = vorab(QStringLiteral("GET /api/v1/aufstiegstabelle/%1/%2").arg(art).arg(jahr), a, "aufstiegstabellen", false))
-            return *v;
-        if (art != QLatin1String("Einzel"))
-            return meldung(404, fehlertext(404));
-        const auto k = [](const QString &klasse, const QJsonValue &ziel, int punkte, int plaetze, bool doppelstart = false) {
-            return O{{"klasse", klasse}, {"zielklasse", ziel}, {"punkte", punkte}, {"plaetze", plaetze}, {"bisPlatz", 5}, {"doppelstart", doppelstart}};
-        };
-        return daten("aufstiegstabellen",
-                     json(A{O{{"ltv", A{"TBW", "HTV"}},
-                              {"minPunkte", 2},
-                              {"tabellen", A{O{{"startgruppen", A{"Hgr", "HgrII"}}, {"turnierart", "Std"},
-                                               {"kriterien", A{k("BSW", QJsonValue(), 0, 0), k("D", "C", 100, 7), k("C", "B", 150, 7), k("B", "A", 200, 7, true)}}}}}}}));
-    });
+// --- schreibend ---
 
-    // --- schreibend ---
-    const auto schreibe = [this](const QString &zeile, const HttpAnfrage &a, const QByteArray &name, int turnier,
-                                 const std::function<std::optional<HttpAntwort>()> &pruefe) {
-        if (auto v = vorab(zeile, a, name, true))
-            return *v;
-        rumpf = a.body();
-        inhaltstyp = a.value("Content-Type");
-        if (!bekanntesTurnier(turnier))
-            return meldung(404, fehlertext(404));
-        if (schreibantwort)
-            return HttpAntwort("text/html", *schreibantwort);
-        if (fehlerImRumpf)
-            return meldung(604, fehlertext(604), QStringLiteral("starter[0].ergebnis fehlt"), true);
-        if (auto v = pruefe())
-            return *v;
-        return meldung(200, QStringLiteral("OK"));
-    };
-    post(QStringLiteral("/ergebnis/<arg>"), [this, schreibe](int id, const HttpAnfrage &a) {
+HttpAntwort EsvAttrappe::schreibe(const QString &zeile, const HttpAnfrage &a, const QByteArray &name, int turnier,
+                                  const std::function<std::optional<HttpAntwort>()> &pruefe)
+{
+    if (auto v = vorab(zeile, a, name, true))
+        return *v;
+    rumpf = a.body();
+    inhaltstyp = a.value("Content-Type");
+    if (!bekanntesTurnier(turnier))
+        return meldung(404, fehlertext(404));
+    if (schreibantwort)
+        return HttpAntwort("text/html", *schreibantwort);
+    if (fehlerImRumpf)
+        return meldung(604, fehlertext(604), QStringLiteral("starter[0].ergebnis fehlt"), true);
+    if (auto v = pruefe())
+        return *v;
+    return meldung(200, QStringLiteral("OK"));
+}
+
+void EsvAttrappe::schreibrouten()
+{
+    post(QStringLiteral("/ergebnis/<arg>"), [this](int id, const HttpAnfrage &a) {
         return schreibe(QStringLiteral("POST /api/v1/ergebnis/%1").arg(id), a, "ergebnis", id, [&]() -> std::optional<HttpAntwort> {
             const QJsonDocument d = QJsonDocument::fromJson(a.body());
             if (!d.isObject())
@@ -399,21 +426,21 @@ EsvAttrappe::EsvAttrappe(const QByteArray &benutzer, const QByteArray &kennwort,
             return std::nullopt;
         });
     });
-    post(QStringLiteral("/ausgefallen/<arg>"), [schreibe](int id, const HttpAnfrage &a) {
+    post(QStringLiteral("/ausgefallen/<arg>"), [this](int id, const HttpAnfrage &a) {
         return schreibe(QStringLiteral("POST /api/v1/ausgefallen/%1").arg(id), a, "turnierausfall", id, [&]() -> std::optional<HttpAntwort> {
             if (!QJsonDocument::fromJson(a.body()).isObject())
                 return meldung(400, fehlertext(400));
             return std::nullopt;
         });
     });
-    post(QStringLiteral("/wrzettelpdf/<arg>"), [schreibe](int id, const HttpAnfrage &a) {
+    post(QStringLiteral("/wrzettelpdf/<arg>"), [this](int id, const HttpAnfrage &a) {
         return schreibe(QStringLiteral("POST /api/v1/wrzettelpdf/%1").arg(id), a, QByteArray(), id, [&]() -> std::optional<HttpAntwort> {
             if (!a.value("Content-Type").startsWith("multipart/form-data; boundary=") || !a.body().contains("Content-Type: application/pdf"))
                 return meldung(400, fehlertext(400));
             return std::nullopt;
         });
     });
-    post(QStringLiteral("/wrzetteldigi/<arg>/<arg>"), [schreibe](int id, const QString &runde, const HttpAnfrage &a) {
+    post(QStringLiteral("/wrzetteldigi/<arg>/<arg>"), [this](int id, const QString &runde, const HttpAnfrage &a) {
         return schreibe(QStringLiteral("POST /api/v1/wrzetteldigi/%1/%2").arg(id).arg(runde), a, "wrzettel", id,
                         [&]() -> std::optional<HttpAntwort> {
                             if (!QJsonDocument::fromJson(a.body()).isArray())

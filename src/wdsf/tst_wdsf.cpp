@@ -1105,6 +1105,25 @@ private slots:
         QCOMPARE(aktiverText(v.starter[0].aufstellung[0]), std::string("Muster, Max / Germany (m)"));
     }
 
+    // Startnummer und Status fehlen im Einzelabruf: Dann gelten die der Teilnehmerliste.
+    void laderErgaenztAusDerListe()
+    {
+        Aufbau a;
+        a.api.listen["participants.couple"] = QJsonArray{QJsonObject{{"id", 77}, {"number", 42}, {"name", "Aus Liste"}, {"status", "Present"}}};
+        a.api.teilnehmer[77] = QJsonObject{{"id", 77}, {"competitionId", 4711}};
+        WdsfWettbewerb w;
+        w.id = 4711;
+        w.disziplin = QStringLiteral("LATIN");
+        WdsfVeranstaltungslader lader(a.client);
+        QSignalSpy fertig(&lader, &WdsfVeranstaltungslader::datenGeladen);
+        lader.ladeDaten({}, {w});
+        QVERIFY(fertig.wait(10000));
+        const WdsfTeilnehmer p = fertig.first().first().value<WdsfVeranstaltungsdaten>().wettbewerbe.at(0).teilnehmer.at(0);
+        QCOMPARE(p.startnummer, 42);
+        QCOMPARE(p.name, QStringLiteral("Aus Liste"));
+        QCOMPARE(p.status, QStringLiteral("Present"));
+    }
+
     void veranstaltungLaden()
     {
         Aufbau a;

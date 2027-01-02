@@ -38,7 +38,7 @@ namespace {
 
 // Obergrenzen der statischen Prüfung (Stand 2026-12-21 nach Schritt 5; nach
 // Schritt 2: 14 in src, davon 7 in src/kern; nach Schritt 1: 90/26; davor
-// 95/31). Schritt 5 hat die Zielart neuer Runden (ablauf.cpp, ajs.cpp) und die
+// 95/31). Schritt 5 hat die Zielart neuer Runden (ablaufrunden.cpp, ajs.cpp) und die
 // geplanten Runden der Rundenseite auf die Phase der Engine umgestellt. Übrig
 // sind ESV-Zuordnung, Namen je Rundenart, die Verfahrenswahl der Ablaufseite
 // und das Speichern des AJS-Blocks (Schritt 6 und 8). Gezählt werden Vergleiche (==, !=, case)
