@@ -5,6 +5,7 @@ add_library(server STATIC summenschutz.h summenschutz.cpp digifilm.h digifilm.cp
     digidienst.h digidienst.cpp digidaten.h digihilfen.h digiregeln.h digiregeln.cpp digitexte.h digitexte.cpp
     digibogen.h digibogen.cpp digiauftrag.h digiauftrag.cpp digieingabe.h digieingabe.cpp digiablage.cpp digiprotokoll.h digiprotokoll.cpp digiabgleich.cpp
     digianzeige.h digianzeige.cpp digifreigabe.h digifreigabe.cpp
+    digizustand.h digizustand.cpp
     digisuche.h digisuche.cpp digiverbindungen.h digiverbindungen.cpp
     qr/qrcode.h qr/qrcode.cpp)
 target_include_directories(server PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)

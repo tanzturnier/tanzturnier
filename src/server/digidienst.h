@@ -359,6 +359,10 @@ private:
     void pruefeDigiHerkunft();
     QJsonObject zustandAlsJson() const;
     bool ladeZustand(const QJsonObject &o, QStringList *verworfen);
+    void ladeZugang(const QJsonObject &o);
+    void ladeAblage(const QString &neu);
+    // Der geladene Zustand gegen die Veranstaltung: Was passt noch, was hat sich inzwischen geändert?
+    void gleicheGeladenesAb();
     void protokolliere(const QString &art, const QString &text, QJsonObject daten);
     void protokolliere(const QList<digi::Protokolleintrag> &eintraege);
     QString wrText(int wertungsrichterId) const { return digi::wrText(m_stand.veranstaltung, wertungsrichterId); }
