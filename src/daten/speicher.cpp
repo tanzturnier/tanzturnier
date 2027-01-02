@@ -1488,7 +1488,10 @@ bool gleichePerson(const Person &a, const Person &b)
 bool gleicherVerein(const Verein &a, const Verein &b) { return a.name == b.name && a.ltv == b.ltv; }
 bool ohneName(const Person &p) { return p.vorname.empty() && p.nachname.empty(); }
 
-void migriereV1(const QJsonObject &o, Veranstaltung &v)
+// In welchen Turnieren (Stelle in der Liste) ein Wertungsrichter oder Starter schon steht.
+using Turnierstellen = std::map<int, std::set<size_t>>;
+
+void funktionaereV1(const QJsonObject &o, Veranstaltung &v)
 {
     for (const auto &e : o["funktionaere"].toArray()) {
         const auto j = e.toObject();
@@ -1499,70 +1502,103 @@ void migriereV1(const QJsonObject &o, Veranstaltung &v)
         f.verein = verein(j["club"]);
         v.funktionaere.push_back(std::move(f));
     }
+}
 
-    std::map<int, std::set<size_t>> wrTurniere;      // WR-ID → Turniere, in denen er steht
-    std::map<int, std::set<size_t>> starterTurniere; // Starter-ID → Turniere
+// Teilt die Wertungsrichter des Turniers zu. false: Jemand hatte in einem anderen Turnier eine andere Kennung.
+bool wertungsrichterV1(const QJsonObject &jt, Veranstaltung &v, Turnier &t, Turnierstellen &steht)
+{
+    const size_t ti = v.turniere.size();
+    bool kennungenEindeutig = true;
+    for (const auto &x : jt["wertungsrichter"].toArray()) {
+        const auto j = x.toObject();
+        Wertungsrichter w;
+        w.kennung = s(j["kennung"]);
+        w.name = s(j["name"]);
+        w.verein = verein(j["club"]);
+        const auto p = w.name.empty() ? v.wertungsrichter.end()
+                                      : std::find_if(v.wertungsrichter.begin(), v.wertungsrichter.end(), [&](const Wertungsrichter &y) {
+                                            return y.name == w.name && gleicherVerein(y.verein, w.verein) && !steht[y.id].count(ti);
+                                        });
+        int id = 0;
+        if (p != v.wertungsrichter.end()) {
+            id = p->id;
+            kennungenEindeutig = kennungenEindeutig && p->kennung == w.kennung;
+        } else {
+            id = w.id = naechsteId(v.wertungsrichter);
+            v.wertungsrichter.push_back(w);
+        }
+        steht[id].insert(ti);
+        t.wertungsrichterIds.push_back(id);
+    }
+    return kennungenEindeutig;
+}
+
+// Der Starter aus der zentralen Liste oder neu darin; gibt seine ID zurück.
+int starterV1(const QJsonObject &j, Veranstaltung &v, size_t ti, Turnierstellen &steht)
+{
+    Starter st;
+    st.partner = person(j["partner"]);
+    st.partnerin = person(j["partnerin"]);
+    st.art = ohneName(st.partnerin) && !ohneName(st.partner) ? StarterArt::Einzel : StarterArt::Paar;
+    st.verein = verein(j["club"]);
+    st.verein.nation = s(j["staat"]);
+    const auto p = ohneName(st.partner) && ohneName(st.partnerin)
+                       ? v.starter.end()
+                       : std::find_if(v.starter.begin(), v.starter.end(), [&](const Starter &y) {
+                             return gleichePerson(y.partner, st.partner) && gleichePerson(y.partnerin, st.partnerin)
+                                    && gleicherVerein(y.verein, st.verein) && !steht[y.id].count(ti);
+                         });
+    if (p != v.starter.end())
+        return p->id;
+    st.id = naechsteId(v.starter);
+    v.starter.push_back(st);
+    return st.id;
+}
+
+Meldung meldungV1(const QJsonObject &j, int starterId)
+{
+    Meldung m;
+    m.starterId = starterId;
+    m.startnummer = j["startnummer"].toInt();
+    const QString status = j["status"].toString();
+    if (status == QLatin1String("anwesend"))
+        m.anwesenheit = Anwesenheit::Anwesend;
+    else if (status == QLatin1String("entschuldigt"))
+        m.anwesenheit = Anwesenheit::FehltEntschuldigt;
+    else if (status == QLatin1String("fehlt"))
+        m.anwesenheit = Anwesenheit::FehltUnentschuldigt;
+    return m;
+}
+
+// Modus aus den Daten ableiten, nicht vorgeben.
+void startnummernModusV1(Veranstaltung &v)
+{
+    v.startnummernModus = StartnummernModus::JeTurnier;
+    if (!einheitlichMoeglich(v))
+        return;
+    v.startnummernModus = StartnummernModus::Einheitlich;
+    for (const auto &t : v.turniere)
+        for (const auto &m : t.meldungen)
+            if (Starter *st = findeStarter(v, m.starterId); st && m.startnummer > 0)
+                st->globaleNummer = m.startnummer;
+}
+
+void migriereV1(const QJsonObject &o, Veranstaltung &v)
+{
+    funktionaereV1(o, v);
+    Turnierstellen wrTurniere, starterTurniere;
     bool kennungenEindeutig = true;
     for (const auto &e : o["turniere"].toArray()) {
         const auto jt = e.toObject();
         const size_t ti = v.turniere.size();
         Turnier t;
         stammfelder(jt, t, 1);
-
-        for (const auto &x : jt["wertungsrichter"].toArray()) {
-            const auto j = x.toObject();
-            Wertungsrichter w;
-            w.kennung = s(j["kennung"]);
-            w.name = s(j["name"]);
-            w.verein = verein(j["club"]);
-            int id = 0;
-            if (!w.name.empty())
-                for (const auto &p : v.wertungsrichter)
-                    if (p.name == w.name && gleicherVerein(p.verein, w.verein) && !wrTurniere[p.id].count(ti)) {
-                        id = p.id;
-                        kennungenEindeutig = kennungenEindeutig && p.kennung == w.kennung;
-                        break;
-                    }
-            if (id == 0) {
-                id = w.id = naechsteId(v.wertungsrichter);
-                v.wertungsrichter.push_back(w);
-            }
-            wrTurniere[id].insert(ti);
-            t.wertungsrichterIds.push_back(id);
-        }
-
+        if (!wertungsrichterV1(jt, v, t, wrTurniere))
+            kennungenEindeutig = false;
         for (const auto &x : jt["starter"].toArray()) {
-            const auto j = x.toObject();
-            Starter st;
-            st.partner = person(j["partner"]);
-            st.partnerin = person(j["partnerin"]);
-            st.art = ohneName(st.partnerin) && !ohneName(st.partner) ? StarterArt::Einzel : StarterArt::Paar;
-            st.verein = verein(j["club"]);
-            st.verein.nation = s(j["staat"]);
-            int id = 0;
-            if (!ohneName(st.partner) || !ohneName(st.partnerin))
-                for (const auto &p : v.starter)
-                    if (gleichePerson(p.partner, st.partner) && gleichePerson(p.partnerin, st.partnerin)
-                        && gleicherVerein(p.verein, st.verein) && !starterTurniere[p.id].count(ti)) {
-                        id = p.id;
-                        break;
-                    }
-            if (id == 0) {
-                id = st.id = naechsteId(v.starter);
-                v.starter.push_back(st);
-            }
+            const int id = starterV1(x.toObject(), v, ti, starterTurniere);
             starterTurniere[id].insert(ti);
-            Meldung m;
-            m.starterId = id;
-            m.startnummer = j["startnummer"].toInt();
-            const QString status = j["status"].toString();
-            if (status == QLatin1String("anwesend"))
-                m.anwesenheit = Anwesenheit::Anwesend;
-            else if (status == QLatin1String("entschuldigt"))
-                m.anwesenheit = Anwesenheit::FehltEntschuldigt;
-            else if (status == QLatin1String("fehlt"))
-                m.anwesenheit = Anwesenheit::FehltUnentschuldigt;
-            t.meldungen.push_back(m);
+            t.meldungen.push_back(meldungV1(x.toObject(), id));
         }
         v.turniere.push_back(std::move(t));
     }
@@ -1573,16 +1609,7 @@ void migriereV1(const QJsonObject &o, Veranstaltung &v)
         kennungenEindeutig = kennungenEindeutig && !w.kennung.empty() && kennungen.insert(w.kennung).second;
     if (!kennungenEindeutig)
         vergebeKennungen(v);
-
-    // Modus aus den Daten ableiten, nicht vorgeben.
-    v.startnummernModus = StartnummernModus::JeTurnier;
-    if (einheitlichMoeglich(v)) {
-        v.startnummernModus = StartnummernModus::Einheitlich;
-        for (const auto &t : v.turniere)
-            for (const auto &m : t.meldungen)
-                if (Starter *st = findeStarter(v, m.starterId); st && m.startnummer > 0)
-                    st->globaleNummer = m.startnummer;
-    }
+    startnummernModusV1(v);
 }
 
 } // namespace
