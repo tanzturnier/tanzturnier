@@ -57,12 +57,14 @@ enum class Farbrolle;
 struct AjsZettelstand;
 struct Beschlussrahmen;
 struct Nachmeldung;
+struct Stichrundenanlass;
 
 class RundenSeite;
 class Tanzmaske;
 class ZettelLeiste;
 class WrAnwesenheitsliste;
 class AjsRundenDialog;
+class AufstellungsDialog;
 enum class AjsDialogSeite;
 
 class AblaufSeite : public Seite {
@@ -183,6 +185,14 @@ public:
     bool legeKreuzzettelAb(); // falsch = bleibt liegen
     void zeigePlatzluecke(const Turnier &t, const Runde &r);
     // Testmodus: offene Wertungen der Runde zufällig ausfüllen (kern/testmodus.h).
+    void zeigePaarfaelle(const Turnier &t, const Runde *r, bool wertung); // Ausfall, nicht angetreten, Kreuze umsetzen
+    void uebernimmAufstellungen(Turnier &t, const AufstellungsDialog &d);
+    int ersterOffenerZettel(const Turnier &t, const Runde &r) const; // Platz in der Leiste, dahinter: alle erfasst
+    bool nachmeldungenGeklaert();
+    std::optional<QList<Dokument>> dokumenteZu(Turnier &t, const Unterlage &u); // leer: abgebrochen
+    QString nachtragFrage(const Turnier &t, const std::vector<int> &fehlen, int kreuze) const;
+    void meldeNachtrag(const Turnier &t, const std::vector<int> &fehlen, bool digital); // nach der Aufnahme in eine ausgeloste Runde
+    void ordneStichrundeAn(const Stichrundenanlass &a, bool platzEins, const QString &titel); // mit Rückfrage
     void fuelleZufaellig();
     struct Ajsstelle {
         int tanz = 0, startnummer = 0, wertungsrichterId = 0; // Wertungsrichter < 0 = Abzug
@@ -195,7 +205,7 @@ public:
     void ordneRollen(const Turnier &t);
     std::pair<QString, Farbrolle> ajsZelle(const Runde &r, int wertungsrichterId, const AjsZettelstand &s, bool unklar) const; // Stand eines Zettels
     void fuelleKombipartner(const Turnier &t, const Turnier *fuehrend);
-    void ersterOffenerZettel(const Turnier &t, const Runde &r, int &wertungsrichterId, int &tanz) const;
+    void ersterOffenerAjsZettel(const Turnier &t, const Runde &r, int &wertungsrichterId, int &tanz) const;
     bool speichereAjsWert(AjsRunde &beginn, int turnierId, int ri, const AjsRunde &stand, const Ajsstelle &stelle); // sofort in die Veranstaltung
     void vermerkeAjsKorrektur(Turnier &t, int ri, const AjsRunde &ziel, const AjsRunde &stand, const Ajsstelle &stelle);
     static std::string ajsFeldtext(const AjsRunde &a, const Ajsstelle &stelle); // alle Werte dieses Felds
