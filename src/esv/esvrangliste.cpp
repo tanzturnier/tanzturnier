@@ -46,6 +46,30 @@ QString esvRanglisteZumTurnier(const Turnier &t, const Regelwerk &regeln, QStrin
     return gruppe + QLatin1Char('-') + art;
 }
 
+namespace {
+
+// Der Reihe nach unter den Startenden: erst zwei Sterne, dann einer. Wer an einer Grenze denselben Rang teilt, bekommt
+// einen Stern (4.2.4.3): an der oberen Grenze alle Geteilten, an der unteren zusätzlich zur Zahl der Tabelle.
+void verteileSterne(EsvSternvorschlag &e)
+{
+    QList<int> feld;
+    for (int i = 0; i < e.zeilen.size(); ++i)
+        if (e.zeilen[i].startet && e.zeilen[i].rang > 0)
+            feld << i;
+    const int zwei = std::min<int>(e.zweiSterne, static_cast<int>(feld.size()));
+    const int alle = std::min<int>(e.zweiSterne + e.einStern, static_cast<int>(feld.size()));
+    const auto rang = [&](int k) { return e.zeilen[feld[k]].rang; };
+    const auto grenzeGeteilt = [&](int k) { return k > 0 && k < feld.size() && rang(k - 1) == rang(k); };
+    e.geteilt = grenzeGeteilt(zwei) || grenzeGeteilt(alle);
+    for (int k = 0; k < feld.size(); ++k) {
+        const bool drin = k < alle || (grenzeGeteilt(alle) && rang(k) == rang(alle));
+        const bool oben = k < zwei && !(grenzeGeteilt(zwei) && rang(k) == rang(zwei));
+        e.zeilen[feld[k]].vorschlag = oben ? 2 : drin ? 1 : 0;
+    }
+}
+
+} // namespace
+
 EsvSternvorschlag esvSternvorschlag(const Veranstaltung &v, const Turnier &t, const EsvRangliste &liste, const Regelwerk &regeln)
 {
     EsvSternvorschlag e;
@@ -83,22 +107,7 @@ EsvSternvorschlag esvSternvorschlag(const Veranstaltung &v, const Turnier &t, co
         }
         e.zeilen.push_back(z);
     }
-    // Der Reihe nach unter den Startenden: erst zwei Sterne, dann einer. Wer an einer Grenze denselben Rang teilt, bekommt
-    // einen Stern (4.2.4.3): an der oberen Grenze alle Geteilten, an der unteren zusätzlich zur Zahl der Tabelle.
-    QList<int> feld;
-    for (int i = 0; i < e.zeilen.size(); ++i)
-        if (e.zeilen[i].startet && e.zeilen[i].rang > 0)
-            feld << i;
-    const int zwei = std::min<int>(e.zweiSterne, static_cast<int>(feld.size()));
-    const int alle = std::min<int>(e.zweiSterne + e.einStern, static_cast<int>(feld.size()));
-    const auto rang = [&](int k) { return e.zeilen[feld[k]].rang; };
-    const auto grenzeGeteilt = [&](int k) { return k > 0 && k < feld.size() && rang(k - 1) == rang(k); };
-    e.geteilt = grenzeGeteilt(zwei) || grenzeGeteilt(alle);
-    for (int k = 0; k < feld.size(); ++k) {
-        const bool drin = k < alle || (grenzeGeteilt(alle) && rang(k) == rang(alle));
-        const bool oben = k < zwei && !(grenzeGeteilt(zwei) && rang(k) == rang(zwei));
-        e.zeilen[feld[k]].vorschlag = oben ? 2 : drin ? 1 : 0;
-    }
+    verteileSterne(e);
     return e;
 }
 
