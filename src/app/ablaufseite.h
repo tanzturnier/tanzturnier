@@ -17,6 +17,7 @@
 #include "unterlagenliste.h"
 #include "zettelpruefung.h"
 #include "wrausfalldialog.h"
+#include "statuszeile.h"
 #include "zetteltabelle.h"
 #include "seiten.h"
 #include "vorschau.h"
@@ -338,6 +339,15 @@ private:
     void aktualisiere();       // alles neu aus dem Modell
     void aktualisiereStart();  // „Start der Runde melden“ (docs/zeitplan.md)
     void aktualisiereStatus(); // nur Kopf, Hinweise, Sperrgrund
+    void zeigeKopf(const Turnier &t);
+    void zeigeSchritthinweise(const Turnier &t, const Ablaufkontext &k, const std::vector<Startwarnung> &warnungen);
+    struct Weiterlage { // „Weiter“ geht, ist aber noch nicht dran
+        bool startfehler = false, paareOffen = false, summenFalsch = false;
+    };
+    Weiterlage weiterlage(const Turnier &t, const std::vector<Startwarnung> &warnungen) const;
+    void zeigeWeiter(const Turnier &t, const Ablaufkontext &k, bool frei, const Weiterlage &lage);
+    void zeigeReparatur(const Turnier &t, const Ablaufkontext &k, const Hindernis &hindernis); // Knöpfe neben dem Sperrgrund
+    void zeigeStatuszeile(const Statuszeile &s, const Hindernis &hindernis);
     void fuelleSchritt();
     void hideEvent(QHideEvent *e) override;
     void showEvent(QShowEvent *e) override;
@@ -355,11 +365,19 @@ private:
     bool testWertung();        // Testmodus: Wertungen füllen, bis ein Schnitt möglich ist
     void testSchnitt();        // Testmodus: zulässigen Schnitt wählen
     void fuelleWertung();
+    void zeigeGesperrte(const Turnier &t, const Runde &r);
+    void fuelleSummen(const Turnier &t, const Runde &r);
+    void fuelleZettelleiste(const Turnier &t, const Runde &r);
     void holeBeginnNach();
     void beginneErfassung(); // Eintritt in den Schritt: erster offener Zettel, Fokus in die Tabelle
     void fuelleZettel();
     bool springeZumOffenenFeld(); // Platzierungsrunde: Hinweis auf offene Felder; false: keine
     void fuelleQualifikation();
+    void fuelleQualifikationstabelle(const Turnier &t, const Runde &r, const std::vector<Qualifikationszeile> &zeilen);
+    void fuelleSchnittwahl(const Turnier &t, const Runde &r, const Schnittanalyse &a);
+    void zeigeSonderrunden(const Turnier &t, const Runde &r); // Hoffnungsrunde, Kleines und Großes Finale, Redance
+    void zeigeSchnittbegruendung(const Turnier &t, const Runde &r, const Schnittanalyse &a);
+    void fuelleErgebnis(const Turnier &t);
     QLabel *m_sperrHinweis = nullptr;
     QLabel *m_paarungen = nullptr; // K.-o.: wer gegen wen, über der Erfassung
     QAction *m_nachmeldenSonder = nullptr;
@@ -493,7 +511,6 @@ private:
     QString regelsatz(const QString &deutsch) const;
     QString regelsatz(const std::string &deutsch) const;
     QString zahltext(const Hindernis &h) const; // Kopf: „3 von 5 Zettel erfasst“
-    QString folgerundenText(const Turnier &t) const; // Knopf „Weiter“ in der Qualifikation
     void zeigeStartwarnungen(const std::vector<Startwarnung> &warnungen);
     void pulse(bool an);
     QLabel *m_warnung;
