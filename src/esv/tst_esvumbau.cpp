@@ -500,6 +500,39 @@ private slots:
             "zuschauer: [null]"}));
     }
 
+    // Drei Paare gleich bis Regel 11, die den Rest noch einmal trennt; zwei weitere trennt schon Regel 10.
+    void skatingtabelle()
+    {
+        const std::vector<TanzWertungen> w = {
+            {{1, 1, 2}, {2, 2, 1}, {3, 3, 3}, {4, 4, 4}, {5, 5, 5}, {6, 6, 6}, {7, 7, 7}},
+            {{2, 2, 2}, {3, 3, 3}, {1, 1, 1}, {4, 4, 4}, {5, 5, 5}, {7, 7, 7}, {6, 6, 6}},
+            {{3, 3, 3}, {1, 1, 1}, {2, 2, 2}, {7, 7, 7}, {5, 5, 5}, {4, 4, 4}, {6, 6, 6}}};
+        const std::vector<std::vector<double>> tanzplaetze = {{1, 2, 3, 4, 5, 6, 7}, {2, 3, 1, 4, 5, 7, 6}, {3, 1, 2, 7, 5, 4, 6}};
+        std::vector<Endplatz> plaetze(7);
+        for (Endplatz &p : plaetze)
+            p.regel = 11;
+        const QJsonObject tabelle = esv::skatingtabelle(tanzplaetze, w, plaetze);
+        QStringList zeilen;
+        for (const char *regel : {"regel10", "regel11"})
+            for (const QJsonValue &zeile : tabelle[regel].toArray())
+                zeilen << QString::fromUtf8(QJsonDocument(zeile[0].toArray()).toJson(QJsonDocument::Compact)).remove(QLatin1Char('"'));
+        GLEICH(zeilen, (QStringList{
+            "[{anzahl:1,summe:1},{anzahl:2,summe:3},null,null,null,null,null]",
+            "[{anzahl:1,summe:1},null,null,null,null,null,null]",
+            "[{anzahl:1,summe:1},{anzahl:2,summe:3},null,null,null,null,null]",
+            "[null,null,null,{anzahl:2,summe:null},null,null,null]",
+            "[null,null,null,{anzahl:0,summe:null},null,null,null]",
+            "[null,null,null,null,null,null,null]",
+            "[null,null,null,null,null,null,null]",
+            "[{anzahl:2,summe:null},{anzahl:6,summe:10},null,null,null,null,null]",
+            "[{anzahl:4,summe:null},{anzahl:6,summe:8},null,null,null,null,null]",
+            "[{anzahl:3,summe:null},{anzahl:6,summe:9},null,null,null,null,null]",
+            "[null,null,null,null,null,null,null]",
+            "[null,null,null,null,null,null,null]",
+            "[null,null,null,null,null,null,null]",
+            "[null,null,null,null,null,null,null]"}));
+    }
+
     void abgleichenAbgelehnt()
     {
         EsvVeranstaltungsdaten d = zweiTurniere();
