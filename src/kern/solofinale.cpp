@@ -66,6 +66,21 @@ std::vector<std::string> solotaenzeVorgabe(const Turnier &t, const Regelwerk &re
     return l;
 }
 
+static void schreibeSolotaenze(const Turnier &t, Runde &r, const std::vector<std::string> &alle, std::vector<std::string> l, const Regelwerk &regeln)
+{
+    if (istAjsRunde(r)) {
+        r.ajs.tanzarten.assign(alle.size(), AjsTanzart::Gruppe);
+        for (std::size_t i = 0; i < alle.size(); ++i)
+            if (enthaelt(l, alle[i]))
+                r.ajs.tanzarten[i] = AjsTanzart::Solo;
+    } else {
+        r.solotaenze = std::move(l);
+        // Ganz ohne Solotänze gilt wieder die Folge des Turniers, sofern sie nur vorbelegt war.
+        if (r.solotaenze.empty() && r.taenze == tanzfolgeMitSolo(t.taenze, solotaenzeVorgabe(t, regeln), regeln.regeln.ajs.finaleTanzfolge))
+            r.taenze.clear();
+    }
+}
+
 bool setzeSolotaenze(Turnier &t, int ri, const std::vector<std::string> &taenze, const Regelwerk &regeln, std::string *fehler)
 {
     const auto nicht = [fehler](const std::string &text) {
@@ -84,28 +99,17 @@ bool setzeSolotaenze(Turnier &t, int ri, const std::vector<std::string> &taenze,
     for (const std::string &tanz : taenze)
         if (!enthaelt(alle, tanz))
             return nicht(satz("%1 wird in dieser Runde nicht getanzt.", tanz));
-    const bool ajs = istAjsRunde(r);
     std::vector<std::string> bisher;
     for (std::size_t i = 0; i < alle.size(); ++i)
         if (istSoloauftritt(t, r, static_cast<int>(i)))
             bisher.push_back(alle[i]);
     if (l == bisher && !r.duell)
         return true;
-    if (ajs && (!r.ajs.wertungen.empty() || !r.ajs.abzuege.empty())) // Solo- und Gruppentanz haben verschieden viele Werte
+    if (istAjsRunde(r) && (!r.ajs.wertungen.empty() || !r.ajs.abzuege.empty())) // Solo- und Gruppentanz haben verschieden viele Werte
         return nicht(satz("Die Solotänze lassen sich nur ändern, bevor in der Runde etwas erfasst ist."));
     r.auslosung = {};
     r.duell = false;
-    if (ajs) {
-        r.ajs.tanzarten.assign(alle.size(), AjsTanzart::Gruppe);
-        for (std::size_t i = 0; i < alle.size(); ++i)
-            if (enthaelt(l, alle[i]))
-                r.ajs.tanzarten[i] = AjsTanzart::Solo;
-    } else {
-        r.solotaenze = std::move(l);
-        // Ganz ohne Solotänze gilt wieder die Folge des Turniers, sofern sie nur vorbelegt war.
-        if (r.solotaenze.empty() && r.taenze == tanzfolgeMitSolo(t.taenze, solotaenzeVorgabe(t, regeln), regeln.regeln.ajs.finaleTanzfolge))
-            r.taenze.clear();
-    }
+    schreibeSolotaenze(t, r, alle, std::move(l), regeln);
     return true;
 }
 
