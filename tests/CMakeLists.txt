@@ -236,6 +236,10 @@ endif()
 if(Python3_EXECUTABLE)
     add_test(NAME codegroesse COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/codegroesse.py")
     set_tests_properties(codegroesse PROPERTIES ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+    if(UNIX)
+        add_test(NAME ios_testen COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ios-testen.py")
+        set_tests_properties(ios_testen PROPERTIES TIMEOUT 120 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+    endif()
 endif()
 
 # Pushen nach main bei mehreren Sitzungen (werkzeuge/nach-main.sh), an einem eigenen kleinen Repository.

@@ -187,7 +187,7 @@ Privates iPhone: Einstellungen → Bedienungshilfen → Geführter Zugriff einsc
 
 Beide Apps baut der Workflow **paket** bei jedem Push auf `main` zusammen mit den Programmpaketen (`bauen.md` „CI“). Für iOS:
 
-1. Job „iOS“: Tests im Simulator, signierte IPA (`signierung.sh`, `bauen.sh`). Schlägt er fehl, gehen die übrigen Pakete trotzdem hinaus, nur TestFlight entfällt.
+1. Job „iOS“: Tests im Simulator (`testen.py`), signierte IPA (`signierung.sh`, `bauen.sh`). Schlägt er fehl, gehen die übrigen Pakete trotzdem hinaus, nur TestFlight entfällt. Startet der Simulator auf dem Rechner von GitHub nicht, versucht `testen.py` es einmal mit einem frischen und nennt dann den Grund; ein gescheiterter Test wird nicht wiederholt.
 2. Job „TestFlight“: lädt die IPA zu Apple hoch, sobald die übrigen Pakete auf dem Download-Server liegen.
 3. Job „TestFlight freigeben“ (`testflight.py`): wartet auf Apples Verarbeitung, gibt den Build sofort intern frei, reicht zur Beta-Prüfung ein, ordnet der externen Gruppe „Wertungsrichter“ zu. Öffentlicher Link: <https://testflight.apple.com/join/R55pBQ3D>
 
