@@ -9,10 +9,10 @@ add_library(systemfarben STATIC fenstergroesse.h fenstergroesse.cpp freiesfenste
 target_include_directories(systemfarben PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(systemfarben PUBLIC flugschreiber Qt6::Widgets)
 
-# Sprache der Oberfläche und Kern-Namen für die Anzeige, auch für die Dialogtests.
+# Sprache der Oberfläche und Kern-Namen für die Anzeige, auch für die Dialogtests. Ohne Widgets; das Menü dazu: sprachmenue.cpp.
 add_library(sprache STATIC sprache.h sprache.cpp anzeigenamen.h anzeigenamen.cpp)
 target_include_directories(sprache PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(sprache PUBLIC kern texte Qt6::Widgets)
+target_link_libraries(sprache PUBLIC kern texte Qt6::Core)
 
 # Nativer Fensterrahmen je System (nativ/nativrahmen.h). Swift braucht Ninja oder Xcode.
 if(APPLE)
@@ -38,6 +38,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ${TANZTURNIER_RAHMEN}
     hauptfenster.h
     hauptfenster.cpp
+    sprachmenue.h
+    sprachmenue.cpp
     seiten.h
     seiten.cpp
     paarsperre.h paarsperre.cpp

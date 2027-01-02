@@ -11,6 +11,7 @@
 
 #include "gestaltung.h"
 #include "sprache.h"
+#include "sprachmenue.h"
 #include "daten/regelwerkdatei.h"
 
 #include "daten/speicher.h"

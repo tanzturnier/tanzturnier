@@ -5,16 +5,11 @@
 // Fenster setzen ihre Texte beim Aufbau. Unabhängig davon bleiben die Sprache
 // der Ausdrucke (druckoptionen.h), des HTML-Exports und der Digi-Seiten. Die
 // Videoausgabe folgt der Oberfläche, bei WDSF-Turnieren ist sie englisch
-// (Englischbereich). Namen aus dem Kern: anzeigenamen.h.
+// (Englischbereich). Namen aus dem Kern: anzeigenamen.h, Menü: sprachmenue.h.
 #pragma once
 
 #include <QLocale>
 #include <QString>
-
-#include <functional>
-
-class QMenu;
-class QWidget;
 
 namespace tz {
 
@@ -52,8 +47,5 @@ QLocale anzeigeLocale();
 // Deutsches Datumsmuster in der Sprache der Oberfläche: "ddd dd.MM." →
 // "ddd d MMM", "dd.MM.yyyy HH:mm" → "d MMM yyyy HH:mm"; auf Deutsch unverändert.
 QString datumsmuster(const QString &deutsch);
-
-// Untermenü „Sprache / Language“.
-void baueSprachmenue(QMenu *menue, QWidget *fenster, const std::function<bool()> &sofort = {});
 
 } // namespace tz
