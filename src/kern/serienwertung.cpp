@@ -296,95 +296,119 @@ std::string serienzellenText(const Serienzelle &c)
     return c.gestrichen ? "(" + s + ")" : s;
 }
 
-Serienwertung werteSerie(const Serienzusammenstellung &z)
-{
-    Serienwertung e;
-    const std::size_t m = z.turniere.size();
-    e.gewertet = z.regeln.teiler > 0 ? z.qualifikationen / z.regeln.teiler : 0;
+namespace {
 
+// Was die Turniere der Serie hergeben.
+struct Serienstand {
     int qualifikationen = 0;
     const Serienturnier *abschluss = nullptr;
     std::set<std::string> jahre;
     std::string letzte; // Datum der letzten Qualifikation
+};
+
+Serienstand serienstand(const Serienzusammenstellung &z)
+{
+    Serienstand s;
     for (const Serienturnier &t : z.turniere) {
         if (t.abschluss) {
-            abschluss = &t;
+            s.abschluss = &t;
         } else {
-            ++qualifikationen;
-            letzte = std::max(letzte, t.datum);
+            ++s.qualifikationen;
+            s.letzte = std::max(s.letzte, t.datum);
         }
         if (t.datum.size() >= 4)
-            jahre.insert(t.datum.substr(0, 4));
+            s.jahre.insert(t.datum.substr(0, 4));
     }
-    e.endgueltig = abschluss && qualifikationen == z.qualifikationen;
+    return s;
+}
 
-    for (const Serienpaar &p : z.paare) {
-        if (p.ausserWertung)
+Serienzeile serienzeile(const Serienzusammenstellung &z, const Serienpaar &p, int gewertet)
+{
+    Serienzeile zeile;
+    zeile.paarId = p.id;
+    zeile.zellen.resize(z.turniere.size());
+    std::vector<Serienzelle *> quali;
+    for (std::size_t i = 0; i < z.turniere.size(); ++i) {
+        const Serienteilnehmer *x = teilnahme(z.turniere[i], p.id);
+        if (!x)
             continue;
-        Serienzeile zeile;
-        zeile.paarId = p.id;
-        zeile.zellen.resize(m);
-        std::vector<Serienzelle *> quali;
-        for (std::size_t i = 0; i < m; ++i) {
-            const Serienteilnehmer *x = teilnahme(z.turniere[i], p.id);
-            if (!x)
-                continue;
-            Serienzelle &c = zeile.zellen[i];
-            c.teilgenommen = true;
-            c.status = x->status;
-            c.platz = x->platz;
-            c.punkte = serienpunkte(z.regeln, x->platz) * (z.turniere[i].abschluss ? z.regeln.faktorAbschluss : 1);
-            if (z.turniere[i].abschluss)
-                zeile.summe += c.punkte;
-            else
-                quali.push_back(&c);
-        }
-        // Die besten zählen; bei gleichen Punkten bleibt das frühere Turnier stehen.
-        std::stable_sort(quali.begin(), quali.end(), [](const Serienzelle *a, const Serienzelle *b) { return a->punkte > b->punkte; });
-        for (std::size_t i = 0; i < quali.size(); ++i)
-            if (static_cast<int>(i) < e.gewertet)
-                zeile.summe += quali[i]->punkte;
-            else
-                quali[i]->gestrichen = true;
-        e.zeilen.push_back(std::move(zeile));
+        Serienzelle &c = zeile.zellen[i];
+        c.teilgenommen = true;
+        c.status = x->status;
+        c.platz = x->platz;
+        c.punkte = serienpunkte(z.regeln, x->platz) * (z.turniere[i].abschluss ? z.regeln.faktorAbschluss : 1);
+        if (z.turniere[i].abschluss)
+            zeile.summe += c.punkte;
+        else
+            quali.push_back(&c);
     }
-    std::stable_sort(e.zeilen.begin(), e.zeilen.end(), [](const Serienzeile &a, const Serienzeile &b) { return a.summe > b.summe; });
-    for (std::size_t i = 0; i < e.zeilen.size();) {
+    // Die besten zählen; bei gleichen Punkten bleibt das frühere Turnier stehen.
+    std::stable_sort(quali.begin(), quali.end(), [](const Serienzelle *a, const Serienzelle *b) { return a->punkte > b->punkte; });
+    for (std::size_t i = 0; i < quali.size(); ++i)
+        if (static_cast<int>(i) < gewertet)
+            zeile.summe += quali[i]->punkte;
+        else
+            quali[i]->gestrichen = true;
+    return zeile;
+}
+
+void setzePlaetze(std::vector<Serienzeile> &zeilen)
+{
+    std::stable_sort(zeilen.begin(), zeilen.end(), [](const Serienzeile &a, const Serienzeile &b) { return a.summe > b.summe; });
+    for (std::size_t i = 0; i < zeilen.size();) {
         std::size_t j = i;
-        while (j < e.zeilen.size() && e.zeilen[j].summe == e.zeilen[i].summe)
+        while (j < zeilen.size() && zeilen[j].summe == zeilen[i].summe)
             ++j;
-        if (e.zeilen[i].summe > 0) // ohne Punkte kein Platz
+        if (zeilen[i].summe > 0) // ohne Punkte kein Platz
             for (std::size_t k = i; k < j; ++k)
-                e.zeilen[k].platz = {static_cast<int>(i) + 1, static_cast<int>(j)};
+                zeilen[k].platz = {static_cast<int>(i) + 1, static_cast<int>(j)};
         i = j;
     }
+}
 
-    // --- Hinweise
-    if (!m)
-        return e;
-    if (qualifikationen < z.qualifikationen)
-        e.hinweise.push_back(satz("Zwischenstand: %1 von %2 Qualifikationsturnieren. Es zählen die besten %3.", qualifikationen, z.qualifikationen, e.gewertet));
-    else if (qualifikationen > z.qualifikationen)
-        e.hinweise.push_back(satz("%1 Qualifikationsturniere in der Liste, vorgesehen sind %2. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.",
-                                  qualifikationen, z.qualifikationen));
-    else if (!abschluss)
-        e.hinweise.push_back(satz("Alle %1 Qualifikationsturniere sind da, es zählen die besten %2. Das Abschlussturnier fehlt noch.", qualifikationen, e.gewertet));
-    if (abschluss && !letzte.empty() && !abschluss->datum.empty() && abschluss->datum < letzte)
-        e.hinweise.push_back(satz("Das Abschlussturnier %1 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.",
-                                  serienturnierName(*abschluss)));
-    if (jahre.size() > 1)
-        e.hinweise.push_back(satz("Die Turniere stammen aus mehreren Jahren."));
+std::vector<std::string> serienhinweise(const Serienzusammenstellung &z, const Serienwertung &e, const Serienstand &s)
+{
+    std::vector<std::string> l;
+    if (s.qualifikationen < z.qualifikationen)
+        l.push_back(satz("Zwischenstand: %1 von %2 Qualifikationsturnieren. Es zählen die besten %3.", s.qualifikationen, z.qualifikationen, e.gewertet));
+    else if (s.qualifikationen > z.qualifikationen)
+        l.push_back(satz("%1 Qualifikationsturniere in der Liste, vorgesehen sind %2. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.",
+                        s.qualifikationen, z.qualifikationen));
+    else if (!s.abschluss)
+        l.push_back(satz("Alle %1 Qualifikationsturniere sind da, es zählen die besten %2. Das Abschlussturnier fehlt noch.", s.qualifikationen, e.gewertet));
+    if (s.abschluss && !s.letzte.empty() && !s.abschluss->datum.empty() && s.abschluss->datum < s.letzte)
+        l.push_back(satz("Das Abschlussturnier %1 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.",
+                        serienturnierName(*s.abschluss)));
+    if (s.jahre.size() > 1)
+        l.push_back(satz("Die Turniere stammen aus mehreren Jahren."));
     std::set<std::string> gesehen, doppelt;
     for (const Serienpaar &p : z.paare)
         if (!p.ausserWertung && !gesehen.insert(vergleichsform(p.name)).second && doppelt.insert(vergleichsform(p.name)).second)
-            e.hinweise.push_back(satz("%1 steht zweimal in der Wertung. Bitte die Zuordnung prüfen.", p.name));
+            l.push_back(satz("%1 steht zweimal in der Wertung. Bitte die Zuordnung prüfen.", p.name));
     if (e.endgueltig && !e.zeilen.empty() && e.zeilen.front().summe > 0) {
         const Serienzeile &erster = e.zeilen.front();
         if (erster.platz.geteilt())
-            e.hinweise.push_back(satz("Platz 1 ist geteilt (%1 Punkte). Die TSO nennt dafür keine Entscheidung.", erster.summe));
+            l.push_back(satz("Platz 1 ist geteilt (%1 Punkte). Die TSO nennt dafür keine Entscheidung.", erster.summe));
         else
-            e.hinweise.push_back(satz("Seriensieger: %1 mit %2 Punkten.", findeSerienpaar(z, erster.paarId)->name, erster.summe));
+            l.push_back(satz("Seriensieger: %1 mit %2 Punkten.", findeSerienpaar(z, erster.paarId)->name, erster.summe));
     }
+    return l;
+}
+
+} // namespace
+
+Serienwertung werteSerie(const Serienzusammenstellung &z)
+{
+    Serienwertung e;
+    e.gewertet = z.regeln.teiler > 0 ? z.qualifikationen / z.regeln.teiler : 0;
+    const Serienstand s = serienstand(z);
+    e.endgueltig = s.abschluss && s.qualifikationen == z.qualifikationen;
+    for (const Serienpaar &p : z.paare)
+        if (!p.ausserWertung)
+            e.zeilen.push_back(serienzeile(z, p, e.gewertet));
+    setzePlaetze(e.zeilen);
+    if (!z.turniere.empty())
+        e.hinweise = serienhinweise(z, e, s);
     return e;
 }
 
