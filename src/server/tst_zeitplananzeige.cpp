@@ -205,6 +205,17 @@ private slots:
     void webserver()
     {
         Veranstaltung v = veranstaltung();
+        Turnier t;
+        t.id = 1;
+        t.datum = kTag;
+        t.flaecheId = 2;
+        t.ablauf.schritt = Ablaufschritt::Endrundenergebnis;
+        t.siegerehrungIst.start = um("10:00");
+        v.turniere = {t};
+        Zeitplanposition ehrung;
+        ehrung.art = Positionsart::Siegerehrung;
+        ehrung.turnierId = 1;
+        QVERIFY(fuegePositionEin(v, ehrung, kTag, 2, 0) != 0);
         veroeffentlicheZeitplan(v, "2027-03-01T12:00:00");
         Webserver s;
         s.setzeUhr([] { return QDateTime(QDate(2027, 3, 13), QTime(10, 5)); });
@@ -233,6 +244,7 @@ private slots:
         const QByteArray sitzung = rufe(port, "/api/kopplung/leitung", {}, &code).json()["sitzung"].toString().toLatin1();
         QVERIFY(!sitzung.isEmpty());
         QCOMPARE(rufe(port, "/api/leitung/zeitplan/start", sitzung, &eins).status, 409); // nur Anzeige
+        QVERIFY(!rufe(port, "/api/leitung/turnier/1", sitzung).json().contains("block"));
         s.starteBlock = [&](int id, bool zurueck) {
             ++gerufen;
             return id == 1 && !zurueck ? QString() : QStringLiteral("geht nicht");
@@ -240,6 +252,7 @@ private slots:
         QCOMPARE(rufe(port, "/api/leitung/zeitplan/start", {}, &eins).status, 401);
         QCOMPARE(rufe(port, "/api/leitung/zeitplan/start", "falsch", &eins).status, 401);
         QCOMPARE(gerufen, 0);
+        QVERIFY(rufe(port, "/api/leitung/turnier/1", sitzung).json()["block"].isObject()); // jetzt zum Melden
         QCOMPARE(rufe(port, "/api/leitung/zeitplan/start", sitzung, &eins).status, 200);
         const Antwort nein = rufe(port, "/api/leitung/zeitplan/zurueck", sitzung, &eins);
         QCOMPARE(nein.status, 409);

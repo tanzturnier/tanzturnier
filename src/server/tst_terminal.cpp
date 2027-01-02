@@ -161,6 +161,20 @@ private slots:
         QCOMPARE(art(v, QStringLiteral("WR-77")), QStringLiteral("wertungsrichter"));
     }
 
+    // Gesperrte Paare und Wertungsrichter findet die Suche nicht; wer noch keine Startnummer hat, ist nicht „0“.
+    void sucheFindetNicht()
+    {
+        Veranstaltung v = veranstaltung();
+        QCOMPARE(art(v, QString::fromStdString(checkincodeWertungsrichter(v, 1))), QStringLiteral("wertungsrichter"));
+        v.turniere[0].meldungen[1].startnummer = 0;
+        QCOMPARE(art(v, QStringLiteral("0")), QStringLiteral("keine"));
+        v.starter[0].gesperrt = true;
+        QCOMPARE(art(v, QStringLiteral("Müller")), QStringLiteral("keine"));
+        QCOMPARE(art(v, QStringLiteral("DE10001")), QStringLiteral("keine"));
+        v.starter[1].gesperrt = true; // von zweien mit demselben Namen bleibt eines
+        QCOMPARE(art(v, QStringLiteral("Muster")), QStringLiteral("paar3"));
+    }
+
     void mehrereTreffer()
     {
         Veranstaltung v = veranstaltung();

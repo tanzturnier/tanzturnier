@@ -98,6 +98,7 @@ private:
 
     void neueVerbindung();
     void empfange(QWebSocket *s, const QString &text);
+    void meldeAn(QWebSocket *s, const QJsonObject &o);
     void uebernimm(const QString &geraet, const QJsonObject &o, bool hallo);
     void trenne(QWebSocket *s);
     void sendeStand(Stand &st, const QString &geraet);

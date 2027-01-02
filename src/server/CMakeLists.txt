@@ -1,8 +1,12 @@
 include(${PROJECT_SOURCE_DIR}/cmake/OpenSSL.cmake) # summenschutz.cpp, digifilm.cpp (AES-256-GCM)
 add_library(server STATIC summenschutz.h summenschutz.cpp digifilm.h digifilm.cpp webserver.h webserver.cpp monitorfolge.h monitorfolge.cpp
+    oeffentlichesergebnis.h oeffentlichesergebnis.cpp
     checkinterminal.h checkinterminal.cpp leitungszugang.h leitungszugang.cpp leitungsdaten.h leitungsdaten.cpp
     zeitplananzeige.h zeitplananzeige.cpp antwortsprache.h antwortsprache.cpp
-    digidienst.h digidienst.cpp digiablage.cpp digiprotokoll.h digiprotokoll.cpp digiabgleich.cpp
+    digidienst.h digidienst.cpp digidaten.h digihilfen.h digiregeln.h digiregeln.cpp digitexte.h digitexte.cpp
+    digibogen.h digibogen.cpp digiauftrag.h digiauftrag.cpp digieingabe.h digieingabe.cpp digiablage.cpp digiprotokoll.h digiprotokoll.cpp digiabgleich.cpp digihandstand.h digihandstand.cpp
+    digianzeige.h digianzeige.cpp digifreigabe.h digifreigabe.cpp
+    digizustand.h digizustand.cpp digizugang.h digizugang.cpp
     digisuche.h digisuche.cpp digiverbindungen.h digiverbindungen.cpp
     qr/qrcode.h qr/qrcode.cpp)
 target_include_directories(server PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
@@ -58,6 +62,12 @@ if(BUILD_TESTING)
     add_executable(tst_digi tst_digi.cpp)
     target_link_libraries(tst_digi PRIVATE server Qt6::Test Qt6::Network Qt6::WebSockets OpenSSL::Crypto)
     add_test(NAME tst_digi COMMAND tst_digi)
+
+    # Entscheidungen und Gerätedaten des Digi-Diensts ohne Netz.
+    add_executable(tst_digidienst tst_digidienst.cpp)
+    target_link_libraries(tst_digidienst PRIVATE server Qt6::Test Qt6::Network)
+    target_compile_definitions(tst_digidienst PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_digidienst COMMAND tst_digidienst)
 
     # Suche der Digi-App im Netz (Bonjour).
     add_executable(tst_digisuche tst_digisuche.cpp)
