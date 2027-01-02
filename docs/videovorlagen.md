@@ -1,6 +1,6 @@
 # Videovorlagen (`*.tzvideo`)
 
-Eine Videovorlage legt fest, wie die Einblendungen der Videoausgabe aussehen. Das Programm gibt vor, welche Einblendungen es gibt und welche Texte sie tragen; Lage, Größe, Farben, Schrift, Deckkraft, eigene Grafiken und die Bewegung beim Auftritt bestimmt die Vorlage. Ohne Vorlage gilt der Auslieferungszustand. Bedienung und Editor beschreibt `docs/videoausgabe.md`, die Entscheidung dahinter ADR-29 in `docs/architektur/arc42.md`. Der Quelltext liegt in `src/app/videovorlage.*` (Daten, Datei, Platzhalter) und `src/app/videoeditor.*` (Editor), gezeichnet wird in `src/app/videozeichnen.cpp`.
+Eine Videovorlage legt fest, wie die Einblendungen der Videoausgabe aussehen. Das Programm gibt vor, welche Einblendungen es gibt und welche Texte sie tragen; Lage, Größe, Farben, Schrift, Deckkraft, eigene Grafiken und die Bewegung beim Auftritt bestimmt die Vorlage. Ohne Vorlage gilt der Auslieferungszustand. Bedienung und Editor beschreibt `docs/videoausgabe.md`, die Entscheidung dahinter ADR-29 in `docs/architektur/arc42.md`. Der Quelltext liegt in `src/app/videovorlage.*` (Daten, Datei), `videoplatzhalter.cpp`, `videoelementlayout.cpp` (Layouts aus Elementen), `videobeispiel.cpp` (Beispielszenen) und `src/app/videoeditor.*` (Editor) mit `videolayout.*` (Auswählen, Ziehen, Zerlegen), gezeichnet wird in `src/app/videozeichnen.cpp`.
 
 ## Wo Vorlagen liegen
 

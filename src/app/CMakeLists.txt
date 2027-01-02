@@ -14,9 +14,10 @@ add_library(sprache STATIC sprache.h sprache.cpp anzeigenamen.h anzeigenamen.cpp
 target_include_directories(sprache PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(sprache PUBLIC kern texte Qt6::Core)
 
-# Texte der Videoeinblendungen mit ihren Flaggen, ohne Zeichnen und Fenster; auch für die Tests.
+# Texte der Videoeinblendungen mit ihren Flaggen und das Rechnen an Vorlagen, ohne Zeichnen und Fenster; auch für die Tests.
 add_library(videoszene STATIC videoszene.h videoszene_intern.h videoszene.cpp videoszene_teile.cpp
-    videoszene_ergebnis.cpp videoszene_stand.cpp videoszene_einteilung.cpp flaggen.h flaggen.cpp)
+    videoszene_ergebnis.cpp videoszene_stand.cpp videoszene_einteilung.cpp flaggen.h flaggen.cpp
+    videovorlage.h videogestaltung.h videoplatzhalter.cpp videoelementlayout.cpp videolayout.h videolayout.cpp)
 target_include_directories(videoszene PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(videoszene PUBLIC kern esv sprache Qt6::Gui)
 
@@ -92,6 +93,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     runden.cpp
     demo.h
     demo.cpp
+    demodaten.h
+    demodaten.cpp
     demoturnier.h
     demoturnier.cpp
     demoturnierselbsttest.cpp
@@ -268,11 +271,24 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     sicherungsdialog.cpp
     netzdialoge.h
     netzdialoge.cpp
+    netzfenster.h
+    netzfenster.cpp
     prueflistedialog.cpp
     netzselbsttest.cpp
     videoausgabe.h
     videoautomatik.h
     videoautomatik.cpp
+    videoauswahl.h
+    videoauswahl.cpp
+    videoautomatiklauf.h
+    videoautomatiklauf.cpp
+    videosendung.h
+    videosendung.cpp
+    videovorlagenwahl.h
+    videovorlagenwahl.cpp
+    videofreigaben.h
+    videofreigaben.cpp
+    videogestaltung.h
     videozeichnen.cpp
     videofenster.cpp
     videogpu.h
@@ -280,6 +296,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videosignal.h
     videosignal.cpp
     videopruefstand.cpp
+    videolagen.h
+    videolagen.cpp
     zertifizierungspruefstand.h zertifizierungspruefstand.cpp
     messlauf.h messlauf.cpp
     videobedienprobe.cpp
@@ -304,6 +322,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videosaetze.h
     videosaetze.cpp
     videovorlage.cpp
+    videobeispiel.cpp
     vorlagenprobe.cpp
     videoeditor.h
     videoeditor.cpp
@@ -345,7 +364,9 @@ if(WIN32)
 endif()
 # Mehrplatz Stufe 2a: Kopplung Veranstaltung <-> Netzmodul, ohne Oberfläche
 # (eigene Bibliothek, damit tst_netzbetrieb sie ohne Fenster prüfen kann).
-add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefliste.cpp)
+add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp
+    netzablage.h netzablage.cpp netzanzeige.h netzanzeige.cpp netzauftrag.h netzauftrag.cpp netzeinstellungen.h netzeinstellungen.cpp netzhauptrechner.h netzhauptrechner.cpp netzkopfverlauf.h netzkopfverlauf.cpp netzstatus.h netzstatus.cpp
+    netzteile.h netzteile.cpp netzvergleich.h netzvergleich.cpp pruefliste.h pruefliste.cpp)
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten esv netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
@@ -405,6 +426,10 @@ if(BUILD_TESTING)
     add_executable(tst_pruefliste tst_pruefliste.cpp)
     target_link_libraries(tst_pruefliste PRIVATE netzbetrieb Qt6::Test)
     add_test(NAME tst_pruefliste COMMAND tst_pruefliste)
+    # Dessen Teile ohne Netz: Ausschnitte, Anzeige, Dateien, Vergleich.
+    add_executable(tst_netzteile tst_netzteile.cpp)
+    target_link_libraries(tst_netzteile PRIVATE netzbetrieb Qt6::Test)
+    add_test(NAME tst_netzteile COMMAND tst_netzteile)
     # Logik ohne Oberfläche (ablauflogik); englische Texte liegen in sprache.
     foreach(t tst_digiabgabe tst_esvnachlauf tst_netzabgleich tst_regelstandabgleich tst_seitenleistenstand tst_seitensperre tst_turnierfilter tst_turniertitel tst_webstand)
         add_executable(${t} ${t}.cpp)
@@ -553,13 +578,48 @@ if(BUILD_TESTING)
     add_test(NAME tst_videotexte COMMAND tst_videotexte)
     set_tests_properties(tst_videotexte PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Alle Felder der Einblendungen gegen tests/daten/videoszenen.txt; neu schreiben mit TANZTURNIER_VIDEOSZENEN_NEU=1.
-    add_executable(tst_videoszenen tst_videoszenen.cpp)
+    add_executable(tst_videoszenen tst_videoszenen.cpp tst_szenenabzug.h)
     target_include_directories(tst_videoszenen PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(tst_videoszenen PRIVATE kern daten videoszene Qt6::Test)
     target_compile_definitions(tst_videoszenen PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten"
         TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_videoszenen COMMAND tst_videoszenen)
     set_tests_properties(tst_videoszenen PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # Lagen des Video-Prüfstands gegen tests/daten/videolagen.txt; neu schreiben mit TANZTURNIER_VIDEOLAGEN_NEU=1.
+    add_executable(tst_videolagen tst_videolagen.cpp videolagen.h videolagen.cpp demodaten.h demodaten.cpp)
+    target_include_directories(tst_videolagen PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_videolagen PRIVATE kern daten Qt6::Test)
+    target_compile_definitions(tst_videolagen PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten"
+        TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_videolagen COMMAND tst_videolagen)
+    add_executable(tst_videofreigaben tst_videofreigaben.cpp videofreigaben.h videofreigaben.cpp videolagen.h videolagen.cpp demodaten.h demodaten.cpp)
+    target_include_directories(tst_videofreigaben PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_videofreigaben PRIVATE kern daten videoszene Qt6::Test)
+    target_compile_definitions(tst_videofreigaben PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_videofreigaben COMMAND tst_videofreigaben)
+    add_executable(tst_videoauswahl tst_videoauswahl.cpp videoauswahl.h videoauswahl.cpp videovorlagenwahl.h videovorlagenwahl.cpp videolagen.h videolagen.cpp demodaten.h demodaten.cpp)
+    target_include_directories(tst_videoauswahl PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_videoauswahl PRIVATE kern daten videoszene Qt6::Test)
+    target_compile_definitions(tst_videoauswahl PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_videoauswahl COMMAND tst_videoauswahl)
+    add_executable(tst_videosendung tst_videosendung.cpp videosendung.h videosendung.cpp videoautomatik.h videoautomatiklauf.h videoautomatiklauf.cpp videolagen.h videolagen.cpp demodaten.h demodaten.cpp)
+    target_include_directories(tst_videosendung PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_videosendung PRIVATE kern daten videoszene Qt6::Test)
+    target_compile_definitions(tst_videosendung PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_videosendung COMMAND tst_videosendung)
+    add_executable(tst_videolayout tst_videolayout.cpp)
+    target_link_libraries(tst_videolayout PRIVATE videoszene Qt6::Test)
+    add_test(NAME tst_videolayout COMMAND tst_videolayout)
+    add_executable(tst_videoplatzhalter tst_videoplatzhalter.cpp)
+    target_link_libraries(tst_videoplatzhalter PRIVATE videoszene Qt6::Test)
+    add_test(NAME tst_videoplatzhalter COMMAND tst_videoplatzhalter)
+    # Layouts aus Elementen und Beispielszenen gegen tests/daten/videovorlagen.txt; neu schreiben mit TANZTURNIER_VIDEOVORLAGEN_NEU=1.
+    add_executable(tst_videobeispiel tst_videobeispiel.cpp tst_szenenabzug.h videobeispiel.cpp demodaten.h demodaten.cpp)
+    target_include_directories(tst_videobeispiel PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_videobeispiel PRIVATE kern daten videoszene Qt6::Test)
+    target_compile_definitions(tst_videobeispiel PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten"
+        TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_videobeispiel COMMAND tst_videobeispiel)
     # Veranstaltungsordner: Unterordner je Veranstaltung, Einordnen alter Bestände.
     add_executable(tst_ordner tst_ordner.cpp ordner.h ordner.cpp)
     target_include_directories(tst_ordner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)

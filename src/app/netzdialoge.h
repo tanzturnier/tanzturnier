@@ -18,14 +18,14 @@
 
 class QAction;
 class QDialog;
-class QLabel;
-class QTableWidget;
 class QToolButton;
 
 namespace tz {
 
+class Bereitstellungsfenster;
 class Hauptfenster;
 class Kurztext;
+class Suchfenster;
 struct GesicherteEingabe;
 
 class NetzAnbindung final : public QObject {
@@ -81,26 +81,49 @@ public:
     // Anzahl offener Einträge (für den Netzwerkstatus).
     int prueflisteAnzahl();
     QToolButton *statusAnzeige() const { return m_anzeige; }
-    QDialog *offenerSuchdialog() const { return m_suche; }
+    QDialog *offenerSuchdialog() const;
     // Fenster, zu dem Dialoge und Meldungen gehören; Vorgabe ist das Hauptfenster.
     // Das Check-in-Programm hält es verborgen (checkinplatz.h).
     void setzeDialogeltern(QWidget *w) { m_eltern = w; }
     bool fragtOderMeldet() const { return m_meldungOffen; }
-    QDialog *offenerBereitstellungsdialog() const { return m_bereit; }
+    QDialog *offenerBereitstellungsdialog() const;
 
 private:
+    friend class Bereitstellungsfenster;
+    friend class Netzstatusfenster;
+    friend class Suchfenster;
+
+    void baueMenue();
+    void baueStatusleiste();
+    void verbindeFenster();
     void verknuepfen();
+    void verknuepfeStand();
+    void verknuepfeFehlendes();
+    void verknuepfeUnterbrochenes();
+    void verknuepfeSperren();
+    void verknuepfeUebernahme();
+    void verknuepfeStartgeld();
+    void verknuepfeCheckin();
+    void verknuepfeVerbindung();
+    // `was` nennt, was älter ist oder fehlt, falls dieser Rechner inzwischen selbst Hauptrechner ist.
+    void meldeAelter(const QString &text, const QString &was);
+    void setzeRuhetext(const QString &text);
+    QString gesicherteKennung();
+    QString ruhetextNichtVonSelbst(const QString &kennung) const;
+    void stelleVonSelbstBereit(const QString &kennung);
+    void frageStattdessenVerbinden(const Netzziel &z);
     void zustandAnzeigen();
+    void meldeAbloesung();
+    void zeigeVerwaist();
+    void zeigeRuhe();
     void empfangen(const Veranstaltung &v);
     void fehlerMelden(Netzbetrieb::Fehlerart art, const QString &text);
     void sondiert(const Netzziel &z);
     void frageFreigabe(const QString &rechner, const QString &name);
-    void freigabenDialog(QWidget *eltern);
     bool frage(const QString &titel, const QString &text);
     QString frageText(const QString &titel, const QString &text);
     void meldeUngesichert(const QString &grund);
     void melde(const QString &titel, const QString &text, bool modal = true);
-    void fuelleSuchliste();
     QString sperrenText() const;
 
     QWidget *eltern() const;
@@ -114,11 +137,8 @@ private:
     QAction *m_suchen = nullptr;
     QAction *m_beenden = nullptr;
     QAction *m_status = nullptr;
-    QPointer<QDialog> m_suche;
-    QPointer<QTableWidget> m_sucheTabelle;
-    QPointer<QLabel> m_sucheHinweis;
-    QPointer<QDialog> m_bereit;
-    QPointer<QLabel> m_bereitStatus;
+    QPointer<Suchfenster> m_suche;
+    QPointer<Bereitstellungsfenster> m_bereit;
     QPointer<QDialog> m_statusDlg;
     QPointer<Kurztext> m_sperrenStatus;
     QPointer<QDialog> m_pruefDlg;

@@ -1,5 +1,5 @@
 // Automatik der Videoausgabe: was ohne Bediener zu sehen ist (docs/videoausgabe.md, „Automatik“).
-// Reine Funktion aus dem Modell; wann etwas kommt und geht, entscheidet VideoSteuerung.
+// Reine Funktion aus dem Modell; wann etwas kommt und geht, entscheidet VideoAutomatiklauf.
 //
 // Verraten wird höchstens, was der Ablauf schon freigegeben hat:
 // - Runden nur bei Turnieren im geführten Ablauf. Sonst steht nicht fest, was entschieden ist.
@@ -7,7 +7,13 @@
 // - Nach der Endrunde nichts, bis das Turnier abgeschlossen ist. Dann das Ergebnis.
 #pragma once
 
-#include "videoausgabe.h"
+#include "videoszene.h"
+
+#include <QDateTime>
+#include <QList>
+#include <QString>
+
+#include <functional>
 
 namespace tz {
 

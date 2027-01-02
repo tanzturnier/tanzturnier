@@ -2757,6 +2757,29 @@ private slots:
         QVERIFY(QDir(f.dir.filePath(QStringLiteral("AP1/laufend"))).entryList(QDir::Files).isEmpty());
     }
 
+    // Trägt der Hauptrechner die Änderung vom Arbeitsplatz nicht ein, ändert sich sein Kopf nicht. Er geht trotzdem hinaus, sonst
+    // erführe der Arbeitsplatz davon erst bei der nächsten Änderung dort.
+    void aufstellungAbgelehntOhneNeuenKopf()
+    {
+        Feld f;
+        Platz hr, a1, a2;
+        QVERIFY(aufbau(f, hr, a1, a2, mitTeam("kennung-kopferneut")));
+        QVERIFY(a1.sperre(1));
+        // Eine erste Änderung geht durch: Mit ihr steigt auch die Formatnummer im Kopf, danach ändert sich dort nichts mehr von selbst.
+        wechsleAktive(a1, {1, {}, neuerAktiver("Erste")});
+        QTRY_COMPARE_WITH_TIMEOUT(aktive(a2.v), QStringLiteral("Alt* Bleibt* Erste"), 5000);
+        QTRY_COMPARE_WITH_TIMEOUT(a1.b->nichtUebertragen(), 0, 5000);
+        const Veranstaltung vorher = a1.v;
+        QVERIFY(aendereAktive(hr.v, {1, "Alt, Probe", neuerAktiver("Dort")}) == Aktivenfehler::Keiner);
+        hr.b->standJetztSenden();
+        QTRY_COMPARE_WITH_TIMEOUT(aktive(a1.v), QStringLiteral("Bleibt* Dort* Erste"), 5000);
+        a1.v = vorher; // „Aufstellungen …“ war dort schon offen
+        QSignalSpy nichtDort(a1.b, &Netzbetrieb::teamAbgelehnt);
+        wechsleAktive(a1, {1, "Alt, Probe", neuerAktiver("Hier")});
+        QTRY_COMPARE_WITH_TIMEOUT(nichtDort.size(), 1, 5000);
+        QCOMPARE(aktive(hr.v), QStringLiteral("Bleibt* Dort* Erste"));
+    }
+
     // R2-NP-03: Zwei Rechner aus demselben Abbild hatten dieselbe Kennung und erkannten sich nicht.
     void gleicheKennungFaelltAuf()
     {
