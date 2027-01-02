@@ -107,7 +107,7 @@ Bereitstellungsfenster::Bereitstellungsfenster(NetzAnbindung &n, QWidget *eltern
     connect(ende, &QPushButton::clicked, this, [this] {
         if (m_n.frage(NetzAnbindung::tr("Bereitstellung beenden"),
                   NetzAnbindung::tr("Die Arbeitsplätze verlieren die Verbindung zu dieser Veranstaltung. Beenden?"))) {
-            m_n.m_nichtVonSelbst = m_n.m_betrieb ? m_n.m_betrieb->kennung() : QString(); // nicht sofort neu starten
+            m_n.m_selbst->setzeNichtVonSelbst(m_n.m_betrieb ? m_n.m_betrieb->kennung() : QString()); // nicht sofort neu starten
             m_n.beenden(false);
             close();
         }

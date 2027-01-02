@@ -2,6 +2,7 @@
 // bzw. drei Netzbetriebe im selben Prozess, Ankündigungen über das
 // In-Speicher-Netz, Verbindungen über TLS auf localhost (Port 0).
 #include "netzbetrieb.h"
+#include "selbstbereitstellung.h"
 #include "pruefliste.h"
 
 #include "daten/speicher.h"
@@ -104,6 +105,39 @@ struct Feld {
         return betriebe.back().get();
     }
     ~Feld() { betriebe.clear(); }
+};
+
+// Was die Automatik vom Hauptfenster sieht, ohne Fenster.
+struct Programm {
+    explicit Programm(Netzbetrieb *netz) : b(netz) {}
+    Netzbetrieb *b;
+    Veranstaltung v;
+    QString pfad;
+    bool auswahl = false, sucht = false, speichernGeht = true, antwort = false;
+    int gespeichert = 0, gefragt = 0, gemeldet = 0, angezeigt = 0;
+    QStringList verbunden;
+
+    SelbstBereitstellung::Umgebung umgebung()
+    {
+        SelbstBereitstellung::Umgebung u;
+        u.veranstaltung = [this]() -> const Veranstaltung & { return v; };
+        u.pfad = [this] { return pfad; };
+        u.zeigtAuswahl = [this] { return auswahl; };
+        u.nurAnsicht = [] { return false; };
+        u.sucht = [this] { return sucht; };
+        u.speichere = [this] {
+            ++gespeichert;
+            if (speichernGeht)
+                v.kennung = "kennung-neu";
+            return speichernGeht;
+        };
+        u.vorhanden = u.betrieb = [this] { return b; };
+        u.frage = [this](const QString &, const QString &) { return ++gefragt > 0 && antwort; };
+        u.melde = [this](const QString &, const QString &) { ++gemeldet; };
+        u.verbinde = [this](const Netzziel &z) { verbunden << z.kennung; };
+        u.anzeigen = [this] { ++angezeigt; };
+        return u;
+    }
 };
 
 // Leitung mit Laufzeit: reicht alles weiter, in jeder Richtung um `ms` verzögert.
@@ -5071,6 +5105,82 @@ private slots:
         QCOMPARE(hr2->laeuftSchonBei().hauptrechnerName, QStringLiteral("HR-1"));
         QCOMPARE(hr2->verbinden(hr2->laeuftSchonBei()), Netzbetrieb::Verbinden::Ok); // „als Arbeitsplatz verbinden“
         QTRY_VERIFY_WITH_TIMEOUT(hr2->empfangen().has_value(), 5000);
+    }
+
+    // Dieselbe Automatik aus Sicht des Programms: Speichern, Hinweis in der Statusleiste, von Hand beendet, geschlossen.
+    void selbstBereitstellungFolgtDemFenster()
+    {
+        Feld f;
+        Programm p(f.neu(QStringLiteral("HR")));
+        p.b->setzeAutomatikWarteMs(0);
+        SelbstBereitstellung s(p.umgebung(), nullptr);
+        s.setzeVorgabe(false);
+        s.pruefe();
+        QCOMPARE(p.b->modus(), Netzbetrieb::Modus::Aus);
+        p.v = probe("", "Ball");
+        s.setzeAn(true); // ohne Datei
+        QCOMPARE(s.ruhetext(), QStringLiteral("nicht im Netz – erst speichern"));
+        QCOMPARE(p.angezeigt, 1);
+        s.pruefe();
+        QCOMPARE(p.angezeigt, 1); // nur bei einer Änderung
+        QCOMPARE(p.gespeichert, 0);
+
+        p.pfad = QStringLiteral("ball.tzv"); // alte Datei ohne Kennung: genau ein Versuch zu speichern
+        p.speichernGeht = false;
+        s.pruefe();
+        s.pruefe();
+        QCOMPARE(p.gespeichert, 1);
+        QCOMPARE(p.b->modus(), Netzbetrieb::Modus::Aus);
+        p.pfad = QStringLiteral("herbst.tzv");
+        p.speichernGeht = true;
+        p.sucht = true;
+        s.pruefe();
+        QCOMPARE(p.gespeichert, 1); // während der Suche geschieht nichts
+        p.sucht = false;
+        s.pruefe();
+        QCOMPARE(p.gespeichert, 2);
+        QCOMPARE(p.b->kennung(), QStringLiteral("kennung-neu"));
+        QVERIFY(s.ruhetext().isEmpty());
+
+        s.setzeNichtVonSelbst(p.b->kennung()); // von Hand beendet: bleibt aus
+        p.b->beenden();
+        s.pruefe();
+        QCOMPARE(p.b->modus(), Netzbetrieb::Modus::Aus);
+        QCOMPARE(s.ruhetext(), QStringLiteral("nicht im Netz bereitgestellt"));
+        p.v = probe("kennung-W", "Winterball"); // andere Veranstaltung: wieder von selbst
+        s.pruefe();
+        QCOMPARE(p.b->kennung(), QStringLiteral("kennung-W"));
+        p.auswahl = true; // geschlossen
+        s.pruefe();
+        QCOMPARE(p.b->modus(), Netzbetrieb::Modus::Aus);
+        QVERIFY(s.ruhetext().isEmpty());
+        QCOMPARE(p.gefragt + p.gemeldet, 0);
+    }
+
+    // Läuft die Veranstaltung schon woanders, fragt das Programm genau einmal, ob es sich verbinden soll.
+    void selbstBereitstellungFragtBeiZweiterKopie()
+    {
+        Feld f;
+        Netzbetrieb *hr1 = f.neu(QStringLiteral("HR-1"));
+        Programm p(f.neu(QStringLiteral("HR-2")));
+        p.v = probe("kennung-A", "Ball");
+        p.pfad = QStringLiteral("ball.tzv");
+        Veranstaltung original = p.v;
+        QCOMPARE(hr1->bereitstellen([&original] { return &original; }), Netzbetrieb::Bereitstellung::Ok);
+        QTRY_VERIFY_WITH_TIMEOUT(finde(p.b, QStringLiteral("kennung-A")).has_value(), 3000);
+        p.b->setzeAutomatikWarteMs(0);
+        SelbstBereitstellung s(p.umgebung(), nullptr);
+        p.antwort = true;
+        s.pruefe();
+        QCOMPARE(s.ruhetext(), QStringLiteral("nicht im Netz – läuft auf „HR-1“"));
+        QCOMPARE(p.gefragt, 0); // erst nach dem Takt, nicht mitten darin
+        QTRY_COMPARE_WITH_TIMEOUT(p.gefragt, 1, 2000);
+        QCOMPARE(p.verbunden, QStringList{QStringLiteral("kennung-A")});
+        s.pruefe();
+        QCoreApplication::processEvents();
+        QCOMPARE(p.gefragt, 1);
+        QCOMPARE(s.ruhetext(), QStringLiteral("nicht im Netz – läuft auf „HR-1“"));
+        QCOMPARE(p.b->modus(), Netzbetrieb::Modus::Aus);
     }
 
     // Option „Kopplungscode verlangen“: ohne Code abgelehnt, mit Code verbunden.

@@ -10,6 +10,7 @@
 #pragma once
 
 #include "netzbetrieb.h"
+#include "selbstbereitstellung.h"
 
 #include <QObject>
 #include <QPointer>
@@ -25,8 +26,8 @@ namespace tz {
 class Bereitstellungsfenster;
 class Hauptfenster;
 class Kurztext;
+class Netzpruefliste;
 class Suchfenster;
-struct GesicherteEingabe;
 
 class NetzAnbindung final : public QObject {
     Q_OBJECT
@@ -58,7 +59,7 @@ public:
     // Von selbst bereitstellen (Nutzervorgabe 2026-12-20). Im Selbsttest und
     // mit TANZTURNIER_KEIN_NETZ=1 aus, bis setzeAutomatik(true).
     void setzeAutomatik(bool an);
-    bool automatik() const { return m_automatik; }
+    bool automatik() const;
     void pruefeAutomatik();
     // Startauswahl: Netzsuche von selbst, Funde als Einträge (Nutzervorgabe
     // 2026-12-20). Unabhängig davon, ob eigene Veranstaltungen automatisch
@@ -75,9 +76,7 @@ public:
     // „Übernehmen …“ holt die Sperre des Bereichs und geht über den normalen
     // Auftragsweg, „Verwerfen …“ legt die Datei mit Vermerk beiseite.
     void prueflisteDialog();
-    void uebernehmeCheckins(const GesicherteEingabe &e);
-    void uebernehmeZahlungen(const GesicherteEingabe &e);
-    QDialog *offenePruefliste() const { return m_pruefDlg; }
+    QDialog *offenePruefliste() const;
     // Anzahl offener Einträge (für den Netzwerkstatus).
     int prueflisteAnzahl();
     QToolButton *statusAnzeige() const { return m_anzeige; }
@@ -107,11 +106,7 @@ private:
     void verknuepfeVerbindung();
     // `was` nennt, was älter ist oder fehlt, falls dieser Rechner inzwischen selbst Hauptrechner ist.
     void meldeAelter(const QString &text, const QString &was);
-    void setzeRuhetext(const QString &text);
-    QString gesicherteKennung();
-    QString ruhetextNichtVonSelbst(const QString &kennung) const;
-    void stelleVonSelbstBereit(const QString &kennung);
-    void frageStattdessenVerbinden(const Netzziel &z);
+    SelbstBereitstellung::Umgebung selbstUmgebung();
     void zustandAnzeigen();
     void meldeAbloesung();
     void zeigeVerwaist();
@@ -141,19 +136,14 @@ private:
     QPointer<Bereitstellungsfenster> m_bereit;
     QPointer<QDialog> m_statusDlg;
     QPointer<Kurztext> m_sperrenStatus;
-    QPointer<QDialog> m_pruefDlg;
-    bool m_pruefAnfrage = false; // Prüfliste wartet auf die Sperre
+    SelbstBereitstellung *m_selbst = nullptr;
+    Netzpruefliste *m_pruefliste = nullptr;
     Netzziel m_letztesZiel;
     QString m_letzterCode; // nur im Speicher, für „erneut verbinden“
     bool m_meldungOffen = false; // keine gestapelten Fehlerdialoge
-    bool m_automatik = true;
     bool m_netzsuche = true;
-    bool m_fragtGerade = false;
-    QString m_nichtVonSelbst;    // Kennung: von Hand beendet oder läuft schon woanders
-    QString m_ruheText;
     bool m_ungesichert = false; // schon gemeldet, dass der Hauptrechner nicht speichert
     bool m_abgeloest = false, m_loesteAb = false; // schon gemeldet
-    QString m_kennungGesichert;  // alte Datei ohne Kennung: einmal gespeichert (kein Wiederholen bei Fehler)          // Statusleiste ohne Teilnahme (z. B. „erst speichern“)
     QAction *m_vonSelbstAktion = nullptr;
     QAction *m_codeAktion = nullptr;
 };

@@ -13,6 +13,8 @@
 #include "hauptfenster.h"
 #include "netzanzeige.h"
 #include "netzfenster.h"
+#include "prueflistedialog.h"
+#include "selbstbereitstellung.h"
 #include "systemmeldung.h"
 #include "updateanbindung.h"
 
@@ -133,6 +135,11 @@ QDialog *NetzAnbindung::offenerBereitstellungsdialog() const
 
 NetzAnbindung::NetzAnbindung(Hauptfenster *fenster) : QObject(fenster), m_fenster(fenster)
 {
+    m_selbst = new SelbstBereitstellung(selbstUmgebung(), this);
+    m_pruefliste = new Netzpruefliste({m_fenster, [this] { return m_betrieb.data(); }, [this] { return betrieb(); },
+                                       [this](const QString &titel, const QString &text) { return frage(titel, text); },
+                                       [this](const QString &titel, const QString &text) { melde(titel, text); }},
+                                      this);
     baueMenue();
     baueStatusleiste();
     verbindeFenster();
@@ -140,7 +147,7 @@ NetzAnbindung::NetzAnbindung(Hauptfenster *fenster) : QObject(fenster), m_fenste
     // Von selbst bereitstellen: Takt prüft Öffnen, Speichern, Wechsel und
     // Schließen der Veranstaltung (ohne weitere Eingriffe ins Hauptfenster).
     const QStringList args = QCoreApplication::arguments();
-    m_automatik = !args.contains(QStringLiteral("--selbsttest")) && qEnvironmentVariableIntValue("TANZTURNIER_KEIN_NETZ") == 0;
+    m_selbst->setzeVorgabe(!args.contains(QStringLiteral("--selbsttest")) && qEnvironmentVariableIntValue("TANZTURNIER_KEIN_NETZ") == 0);
     // Netzsuche ist unabhängig davon, ob dieser Rechner eigene
     // Veranstaltungen automatisch bereitstellt. Auf der Auswahlseite sollen
     // laufende Veranstaltungen anderer Rechner immer sichtbar sein.
@@ -152,6 +159,36 @@ NetzAnbindung::NetzAnbindung(Hauptfenster *fenster) : QObject(fenster), m_fenste
     connect(takt, &QTimer::timeout, this, &NetzAnbindung::pruefeNetzsuche);
     takt->start();
 }
+
+SelbstBereitstellung::Umgebung NetzAnbindung::selbstUmgebung()
+{
+    SelbstBereitstellung::Umgebung u;
+    u.veranstaltung = [f = m_fenster]() -> const Veranstaltung & { return f->veranstaltung(); };
+    u.pfad = [this] { return m_fenster->pfad(); };
+    u.zeigtAuswahl = [this] { return m_fenster->zeigtAuswahl(); };
+    u.nurAnsicht = [this] { return m_fenster->nurAnsicht(); };
+    u.sucht = [this] { return !m_suche.isNull(); };
+    u.speichere = [this] { return m_fenster->speichereJetzt(); };
+    u.vorhanden = [this] { return m_betrieb.data(); };
+    u.betrieb = [this] { return betrieb(); };
+    u.frage = [this](const QString &titel, const QString &text) { return frage(titel, text); };
+    u.melde = [this](const QString &titel, const QString &text) { melde(titel, text, false); };
+    u.verbinde = [this](const Netzziel &z) { verbindeMit(z); };
+    u.anzeigen = [this] { zustandAnzeigen(); };
+    return u;
+}
+
+void NetzAnbindung::setzeAutomatik(bool an) { m_selbst->setzeAn(an); }
+
+bool NetzAnbindung::automatik() const { return m_selbst->an(); }
+
+void NetzAnbindung::pruefeAutomatik() { m_selbst->pruefe(); }
+
+void NetzAnbindung::prueflisteDialog() { m_pruefliste->zeige(); }
+
+QDialog *NetzAnbindung::offenePruefliste() const { return m_pruefliste->fenster(); }
+
+int NetzAnbindung::prueflisteAnzahl() { return m_pruefliste->anzahl(); }
 
 void NetzAnbindung::baueMenue()
 {
@@ -183,7 +220,7 @@ void NetzAnbindung::baueMenue()
     });
     connect(m_vonSelbstAktion, &QAction::triggered, this, [this](bool an) {
         betrieb()->setzeVonSelbstBereitstellen(an);
-        m_nichtVonSelbst.clear();
+        m_selbst->setzeNichtVonSelbst({});
         pruefeAutomatik();
     });
     connect(m_codeAktion, &QAction::triggered, this, [this](bool an) {
@@ -275,129 +312,6 @@ void NetzAnbindung::pruefeNetzsuche()
         a->setzeNetzhinweis(tr("Im Netz: noch keine Veranstaltung gefunden – die Suche läuft von selbst."));
     else
         a->setzeNetzhinweis(unpassend.join(QLatin1Char('\n')));
-}
-
-void NetzAnbindung::setzeAutomatik(bool an)
-{
-    m_automatik = an;
-    m_nichtVonSelbst.clear();
-    pruefeAutomatik();
-}
-
-void NetzAnbindung::setzeRuhetext(const QString &text)
-{
-    if (text == m_ruheText)
-        return;
-    m_ruheText = text;
-    zustandAnzeigen();
-}
-
-// Gespeicherte Datei aus der Zeit vor der Kennung: einmal speichern (vergibt die Kennung), dann bereitstellen.
-QString NetzAnbindung::gesicherteKennung()
-{
-    const QString kennung = QString::fromStdString(m_fenster->veranstaltung().kennung);
-    if (m_fenster->pfad().isEmpty() || !kennung.isEmpty() || m_kennungGesichert == m_fenster->pfad())
-        return kennung;
-    m_kennungGesichert = m_fenster->pfad();
-    return m_fenster->speichereJetzt() ? QString::fromStdString(m_fenster->veranstaltung().kennung) : kennung;
-}
-
-void NetzAnbindung::pruefeAutomatik()
-{
-    // Während der Suche nicht selbst bereitstellen (sonst „nimmt schon teil“).
-    if (!m_automatik || m_fragtGerade || m_fenster->nurAnsicht() || m_suche)
-        return;
-    const Netzbetrieb::Modus modus = m_betrieb ? m_betrieb->modus() : Netzbetrieb::Modus::Aus;
-    if (modus == Netzbetrieb::Modus::Arbeitsplatz)
-        return;
-    const bool hauptrechner = modus == Netzbetrieb::Modus::Hauptrechner;
-    Netzschrittlage lage;
-    lage.auswahl = m_fenster->zeigtAuswahl();
-    lage.vonSelbst = !m_betrieb || m_betrieb->einstellungen().vonSelbstBereitstellen;
-    if (!lage.auswahl && lage.vonSelbst) {
-        lage.kennung = gesicherteKennung();
-        if (lage.kennung != m_nichtVonSelbst)
-            m_nichtVonSelbst.clear(); // andere Veranstaltung offen
-    }
-    lage.gespeichert = !m_fenster->pfad().isEmpty();
-    lage.nichtVonSelbst = m_nichtVonSelbst;
-    switch (netzschritt(lage)) {
-    case Netzschritt::Geschlossen:
-        // Veranstaltung geschlossen: Bereitstellung endet; beim nächsten Öffnen wieder von selbst.
-        if (hauptrechner)
-            m_betrieb->beenden();
-        m_nichtVonSelbst.clear();
-        return setzeRuhetext({});
-    case Netzschritt::Abgeschaltet:
-        return setzeRuhetext({});
-    case Netzschritt::ErstSpeichern:
-        if (hauptrechner)
-            m_betrieb->beenden();
-        return setzeRuhetext(tr("nicht im Netz – erst speichern"));
-    case Netzschritt::NichtVonSelbst:
-        return setzeRuhetext(hauptrechner ? QString() : ruhetextNichtVonSelbst(lage.kennung));
-    case Netzschritt::Bereitstellen:
-        return stelleVonSelbstBereit(lage.kennung);
-    }
-}
-
-QString NetzAnbindung::ruhetextNichtVonSelbst(const QString &kennung) const
-{
-    return m_betrieb && !m_betrieb->laeuftSchonBei().hauptrechnerName.isEmpty() && m_betrieb->laeuftSchonBei().kennung == kennung
-               ? tr("nicht im Netz – läuft auf „%1“").arg(m_betrieb->laeuftSchonBei().hauptrechnerName)
-               : tr("nicht im Netz bereitgestellt");
-}
-
-void NetzAnbindung::stelleVonSelbstBereit(const QString &kennung)
-{
-    QString ruhe;
-    Hauptfenster *f = m_fenster;
-    switch (betrieb()->automatischBereitstellen([f] { return &f->veranstaltung(); })) {
-    case Netzbetrieb::Automatik::Bereitgestellt:
-    case Netzbetrieb::Automatik::Abgeschaltet:
-        break;
-    case Netzbetrieb::Automatik::Wartet:
-        ruhe = tr("Netz: suche andere Rechner …");
-        break;
-    case Netzbetrieb::Automatik::NichtGespeichert:
-        ruhe = tr("nicht im Netz – erst speichern");
-        break;
-    case Netzbetrieb::Automatik::LaeuftSchon: {
-        m_nichtVonSelbst = kennung;
-        const Netzziel z = m_betrieb->laeuftSchonBei();
-        ruhe = tr("nicht im Netz – läuft auf „%1“").arg(z.hauptrechnerName);
-        setzeRuhetext(ruhe);
-        if (z.adresse.isEmpty())
-            return;
-        frageStattdessenVerbinden(z);
-        return;
-    }
-    case Netzbetrieb::Automatik::Fehler:
-        m_nichtVonSelbst = kennung;
-        ruhe = tr("nicht im Netz – Netzdienst nicht gestartet");
-        melde(tr("Netzwerk"),
-              tr("Die Veranstaltung ließ sich nicht im Netz bereitstellen (Port %1/TCP belegt? Läuft das Programm "
-                 "zweimal?). Einzelplatzbetrieb geht weiter; Details im Netzprotokoll.")
-                  .arg(m_betrieb->einstellungen().dienstPort),
-              false);
-        break;
-    }
-    setzeRuhetext(ruhe);
-}
-
-void NetzAnbindung::frageStattdessenVerbinden(const Netzziel &z)
-{
-    // Zwei Hauptrechner durch bloßes Öffnen einer Kopie verhindern.
-    QTimer::singleShot(0, this, [this, z] {
-        m_fragtGerade = true;
-        const bool ja = frage(tr("Veranstaltung läuft schon"),
-                              tr("„%1“ läuft schon auf dem Rechner „%2“ (%3).\n\nDieser Rechner stellt sie deshalb "
-                                 "nicht selbst bereit. Als Arbeitsplatz verbinden (nur Ansicht)?")
-                                  .arg(z.name, z.hauptrechnerName, z.adresse));
-        m_fragtGerade = false;
-        if (ja)
-            verbindeMit(z);
-    });
 }
 
 Netzbetrieb *NetzAnbindung::betrieb()
@@ -791,7 +705,7 @@ void NetzAnbindung::verknuepfeVerbindung()
     connect(m_betrieb, &Netzbetrieb::bereitstellungBeendet, this, [this](const QString &grund) {
         if (m_bereit)
             m_bereit->close();
-        if (!grund.isEmpty() && !m_automatik)
+        if (!grund.isEmpty() && !m_selbst->an())
             melde(tr("Bereitstellung beendet"), grund, false);
         QTimer::singleShot(0, this, &NetzAnbindung::pruefeAutomatik); // ggf. neue Veranstaltung bereitstellen
     });
@@ -900,8 +814,8 @@ void NetzAnbindung::zeigeVerwaist()
 void NetzAnbindung::zeigeRuhe()
 {
     m_fenster->setzeNetzHinweis(QString());
-    m_anzeige->setVisible(!m_ruheText.isEmpty());
-    m_anzeige->setText(m_ruheText);
+    m_anzeige->setVisible(!m_selbst->ruhetext().isEmpty());
+    m_anzeige->setText(m_selbst->ruhetext());
     setzeAmpel(m_anzeige, Farbrolle::Gedaempft, true, false);
     m_anzeige->setToolTip(tr("Gespeicherte Veranstaltungen werden von selbst im Netz bereitgestellt (abschaltbar im "
                              "Menü Netzwerk). Beim ersten Mal fragt die Firewall – bitte zulassen, sonst finden "
@@ -981,7 +895,7 @@ bool NetzAnbindung::bereitstellen(QString *meldung)
                                  "„Netzwerk → Veranstaltung im Netz suchen …“.")
                                   .arg(z.name, z.hauptrechnerName, z.adresse));
     }
-    m_nichtVonSelbst.clear();
+    m_selbst->setzeNichtVonSelbst({});
     const auto r = betrieb()->bereitstellen([f] { return &f->veranstaltung(); });
     return r == Netzbetrieb::Bereitstellung::Ok || fehler(bereitstellungsfehler(r, *m_betrieb));
 }
@@ -1015,7 +929,7 @@ void NetzAnbindung::suchenDialog()
                       "Rechner nimmt nur an einer Veranstaltung teil.\n\nBereitstellung beenden und im Netz suchen?")
                        .arg(m_betrieb->veranstaltungName())))
             return;
-        m_nichtVonSelbst = m_betrieb->kennung();
+        m_selbst->setzeNichtVonSelbst(m_betrieb->kennung());
         m_betrieb->beenden();
     }
     if (m_betrieb->modus() != Netzbetrieb::Modus::Aus) {
@@ -1183,7 +1097,7 @@ void NetzAnbindung::beenden(bool zurAuswahl)
 {
     const bool warArbeitsplatz = m_betrieb && m_betrieb->modus() == Netzbetrieb::Modus::Arbeitsplatz;
     if (m_betrieb && m_betrieb->modus() == Netzbetrieb::Modus::Hauptrechner)
-        m_nichtVonSelbst = m_betrieb->kennung(); // von Hand beendet: nicht gleich wieder von selbst
+        m_selbst->setzeNichtVonSelbst(m_betrieb->kennung()); // von Hand beendet: nicht gleich wieder von selbst
     if (m_betrieb)
         m_betrieb->beenden();
     m_letzterCode.clear();
