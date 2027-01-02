@@ -918,6 +918,48 @@ Kein Beisitzer benannt.)"},
         }, R"(Nr. 1 startet hier als Aufsteiger und steht noch im Turnier der niedrigeren Klasse A (Nr. 1): dort aus dem Turnier nehmen (TSO F I 6.6).
 Nr. 2 startet hier als mittanzender Sieger und steht noch im Turnier der niedrigeren Klasse A (Nr. 2): dort aus dem Turnier nehmen (TSO F I 6.6).
 Beginn vor der angesetzten Zeit (14:00 Uhr): Entscheidung des Turnierleiters, bitte vermerken.)"},
+        {"Check-in: Aufsteiger, aber kein Hinweis nötig", [](Veranstaltung &v, Turnier &t) {
+            stelle(t, S::Checkin);
+            t.ablauf.zustand = Ablaufzustand::NichtBegonnen;
+            t.meldungen[0].sonderstart = Sonderstart::Aufsteiger;
+            Turnier u = t;
+            u.id = 2;
+            u.startklasse = "A";
+            u.meldungen[0].sonderstart = Sonderstart::Keine;
+            const auto dazu = [&](auto aendere) { Turnier x = u; aendere(x); v.turniere.push_back(x); };
+            dazu([](Turnier &x) { x.datum = "2027-03-07"; });
+            dazu([](Turnier &x) { x.datum.clear(); });
+            dazu([](Turnier &x) { x.startgruppe = "Senioren I"; });
+            dazu([](Turnier &x) { x.turnierart = "Latein"; });
+            dazu([](Turnier &x) { x.startklasse = "S"; });
+            dazu([](Turnier &x) { x.startklasse = "Landesliga"; });
+            dazu([](Turnier &x) { x.meldungen.erase(x.meldungen.begin()); });
+            dazu([](Turnier &x) { x.meldungen[0].status = Meldestatus::Abgemeldet; });
+            dazu([](Turnier &x) { x.meldungen[0].sonderstart = Sonderstart::Aufsteiger; });
+            dazu([](Turnier &x) { x.ablauf.zustand = Ablaufzustand::Abgeschlossen; });
+        }, R"(Nr. 2: in mehreren Startgruppen gemeldet, Einstufung unbekannt – Doppelstart mit dem Startbuch prüfen (TSO F I 5.3)
+Nr. 3: in mehreren Startgruppen gemeldet, Einstufung unbekannt – Doppelstart mit dem Startbuch prüfen (TSO F I 5.3)
+Nr. 4: in mehreren Startgruppen gemeldet, Einstufung unbekannt – Doppelstart mit dem Startbuch prüfen (TSO F I 5.3)
+Nr. 5: in mehreren Startgruppen gemeldet, Einstufung unbekannt – Doppelstart mit dem Startbuch prüfen (TSO F I 5.3)
+Nr. 6: in mehreren Startgruppen gemeldet, Einstufung unbekannt – Doppelstart mit dem Startbuch prüfen (TSO F I 5.3)
+Beginn vor der angesetzten Zeit (14:00 Uhr): Entscheidung des Turnierleiters, bitte vermerken.)"},
+        {"Check-in: Paar mit zwei niedrigeren Klassen", [](Veranstaltung &v, Turnier &t) {
+            stelle(t, S::Checkin);
+            t.ablauf.zustand = Ablaufzustand::NichtBegonnen;
+            Turnier u = t;
+            t.meldungen[0].sonderstart = t.meldungen[1].sonderstart = Sonderstart::Aufsteiger;
+            u.meldungen[1].startnummer = 78;
+            for (const char *klasse : {"B", "A"}) {
+                ++u.id;
+                u.startklasse = klasse;
+                v.turniere.push_back(u);
+            }
+        }, R"(Nr. 1 startet hier als Aufsteiger und steht noch im Turnier der niedrigeren Klasse B (Nr. 1): dort aus dem Turnier nehmen (TSO F I 6.6).
+Nr. 1 startet hier als Aufsteiger und steht noch im Turnier der niedrigeren Klasse A (Nr. 1): dort aus dem Turnier nehmen (TSO F I 6.6).
+Nr. 2 startet hier als Aufsteiger und steht noch im Turnier der niedrigeren Klasse B (Nr. 78): dort aus dem Turnier nehmen (TSO F I 6.6).
+Nr. 2 startet hier als Aufsteiger und steht noch im Turnier der niedrigeren Klasse A (Nr. 78): dort aus dem Turnier nehmen (TSO F I 6.6).
+Startnummern passen in der Veranstaltung nicht zusammen: Paul2 / Paula2 hat die Nummern 2, 78. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben.
+Beginn vor der angesetzten Zeit (14:00 Uhr): Entscheidung des Turnierleiters, bitte vermerken.)"},
         {"Check-in: in der höheren Klasse als Aufsteiger gemeldet", [](Veranstaltung &v, Turnier &t) {
             stelle(t, S::Checkin);
             t.ablauf.zustand = Ablaufzustand::NichtBegonnen;
@@ -1278,6 +1320,593 @@ std::string alsText(const Runde &r)
            + std::to_string(r.wertungen.empty() ? 0 : r.wertungen[0].size());
 }
 
+// --- Eingriffe in das laufende Turnier ----------------------------------------------
+
+using Tat = std::function<std::string(Veranstaltung &, Turnier &)>;
+struct Eingriff {
+    const char *name;
+    Aufbau aufbau;
+    Tat tat; // „abgelehnt…“: Das Turnier muss bleiben, wie es war.
+    const char *erwartet;
+};
+
+const std::string kUm15 = "2027-03-06T15:00:00";
+
+std::string ergebnis(const std::string &fehler) { return fehler.empty() ? "ja" : "abgelehnt: " + fehler; }
+std::string ergebnis(bool ok) { return ok ? "ja" : "abgelehnt"; }
+
+template <typename T> std::string verschachtelt(const std::vector<T> &l)
+{
+    std::string s;
+    for (const T &x : l) {
+        if constexpr (std::is_same_v<T, int>)
+            s += (s.empty() ? "" : " ") + std::to_string(x);
+        else
+            s += "[" + verschachtelt(x) + "]";
+    }
+    return s;
+}
+
+std::string gruppenText(const std::vector<Wrgruppe> &l)
+{
+    std::string s;
+    for (const Wrgruppe &g : l)
+        s += "[" + nummern(g.wertungsrichterIds) + "]";
+    return s;
+}
+
+// Was die Eingriffe an letzter Runde, Gericht und Vermerken ändern; leere Angaben fehlen.
+std::string zustand(const Turnier &t)
+{
+    std::string s;
+    const auto zeile = [&s](const std::string &name, const std::string &x) { s += x.empty() ? "" : "\n" + name + ": " + x; };
+    zeile("Gericht", nummern(t.wertungsrichterIds));
+    zeile("ausgefallen (AJS)", nummern(t.ablauf.ajsAusgefallen));
+    for (const Gerichtswechsel &w : t.ablauf.gerichtswechsel) {
+        zeile("Wechsel", std::to_string(w.altId) + "→" + std::to_string(w.neuId) + " ab " + std::to_string(w.abRunde) + ", " + nummern(w.vorher) + " → " + nummern(w.nachher));
+        const auto &g = w.gestrichen;
+        if (g.runde < 0)
+            continue;
+        zeile("gestrichen in Runde", std::to_string(g.runde) + (g.erfasst ? ", erfasst" : "") + (g.ajs ? ", AJS" : ""));
+        zeile("gestrichene Werte", verschachtelt(g.werte));
+        zeile("gestrichene Kreuzsummen", nummern(g.kreuzsummen));
+        zeile("gestrichene Lifts", nummern(g.liftPaar));
+        zeile("gestrichen aus WR-Gruppen", nummern(g.wrGruppen));
+    }
+    if (!t.runden.empty()) {
+        const Runde &r = t.runden.back();
+        s += "\n-- Runde " + std::to_string(t.runden.size() - 1);
+        zeile("Starter", nummern(r.startnummern));
+        zeile("Tänze", zeilenweise(r.taenze).empty() ? "" : std::to_string(r.taenze.size()) + " ab " + r.taenze.front() + " bis " + r.taenze.back());
+        zeile("Tanzwahl", r.tanzwahlVon);
+        zeile("Auslosung", verschachtelt(r.auslosung.gruppen));
+        zeile("Gericht der Runde", nummern(r.wertungsrichterIds));
+        if (!r.wertungen.empty()) {
+            const std::string w = verschachtelt(r.wertungen.front());
+            zeile("Wertungen", std::to_string(r.wertungen.size()) + "x" + std::to_string(r.wertungen[0].size()) + "x" + std::to_string(r.wertungen[0].empty() ? 0 : r.wertungen[0][0].size())
+                                   + (w.find_first_not_of("[0 ]") == std::string::npos ? "" : " " + w));
+        }
+        zeile("Kreuzsummen", nummern(r.kreuzsummen));
+        zeile("Zettel", nummern(r.erfassteZettel));
+        for (const Liftwertung &l : r.lifts)
+            zeile("Lift", std::to_string(l.startnummer) + " " + l.tanz + " " + std::to_string(l.wertungsrichterId));
+        for (const Rundenausfall &a : r.ausfaelle)
+            zeile("Ausfall", std::to_string(a.startnummer) + " ab " + std::to_string(a.abTanz) + " Gruppen " + nummern(a.gruppen));
+        for (const Nachruecker &n : r.nachgerueckt)
+            zeile("nachgerückt", std::to_string(n.startnummer) + " für " + std::to_string(n.fuer));
+        zeile("WR-Gruppen", gruppenText(r.wrGruppen));
+        zeile("AJS-Gruppen", verschachtelt(r.ajs.gruppen));
+        zeile("AJS ausgefallen", nummern(r.ajs.ausgefallen));
+        std::vector<int> arten;
+        for (const AjsTanzart a : r.ajs.tanzarten)
+            arten.push_back(static_cast<int>(a));
+        zeile("AJS-Tanzarten", nummern(arten));
+    }
+    for (const Vermerk &x : t.ablauf.vermerke)
+        zeile("Vermerk", x.art + ": " + x.text);
+    return s;
+}
+
+// WDSF Open mit 20 Paaren in der Vorrunde: fünf Tänze, in jedem andere Gruppen.
+Runde &tanzrunde(Veranstaltung &v, bool jeTanz)
+{
+    v = wdsf("Einzel", "WDSF Open", 20, 9);
+    Turnier &t = v.turniere[0];
+    Runde &r = legeAn(v, t, Ablaufschritt::Rundenermittlung);
+    r.auslosung.herkunft = Losherkunft::Ausgelost;
+    r.auslosung.startwert = 7;
+    r.auslosung.jeTanz = jeTanz;
+    r.auslosung.gruppen.clear();
+    for (std::size_t d = 0; d < t.taenze.size(); ++d) {
+        std::vector<std::vector<int>> g(2);
+        for (const int nr : r.startnummern)
+            g[static_cast<std::size_t>(jeTanz ? (nr + static_cast<int>(d) * (nr > 10)) % 2 : nr % 2)].push_back(nr);
+        r.auslosung.gruppen.push_back(g);
+    }
+    return r;
+}
+
+// Sechs Paare in der Endrunde, fünf Wertungsrichter mit unterscheidbaren Plätzen.
+Runde &verschiedenePlaetze(Veranstaltung &v, Turnier &t)
+{
+    t.taenze = {"Tango"};
+    Runde &r = legeAn(v, t, Ablaufschritt::Wertung);
+    for (auto &tanz : r.wertungen)
+        for (std::size_t s = 0; s < tanz.size(); ++s)
+            for (std::size_t w = 0; w < tanz[s].size(); ++w)
+                tanz[s][w] = static_cast<int>((s + w) % tanz.size()) + 1;
+    r.erfassteZettel = t.wertungsrichterIds;
+    r.zettelstandBekannt = true;
+    return r;
+}
+
+Runde &ajsFinale(Veranstaltung &v)
+{
+    v = wdsf("Synchro Small Team", "WDSF WM", 6, 9);
+    Wertungsrichter w = v.wertungsrichter[0];
+    w.id = 11;
+    v.wertungsrichter.push_back(w);
+    return legeAn(v, v.turniere[0], Ablaufschritt::Wertung);
+}
+
+bool faelltAus(Turnier &t, int id) { return nimmWertungsrichterHeraus(t, id) && streicheAusLaufenderRunde(t, t.ablauf.runde, id); }
+std::string zurueck(Veranstaltung &v, Turnier &t, const std::string &wer = {}) { return ergebnis(nimmGerichtswechselZurueck(v, t, kUm15, "Irrtum", wer)); }
+
+// Endrunde aus der Vorrunde, Nr. 2 zieht zurück; mit Nachrücker 7 oder ohne.
+Runde &mitRueckzug(Veranstaltung &v, int nachruecker, bool gelost)
+{
+    v = dtv(14);
+    Turnier &t = v.turniere[0];
+    gewerteteVorrunde(v, t, Ablaufschritt::Qualifikation);
+    kreuze(t, t.runden[0], 6, 5);
+    Runde &r = naechste(v, t, 6, Rundenart::Zwischenrunde, Ablaufschritt::Rundenermittlung);
+    if (gelost)
+        r.auslosung = {.herkunft = Losherkunft::Ausgelost, .gruppen = Auslosung(5, {{1, 2, 3}, {4, 5, 6}})};
+    zieheVorRundeZurueck(t, 1, 2, true, nachruecker);
+    return t.runden[1];
+}
+
+const std::vector<Eingriff> &eingriffe()
+{
+    using S = Ablaufschritt;
+    static const auto ohne = [](const std::string &tanz, const std::string &wer) { return Tat([=](auto &, Turnier &t) { return ergebnis(lasseTanzWeg(t, 0, tanz, wer)); }); };
+    static const Tat streiche3 = [](auto &, Turnier &t) { return ergebnis(nimmWertungsrichterHeraus(t, 3) && streicheAusLaufenderRunde(t, 0, 3)); };
+    static const Tat nehmeZurueck = [](Veranstaltung &v, Turnier &t) { return zurueck(v, t); };
+    static const auto ersetze = [](int alt, int neu) { return Tat([=](auto &, Turnier &t) { return ergebnis(setzeErsatzwertungsrichter(t, alt, neu, "Chairperson")); }); };
+    static const auto rueckzug = [](int nr, bool nurPruefen) { return Tat([=](auto &, Turnier &t) { return ergebnis(nimmRueckzugZurueck(t, 1, nr, nurPruefen)); }); };
+    static const std::vector<Eingriff> l{
+        // Einen Tanz weglassen
+        {"Tanz weglassen: nicht bei DTV", [](Veranstaltung &v, Turnier &t) { legeAn(v, t, S::Rundenermittlung); }, ohne("Tango", "Kim"), R"(abgelehnt: Einen Tanz weglassen geht nur bei WDSF-Turnieren mit fünf Tänzen, in einer Vor- oder Zwischenrunde., Turnier unverändert)"},
+        {"Tanz weglassen: gehört nicht zum Turnier", [](Veranstaltung &v, auto &) { tanzrunde(v, true); }, ohne("Tango", "Kim"), R"(abgelehnt: Tango gehört nicht zu den Tänzen des Turniers., Turnier unverändert)"},
+        {"Tanz weglassen: niemand hat entschieden", [](Veranstaltung &v, auto &) { tanzrunde(v, true); }, ohne("Rumba", ""), R"(abgelehnt: Es fehlt, wer entschieden hat, dass der Tanz wegfällt., Turnier unverändert)"},
+        {"Tanz weglassen: Zettel erfasst", [](Veranstaltung &v, auto &) { tanzrunde(v, true).erfassteZettel = {1}; }, ohne("Rumba", "Kim"), R"(abgelehnt: Ein Tanz lässt sich nur weglassen, bevor in der Runde etwas erfasst ist., Turnier unverändert)"},
+        {"Tanz weglassen: Runde beendet", [](Veranstaltung &v, auto &) { tanzrunde(v, true).beendet = kUm15; }, ohne("Rumba", "Kim"), R"(abgelehnt: Ein Tanz lässt sich nur weglassen, bevor in der Runde etwas erfasst ist., Turnier unverändert)"},
+        {"Tanz weglassen: Ausfall in einem Tanz", [](Veranstaltung &v, auto &) { tanzrunde(v, true).ausfaelle.push_back({3, 2, Ausfallart::Aufgabe, false, "", {}}); }, ohne("Rumba", "Kim"), R"(abgelehnt: Ein Tanz lässt sich nur weglassen, bevor in der Runde etwas erfasst ist., Turnier unverändert)"},
+        {"Tanz weglassen: gelost je Tanz, Rückzug davor", [](Veranstaltung &v, auto &) { tanzrunde(v, true).ausfaelle.push_back({3, 0, Ausfallart::NichtAngetreten, true, "", {0, 1, 0, 1, 0}}); }, ohne("Rumba", "Kim"), R"(ja
+Gericht: 1 2 3 4 5 6 7 8 9
+-- Runde 0
+Starter: 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+Tänze: 4 ab Samba bis Jive
+Tanzwahl: Kim
+Auslosung: [[2 4 6 8 10 12 14 16 18 20][1 3 5 7 9 11 13 15 17 19]][[2 4 6 8 10 11 13 15 17 19][1 3 5 7 9 12 14 16 18 20]][[2 4 6 8 10 11 13 15 17 19][1 3 5 7 9 12 14 16 18 20]][[2 4 6 8 10 12 14 16 18 20][1 3 5 7 9 11 13 15 17 19]]
+Wertungen: 4x20x9
+Ausfall: 3 ab 0 Gruppen 0 1 1 0)"},
+        {"Tanz weglassen: nicht gelost", [](Veranstaltung &v, auto &) { Runde &r = tanzrunde(v, true); r.auslosung = {}; r.ausfaelle.push_back({3, 0, Ausfallart::NichtAngetreten, true, "", {0, 1, 0, 1, 0}}); }, ohne("Jive", "Kim"), R"(ja
+Gericht: 1 2 3 4 5 6 7 8 9
+-- Runde 0
+Starter: 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+Tänze: 4 ab Samba bis Paso Doble
+Tanzwahl: Kim
+Wertungen: 4x20x9
+Ausfall: 3 ab 0 Gruppen )"},
+        {"Tanz weglassen: anderer Tanz, der erste kommt neu gelost zurück", [](Veranstaltung &v, Turnier &) { tanzrunde(v, true).ausfaelle.push_back({3, 0, Ausfallart::NichtAngetreten, true, "", {0, 1, 0, 1, 0}}); lasseTanzWeg(v.turniere[0], 0, "Rumba", "Kim"); }, ohne("Samba", "Kim"), R"(ja
+Gericht: 1 2 3 4 5 6 7 8 9
+-- Runde 0
+Starter: 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+Tänze: 4 ab Cha-Cha-Cha bis Jive
+Tanzwahl: Kim
+Auslosung: [[2 4 6 8 10 11 13 15 17 19][1 3 5 7 9 12 14 16 18 20]][[5 7 9 11 12 13 14 15 18 19][1 2 3 4 6 8 10 16 17 20]][[2 4 6 8 10 11 13 15 17 19][1 3 5 7 9 12 14 16 18 20]][[2 4 6 8 10 12 14 16 18 20][1 3 5 7 9 11 13 15 17 19]]
+Wertungen: 4x20x9
+Ausfall: 3 ab 0 Gruppen 1 0 1 0)"},
+        {"Tanz weglassen: wieder alle, nicht je Tanz gelost", [](Veranstaltung &v, Turnier &) { tanzrunde(v, false); lasseTanzWeg(v.turniere[0], 0, "Jive", "Kim"); }, ohne("", ""), R"(ja
+Gericht: 1 2 3 4 5 6 7 8 9
+-- Runde 0
+Starter: 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+Auslosung: [[2 4 6 8 10 12 14 16 18 20][1 3 5 7 9 11 13 15 17 19]][[2 4 6 8 10 12 14 16 18 20][1 3 5 7 9 11 13 15 17 19]][[2 4 6 8 10 12 14 16 18 20][1 3 5 7 9 11 13 15 17 19]][[2 4 6 8 10 12 14 16 18 20][1 3 5 7 9 11 13 15 17 19]][[2 4 6 8 10 12 14 16 18 20][1 3 5 7 9 11 13 15 17 19]]
+Wertungen: 5x20x9)"},
+        {"Tanz weglassen: geänderte Reihenfolge bleibt", [](Veranstaltung &v, Turnier &) {
+            Runde &r = tanzrunde(v, true);
+            r.ajs.tanzarten = {AjsTanzart::Solo, AjsTanzart::Gruppe, AjsTanzart::Solo, AjsTanzart::Gruppe, AjsTanzart::Solo};
+            setzeTanzfolge(v.turniere[0], 0, {"Jive", "Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble"});
+        }, ohne("Cha-Cha-Cha", "Kim"), R"(ja
+Gericht: 1 2 3 4 5 6 7 8 9
+-- Runde 0
+Starter: 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+Tänze: 4 ab Jive bis Paso Doble
+Tanzwahl: Kim
+Auslosung: [[2 4 6 8 10 12 14 16 18 20][1 3 5 7 9 11 13 15 17 19]][[2 4 6 8 10 12 14 16 18 20][1 3 5 7 9 11 13 15 17 19]][[2 4 6 8 10 12 14 16 18 20][1 3 5 7 9 11 13 15 17 19]][[2 4 6 8 10 11 13 15 17 19][1 3 5 7 9 12 14 16 18 20]]
+Wertungen: 4x20x9
+AJS-Tanzarten: 1 1 1 0)"},
+        {"Tanz weglassen: derselbe, jemand anders entscheidet", [](Veranstaltung &v, Turnier &) { tanzrunde(v, true); lasseTanzWeg(v.turniere[0], 0, "Rumba", "Kim"); }, ohne("Rumba", "Alex"), R"(ja
+Gericht: 1 2 3 4 5 6 7 8 9
+-- Runde 0
+Starter: 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20
+Tänze: 4 ab Samba bis Jive
+Tanzwahl: Alex
+Auslosung: [[2 4 6 8 10 12 14 16 18 20][1 3 5 7 9 11 13 15 17 19]][[2 4 6 8 10 11 13 15 17 19][1 3 5 7 9 12 14 16 18 20]][[2 4 6 8 10 11 13 15 17 19][1 3 5 7 9 12 14 16 18 20]][[2 4 6 8 10 12 14 16 18 20][1 3 5 7 9 11 13 15 17 19]]
+Wertungen: 4x20x9)"},
+        // Wertungsrichter ersetzen
+        {"Ersatz: schon im Gericht", [](auto &, auto &) {}, ersetze(2, 3), R"(abgelehnt, Turnier unverändert)"},
+        {"Ersatz: gleicher Wertungsrichter", [](auto &, auto &) {}, ersetze(2, 2), R"(abgelehnt, Turnier unverändert)"},
+        {"Ersatz: niemand gewählt", [](auto &, auto &) {}, ersetze(2, 0), R"(abgelehnt, Turnier unverändert)"},
+        {"Ersatz: für jemanden, der nicht wertet", [](auto &, auto &) {}, ersetze(8, 9), R"(abgelehnt, Turnier unverändert)"},
+        {"Ersatz: vor dem ersten Zettel", [](Veranstaltung &v, Turnier &t) { legeAn(v, t, S::Rundenermittlung).wrGruppen = {{"a", {}, {1, 2}}, {"b", {}, {3, 4, 5}}}; }, ersetze(2, 8), R"(ja
+Gericht: 1 8 3 4 5
+Wechsel: 2→8 ab 0, 1 2 3 4 5 → 1 8 3 4 5
+-- Runde 0
+Starter: 1 2 3 4 5 6
+Wertungen: 5x6x5
+WR-Gruppen: [1 8][3 4 5])"},
+        {"Ersatz: für einen Ausgefallenen, an seiner Stelle", [](Veranstaltung &v, Turnier &t) {
+            legeAn(v, t, S::Rundenermittlung).wrGruppen = {{"a", {}, {1, 2}}, {"b", {}, {3, 4, 5}}};
+            nimmWertungsrichterHeraus(t, 2);
+        }, ersetze(2, 8), R"(ja
+Gericht: 1 8 3 4 5
+Wechsel: 2→0 ab 0, 1 2 3 4 5 → 1 3 4 5
+Wechsel: 2→8 ab 0, 1 3 4 5 → 1 8 3 4 5
+-- Runde 0
+Starter: 1 2 3 4 5 6
+Wertungen: 5x6x5
+WR-Gruppen: [1 8][3 4 5])"},
+        {"Ersatz: für einen Ausgefallenen, Gruppen aus der Runde davor", [](Veranstaltung &v, auto &) {
+            v = dtv(14);
+            Turnier &t = v.turniere[0];
+            gewerteteVorrunde(v, t, S::Qualifikation).wrGruppen = {{"a", {}, {1, 2}}, {"b", {}, {3, 4, 5}}};
+            nimmWertungsrichterHeraus(t, 2);
+            naechste(v, t, t.runden[0].zuQualifizieren, Rundenart::Zwischenrunde, S::Rundenermittlung).wrGruppen = {{"a", {}, {1}}, {"b", {}, {3, 4, 5}}};
+        }, ersetze(2, 8), R"(ja
+Gericht: 1 8 3 4 5
+Wechsel: 2→0 ab 1, 1 2 3 4 5 → 1 3 4 5
+Wechsel: 2→8 ab 1, 1 3 4 5 → 1 8 3 4 5
+-- Runde 1
+Starter: 1 2 3 4 5 6 7 8 9 10 11 12
+Wertungen: 5x12x5
+WR-Gruppen: [1 8][3 4 5])"},
+        {"Ersatz: absolute Wertung, für einen Ausgefallenen", [](Veranstaltung &v, auto &) { ajsFinale(v); nimmWertungsrichterHeraus(v.turniere[0], 4); }, ersetze(4, 11), R"(ja
+Gericht: 1 2 3 11 5 6 7 8 9
+Wechsel: 4→0 ab 0, 1 2 3 4 5 6 7 8 9 → 1 2 3 4 5 6 7 8 9
+Wechsel: 4→11 ab 0, 1 2 3 4 5 6 7 8 9 → 1 2 3 11 5 6 7 8 9
+-- Runde 0
+Starter: 1 2 3 4 5 6
+Wertungen: 1x6x9
+AJS-Gruppen: [1 3 5 7 9][2 11 6 8]
+AJS-Tanzarten: 1)"},
+        // Wertungen eines Wertungsrichters streichen
+        {"Streichen: Runde fehlt", [](auto &, auto &) {}, [](auto &, Turnier &t) { return ergebnis(streicheAusLaufenderRunde(t, 0, 3)); }, R"(abgelehnt, Turnier unverändert)"},
+        {"Streichen: wertet die Runde nicht", [](Veranstaltung &v, Turnier &t) { verschiedenePlaetze(v, t); }, [](auto &, Turnier &t) { return ergebnis(streicheAusLaufenderRunde(t, 0, 8)); }, R"(abgelehnt, Turnier unverändert)"},
+        {"Streichen: nur noch drei", [](Veranstaltung &v, Turnier &t) { t.wertungsrichterIds = {1, 2, 3}; verschiedenePlaetze(v, t); }, [](auto &, Turnier &t) { return ergebnis(streicheAusLaufenderRunde(t, 0, 3)); }, R"(abgelehnt, Turnier unverändert)"},
+        {"Streichen: Plätze, Lifts, Gruppen", [](Veranstaltung &v, Turnier &t) {
+            Runde &r = verschiedenePlaetze(v, t);
+            r.lifts = {{1, "Tango", 3}, {2, "Tango", 4}, {5, "Tango", 3}};
+            r.wrGruppen = {{"a", {}, {1, 2}}, {"b", {}, {3, 4, 5}}};
+        }, streiche3, R"(ja
+Gericht: 1 2 4 5
+Wechsel: 3→0 ab 1, 1 2 3 4 5 → 1 2 4 5
+gestrichen in Runde: 0, erfasst
+gestrichene Werte: [3 4 5 6 1 2]
+gestrichene Lifts: 1 5
+gestrichen aus WR-Gruppen: 1
+-- Runde 0
+Starter: 1 2 3 4 5 6
+Gericht der Runde: 1 2 4 5
+Wertungen: 1x6x4 [1 2 4 5][2 3 5 6][3 4 6 1][4 5 1 2][5 6 2 3][6 1 3 4]
+Zettel: 1 2 4 5
+Lift: 2 Tango 4
+WR-Gruppen: [1 2][4 5])"},
+        {"Streichen: Kreuzsummen", [](Veranstaltung &v, auto &) {
+            v = dtv(8);
+            Runde &r = legeAn(v, v.turniere[0], S::Wertung);
+            r.eingabeart = Eingabeart::Kreuzsumme;
+            r.kreuzsummen = {9, 8, 7, 6, 5, 4, 3, 2};
+        }, streiche3, R"(ja
+Gericht: 1 2 4 5
+Wechsel: 3→0 ab 1, 1 2 3 4 5 → 1 2 4 5
+gestrichen in Runde: 0
+gestrichene Werte: [0 0 0 0 0 0 0 0][0 0 0 0 0 0 0 0][0 0 0 0 0 0 0 0][0 0 0 0 0 0 0 0][0 0 0 0 0 0 0 0]
+gestrichene Kreuzsummen: 9 8 7 6 5 4 3 2
+-- Runde 0
+Starter: 1 2 3 4 5 6 7 8
+Gericht der Runde: 1 2 4 5
+Wertungen: 5x8x4
+Kreuzsummen: -1 -1 -1 -1 -1 -1 -1 -1)"},
+        {"Streichen: absolute Wertung", [](Veranstaltung &v, auto &) { ajsFinale(v); }, streiche3, R"(ja
+Gericht: 1 2 3 4 5 6 7 8 9
+ausgefallen (AJS): 3
+Wechsel: 3→0 ab 0, 1 2 3 4 5 6 7 8 9 → 1 2 3 4 5 6 7 8 9
+gestrichen in Runde: 0, AJS
+-- Runde 0
+Starter: 1 2 3 4 5 6
+Gericht der Runde: 1 2 3 4 5 6 7 8 9
+Wertungen: 1x6x9
+AJS-Gruppen: [1 3 5 7 9][2 4 6 8]
+AJS ausgefallen: 3
+AJS-Tanzarten: 1)"},
+        // Ausfall und Ersatz zurücknehmen
+        {"Wechsel zurück: keiner da", [](auto &, auto &) {}, nehmeZurueck, R"(abgelehnt, Turnier unverändert)"},
+        {"Wechsel zurück: ohne Begründung", [](Veranstaltung &v, Turnier &t) { verschiedenePlaetze(v, t); faelltAus(t, 3); },
+         [](Veranstaltung &v, Turnier &t) { return ergebnis(nimmGerichtswechselZurueck(v, t, kUm15, " \t", "Kim")); }, R"(abgelehnt, Turnier unverändert)"},
+        {"Wechsel zurück: niemand hat entschieden", [](Veranstaltung &v, Turnier &t) { legeAn(v, t, S::Rundenermittlung); setzeErsatzwertungsrichter(t, 3, 8, "Kim"); }, nehmeZurueck, R"(abgelehnt, Turnier unverändert)"},
+        {"Wechsel zurück: Ersatz", [](Veranstaltung &v, Turnier &t) {
+            legeAn(v, t, S::Rundenermittlung).wrGruppen = {{"a", {}, {1, 2}}, {"b", {}, {3, 4, 5}}};
+            setzeErsatzwertungsrichter(t, 3, 8, "Kim");
+        }, [](Veranstaltung &v, Turnier &t) { return zurueck(v, t, "Alex"); }, R"(ja
+Gericht: 1 2 3 4 5
+-- Runde 0
+Starter: 1 2 3 4 5 6
+Wertungen: 5x6x5
+WR-Gruppen: [1 2][3 4 5]
+Vermerk: Wertungsgericht: Ersatz von Wertungsrichter C WR C durch H WR H zurückgenommen; das bisherige Wertungsgericht gilt wieder. Entschieden von: Alex. Begründung: Irrtum)"},
+        {"Wechsel zurück: gestrichene Plätze, Lifts und Gruppen", [](Veranstaltung &v, Turnier &t) {
+            Runde &r = verschiedenePlaetze(v, t);
+            r.lifts = {{1, "Tango", 3}, {2, "Tango", 4}, {5, "Tango", 3}};
+            r.wrGruppen = {{"a", {}, {1, 2}}, {"b", {}, {3, 4, 5}}};
+            faelltAus(t, 3);
+        }, nehmeZurueck, R"(ja
+Gericht: 1 2 3 4 5
+-- Runde 0
+Starter: 1 2 3 4 5 6
+Gericht der Runde: 1 2 3 4 5
+Wertungen: 1x6x5 [1 2 3 4 5][2 3 4 5 6][3 4 5 6 1][4 5 6 1 2][5 6 1 2 3][6 1 2 3 4]
+Zettel: 1 2 4 5 3
+Lift: 2 Tango 4
+Lift: 1 Tango 3
+Lift: 5 Tango 3
+WR-Gruppen: [1 2][4 5 3]
+Vermerk: Wertungsgericht: Ausfall von Wertungsrichter C WR C zurückgenommen; das bisherige Wertungsgericht gilt wieder. Begründung: Irrtum)"},
+        {"Wechsel zurück: inzwischen neue Gruppen und andere Paarfolge", [](Veranstaltung &v, Turnier &t) {
+            Runde &r = verschiedenePlaetze(v, t);
+            faelltAus(t, 3);
+            r.wrGruppen = {{"a", {}, {1, 2, 4}}, {"b", {}, {5}}};
+            std::swap(r.startnummern[0], r.startnummern[5]);
+        }, nehmeZurueck, R"(ja
+Gericht: 1 2 3 4 5
+-- Runde 0
+Starter: 6 2 3 4 5 1
+Gericht der Runde: 1 2 3 4 5
+Wertungen: 1x6x5 [1 2 2 4 5][2 3 4 5 6][3 4 5 6 1][4 5 6 1 2][5 6 1 2 3][6 1 3 3 4]
+Zettel: 1 2 4 5 3
+WR-Gruppen: [1 2 4][5 3]
+Vermerk: Wertungsgericht: Ausfall von Wertungsrichter C WR C zurückgenommen; das bisherige Wertungsgericht gilt wieder. Begründung: Irrtum)"},
+        {"Wechsel zurück: Kreuzsummen gelten wieder", [](Veranstaltung &v, auto &) {
+            v = dtv(8);
+            Turnier &t = v.turniere[0];
+            Runde &r = legeAn(v, t, S::Wertung);
+            r.eingabeart = Eingabeart::Kreuzsumme;
+            r.kreuzsummen = {9, 8, 7, 6, 5, 4, 3, 2};
+            faelltAus(t, 3);
+        }, nehmeZurueck, R"(ja
+Gericht: 1 2 3 4 5
+-- Runde 0
+Starter: 1 2 3 4 5 6 7 8
+Gericht der Runde: 1 2 3 4 5
+Wertungen: 5x8x5
+Kreuzsummen: 9 8 7 6 5 4 3 2
+Vermerk: Wertungsgericht: Ausfall von Wertungsrichter C WR C zurückgenommen; das bisherige Wertungsgericht gilt wieder. Begründung: Irrtum)"},
+        {"Wechsel zurück: Kreuzsummen neu eingeben, es fehlt noch einer", [](Veranstaltung &v, auto &) {
+            v = dtv(8);
+            Turnier &t = v.turniere[0];
+            Runde &r = legeAn(v, t, S::Wertung);
+            r.eingabeart = Eingabeart::Kreuzsumme;
+            r.kreuzsummen = {9, 8, 7, 6, 5, 4, 3, 2};
+            nimmWertungsrichterHeraus(t, 1);
+            nimmWertungsrichterHeraus(t, 4);
+            streicheAusLaufenderRunde(t, 0, 4);
+            streicheAusLaufenderRunde(t, 0, 1);
+        }, nehmeZurueck, R"(ja
+Gericht: 2 3 4 5
+Wechsel: 1→0 ab 1, 1 2 3 4 5 → 2 3 4 5
+gestrichen in Runde: 0
+gestrichene Werte: [0 0 0 0 0 0 0 0][0 0 0 0 0 0 0 0][0 0 0 0 0 0 0 0][0 0 0 0 0 0 0 0][0 0 0 0 0 0 0 0]
+gestrichene Kreuzsummen: -1 -1 -1 -1 -1 -1 -1 -1
+-- Runde 0
+Starter: 1 2 3 4 5 6 7 8
+Gericht der Runde: 2 3 4 5
+Wertungen: 5x8x4
+Kreuzsummen: -1 -1 -1 -1 -1 -1 -1 -1
+Vermerk: Wertungsgericht: Ausfall von Wertungsrichter D WR D zurückgenommen; das bisherige Wertungsgericht gilt wieder. Begründung: Irrtum)"},
+        {"Wechsel zurück: Ersatz für einen Ausgefallenen, er fehlt wieder", [](Veranstaltung &v, Turnier &t) {
+            legeAn(v, t, S::Rundenermittlung);
+            nimmWertungsrichterHeraus(t, 2);
+            setzeErsatzwertungsrichter(t, 2, 8, "");
+        }, nehmeZurueck, R"(ja
+Gericht: 1 3 4 5
+Wechsel: 2→0 ab 0, 1 2 3 4 5 → 1 3 4 5
+-- Runde 0
+Starter: 1 2 3 4 5 6
+Wertungen: 5x6x4
+Vermerk: Wertungsgericht: Ersatz von Wertungsrichter B WR B durch H WR H zurückgenommen; das bisherige Wertungsgericht gilt wieder. Begründung: Irrtum)"},
+        {"Wechsel zurück: absolute Wertung, Ausfall", [](Veranstaltung &v, auto &) { ajsWerte(v.turniere[0], ajsFinale(v), 5); faelltAus(v.turniere[0], 4); }, nehmeZurueck, R"(ja
+Gericht: 1 2 3 4 5 6 7 8 9
+-- Runde 0
+Starter: 1 2 3 4 5 6
+Gericht der Runde: 1 2 3 4 5 6 7 8 9
+Wertungen: 1x6x9
+AJS-Gruppen: [1 3 5 7 9][2 4 6 8]
+AJS-Tanzarten: 1
+Vermerk: Wertungsgericht: Ausfall von Wertungsrichter D WR D zurückgenommen; das bisherige Wertungsgericht gilt wieder. Begründung: Irrtum)"},
+        {"Wechsel zurück: absolute Wertung, Ersatz für einen Ausgefallenen", [](Veranstaltung &v, auto &) {
+            ajsFinale(v);
+            nimmWertungsrichterHeraus(v.turniere[0], 4);
+            setzeErsatzwertungsrichter(v.turniere[0], 4, 11, "");
+        }, nehmeZurueck, R"(ja
+Gericht: 1 2 3 4 5 6 7 8 9
+ausgefallen (AJS): 4
+Wechsel: 4→0 ab 0, 1 2 3 4 5 6 7 8 9 → 1 2 3 4 5 6 7 8 9
+-- Runde 0
+Starter: 1 2 3 4 5 6
+Wertungen: 1x6x9
+AJS-Gruppen: [1 3 5 7 9][2 4 6 8]
+AJS ausgefallen: 4
+AJS-Tanzarten: 1
+Vermerk: Wertungsgericht: Ersatz von Wertungsrichter D WR D durch A WR A zurückgenommen; das bisherige Wertungsgericht gilt wieder. Begründung: Irrtum)"},
+        {"Wechsel zurück: absolute Wertung, inzwischen Kreuze", [](Veranstaltung &v, auto &) {
+            Runde &r = ajsFinale(v);
+            ajsWerte(v.turniere[0], r, 5);
+            faelltAus(v.turniere[0], 4);
+            r.verfahren = Wertungsverfahren::Kreuze;
+            r.ajs = {};
+        }, nehmeZurueck, R"(ja
+Gericht: 1 2 3 4 5 6 7 8 9
+-- Runde 0
+Starter: 1 2 3 4 5 6
+Wertungen: 1x6x9
+Vermerk: Wertungsgericht: Ausfall von Wertungsrichter D WR D zurückgenommen; das bisherige Wertungsgericht gilt wieder. Begründung: Irrtum)"},
+        {"Wechsel zurück: absolute Wertung, Runde nach dem Ersatz angelegt", [](Veranstaltung &v, auto &) {
+            Runde &r = ajsFinale(v);
+            Turnier &t = v.turniere[0];
+            const Runde leer = r;
+            ajsWerte(t, r, 9);
+            r.beendet = kUm15;
+            r.wertungsrichterIds = t.wertungsrichterIds;
+            setzeErsatzwertungsrichter(t, 4, 11, "");
+            t.runden.push_back(leer);
+            t.runden[1].ajs.gruppen = {{1, 3, 5, 7, 9}, {2, 11, 6, 8}};
+            t.ablauf.runde = 1;
+        }, nehmeZurueck, R"(ja
+Gericht: 1 2 3 4 5 6 7 8 9
+-- Runde 1
+Starter: 1 2 3 4 5 6
+Wertungen: 1x6x9
+AJS-Gruppen: [1 3 5 7 9][2 4 6 8]
+AJS-Tanzarten: 1
+Vermerk: Wertungsgericht: Ersatz von Wertungsrichter D WR D durch A WR A zurückgenommen; das bisherige Wertungsgericht gilt wieder. Begründung: Irrtum)"},
+        // Rückzug zurücknehmen
+        {"Rückzug zurück: Runde fehlt", [](auto &, auto &) {}, rueckzug(2, false), R"(abgelehnt: Runde fehlt, Turnier unverändert)"},
+        {"Rückzug zurück: war nicht zurückgezogen", [](Veranstaltung &v, auto &) { mitRueckzug(v, 0, true); }, rueckzug(3, false), R"(abgelehnt: Startnummer fehlt, Turnier unverändert)"},
+        {"Rückzug zurück: für den Nachrücker ist etwas erfasst", [](Veranstaltung &v, auto &) { mitRueckzug(v, 7, true).wertungen[0].back()[0] = 1; }, rueckzug(2, false), R"(abgelehnt: Für Nr. 7 (nachgerückt) ist in dieser Runde schon etwas erfasst. Erst die Eingaben zu Nr. 7 löschen., Turnier unverändert)"},
+        {"Rückzug zurück: Nachrücker selbst zurückgezogen", [](Veranstaltung &v, auto &) { mitRueckzug(v, 7, true).ausfaelle.push_back({7, 0, Ausfallart::NichtAngetreten, true, "", {}}); }, rueckzug(2, false), R"(abgelehnt: Nr. 7 (nachgerückt) ist selbst ausgefallen. Erst den Rückzug von Nr. 7 zurücknehmen., Turnier unverändert)"},
+        {"Rückzug zurück: nur geprüft", [](Veranstaltung &v, auto &) { mitRueckzug(v, 7, true); }, rueckzug(2, true), R"(ja, Turnier unverändert)"},
+        {"Rückzug zurück: in die alte Gruppe", [](Veranstaltung &v, auto &) { mitRueckzug(v, 0, true); }, rueckzug(2, false), R"(ja
+Gericht: 1 2 3 4 5
+-- Runde 1
+Starter: 1 2 3 4 5 6
+Auslosung: [[1 2 3][4 5 6]][[1 2 3][4 5 6]][[1 2 3][4 5 6]][[1 2 3][4 5 6]][[1 2 3][4 5 6]]
+Wertungen: 5x6x5)"},
+        {"Rückzug zurück: anstelle des Nachrückers", [](Veranstaltung &v, auto &) { mitRueckzug(v, 7, true); }, rueckzug(2, false), R"(ja
+Gericht: 1 2 3 4 5
+-- Runde 1
+Starter: 1 2 3 4 5 6
+Auslosung: [[1 2 3][4 5 6]][[1 2 3][4 5 6]][[1 2 3][4 5 6]][[1 2 3][4 5 6]][[1 2 3][4 5 6]]
+Wertungen: 5x6x5)"},
+        {"Rückzug zurück: nicht gelost", [](Veranstaltung &v, auto &) { mitRueckzug(v, 7, false); }, rueckzug(2, false), R"(ja
+Gericht: 1 2 3 4 5
+-- Runde 1
+Starter: 1 2 3 4 5 6
+Wertungen: 5x6x5)"},
+        {"Rückzug zurück: inzwischen neu gelost", [](Veranstaltung &v, auto &) { Runde &r = mitRueckzug(v, 0, true); r.auslosung.gruppen.assign(5, {{1, 3, 4}, {5, 6}}); r.ausfaelle[0].gruppen.clear(); }, rueckzug(2, false), R"(ja
+Gericht: 1 2 3 4 5
+-- Runde 1
+Starter: 1 2 3 4 5 6
+Auslosung: [[1 3 4][2 5 6]][[1 3 4][2 5 6]][[1 3 4][2 5 6]][[1 3 4][2 5 6]][[1 3 4][2 5 6]]
+Wertungen: 5x6x5)"},
+        {"Rückzug zurück: Ausfall in einem Tanz", [](Veranstaltung &v, auto &) { Runde &r = mitRueckzug(v, 0, true); r.ausfaelle = {{4, 2, Ausfallart::Aufgabe, false, "", {}}}; }, rueckzug(4, false), R"(ja
+Gericht: 1 2 3 4 5
+-- Runde 1
+Starter: 1 2 3 4 5 6
+Auslosung: [[1 3][4 5 6]][[1 3][4 5 6]][[1 3][4 5 6]][[1 3][4 5 6]][[1 3][4 5 6]]
+Wertungen: 5x6x5)"},
+        {"Rückzug zurück: Startfolge nach Nummern", [](Veranstaltung &v, auto &) { Runde &r = mitRueckzug(v, 0, true); r.einzelvortrag = r.folgeNachNummer = true; loseStartfolge(v.turniere[0], 1, 0, {}); }, rueckzug(2, false), R"(ja
+Gericht: 1 2 3 4 5
+-- Runde 1
+Starter: 1 2 3 4 5 6
+Auslosung: [[6][5][4][3][2][1]][[6][5][4][3][2][1]][[6][5][4][3][2][1]][[6][5][4][3][2][1]][[6][5][4][3][2][1]]
+Wertungen: 5x6x5)"},
+    };
+    return l;
+}
+
+// Vorrunde mit 14 Paaren, `schnitt` weiter in die Zwischenrunde.
+Turnier &mitZwischenrunde(Veranstaltung &v, int schnitt)
+{
+    v = dtv(14);
+    Turnier &t = v.turniere[0];
+    gewerteteVorrunde(v, t, Ablaufschritt::Qualifikation);
+    t.runden[0].schnitt = schnitt;
+    t.runden[0].beendet = kUm15;
+    naechste(v, t, schnitt, Rundenart::Zwischenrunde, Ablaufschritt::Rundenermittlung);
+    return t;
+}
+
+// AJS-Runde mit acht Teams, vier weiter; je niedriger die Nummer, desto besser.
+Turnier &ajsZwischenrunde(Veranstaltung &v)
+{
+    v = wdsf("Synchro Small Team", "WDSF WM", 8, 10);
+    Turnier &t = v.turniere[0];
+    Runde &r = legeAn(v, t, Ablaufschritt::Qualifikation);
+    r.art = Rundenart::Zwischenrunde;
+    r.phasentyp = Phasentyp::Auswahl;
+    r.zuQualifizieren = r.schnitt = 4;
+    r.beendet = kUm15;
+    ajsWerte(t, r, 10);
+    for (AjsEintrag &x : r.ajs.wertungen)
+        x.wert1 = x.wert2 = 900 - 50 * x.startnummer;
+    Runde folge = r;
+    folge.art = Rundenart::Endrunde;
+    folge.phasentyp = Phasentyp::Platzierung;
+    folge.beendet.clear();
+    folge.startnummern = {1, 2, 3, 4};
+    folge.ajs.wertungen.clear();
+    t.runden.push_back(folge);
+    return t;
+}
+
+struct Korrekturfall {
+    const char *name;
+    Aufbau aufbau;
+    int runde;
+    bool offen;
+};
+
+const std::vector<Korrekturfall> &korrekturfaelle()
+{
+    static const std::vector<Korrekturfall> l{
+        {"keine Folgerunde", [](auto &, auto &) {}, 0, false},
+        {"negative Runde", [](Veranstaltung &v, auto &) { mitZwischenrunde(v, 12); }, -1, false},
+        {"passt", [](Veranstaltung &v, auto &) { mitZwischenrunde(v, 12); }, 0, false},
+        {"anderes Feld", [](Veranstaltung &v, auto &) { mitZwischenrunde(v, 12).runden[1].startnummern.back() = 14; }, 0, true},
+        {"anderes Feld, so gelassen", [](Veranstaltung &v, auto &) { Turnier &t = mitZwischenrunde(v, 12); t.runden[1].feldBehalten = t.runden[1].startnummern; t.runden[1].startnummern.back() = 14; }, 0, false},
+        {"Runde davor noch offen", [](Veranstaltung &v, auto &) { Turnier &t = mitZwischenrunde(v, 12); t.runden[1].startnummern.back() = 14; t.runden[0].beendet.clear(); }, 0, false},
+        {"Schnitt noch offen", [](Veranstaltung &v, auto &) { Turnier &t = mitZwischenrunde(v, 12); t.runden[1].startnummern.back() = 14; t.runden[0].schnitt = 0; }, 0, false},
+        {"alle weiter, Gleichstand aufgelöst", [](Veranstaltung &v, auto &) { Turnier &t = mitZwischenrunde(v, 12); t.runden[0].schnitt = 14; t.runden[1].startnummern = t.runden[0].startnummern; }, 0, true},
+        {"alle weiter, begründet", [](Veranstaltung &v, auto &) { Turnier &t = mitZwischenrunde(v, 12); t.runden[0].schnitt = 14; t.runden[0].schnittBegruendung = "Platz genug"; t.runden[1].startnummern = t.runden[0].startnummern; }, 0, false},
+        {"alle weiter, so gelassen", [](Veranstaltung &v, auto &) { Turnier &t = mitZwischenrunde(v, 12); t.runden[0].schnitt = 14; t.runden[1].startnummern = t.runden[1].feldBehalten = t.runden[0].startnummern; }, 0, false},
+        {"absolute Wertung: passt", [](Veranstaltung &v, auto &) { ajsZwischenrunde(v); }, 0, false},
+        {"absolute Wertung: anderes Feld", [](Veranstaltung &v, auto &) { ajsZwischenrunde(v).runden[1].startnummern = {1, 2, 3, 5}; }, 0, true},
+        {"absolute Wertung: noch offen", [](Veranstaltung &v, auto &) { Turnier &t = ajsZwischenrunde(v); t.runden[1].startnummern = {1, 2, 3, 5}; t.runden[0].beendet.clear(); }, 0, false},
+        {"absolute Wertung: nur einer weiter", [](Veranstaltung &v, auto &) { Turnier &t = ajsZwischenrunde(v); t.runden[1].startnummern = {5}; t.runden[0].schnitt = 1; }, 0, false},
+        {"absolute Wertung: Wertung fehlt", [](Veranstaltung &v, auto &) { Turnier &t = ajsZwischenrunde(v); t.runden[1].startnummern = {1, 2, 3, 5}; t.runden[0].ajs.wertungen.pop_back(); }, 0, false},
+        {"absolute Wertung: Gleichstand an der Grenze", [](Veranstaltung &v, auto &) {
+            for (AjsEintrag &x : ajsZwischenrunde(v).runden[0].ajs.wertungen)
+                x.wert1 = x.wert2 = x.startnummer > 3 ? 600 : 800;
+        }, 0, true},
+        {"absolute Wertung: Gleichstand, so gelassen", [](Veranstaltung &v, auto &) {
+            Turnier &t = ajsZwischenrunde(v);
+            for (AjsEintrag &x : t.runden[0].ajs.wertungen)
+                x.wert1 = x.wert2 = x.startnummer > 3 ? 600 : 800;
+            t.runden[1].feldBehalten = {1, 2, 3, 4};
+        }, 0, false},
+        {"absolute Wertung: alle weiter, Schnitt nach Punkten", [](Veranstaltung &v, auto &) { Turnier &t = ajsZwischenrunde(v); t.runden[0].schnitt = 8; t.runden[1].startnummern = t.runden[0].startnummern; }, 0, false},
+        {"absolute Wertung: alle weiter, alle gleich", [](Veranstaltung &v, auto &) {
+            Turnier &t = ajsZwischenrunde(v);
+            for (AjsEintrag &x : t.runden[0].ajs.wertungen)
+                x.wert1 = x.wert2 = 700;
+            t.runden[0].schnitt = 8;
+            t.runden[1].startnummern = t.runden[0].startnummern;
+        }, 0, false},
+    };
+    return l;
+}
+
 } // namespace
 
 class TstAblauftexte : public QObject
@@ -1402,6 +2031,49 @@ private slots:
         QVERIFY2(legeNaechsteRundeAn(t, 0, q, Rundenart::Endrunde, regelnDesTurniers(v, t), &f), f.c_str());
         QCOMPARE(t.runden.size(), std::size_t(2));
         vergleiche(alsText(t.runden[1]), R"(Endrunde, Starter 1 2 3 4 5 6 7 8 9 10 11 12, Kreuzvorgabe 0, Eingabeart 0, Maske 1, Phase endrunde, aus Runde 0, Bezeichnung , Plätze 5x12)");
+    }
+
+    // --- Eingriffe: was danach im Turnier steht; abgelehnt oder nur geprüft bleibt es, wie es war ---
+
+    void eingriff_data()
+    {
+        QTest::addColumn<int>("nr");
+        for (std::size_t i = 0; i < eingriffe().size(); ++i)
+            QTest::newRow(eingriffe()[i].name) << static_cast<int>(i);
+    }
+    void eingriff()
+    {
+        QFETCH(int, nr);
+        const Eingriff &e = eingriffe()[static_cast<std::size_t>(nr)];
+        Veranstaltung v = dtv(6);
+        e.aufbau(v, v.turniere[0]);
+        Turnier &t = v.turniere[0];
+        const QJsonObject vorher = turnierNachJson(t);
+        const std::string ist = e.tat(v, t);
+        if (turnierNachJson(t) == vorher)
+            vergleiche(ist + ", Turnier unverändert", e.erwartet);
+        else
+            vergleiche(ist + zustand(t), e.erwartet);
+        QVERIFY(ist.rfind("abgelehnt", 0) != 0 || turnierNachJson(t) == vorher);
+        for (int i = 0; i + 1 < vorher["runden"].toArray().size(); ++i)
+            QCOMPARE(turnierNachJson(t)["runden"][i], vorher["runden"][i]); // frühere Runden bleiben
+    }
+
+    // --- Passt das Feld nach einer Korrektur noch? ---
+
+    void korrektur_data()
+    {
+        QTest::addColumn<int>("nr");
+        for (std::size_t i = 0; i < korrekturfaelle().size(); ++i)
+            QTest::newRow(korrekturfaelle()[i].name) << static_cast<int>(i);
+    }
+    void korrektur()
+    {
+        QFETCH(int, nr);
+        const Korrekturfall &f = korrekturfaelle()[static_cast<std::size_t>(nr)];
+        Veranstaltung v = dtv(6);
+        f.aufbau(v, v.turniere[0]);
+        QCOMPARE(feldNachKorrekturOffen(v.turniere[0], f.runde, regelnDesTurniers(v, v.turniere[0])), f.offen);
     }
 
     // --- Zeilen der Qualifikation ---
