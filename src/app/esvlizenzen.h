@@ -91,6 +91,8 @@ public:
 
 private:
     using Antwort = std::function<void(const QString &, const Ergebnis &)>;
+    void frageEinzeln(const QString &id, int jahr, bool passt, const Ergebnis &ort, const Antwort &antwort);
+    void antworteOhneEsv(const QStringList &ids, int jahr, const EsvBestand *bestand, const QString &grund, const Antwort &antwort);
     int verteile(const QStringList &ids, int jahr, const Umfang &umfang, const EsvBestand &bestand, std::optional<bool> zugang, const Antwort &antwort);
     void antworteGleich(const QString &id, const Ergebnis &e, const Antwort &antwort);
     bool oeffneZugang(bool rueckfrage);
@@ -146,6 +148,7 @@ private:
         EsvLizenztraeger daten;
     };
     void fuelle();
+    QStringList bereiteAbrufVor(EsvIdPruefer::Umfang &umfang);
     void rufeAb(bool frisch);
     void zeigeAntwort(int zeile, const EsvIdPruefer::Ergebnis &e);
     void beende(const QDate &stand, const QString &jahrhinweis);

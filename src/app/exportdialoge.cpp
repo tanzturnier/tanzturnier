@@ -1037,50 +1037,58 @@ QString ohnePunkt(QString s)
 }
 } // namespace
 
+// Kopfzeile, wenn es mehrere Betroffene sind; `schluessel` beginnt mit ihrer Art („Startnummer“).
+void EsvDialog::betitele(Gruppe &g, const QString &schluessel)
+{
+    if (g.eintraege.size() <= 1) {
+        g.eintraege.clear(); // Einzelbefund: voller Text, nichts aufzuklappen
+        return;
+    }
+    const QString gruppe = schluessel.section(QChar(0x1f), 0, 0);
+    const int n = static_cast<int>(g.eintraege.size());
+    if (g.erlaeuterung.startsWith(QLatin1String("DTV-ID fehlt")))
+        g.titel = gruppe == QLatin1String("Startnummer")
+                      ? tr("%1 Personen in Paaren fehlt die DTV-ID").arg(n)
+                      : tr("%1 fehlt die DTV-ID").arg(mehrzahl(gruppe, n));
+    else
+        g.titel = tr("%1 – bei %2").arg(ohnePunkt(artText(g.erlaeuterung)), mehrzahl(gruppe, n));
+}
+
+QList<EsvDialog::Gruppe> EsvDialog::gruppenDerSchwere(esv::Schwere s) const
+{
+    QList<Gruppe> gruppen;
+    QStringList schluessel;
+    for (const esv::Befund &b : m_befunde) {
+        if (b.schwere != s)
+            continue;
+        const Zerlegung z = zerlege(b.text);
+        const QString k = z.ok ? z.gruppe + QChar(0x1f) + z.art : QString();
+        const int i = z.ok ? static_cast<int>(schluessel.indexOf(k)) : -1;
+        if (i >= 0) {
+            gruppen[i].eintraege << z.betroffen;
+            continue;
+        }
+        Gruppe g;
+        g.schwere = s;
+        g.titel = b.text;
+        g.erlaeuterung = z.ok ? z.art : QString();
+        g.ziel = z.ok ? z.ziel : zielFuer(b.text);
+        if (z.ok)
+            g.eintraege << z.betroffen;
+        gruppen << g; // Kopfzeile wird unten gesetzt, wenn es mehrere Betroffene sind
+        schluessel << k;
+    }
+    for (int i = 0; i < gruppen.size(); ++i)
+        betitele(gruppen[i], schluessel[i]);
+    return gruppen;
+}
+
 void EsvDialog::gruppiere()
 {
     m_gruppen.clear();
     // Fehler zuerst, innerhalb einer Schwere in der Reihenfolge des ersten Auftretens.
-    for (esv::Schwere s : {esv::Schwere::Fehler, esv::Schwere::Hinweis}) {
-        QList<Gruppe> gruppen;
-        QStringList schluessel;
-        for (const esv::Befund &b : m_befunde) {
-            if (b.schwere != s)
-                continue;
-            const Zerlegung z = zerlege(b.text);
-            const QString k = z.ok ? z.gruppe + QChar(0x1f) + z.art : QString();
-            const int i = z.ok ? static_cast<int>(schluessel.indexOf(k)) : -1;
-            if (i >= 0) {
-                gruppen[i].eintraege << z.betroffen;
-                continue;
-            }
-            Gruppe g;
-            g.schwere = s;
-            g.titel = b.text;
-            g.erlaeuterung = z.ok ? z.art : QString();
-            g.ziel = z.ok ? z.ziel : zielFuer(b.text);
-            if (z.ok)
-                g.eintraege << z.betroffen;
-            gruppen << g; // Kopfzeile wird unten gesetzt, wenn es mehrere Betroffene sind
-            schluessel << k;
-        }
-        for (int i = 0; i < gruppen.size(); ++i) {
-            Gruppe &g = gruppen[i];
-            if (g.eintraege.size() <= 1) {
-                g.eintraege.clear(); // Einzelbefund: voller Text, nichts aufzuklappen
-                continue;
-            }
-            const QString gruppe = schluessel[i].section(QChar(0x1f), 0, 0);
-            const int n = static_cast<int>(g.eintraege.size());
-            if (g.erlaeuterung.startsWith(QLatin1String("DTV-ID fehlt")))
-                g.titel = gruppe == QLatin1String("Startnummer")
-                              ? tr("%1 Personen in Paaren fehlt die DTV-ID").arg(n)
-                              : tr("%1 fehlt die DTV-ID").arg(mehrzahl(gruppe, n));
-            else
-                g.titel = tr("%1 – bei %2").arg(ohnePunkt(artText(g.erlaeuterung)), mehrzahl(gruppe, n));
-        }
-        m_gruppen << gruppen;
-    }
+    for (esv::Schwere s : {esv::Schwere::Fehler, esv::Schwere::Hinweis})
+        m_gruppen << gruppenDerSchwere(s);
 }
 
 void EsvDialog::zeigeGruppen()
@@ -1268,6 +1276,61 @@ bool EsvDialog::lizenzVorhanden()
     return false;
 }
 
+QString EsvDialog::sendehindernis(const esv::Ergebnisdatei &d) const
+{
+    // Der Titel kann sich bei offenem Dialog ändern (Mehrplatzbetrieb), der Knopf allein genügt nicht.
+    if (const QString sperre = esvTestsperre(m_v); !sperre.isEmpty())
+        return sperre;
+    if (!d.turnierId)
+        return tr("Senden nicht möglich: Dem Turnier fehlt die ESV-Turniernummer (Turnierdaten, Feld Turniernummer).");
+    if (!m_v.turniere[static_cast<size_t>(m_turnier)].ausEsv) // docs/anforderungen-dtv.md 1.1
+        return tr("Senden nicht möglich: Das Turnier ist von Hand angelegt. Die ESV nimmt nur Ergebnisse von Turnieren an, die aus "
+                  "der ESV übernommen wurden (Veranstaltungsauswahl, „Aus der ESV …“).");
+    if (const QString grund = m_art == Art::Ergebnis ? esv::uploadSperre(m_v, m_turnier, d.endergebnis) : QString(); !grund.isEmpty())
+        return tr("Senden nicht möglich: %1").arg(kernText(grund));
+    return {};
+}
+
+bool EsvDialog::bestaetigeSenden(const esv::Ergebnisdatei &d)
+{
+    const QString ziel = esvAdresse();
+    QString frage;
+    if (m_art != Art::Ergebnis)
+        frage = tr("Ausfallmeldung für ESV-Turnier %1 an %2 senden?").arg(*d.turnierId).arg(ziel);
+    else if (d.endergebnis)
+        frage = tr("Endergebnis für ESV-Turnier %1 an %2 senden?\n\nBis vier Stunden nach Turnierende lässt es sich "
+                   "korrigieren und noch einmal hochladen, solange es in der ESV nicht bestätigt ist.")
+                    .arg(*d.turnierId).arg(ziel);
+    else
+        frage = tr("Zwischenstand für ESV-Turnier %1 an %2 senden?").arg(*d.turnierId).arg(ziel);
+    if (hatFehler())
+        frage += QStringLiteral("\n\n") + tr("Die Prüfung meldet Fehler; die ESV nimmt die Daten so voraussichtlich nicht an.");
+    if (exportErsatz().rueckfrage)
+        return exportErsatz().rueckfrage(windowTitle(), frage);
+    return Systemmeldung::question(this, tr("An die ESV senden"), frage, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes;
+}
+
+void EsvDialog::zeigeAntwort(const EsvErgebnis<EsvAntwort> &e, qsizetype bytes)
+{
+    m_sendet = false;
+    m_gesendet = e.ok();
+    m_angenommen = m_angenommen || e.ok();
+    if (e.ok()) {
+        m_status->setText(esc(tr("Von der ESV angenommen (%1 Bytes, Code %2).").arg(bytes).arg(e.wert.code)));
+    } else {
+        // Mit HTTP 2xx, aber ohne Antwortobjekt der ESV ist offen, ob sie angenommen hat; der Text sagt es.
+        const bool offen = e.fehler.art == EsvFehler::Art::Antwort && e.fehler.code >= 200 && e.fehler.code < 300;
+        QString text = offen ? tr("Keine Bestätigung: %1").arg(e.fehler.text) : tr("Nicht angenommen: %1").arg(e.fehler.text);
+        if (!e.fehler.detail.isEmpty())
+            text += QLatin1Char(' ') + tr("Angabe der ESV: %1").arg(e.fehler.detail);
+        // Bei einem Netzfehler ist offen, ob die Daten ankamen.
+        if (e.fehler.art == EsvFehler::Art::Netz)
+            text += QLatin1Char(' ') + tr("Ob die Daten ankamen, ist offen; bitte im Portal nachsehen, bevor erneut gesendet wird.");
+        m_status->setText(fehlerSpan(esc(text)));
+    }
+    aktualisiereKnopf();
+}
+
 bool EsvDialog::sende()
 {
     if (!m_senden->isEnabled() || m_sendet)
@@ -1278,16 +1341,8 @@ bool EsvDialog::sende()
         m_status->setText(fehlerSpan(esc(text)));
         return false;
     };
-    // Der Titel kann sich bei offenem Dialog ändern (Mehrplatzbetrieb), der Knopf allein genügt nicht.
-    if (const QString sperre = esvTestsperre(m_v); !sperre.isEmpty())
-        return fehler(sperre);
-    if (!d.turnierId)
-        return fehler(tr("Senden nicht möglich: Dem Turnier fehlt die ESV-Turniernummer (Turnierdaten, Feld Turniernummer)."));
-    if (!m_v.turniere[static_cast<size_t>(m_turnier)].ausEsv) // docs/anforderungen-dtv.md 1.1
-        return fehler(tr("Senden nicht möglich: Das Turnier ist von Hand angelegt. Die ESV nimmt nur Ergebnisse von Turnieren an, die aus "
-                         "der ESV übernommen wurden (Veranstaltungsauswahl, „Aus der ESV …“)."));
-    if (const QString grund = ergebnis ? esv::uploadSperre(m_v, m_turnier, d.endergebnis) : QString(); !grund.isEmpty())
-        return fehler(tr("Senden nicht möglich: %1").arg(kernText(grund)));
+    if (const QString text = sendehindernis(d); !text.isEmpty())
+        return fehler(text);
     if (!lizenzVorhanden())
         return false;
     if (!m_client)
@@ -1296,23 +1351,7 @@ bool EsvDialog::sende()
     if (!richteEsvEin(*m_client, true, &grund))
         return fehler(tr("Senden nicht möglich: %1").arg(grund));
 
-    const QString ziel = esvAdresse();
-    QString frage;
-    if (!ergebnis)
-        frage = tr("Ausfallmeldung für ESV-Turnier %1 an %2 senden?").arg(*d.turnierId).arg(ziel);
-    else if (d.endergebnis)
-        frage = tr("Endergebnis für ESV-Turnier %1 an %2 senden?\n\nBis vier Stunden nach Turnierende lässt es sich "
-                   "korrigieren und noch einmal hochladen, solange es in der ESV nicht bestätigt ist.")
-                    .arg(*d.turnierId).arg(ziel);
-    else
-        frage = tr("Zwischenstand für ESV-Turnier %1 an %2 senden?").arg(*d.turnierId).arg(ziel);
-    if (hatFehler())
-        frage += QStringLiteral("\n\n") + tr("Die Prüfung meldet Fehler; die ESV nimmt die Daten so voraussichtlich nicht an.");
-    const bool ja = exportErsatz().rueckfrage ? exportErsatz().rueckfrage(windowTitle(), frage)
-                                              : Systemmeldung::question(this, tr("An die ESV senden"), frage,
-                                                                        QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
-                                                    == QMessageBox::Yes;
-    if (!ja)
+    if (!bestaetigeSenden(d))
         return false;
 
     m_sendet = true;
@@ -1320,25 +1359,7 @@ bool EsvDialog::sende()
     m_status->setText(esc(tr("Sende an die ESV …")));
     aktualisiereKnopf();
     const qsizetype bytes = d.daten.size();
-    const auto fertig = [this, bytes](const EsvErgebnis<EsvAntwort> &e) {
-        m_sendet = false;
-        m_gesendet = e.ok();
-        m_angenommen = m_angenommen || e.ok();
-        if (e.ok()) {
-            m_status->setText(esc(tr("Von der ESV angenommen (%1 Bytes, Code %2).").arg(bytes).arg(e.wert.code)));
-        } else {
-            // Mit HTTP 2xx, aber ohne Antwortobjekt der ESV ist offen, ob sie angenommen hat; der Text sagt es.
-            const bool offen = e.fehler.art == EsvFehler::Art::Antwort && e.fehler.code >= 200 && e.fehler.code < 300;
-            QString text = offen ? tr("Keine Bestätigung: %1").arg(e.fehler.text) : tr("Nicht angenommen: %1").arg(e.fehler.text);
-            if (!e.fehler.detail.isEmpty())
-                text += QLatin1Char(' ') + tr("Angabe der ESV: %1").arg(e.fehler.detail);
-            // Bei einem Netzfehler ist offen, ob die Daten ankamen.
-            if (e.fehler.art == EsvFehler::Art::Netz)
-                text += QLatin1Char(' ') + tr("Ob die Daten ankamen, ist offen; bitte im Portal nachsehen, bevor erneut gesendet wird.");
-            m_status->setText(fehlerSpan(esc(text)));
-        }
-        aktualisiereKnopf();
-    };
+    const auto fertig = [this, bytes](const EsvErgebnis<EsvAntwort> &e) { zeigeAntwort(e, bytes); };
     if (ergebnis)
         m_client->sendeErgebnis(*d.turnierId, d.daten, fertig);
     else

@@ -550,6 +550,68 @@ void HtmlExportDialog::nimmVomServer()
                   });
 }
 
+void HtmlExportDialog::merkeHochladen(const UploadAbgleich &a, const QString &ziel)
+{
+    setzeBeschaeftigt(false, {});
+    m_ergebnis.server = ziel;
+    m_ergebnis.hochgeladen = a.hochgeladen;
+    m_ergebnis.serverEntfernt = a.entfernt;
+    HtmlExportErgebnis lauf = m_ergebnis;
+    lauf.ok = lauf.ok && !a.fehler;
+    merkeExport(m_v.kennung, lauf,
+                a.fehler ? tr("Hochladen nach %1 gescheitert: %2").arg(ziel, kernText(a.fehler.text))
+                         : tr("von Hand hochgeladen nach %1").arg(ziel));
+    zeigeLiveStand();
+}
+
+void HtmlExportDialog::meldeHochgeladen(const UploadAbgleich &a, const QString &ziel)
+{
+    if (m_unterverzeichnis->text().isEmpty() && m_anhaengen->isChecked())
+        m_unterverzeichnis->setText(uploadVerzeichnisName(QString::fromStdString(m_v.titel)));
+    m_hochladenStand->setText(tr("Hochgeladen."));
+    m_bericht->append(normal(tr("Hochgeladen nach %1: %2 Dateien übertragen, %3 auf dem Server "
+                                "entfernt.")
+                                 .arg(ziel)
+                                 .arg(a.hochgeladen.size())
+                                 .arg(a.entfernt.size())));
+    const QString adresse = uploadWebadresse(zugang(), QString::fromStdString(m_v.titel));
+    m_bericht->append(adresse.isEmpty()
+                          ? normal(tr("Ob die Seiten im Internet zu sehen sind, zeigt nur der Browser: Tragen Sie unter "
+                                      "„Hochladen“ die Adresse im Internet ein und wählen Sie „Ansehen“."))
+                          : QStringLiteral("<p>%1 <a href=\"%2\">%2</a></p>").arg(tr("Im Internet:").toHtmlEscaped(), adresse.toHtmlEscaped()));
+}
+
+bool HtmlExportDialog::fragtUeberschreiben(const QString &grund)
+{
+    const QString titel = tr("Zielverzeichnis gehört nicht zu diesem Export");
+    const QString frage = grund + QStringLiteral("\n\n")
+                          + tr("Trotzdem überschreiben? Gleichnamige Dateien dort (z. B. index.html) gehen verloren.");
+    if (exportErsatz().rueckfrage)
+        return exportErsatz().rueckfrage(titel, frage);
+    QMessageBox box(QMessageBox::Warning, titel, frage, QMessageBox::NoButton, this);
+    QPushButton *jaKnopf = box.addButton(tr("Trotzdem überschreiben"), QMessageBox::DestructiveRole);
+    QPushButton *nein = box.addButton(tr("Abbrechen"), QMessageBox::RejectRole);
+    box.setDefaultButton(nein);
+    box.setEscapeButton(nein);
+    alsSheet(&box);
+    Systemmeldung::zeige(box, titel);
+    return box.clickedButton() == jaKnopf;
+}
+
+void HtmlExportDialog::meldeHochladefehler(const UploadAbgleich &a, const QString &ziel, const QString &ordner, const QString &fpVorher)
+{
+    m_hochladenStand->setText(tr("Hochladen gescheitert."));
+    QString text = tr("Hochladen nach %1 gescheitert: %2").arg(ziel, kernText(a.fehler.text));
+    if (!a.offen.isEmpty())
+        text += QLatin1Char(' ')
+                + tr("%1 Dateien nicht übertragen; der nächste Export holt sie nach.").arg(a.offen.size());
+    m_bericht->append(rot(text));
+    if (a.fehler.art == UploadFehler::Art::HostschluesselGeaendert)
+        holeUndBestaetigeHostschluessel(fpVorher, [this, ordner] { starteHochladen(ordner); });
+    if (a.fehler.art == UploadFehler::Art::FremderInhalt && fragtUeberschreiben(kernText(a.fehler.text)))
+        starteHochladen(ordner, true);
+}
+
 void HtmlExportDialog::starteHochladen(const QString &ordner, bool ueberschreiben)
 {
     const UploadZugang z = zugang();
@@ -576,61 +638,12 @@ void HtmlExportDialog::starteHochladen(const QString &ordner, bool ueberschreibe
     m_laedtHoch = true;
     m_abbrechenAktion = [ziel] { ziel->abbrechen(); };
     imHintergrund([ziel, ordner, lokal] { return ziel->gleicheAb(ordner, lokal); },
-                  [this, ziel, ordner, fpVorher](const UploadAbgleich &a) {
-                      setzeBeschaeftigt(false, {});
-                      m_ergebnis.server = ziel->beschreibung();
-                      m_ergebnis.hochgeladen = a.hochgeladen;
-                      m_ergebnis.serverEntfernt = a.entfernt;
-                      HtmlExportErgebnis lauf = m_ergebnis;
-                      lauf.ok = lauf.ok && !a.fehler;
-                      merkeExport(m_v.kennung, lauf,
-                                  a.fehler ? tr("Hochladen nach %1 gescheitert: %2").arg(ziel->beschreibung(), kernText(a.fehler.text))
-                                           : tr("von Hand hochgeladen nach %1").arg(ziel->beschreibung()));
-                      zeigeLiveStand();
-                      if (!a.fehler) {
-                          if (m_unterverzeichnis->text().isEmpty() && m_anhaengen->isChecked())
-                              m_unterverzeichnis->setText(uploadVerzeichnisName(QString::fromStdString(m_v.titel)));
-                          m_hochladenStand->setText(tr("Hochgeladen."));
-                          m_bericht->append(normal(tr("Hochgeladen nach %1: %2 Dateien übertragen, %3 auf dem Server "
-                                                      "entfernt.")
-                                                       .arg(ziel->beschreibung())
-                                                       .arg(a.hochgeladen.size())
-                                                       .arg(a.entfernt.size())));
-                          const QString adresse = uploadWebadresse(zugang(), QString::fromStdString(m_v.titel));
-                          m_bericht->append(adresse.isEmpty()
-                                                ? normal(tr("Ob die Seiten im Internet zu sehen sind, zeigt nur der Browser: Tragen Sie unter "
-                                                            "„Hochladen“ die Adresse im Internet ein und wählen Sie „Ansehen“."))
-                                                : QStringLiteral("<p>%1 <a href=\"%2\">%2</a></p>").arg(tr("Im Internet:").toHtmlEscaped(), adresse.toHtmlEscaped()));
-                          return;
-                      }
-                      m_hochladenStand->setText(tr("Hochladen gescheitert."));
-                      QString text = tr("Hochladen nach %1 gescheitert: %2").arg(ziel->beschreibung(), kernText(a.fehler.text));
-                      if (!a.offen.isEmpty())
-                          text += QLatin1Char(' ')
-                                  + tr("%1 Dateien nicht übertragen; der nächste Export holt sie nach.").arg(a.offen.size());
-                      m_bericht->append(rot(text));
-                      if (a.fehler.art == UploadFehler::Art::HostschluesselGeaendert)
-                          holeUndBestaetigeHostschluessel(fpVorher, [this, ordner] { starteHochladen(ordner); });
-                      if (a.fehler.art == UploadFehler::Art::FremderInhalt) {
-                          const QString titel = tr("Zielverzeichnis gehört nicht zu diesem Export");
-                          const QString frage = kernText(a.fehler.text) + QStringLiteral("\n\n")
-                                                + tr("Trotzdem überschreiben? Gleichnamige Dateien dort (z. B. index.html) gehen verloren.");
-                          bool ja = false;
-                          if (exportErsatz().rueckfrage) {
-                              ja = exportErsatz().rueckfrage(titel, frage);
-                          } else {
-                              QMessageBox box(QMessageBox::Warning, titel, frage, QMessageBox::NoButton, this);
-                              QPushButton *jaKnopf = box.addButton(tr("Trotzdem überschreiben"), QMessageBox::DestructiveRole);
-                              QPushButton *nein = box.addButton(tr("Abbrechen"), QMessageBox::RejectRole);
-                              box.setDefaultButton(nein);
-                              box.setEscapeButton(nein);
-                              alsSheet(&box);
-                              Systemmeldung::zeige(box, titel);
-                              ja = box.clickedButton() == jaKnopf;
-                          }
-                          if (ja)
-                              starteHochladen(ordner, true);
-                      }
+                  [this, name = ziel->beschreibung(), ordner, fpVorher](const UploadAbgleich &a) {
+                      merkeHochladen(a, name);
+                      if (!a.fehler)
+                          meldeHochgeladen(a, name);
+                      else
+                          meldeHochladefehler(a, name, ordner, fpVorher);
                   });
 }
 

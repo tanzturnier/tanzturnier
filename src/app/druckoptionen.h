@@ -121,6 +121,9 @@ public:
     QComboBox *sprache() const { return m_sprache; }
 
 private:
+    std::vector<const Turnier *> gewaehlteTurniere() const;
+    void stelleVorlageEin();
+    QString druckumfang(const Veranstaltung &v, int blaetter, const std::vector<const Turnier *> &turniere) const;
     void aktualisiere();
     const Veranstaltung &m_v;
     QComboBox *m_turnier, *m_auswahl, *m_sprache;

@@ -441,23 +441,34 @@ Startnummernauftrag StartnummernDialog::auftrag() const
     return a;
 }
 
-void StartnummernDialog::aktualisiere()
+namespace {
+
+std::size_t starterMitNummer(const std::vector<const Turnier *> &turniere, int nummer)
 {
-    const int art = m_auswahl->currentIndex();
-    // Starterbezeichnung (Schritt 8): gewähltes Turnier, bei „alle“ nur eine
-    // gemeinsame abweichende Bezeichnung; sonst „Paare“.
+    std::set<int> starter; // derselbe Starter an zwei Tagen ist kein Fall für den Hinweis
+    for (const Turnier *t : turniere)
+        for (const Meldung &m : t->meldungen)
+            if (m.startnummer == nummer && m.status != Meldestatus::Abgemeldet)
+                starter.insert(m.starterId);
+    return starter.size();
+}
+
+} // namespace
+
+std::vector<const Turnier *> StartnummernDialog::gewaehlteTurniere() const
+{
     std::vector<const Turnier *> turniere;
-    {
-        const int ti = m_turnier->currentData().toInt();
-        const std::string tag = m_turnier->currentData(Qt::UserRole + 1).toString().toStdString();
-        for (int i = 0; i < static_cast<int>(m_v.turniere.size()); ++i)
-            if (ti < 0 ? tag.empty() || nummerntag(m_v, m_v.turniere[static_cast<size_t>(i)]) == tag : i == ti)
-                turniere.push_back(&m_v.turniere[static_cast<size_t>(i)]);
-        m_auswahl->setItemText(1, starterTextGemeinsam(m_v, turniere, tr("Nur anwesende Paare")));
-    }
-    m_von->setEnabled(art == 2);
-    m_bis->setEnabled(art == 2);
-    m_nummer->setEnabled(art == 3);
+    const int ti = m_turnier->currentData().toInt();
+    const std::string tag = m_turnier->currentData(Qt::UserRole + 1).toString().toStdString();
+    for (int i = 0; i < static_cast<int>(m_v.turniere.size()); ++i)
+        if (ti < 0 ? tag.empty() || nummerntag(m_v, m_v.turniere[static_cast<size_t>(i)]) == tag : i == ti)
+            turniere.push_back(&m_v.turniere[static_cast<size_t>(i)]);
+    return turniere;
+}
+
+// Was die gewählte Vorlage zulässt: Blattgröße, Kopf- und Fußzeile, Bild.
+void StartnummernDialog::stelleVorlageEin()
+{
     const std::string wahl = m_layout->kennung().toStdString();
     const bool vorlage = istStartnummernVorlage(wahl);
     const bool werbung = hatWerbeflaeche(wahl);
@@ -472,35 +483,44 @@ void StartnummernDialog::aktualisiere()
     m_bildWahl->setText(bild ? tr("Anderes Bild …") : tr("Bild wählen …"));
     m_bildWahl->setEnabled(werbung);
     m_bildWeg->setEnabled(werbung && bild);
+}
+
+QString StartnummernDialog::druckumfang(const Veranstaltung &v, int blaetter, const std::vector<const Turnier *> &turniere) const
+{
+    const std::vector<int> ausserhalb = nummernAusserhalbWdsf(v, auftrag());
+    const size_t anzahl = startnummernFuer(m_v, auftrag()).size();
+    QStringList zeilen{tr("%1 Startnummern auf %2 Blatt").arg(anzahl).arg(blaetter)};
+    if (!ausserhalb.empty())
+        zeilen << tr("WDSF: Startnummern haben zwei bis drei Ziffern. Nicht zulässig: %1. Für diese Starter eine andere "
+                     "Vorlage wählen.")
+                      .arg(ausserhalb.size() == 1
+                               ? QString::number(ausserhalb.front())
+                               : tr("%1 und %2 weitere").arg(ausserhalb.front()).arg(ausserhalb.size() - 1));
+    if (m_auswahl->currentIndex() == 3 && anzahl > 1 && starterMitNummer(turniere, m_nummer->value()) > 1)
+        zeilen << (istWdsfVorlage(m_layout->kennung().toStdString())
+                       ? tr("Nr. %1 tragen mehrere Starter (Paar und Solist, an verschiedenen Tagen oder in verschiedenen "
+                            "Turnieren). Gedruckt wird ein Blatt für jeden; auf WDSF-Karten steht nur die Nummer.")
+                       : tr("Nr. %1 tragen mehrere Starter (Paar und Solist, an verschiedenen Tagen oder in verschiedenen "
+                            "Turnieren). Gedruckt wird ein Blatt für jeden, unterschieden in der Fußzeile."))
+                      .arg(m_nummer->value());
+    return zeilen.join(QLatin1Char('\n'));
+}
+
+void StartnummernDialog::aktualisiere()
+{
+    const int art = m_auswahl->currentIndex();
+    // Starterbezeichnung (Schritt 8): gewähltes Turnier, bei „alle“ nur eine
+    // gemeinsame abweichende Bezeichnung; sonst „Paare“.
+    const std::vector<const Turnier *> turniere = gewaehlteTurniere();
+    m_auswahl->setItemText(1, starterTextGemeinsam(m_v, turniere, tr("Nur anwesende Paare")));
+    m_von->setEnabled(art == 2);
+    m_bis->setEnabled(art == 2);
+    m_nummer->setEnabled(art == 3);
+    stelleVorlageEin();
     Veranstaltung v = m_v; // samt der hier im Designer übernommenen Layouts
     uebernimm(v, true);
     const Dokument d = startnummern(v, auftrag());
-    const std::vector<int> ausserhalb = nummernAusserhalbWdsf(v, auftrag());
-    if (!d.fehler.isEmpty())
-        m_info->setText(kernText(d.fehler));
-    else {
-        const size_t anzahl = startnummernFuer(m_v, auftrag()).size();
-        QStringList zeilen{tr("%1 Startnummern auf %2 Blatt").arg(anzahl).arg(d.freieSeiten.size())};
-        if (!ausserhalb.empty())
-            zeilen << tr("WDSF: Startnummern haben zwei bis drei Ziffern. Nicht zulässig: %1. Für diese Starter eine andere "
-                         "Vorlage wählen.")
-                          .arg(ausserhalb.size() == 1
-                                   ? QString::number(ausserhalb.front())
-                                   : tr("%1 und %2 weitere").arg(ausserhalb.front()).arg(ausserhalb.size() - 1));
-        std::set<int> starter; // derselbe Starter an zwei Tagen ist kein Fall für den Hinweis
-        for (const Turnier *t : turniere)
-            for (const Meldung &m : t->meldungen)
-                if (m.startnummer == m_nummer->value() && m.status != Meldestatus::Abgemeldet)
-                    starter.insert(m.starterId);
-        if (art == 3 && anzahl > 1 && starter.size() > 1)
-            zeilen << (istWdsfVorlage(wahl)
-                           ? tr("Nr. %1 tragen mehrere Starter (Paar und Solist, an verschiedenen Tagen oder in verschiedenen "
-                                "Turnieren). Gedruckt wird ein Blatt für jeden; auf WDSF-Karten steht nur die Nummer.")
-                           : tr("Nr. %1 tragen mehrere Starter (Paar und Solist, an verschiedenen Tagen oder in verschiedenen "
-                                "Turnieren). Gedruckt wird ein Blatt für jeden, unterschieden in der Fußzeile."))
-                          .arg(m_nummer->value());
-        m_info->setText(zeilen.join(QLatin1Char('\n')));
-    }
+    m_info->setText(d.fehler.isEmpty() ? druckumfang(v, static_cast<int>(d.freieSeiten.size()), turniere) : kernText(d.fehler));
 }
 
 // --- Urkunden -------------------------------------------------------------------

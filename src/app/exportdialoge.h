@@ -46,6 +46,9 @@ class QTextBrowser;
 namespace tz {
 
 class EsvClient;
+struct EsvAntwort;
+template <typename T>
+struct EsvErgebnis;
 
 // Antwort auf „Zum Senden fehlt eine Programmlizenz“.
 enum class Lizenzwahl { Abbrechen, Eintragen, DateiSpeichern };
@@ -138,6 +141,10 @@ private:
     void holeUndBestaetigeHostschluessel(const QString &alter, std::function<void()> danach);
     void pruefeAnmeldung();
     void starteHochladen(const QString &ordner, bool ueberschreiben = false);
+    void merkeHochladen(const UploadAbgleich &a, const QString &ziel);
+    void meldeHochgeladen(const UploadAbgleich &a, const QString &ziel);
+    bool fragtUeberschreiben(const QString &grund);
+    void meldeHochladefehler(const UploadAbgleich &a, const QString &ziel, const QString &ordner, const QString &fpVorher);
     void setzeBeschaeftigt(bool an, const QString &text);
     // Arbeit im Hintergrund-Thread, Ergebnis zurück im Thread der Oberfläche.
     template <class Arbeit, class Danach> void imHintergrund(Arbeit arbeit, Danach danach);
@@ -232,7 +239,12 @@ private:
     void pruefe();
     void aktualisiereKnopf();
     bool lizenzVorhanden(); // fragt sonst nach: eintragen, Datei speichern oder abbrechen
+    static void betitele(Gruppe &g, const QString &schluessel);
+    QList<Gruppe> gruppenDerSchwere(esv::Schwere s) const;
     void gruppiere();
+    QString sendehindernis(const esv::Ergebnisdatei &d) const; // leer = Senden geht
+    bool bestaetigeSenden(const esv::Ergebnisdatei &d);
+    void zeigeAntwort(const EsvErgebnis<EsvAntwort> &e, qsizetype bytes);
     void zeigeGruppen();
     void klappe(QListWidgetItem *kopf);
     void korrigiere(Korrektur ziel);
