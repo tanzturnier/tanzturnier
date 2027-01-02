@@ -42,6 +42,24 @@ std::set<int> nieGestarteteDerRunde(const Turnier &t, const Runde &r)
     return l;
 }
 
+// Die Plätze eines Tanzes für die Paare `behalten`; die Plätze hinter den entfernten rücken auf.
+TanzWertungen ohneStarter(const TanzWertungen &tanz, const std::vector<std::size_t> &behalten, const std::vector<std::size_t> &weg)
+{
+    TanzWertungen neu;
+    for (std::size_t i : behalten) {
+        std::vector<int> zeile = i < tanz.size() ? tanz[i] : std::vector<int>();
+        for (std::size_t w = 0; w < zeile.size(); ++w) {
+            const int original = zeile[w];
+            if (original > 0)
+                zeile[w] -= static_cast<int>(std::count_if(weg.begin(), weg.end(), [&](std::size_t j) {
+                    return j < tanz.size() && w < tanz[j].size() && tanz[j][w] > 0 && tanz[j][w] < original;
+                }));
+        }
+        neu.push_back(std::move(zeile));
+    }
+    return neu;
+}
+
 // Die Skatingrunde ohne einige Paare. Die gespeicherten Wertungen sind Platznummern je
 // Wertungsrichter; nach dem Entfernen werden die dahinter liegenden Plätze je
 // Tanz und Wertungsrichter komprimiert.
@@ -49,37 +67,17 @@ Runde ohneStarter(const Runde &r, const std::set<int> &entfernt)
 {
     Runde neu = r;
     neu.startnummern.clear();
-    std::vector<std::size_t> behalten;
-    for (std::size_t i = 0; i < r.startnummern.size(); ++i)
-        if (!entfernt.count(r.startnummern[i])) {
-            behalten.push_back(i);
-            neu.startnummern.push_back(r.startnummern[i]);
+    std::vector<std::size_t> behalten, weg;
+    for (std::size_t i = 0; i < r.startnummern.size(); ++i) {
+        if (entfernt.count(r.startnummern[i])) {
+            weg.push_back(i);
+            continue;
         }
-
-    std::vector<TanzWertungen> wertungen;
-    for (std::size_t d = 0; d < r.wertungen.size(); ++d) {
-        TanzWertungen tanz;
-        for (std::size_t i : behalten) {
-            std::vector<int> zeile = i < r.wertungen[d].size() ? r.wertungen[d][i] : std::vector<int>();
-            for (std::size_t w = 0; w < zeile.size(); ++w) {
-                int hinter = 0;
-                const int original = zeile[w];
-                for (std::size_t j = 0; j < r.startnummern.size(); ++j) {
-                    if (!entfernt.count(r.startnummern[j]) || j >= r.wertungen[d].size()
-                        || w >= r.wertungen[d][j].size())
-                        continue;
-                    if (r.wertungen[d][j][w] > 0 && r.wertungen[d][j][w] < original)
-                        ++hinter;
-                }
-                if (original > 0)
-                    zeile[w] = original - hinter;
-            }
-            tanz.push_back(std::move(zeile));
-        }
-        wertungen.push_back(std::move(tanz));
+        behalten.push_back(i);
+        neu.startnummern.push_back(r.startnummern[i]);
     }
-
-    neu.wertungen = std::move(wertungen);
+    for (TanzWertungen &tanz : neu.wertungen)
+        tanz = ohneStarter(tanz, behalten, weg);
     std::erase_if(neu.ausfaelle, [&](const Rundenausfall &a) { return entfernt.count(a.startnummer) > 0; });
     return neu;
 }
@@ -137,153 +135,218 @@ bool feldIstLift(const Turnier &t, const Runde &r, int tanz, int starter, int sp
     return false;
 }
 
-Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
+namespace {
+
+std::string tanzname(const std::vector<std::string> &taenze, std::size_t d)
 {
-    if (r.voll) { // öffentliche Fassung: mit allen rechnen, Gesperrte erst danach weglassen
-        Endrundenauswertung e = werteEndrundeImTurnier(t.voll ? *t.voll : t, *r.voll);
-        for (TanzWertungen &tanz : e.wertungen)
-            nurImFeld(tanz, r);
-        for (auto &tanz : e.ergebnis.tanzplaetze)
-            nurImFeld(tanz, r);
-        nurImFeld(e.ergebnis.plaetze, r);
-        e.fehler.clear(); // nennen Startnummern; `auswertbar` sagt genug
-        e.hinweise.clear();
-        return e;
+    return d < taenze.size() ? taenze[d] : satz("Tanz %1", d + 1);
+}
+
+// Öffentliche Fassung: mit allen rechnen, Gesperrte erst danach weglassen.
+Endrundenauswertung werteOeffentlich(const Turnier &t, const Runde &r)
+{
+    Endrundenauswertung e = werteEndrundeImTurnier(t.voll ? *t.voll : t, *r.voll);
+    for (TanzWertungen &tanz : e.wertungen)
+        nurImFeld(tanz, r);
+    for (auto &tanz : e.ergebnis.tanzplaetze)
+        nurImFeld(tanz, r);
+    nurImFeld(e.ergebnis.plaetze, r);
+    e.fehler.clear(); // nennen Startnummern; `auswertbar` sagt genug
+    e.hinweise.clear();
+    return e;
+}
+
+// Rang je Tanz nach Tanzpunkten (geteilt = Mittel der Plätze).
+double tanzrang(const AjsAuswertung &a, std::size_t tanz, std::size_t paar)
+{
+    if (a.art == AjsErgebnisart::Plaetze)
+        return a.paare[paar].taenze[tanz].tanzplatz;
+    int besser = 0, gleich = 0;
+    for (const AjsPaarergebnis &q : a.paare) {
+        besser += q.taenze[tanz].summe > a.paare[paar].taenze[tanz].summe;
+        gleich += q.taenze[tanz].summe == a.paare[paar].taenze[tanz].summe;
     }
+    return besser + (gleich + 1) / 2.0;
+}
+
+// Absolute Wertung (kern/ajs.h): Platz aus den Gesamtpunkten, keine Skating-Tabelle.
+Endrundenauswertung werteAbsolut(const Turnier &t, const Runde &r)
+{
     Endrundenauswertung e;
-    // Weiche nach der Erfassung (kern/verfahren.h), nicht über werteRunde: die
-    // Platzbausteine (skating@1, majoritaet@1) rechnen selbst über diese Funktion.
-    if (erfassungsart(r) == Erfassungsart::AjsWerte) {
-        // Absolute Wertung (kern/ajs.h): Platz aus den Gesamtpunkten, keine Skating-Tabelle.
-        const AjsAuswertung a = werteAjsRunde(t, r);
-        e.vollstaendig = a.vollstaendig;
-        e.fehler = a.fehler;
-        e.hinweise = a.hinweise;
-        e.auswertbar = a.auswertbar;
-        for (const AjsPaarergebnis &p : a.paare) {
-            Endplatz x = p.skating; // leer bei AJS 3.0
-            if (a.art != AjsErgebnisart::Plaetze)
-                x.summe = p.gesamt / 1000.0; // nur Anzeige; Platz kommt ganzzahlig aus kern/ajs
-            x.platz = p.platz.geteilt() ? (p.platz.von + p.platz.bis) / 2.0 : p.platz.von;
-            x.geteilt = p.platz.geteilt();
-            e.ergebnis.plaetze.push_back(x);
-        }
-        // Für Listen, die Tanzplätze erwarten: Rang je Tanz nach Tanzpunkten
-        // (geteilt = Mittel der Plätze); keine Skating-Wertungen.
-        e.wertungen = r.wertungen;
-        const std::size_t taenze = a.paare.empty() ? 0 : a.paare.front().taenze.size();
-        e.ergebnis.tanzplaetze.assign(taenze, std::vector<double>(a.paare.size(), 0));
-        for (std::size_t d = 0; d < taenze; ++d)
-            for (std::size_t i = 0; i < a.paare.size(); ++i) {
-                if (a.art == AjsErgebnisart::Plaetze) {
-                    e.ergebnis.tanzplaetze[d][i] = a.paare[i].taenze[d].tanzplatz;
-                    continue;
-                }
-                int besser = 0, gleich = 0;
-                for (const AjsPaarergebnis &q : a.paare) {
-                    besser += q.taenze[d].summe > a.paare[i].taenze[d].summe;
-                    gleich += q.taenze[d].summe == a.paare[i].taenze[d].summe;
-                }
-                e.ergebnis.tanzplaetze[d][i] = besser + (gleich + 1) / 2.0;
-            }
-        return e;
+    const AjsAuswertung a = werteAjsRunde(t, r);
+    e.vollstaendig = a.vollstaendig;
+    e.fehler = a.fehler;
+    e.hinweise = a.hinweise;
+    e.auswertbar = a.auswertbar;
+    for (const AjsPaarergebnis &p : a.paare) {
+        Endplatz x = p.skating; // leer bei AJS 3.0
+        if (a.art != AjsErgebnisart::Plaetze)
+            x.summe = p.gesamt / 1000.0; // nur Anzeige; Platz kommt ganzzahlig aus kern/ajs
+        x.platz = p.platz.geteilt() ? (p.platz.von + p.platz.bis) / 2.0 : p.platz.von;
+        x.geteilt = p.platz.geteilt();
+        e.ergebnis.plaetze.push_back(x);
     }
-    // Wer nie auf der Fläche stand, gehört nicht zum Feld: gewertet wird ohne ihn, seine Zeile bleibt leer (Platz 0).
-    if (const std::set<int> nie = nieGestarteteDerRunde(t, r); !nie.empty()) {
-        e = werteEndrundeImTurnier(t, ohneStarter(r, nie));
-        const std::vector<int> leer(effektiveWertungsrichter(t, r).size(), 0);
-        for (std::size_t i = 0; i < r.startnummern.size(); ++i) {
-            if (!nie.count(r.startnummern[i]))
-                continue;
-            const auto setzeEin = [i](auto &l, const auto &x) {
-                if (i <= l.size())
-                    l.insert(l.begin() + static_cast<std::ptrdiff_t>(i), x);
-            };
-            for (TanzWertungen &tanz : e.wertungen)
-                setzeEin(tanz, leer);
-            for (auto &tanz : e.ergebnis.tanzplaetze)
-                setzeEin(tanz, 0.0);
-            if (e.auswertbar)
-                setzeEin(e.ergebnis.plaetze, Endplatz{});
-        }
-        return e;
-    }
+    // Für Listen, die Tanzplätze erwarten; keine Skating-Wertungen.
     e.wertungen = r.wertungen;
-    const int n = static_cast<int>(r.startnummern.size());
-    const auto &taenze = effektiveTaenze(t, r);
-    // Lift: wie die schlechteste Wertung (F I 6.7.2); Mehrheit → Disqualifikation Pflicht.
-    for (std::size_t d = 0; d < e.wertungen.size(); ++d)
-        for (std::size_t s = 0; s < e.wertungen[d].size(); ++s) {
-            std::vector<bool> lift;
-            // Mit WR-Gruppen zählt nur die Gruppe, die auch den Gleichstand löst
-            // („untere“ Wertungsrichter, TSO G I 17.6).
-            const auto &wrIds = effektiveWertungsrichter(t, r);
-            const bool gruppen = !r.gleichstandGruppe.empty() && gleichstandGruppeHindernis(t, r).empty();
-            for (std::size_t w = 0; w < e.wertungen[d][s].size(); ++w) {
-                const bool l = feldIstLift(t, r, static_cast<int>(d), static_cast<int>(s), static_cast<int>(w));
-                const Wrgruppe *g = gruppen && w < wrIds.size() ? wrGruppe(r, wrIds[w]) : nullptr;
-                if (!gruppen || (g && g->name == r.gleichstandGruppe))
-                    lift.push_back(l);
-                if (l)
-                    e.wertungen[d][s][w] = n;
-            }
-            if (liftMehrheit(lift) && (e.liftMehrheit.empty() || e.liftMehrheit.back() != r.startnummern[s]))
-                e.liftMehrheit.push_back(r.startnummern[s]);
-            if (liftMehrheit(lift) && r.einzelvortrag)
-                e.hinweise.push_back(
-                    satz("Nr. %1: Mehrheit der %2Wertungsrichter erkennt Lift – Disqualifikation Pflicht (TSO G I 17.6)",
-                         r.startnummern[s], (gruppen ? r.gleichstandGruppe + "n " : std::string())));
-            else if (liftMehrheit(lift))
-                e.hinweise.push_back(
-                    satz("Nr. %1, %2: Mehrheit der Wertungsrichter erkennt Lift – Disqualifikation Pflicht (TSO F I 6.7.2)",
-                         r.startnummern[s], (d < taenze.size() ? taenze[d] : satz("Tanz %1", d + 1))));
-        }
-    // Ausfälle: ab dem Tanz schlechteste Wertung (F I 6.7.5).
-    std::vector<Endrundenausfall> ausfaelle;
-    for (const Rundenausfall &a : r.ausfaelle) {
-        const int i = indexVon(r, a.startnummer);
-        if (i < 0)
+    const std::size_t taenze = a.paare.empty() ? 0 : a.paare.front().taenze.size();
+    e.ergebnis.tanzplaetze.assign(taenze, std::vector<double>(a.paare.size(), 0));
+    for (std::size_t d = 0; d < taenze; ++d)
+        for (std::size_t i = 0; i < a.paare.size(); ++i)
+            e.ergebnis.tanzplaetze[d][i] = tanzrang(a, d, i);
+    return e;
+}
+
+// Wer nie auf der Fläche stand, gehört nicht zum Feld: gewertet wird ohne ihn, seine Zeile bleibt leer (Platz 0).
+Endrundenauswertung werteOhneNieGestartete(const Turnier &t, const Runde &r, const std::set<int> &nie)
+{
+    Endrundenauswertung e = werteEndrundeImTurnier(t, ohneStarter(r, nie));
+    const std::vector<int> leer(effektiveWertungsrichter(t, r).size(), 0);
+    for (std::size_t i = 0; i < r.startnummern.size(); ++i) {
+        if (!nie.count(r.startnummern[i]))
             continue;
-        trageAusfallInEndrundeEin(e.wertungen, i, a.abTanz);
-        ausfaelle.push_back({i, a.abTanz});
-    }
-    e.vollstaendig = !e.wertungen.empty() && n > 0 && e.wertungen.size() == taenze.size();
-    const std::size_t wrZahl = effektiveWertungsrichter(t, r).size();
-    for (const auto &tanz : e.wertungen) {
-        e.vollstaendig = e.vollstaendig && static_cast<int>(tanz.size()) == n;
-        for (const auto &zeile : tanz)
-            e.vollstaendig = e.vollstaendig && zeile.size() == wrZahl;
-    }
-    for (const auto &tanz : e.wertungen)
-        for (const auto &zeile : tanz) {
-            e.vollstaendig = e.vollstaendig && !zeile.empty();
-            for (int x : zeile)
-                e.vollstaendig = e.vollstaendig && x != 0;
-        }
-    if (!e.vollstaendig)
-        return e;
-    // Prüfung je Tanz mit den dort ausgefallenen Paaren.
-    for (std::size_t d = 0; d < e.wertungen.size(); ++d) {
-        std::vector<Endrundenausfall> hier;
-        for (const auto &a : ausfaelle)
-            if (static_cast<int>(d) >= a.abTanz)
-                hier.push_back({a.starter, 0});
-        std::vector<Endrundenlift> lifts;
-        for (std::size_t s2 = 0; s2 < e.wertungen[d].size(); ++s2)
-            for (std::size_t w = 0; w < e.wertungen[d][s2].size(); ++w)
-                if (feldIstLift(t, r, static_cast<int>(d), static_cast<int>(s2), static_cast<int>(w)))
-                    lifts.push_back({0, static_cast<int>(s2), static_cast<int>(w)});
-        const std::vector<TanzWertungen> einTanz{e.wertungen[d]};
-        const std::string name = d < taenze.size() ? taenze[d] : satz("Tanz %1", d + 1);
-        for (const std::string &f : pruefeEndrundeMitAusfaellen(einTanz, hier, lifts, {name}))
-            e.fehler.push_back(f);
-    }
-    e.auswertbar = e.fehler.empty();
-    if (e.auswertbar) {
-        e.ergebnis = werteEndrunde(e.wertungen);
-        loeseGleichstandMitGruppe(e, t, r); // nur mit WR-Gruppen (Formation, G I 19.3)
+        const auto setzeEin = [i](auto &l, const auto &x) {
+            if (i <= l.size())
+                l.insert(l.begin() + static_cast<std::ptrdiff_t>(i), x);
+        };
+        for (TanzWertungen &tanz : e.wertungen)
+            setzeEin(tanz, leer);
+        for (auto &tanz : e.ergebnis.tanzplaetze)
+            setzeEin(tanz, 0.0);
+        if (e.auswertbar)
+            setzeEin(e.ergebnis.plaetze, Endplatz{});
     }
     return e;
+}
+
+// Endrunde mit Plätzen: Lifts und Ausfälle eintragen, prüfen, nach Skating werten.
+class Platzwertung
+{
+public:
+    Platzwertung(const Turnier &t, const Runde &r)
+        : m_t(t), m_r(r), m_taenze(effektiveTaenze(t, r)), m_wr(effektiveWertungsrichter(t, r)), m_paare(static_cast<int>(r.startnummern.size())),
+          // Mit WR-Gruppen zählt nur die Gruppe, die auch den Gleichstand löst
+          // („untere“ Wertungsrichter, TSO G I 17.6).
+          m_gruppen(!r.gleichstandGruppe.empty() && gleichstandGruppeHindernis(t, r).empty())
+    {
+    }
+
+    Endrundenauswertung werte()
+    {
+        m_e.wertungen = m_r.wertungen;
+        for (std::size_t d = 0; d < m_e.wertungen.size(); ++d)
+            for (std::size_t s = 0; s < m_e.wertungen[d].size(); ++s)
+                if (trageLiftsEin(d, s))
+                    meldeLiftMehrheit(d, m_r.startnummern[s]);
+        trageAusfaelleEin();
+        m_e.vollstaendig = vollstaendig();
+        if (!m_e.vollstaendig)
+            return std::move(m_e);
+        for (std::size_t d = 0; d < m_e.wertungen.size(); ++d)
+            pruefeTanz(d);
+        m_e.auswertbar = m_e.fehler.empty();
+        if (m_e.auswertbar) {
+            m_e.ergebnis = werteEndrunde(m_e.wertungen);
+            loeseGleichstandMitGruppe(m_e, m_t, m_r); // nur mit WR-Gruppen (Formation, G I 19.3)
+        }
+        return std::move(m_e);
+    }
+
+private:
+    bool istLift(std::size_t tanz, std::size_t starter, std::size_t spalte) const
+    {
+        return feldIstLift(m_t, m_r, static_cast<int>(tanz), static_cast<int>(starter), static_cast<int>(spalte));
+    }
+
+    // Lift: wie die schlechteste Wertung (F I 6.7.2); wahr bei Mehrheit → Disqualifikation Pflicht.
+    bool trageLiftsEin(std::size_t d, std::size_t s)
+    {
+        std::vector<int> &zeile = m_e.wertungen[d][s];
+        std::vector<bool> lift;
+        for (std::size_t w = 0; w < zeile.size(); ++w) {
+            const bool l = istLift(d, s, w);
+            const Wrgruppe *g = m_gruppen && w < m_wr.size() ? wrGruppe(m_r, m_wr[w]) : nullptr;
+            if (!m_gruppen || (g && g->name == m_r.gleichstandGruppe))
+                lift.push_back(l);
+            if (l)
+                zeile[w] = m_paare;
+        }
+        return liftMehrheit(lift);
+    }
+
+    void meldeLiftMehrheit(std::size_t d, int nr)
+    {
+        if (m_e.liftMehrheit.empty() || m_e.liftMehrheit.back() != nr)
+            m_e.liftMehrheit.push_back(nr);
+        m_e.hinweise.push_back(
+            m_r.einzelvortrag
+                ? satz("Nr. %1: Mehrheit der %2Wertungsrichter erkennt Lift – Disqualifikation Pflicht (TSO G I 17.6)", nr,
+                       (m_gruppen ? m_r.gleichstandGruppe + "n " : std::string()))
+                : satz("Nr. %1, %2: Mehrheit der Wertungsrichter erkennt Lift – Disqualifikation Pflicht (TSO F I 6.7.2)", nr, tanzname(m_taenze, d)));
+    }
+
+    // Ausfälle: ab dem Tanz schlechteste Wertung (F I 6.7.5).
+    void trageAusfaelleEin()
+    {
+        for (const Rundenausfall &a : m_r.ausfaelle) {
+            const int i = indexVon(m_r, a.startnummer);
+            if (i < 0)
+                continue;
+            trageAusfallInEndrundeEin(m_e.wertungen, i, a.abTanz);
+            m_ausfaelle.push_back({i, a.abTanz});
+        }
+    }
+
+    bool vollstaendig() const
+    {
+        const auto zeileVoll = [&](const std::vector<int> &z) {
+            return z.size() == m_wr.size() && !z.empty() && std::find(z.begin(), z.end(), 0) == z.end();
+        };
+        return !m_e.wertungen.empty() && m_paare > 0 && m_e.wertungen.size() == m_taenze.size()
+               && std::all_of(m_e.wertungen.begin(), m_e.wertungen.end(), [&](const TanzWertungen &tanz) {
+                      return static_cast<int>(tanz.size()) == m_paare && std::all_of(tanz.begin(), tanz.end(), zeileVoll);
+                  });
+    }
+
+    // Prüfung je Tanz mit den dort ausgefallenen Paaren.
+    void pruefeTanz(std::size_t d)
+    {
+        std::vector<Endrundenausfall> hier;
+        for (const auto &a : m_ausfaelle)
+            if (static_cast<int>(d) >= a.abTanz)
+                hier.push_back({a.starter, 0});
+        const TanzWertungen &tanz = m_e.wertungen[d];
+        std::vector<Endrundenlift> lifts;
+        for (std::size_t s = 0; s < tanz.size(); ++s)
+            for (std::size_t w = 0; w < tanz[s].size(); ++w)
+                if (istLift(d, s, w))
+                    lifts.push_back({0, static_cast<int>(s), static_cast<int>(w)});
+        for (const std::string &f : pruefeEndrundeMitAusfaellen({tanz}, hier, lifts, {tanzname(m_taenze, d)}))
+            m_e.fehler.push_back(f);
+    }
+
+    const Turnier &m_t;
+    const Runde &m_r;
+    const std::vector<std::string> &m_taenze;
+    const std::vector<int> &m_wr;
+    const int m_paare;
+    const bool m_gruppen;
+    std::vector<Endrundenausfall> m_ausfaelle;
+    Endrundenauswertung m_e;
+};
+
+} // namespace
+
+Endrundenauswertung werteEndrundeImTurnier(const Turnier &t, const Runde &r)
+{
+    if (r.voll)
+        return werteOeffentlich(t, r);
+    // Weiche nach der Erfassung (kern/verfahren.h), nicht über werteRunde: die
+    // Platzbausteine (skating@1, majoritaet@1) rechnen selbst über diese Funktion.
+    if (erfassungsart(r) == Erfassungsart::AjsWerte)
+        return werteAbsolut(t, r);
+    if (const std::set<int> nie = nieGestarteteDerRunde(t, r); !nie.empty())
+        return werteOhneNieGestartete(t, r, nie);
+    return Platzwertung(t, r).werte();
 }
 
 // --- Zettel je Wertungsrichter ------------------------------------------------
@@ -392,31 +455,40 @@ std::vector<Zettelmangel> zettelmaengel(const Turnier &t, const Runde &r, int we
     return l;
 }
 
+// Kennung des Wertungsrichters in Spalte `j`, ohne Kennung die Nummer der Spalte.
+static std::string zettelkennung(const Veranstaltung &v, int wertungsrichterId, std::size_t j)
+{
+    const Wertungsrichter *x = findeWertungsrichter(v, wertungsrichterId);
+    return x && !x->kennung.empty() ? x->kennung : std::to_string(j + 1);
+}
+
+// AJS mit Skating: doppelt im Finale, gleich an der Grenze.
+static std::string unklareWerteText(const Veranstaltung &v, const Turnier &t, const Runde &r)
+{
+    const std::vector<AjsUnklar> unklar = ajsUnklareWerte(t, r);
+    if (unklar.empty())
+        return {};
+    const AjsUnklar &u = unklar.front();
+    const auto &wr = effektiveWertungsrichter(t, r);
+    const auto j = static_cast<std::size_t>(std::find(wr.begin(), wr.end(), u.wertungsrichterId) - wr.begin());
+    const std::string text = satz("Zettel %1, %2 – %3", zettelkennung(v, u.wertungsrichterId, j),
+                                  tanzname(effektiveTaenze(t, r), static_cast<std::size_t>(u.tanz)), ajsUnklarText(r.ajs, u));
+    return unklar.size() > 1 ? satz("%1 (und %2 weitere Stellen)", text, unklar.size() - 1) : text;
+}
+
 std::string zettelmaengelText(const Veranstaltung &v, const Turnier &t, const Runde &r)
 {
+    if (erfassungsart(r) == Erfassungsart::AjsWerte)
+        return unklareWerteText(v, t, r);
     const auto &wr = effektiveWertungsrichter(t, r);
     const auto &taenze = effektiveTaenze(t, r);
     std::string einzeln, liste;
     int stellen = 0;
-    if (erfassungsart(r) == Erfassungsart::AjsWerte) { // AJS mit Skating: doppelt im Finale, gleich an der Grenze
-        const std::vector<AjsUnklar> unklar = ajsUnklareWerte(t, r);
-        if (unklar.empty())
-            return {};
-        const AjsUnklar &u = unklar.front();
-        const Wertungsrichter *x = findeWertungsrichter(v, u.wertungsrichterId);
-        const auto j = std::find(wr.begin(), wr.end(), u.wertungsrichterId) - wr.begin();
-        const auto d = static_cast<std::size_t>(u.tanz);
-        const std::string text = satz("Zettel %1, %2 – %3", x && !x->kennung.empty() ? x->kennung : std::to_string(j + 1),
-                                      d < taenze.size() ? taenze[d] : satz("Tanz %1", d + 1), ajsUnklarText(r.ajs, u));
-        return unklar.size() > 1 ? satz("%1 (und %2 weitere Stellen)", text, unklar.size() - 1) : text;
-    }
     for (std::size_t j = 0; j < wr.size(); ++j) {
-        const Wertungsrichter *x = findeWertungsrichter(v, wr[j]);
-        const std::string kennung = x && !x->kennung.empty() ? x->kennung : std::to_string(j + 1);
+        const std::string kennung = zettelkennung(v, wr[j], j);
         std::string wo;
         for (const Zettelmangel &m : zettelmaengel(t, r, wr[j])) {
-            const auto d = static_cast<std::size_t>(m.tanz);
-            const std::string tanz = d < taenze.size() ? taenze[d] : satz("Tanz %1", d + 1);
+            const std::string tanz = tanzname(taenze, static_cast<std::size_t>(m.tanz));
             wo += (wo.empty() ? "" : ", ") + tanz;
             if (++stellen == 1)
                 einzeln = satz("Zettel %1, %2 – %3", kennung, tanz, platzmaengelText(m));
@@ -515,6 +587,60 @@ static Schnittrahmen schnittrahmenNachTso(const Turnier &t, int ri, const Regelw
     return rahmen;
 }
 
+// Schnitt nach WDSF E.8.1.2; `vorgabe`: so viele Paare sollten weiterkommen.
+static Schnittanalyse wdsfSchnitte(const Vorrundenergebnis &e, int vorgabe, const Regelwerk &regeln)
+{
+    Schnittanalyse a;
+    const auto &rr = regeln.regeln.runden;
+    // Nach Ausfällen und Disqualifikationen können weniger Paare übrig sein, als weiterkommen sollten: dann alle.
+    const int ziel = std::min(vorgabe, static_cast<int>(e.reihenfolge.size()) - e.abwesend);
+    if (ziel < 2)
+        return a;
+    a.basis = bestimmeNaechsteRunde(e, ziel, {}, regeln);
+    a.basis.moeglicheSchnitte = e.moeglicheSchnitte;
+    const bool finale = ziel <= rr.endrundePaare;
+    const auto art = finale ? Rundenziel::Endrunde : Rundenziel::Zwischenrunde;
+    const auto &schnitte = e.moeglicheSchnitte;
+    const auto abZiel = std::lower_bound(schnitte.begin(), schnitte.end(), ziel);
+    if (abZiel == schnitte.end())
+        return a;
+    if (!finale || *abZiel == ziel) {
+        a.optionen.push_back({*abZiel, art, Zulaessigkeit::Pflicht,
+                              ziel < vorgabe ? satz("Nach Ausfällen oder Disqualifikationen sind nicht mehr Paare übrig: Alle kommen weiter.")
+                              : *abZiel == ziel
+                                  ? satz("Kreuzvorgabe erreicht (WDSF E.8.1.2).")
+                                  : satz("Alle am Schnitt gleichplatzierten Paare kommen weiter (WDSF E.8.1.2).")});
+        a.vorschlag = 0;
+    } else {
+        a.basis.entscheidung = Entscheidung::Turnierleitung;
+        const std::string grund = satz("Die Chairperson entscheidet bei Gleichstand am Finalschnitt (WDSF E.8.1.2).");
+        if (abZiel != schnitte.begin() && *std::prev(abZiel) >= 2)
+            a.optionen.push_back({*std::prev(abZiel), art, Zulaessigkeit::Turnierleitung, grund});
+        if (*abZiel <= rr.endrundeHoechstens)
+            a.optionen.push_back({*abZiel, art, Zulaessigkeit::Turnierleitung, grund});
+        // Darunter bliebe höchstens ein Paar, darüber wären es zu viele für die Endrunde: Ohne diese Option stünde das
+        // Turnier. Annahme: weitere Runde mit allen Gleichstehenden, wie E.8.1.2 es vor den anderen Runden verlangt.
+        if (a.optionen.empty())
+            a.optionen.push_back({*abZiel, Rundenziel::Zwischenrunde, Zulaessigkeit::Turnierleitung,
+                                  satz("Wegen des Gleichstands ist keine Zahl für die Endrunde möglich (höchstens %1): weitere Runde mit allen "
+                                       "Gleichstehenden nach Entscheidung der Chairperson mit Begründung.",
+                                       rr.endrundeHoechstens)});
+    }
+    return a;
+}
+
+static Schnittanalyse schnitteDerKreuzphase(const Turnier &t, int ri, const Phase &p, const Regelwerk &regeln)
+{
+    const std::string &k = p.auswahl->kennung;
+    if (k == kAufsteiger)
+        return aufsteigerschnitte(t, ri, p);
+    if (k == kBegegnung)
+        return begegnungsschnitte(t, ri, p);
+    if (k == kRundenstaerke)
+        return staerkeschnitte(t, ri, p);
+    return k == kKreuzschnitt ? kreuzschnitte(t, ri, p, regeln) : mehrheitsschnitte(t, ri, p, regeln);
+}
+
 Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
@@ -525,50 +651,10 @@ Schnittanalyse schnittanalyse(const Turnier &t, int ri, const Regelwerk &regeln)
     if (const Phase *p = zielzahlphase(t, ri, regeln))
         return zielzahlschnitte(t, ri, *p, regeln);
     if (const Phase *p = kreuzphase(t, ri, regeln))
-        return p->auswahl->kennung == kAufsteiger     ? aufsteigerschnitte(t, ri, *p)
-               : p->auswahl->kennung == kBegegnung     ? begegnungsschnitte(t, ri, *p)
-               : p->auswahl->kennung == kRundenstaerke ? staerkeschnitte(t, ri, *p)
-               : p->auswahl->kennung == kKreuzschnitt ? kreuzschnitte(t, ri, *p, regeln) : mehrheitsschnitte(t, ri, *p, regeln);
+        return schnitteDerKreuzphase(t, ri, *p, regeln);
     const Vorrundenergebnis e = vorrundenergebnis(t, ri);
-    if (nachWdsfPlan(t, regeln)) {
-        Schnittanalyse a;
-        const auto &rr = regeln.regeln.runden;
-        // Nach Ausfällen und Disqualifikationen können weniger Paare übrig sein, als weiterkommen sollten: dann alle.
-        const int vorgabe = r.zuQualifizieren, ziel = std::min(vorgabe, static_cast<int>(e.reihenfolge.size()) - e.abwesend);
-        if (ziel < 2)
-            return a;
-        a.basis = bestimmeNaechsteRunde(e, ziel, {}, regeln);
-        a.basis.moeglicheSchnitte = e.moeglicheSchnitte;
-        const bool finale = ziel <= rr.endrundePaare;
-        const auto art = finale ? Rundenziel::Endrunde : Rundenziel::Zwischenrunde;
-        const auto &schnitte = e.moeglicheSchnitte;
-        const auto abZiel = std::lower_bound(schnitte.begin(), schnitte.end(), ziel);
-        if (abZiel == schnitte.end())
-            return a;
-        if (!finale || *abZiel == ziel) {
-            a.optionen.push_back({*abZiel, art, Zulaessigkeit::Pflicht,
-                                  ziel < vorgabe ? satz("Nach Ausfällen oder Disqualifikationen sind nicht mehr Paare übrig: Alle kommen weiter.")
-                                  : *abZiel == ziel
-                                      ? satz("Kreuzvorgabe erreicht (WDSF E.8.1.2).")
-                                      : satz("Alle am Schnitt gleichplatzierten Paare kommen weiter (WDSF E.8.1.2).")});
-            a.vorschlag = 0;
-        } else {
-            a.basis.entscheidung = Entscheidung::Turnierleitung;
-            const std::string grund = satz("Die Chairperson entscheidet bei Gleichstand am Finalschnitt (WDSF E.8.1.2).");
-            if (abZiel != schnitte.begin() && *std::prev(abZiel) >= 2)
-                a.optionen.push_back({*std::prev(abZiel), art, Zulaessigkeit::Turnierleitung, grund});
-            if (*abZiel <= rr.endrundeHoechstens)
-                a.optionen.push_back({*abZiel, art, Zulaessigkeit::Turnierleitung, grund});
-            // Darunter bliebe höchstens ein Paar, darüber wären es zu viele für die Endrunde: Ohne diese Option stünde das
-            // Turnier. Annahme: weitere Runde mit allen Gleichstehenden, wie E.8.1.2 es vor den anderen Runden verlangt.
-            if (a.optionen.empty())
-                a.optionen.push_back({*abZiel, Rundenziel::Zwischenrunde, Zulaessigkeit::Turnierleitung,
-                                      satz("Wegen des Gleichstands ist keine Zahl für die Endrunde möglich (höchstens %1): weitere Runde mit allen "
-                                           "Gleichstehenden nach Entscheidung der Chairperson mit Begründung.",
-                                           rr.endrundeHoechstens)});
-        }
-        return a;
-    }
+    if (nachWdsfPlan(t, regeln))
+        return wdsfSchnitte(e, r.zuQualifizieren, regeln);
     return analysiereSchnitte(e, r.zuQualifizieren, schnittrahmenNachTso(t, ri, regeln), regeln);
 }
 
@@ -731,112 +817,166 @@ Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t)
     return gesamtergebnisOhneStichrunden(t, r);
 }
 
-Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *regeln)
+namespace {
+
+// Die Runden eines Turniers, wie setzeGesamtergebnis sie braucht.
+class Rundenfolge
 {
-    if (t.voll)
-        return ohneVerborgene(gesamtergebnisOhneStichrunden(*t.voll, regeln), t);
-    std::vector<Rundenteilnahme> runden;
-    std::vector<int> nochOffen; // Starter einer angesetzten, noch nicht gewerteten Platzierung
-    for (std::size_t ri = 0; ri < t.runden.size(); ++ri) {
-        const Runde &r = t.runden[ri];
-        Rundenteilnahme x;
-        x.startnummern = r.startnummern;
-        // Platzerfassung (Skating-Endrunde): Disqualifizierte rücken nach WDSF HB 1.4 auf.
-        if (erfassungsart(r) == Erfassungsart::Plaetze) {
-            const std::string dqArt = regeln ? regeln->regeln.schalter.dqPlatzEndrunde : std::string();
-            if (dqArt == "aufruecken") {
-                std::vector<int> dqHier;
-                const std::vector<int> dq = disqualifizierte(t);
-                for (int nr : r.startnummern)
-                    if (std::find(dq.begin(), dq.end(), nr) != dq.end())
-                        dqHier.push_back(nr);
-                if (!dqHier.empty()) {
-                    x = endrundeOhneDisqualifizierte(t, r, dqHier);
-                    uebernehmePhase(x, t, static_cast<int>(ri)); // Platzbereich (Schritt 3)
-                    runden.push_back(x);
-                    continue;
-                }
-            }
+public:
+    Rundenfolge(const Turnier &t, const std::string &dqArt) : m_t(t), m_dqArt(dqArt)
+    {
+        for (std::size_t ri = 0; ri < t.runden.size(); ++ri)
+            if (!nimmRunde(t.runden[ri], static_cast<int>(ri)))
+                break;
+        // Läuft die Hoffnungsrunde noch, fehlt die Runde danach oder ist sie eine noch nicht auswertbare Endrunde, zählen
+        // die direkt Qualifizierten in keiner weiteren Runde: Sie teilen die ersten Plätze, vor allen aus der Hoffnungsrunde.
+        m_hoffnung = static_cast<int>(m_runden.size()) - 1;
+        m_direktOffen = m_hoffnung >= 1 && !t.runden[static_cast<std::size_t>(m_hoffnung)].direktWeiter.empty();
+        if (m_direktOffen) {
+            Rundenteilnahme x;
+            x.startnummern = direktQualifizierte(t, m_hoffnung);
+            x.kreuze.assign(x.startnummern.size(), 0);
+            m_runden.push_back(std::move(x));
         }
+    }
+
+    const std::vector<Rundenteilnahme> &runden() const { return m_runden; }
+
+    void bereinige(Gesamtergebnis &g) const
+    {
+        if (m_direktOffen)
+            for (Ergebniszeile &z : g.zeilen)
+                if (z.letzteRunde > m_hoffnung)
+                    setzeRundeDavor(z);
+        if (!m_nochOffen.empty())
+            std::erase_if(g.zeilen, [&](const Ergebniszeile &z) {
+                return std::find(m_nochOffen.begin(), m_nochOffen.end(), z.startnummer) != m_nochOffen.end();
+            });
+    }
+
+private:
+    // Falsch: Die Folge endet mit dieser Runde.
+    bool nimmRunde(const Runde &r, int ri)
+    {
+        // Platzerfassung (Skating-Endrunde): Disqualifizierte rücken nach WDSF HB 1.4 auf.
+        if (erfassungsart(r) == Erfassungsart::Plaetze && m_dqArt == "aufruecken")
+            if (const std::vector<int> dqHier = disqualifizierteDerRunde(r); !dqHier.empty()) {
+                nimm(endrundeOhneDisqualifizierte(m_t, r, dqHier), ri);
+                return true;
+            }
         // Rechenbaustein der Runde (kern/verfahren.h): Kreuzsumme, Skating oder AJS.
         // Kreuzsummen sind immer verwendbar; ohne auswertbares Ergebnis endet die Folge.
         // AJS außerhalb der Endrunde: Ausgeschiedene nach Gesamtpunkten (Annahme AJS-A9;
         // Rangschlüssel in Tausendsteln, Richtung aus dem Baustein).
-        const Rundenergebnis e = werteRunde(t, r);
-        if (!e.auswertbar) {
-            // Kleines Finale gewertet, Großes noch nicht: dessen Zahl der Starter
-            // bestimmt, wo die Plätze des Kleinen beginnen. Seine Starter selbst
-            // haben noch kein Ergebnis.
-            const std::string phase = phaseDerRunde(t, static_cast<int>(ri));
-            const bool davor = istPlatzierungsrunde(r)
-                               && std::any_of(t.runden.begin(), t.runden.begin() + static_cast<std::ptrdiff_t>(ri),
-                                              [&](const Runde &v) { return istPlatzierungsrunde(v) && v.plaetze.anschliessendAn == phase; });
-            if (davor) {
-                x.endrunde = true;
-                // „+1“: Der Sieger des Kleinen Finales gehört ins Große, auch solange er dort noch nicht eingetragen ist.
-                for (int nr : siegerDesKleinenFinales(t, static_cast<int>(ri) - 1))
-                    if (std::find(x.startnummern.begin(), x.startnummern.end(), nr) == x.startnummern.end())
-                        x.startnummern.push_back(nr);
-                x.endplaetze.assign(x.startnummern.size(), (static_cast<double>(x.startnummern.size()) + 1) / 2);
-                uebernehmePhase(x, t, static_cast<int>(ri));
-                nochOffen = x.startnummern;
-                runden.push_back(x);
-            }
-            break;
-        }
+        const Rundenergebnis e = werteRunde(m_t, r);
+        if (e.auswertbar)
+            nimm(teilnahme(r, e), ri);
+        else if (davorNochOffen(r, ri))
+            nimmOffeneEndrunde(r, ri);
+        return e.auswertbar;
+    }
+
+    void nimm(Rundenteilnahme x, int ri)
+    {
+        uebernehmePhase(x, m_t, ri); // Platzbereich, Feldherkunft (Schritt 3)
+        m_runden.push_back(std::move(x));
+    }
+
+    std::vector<int> disqualifizierteDerRunde(const Runde &r) const
+    {
+        std::vector<int> l;
+        const std::vector<int> dq = disqualifizierte(m_t);
+        for (int nr : r.startnummern)
+            if (std::find(dq.begin(), dq.end(), nr) != dq.end())
+                l.push_back(nr);
+        return l;
+    }
+
+    // Kleines Finale gewertet, Großes (`r`) noch nicht.
+    bool davorNochOffen(const Runde &r, int ri) const
+    {
+        const std::string phase = phaseDerRunde(m_t, ri);
+        return istPlatzierungsrunde(r)
+               && std::any_of(m_t.runden.begin(), m_t.runden.begin() + ri,
+                              [&](const Runde &v) { return istPlatzierungsrunde(v) && v.plaetze.anschliessendAn == phase; });
+    }
+
+    // Die Zahl der Starter des Großen Finales bestimmt, wo die Plätze des
+    // Kleinen beginnen. Seine Starter selbst haben noch kein Ergebnis.
+    void nimmOffeneEndrunde(const Runde &r, int ri)
+    {
+        Rundenteilnahme x;
+        x.startnummern = r.startnummern;
+        x.endrunde = true;
+        // „+1“: Der Sieger des Kleinen Finales gehört ins Große, auch solange er dort noch nicht eingetragen ist.
+        for (int nr : siegerDesKleinenFinales(m_t, ri - 1))
+            if (std::find(x.startnummern.begin(), x.startnummern.end(), nr) == x.startnummern.end())
+                x.startnummern.push_back(nr);
+        x.endplaetze.assign(x.startnummern.size(), (static_cast<double>(x.startnummern.size()) + 1) / 2);
+        m_nochOffen = x.startnummern;
+        nimm(std::move(x), ri);
+    }
+
+    Rundenteilnahme teilnahme(const Runde &r, const Rundenergebnis &e) const
+    {
+        Rundenteilnahme x;
         x.endrunde = e.art == Ergebnisart::Platz;
         x.richtung = e.richtung;
-        const std::map<int, int> redance = x.endrunde ? std::map<int, int>{} : feinrangDerRunde(t, r);
-        x.startnummern.clear();
+        const std::map<int, int> redance = x.endrunde ? std::map<int, int>{} : feinrangDerRunde(m_t, r);
         for (std::size_t i = 0; i < e.starter.size(); ++i) {
             const Rundenergebniszeile &z = e.starter[i];
-            if (nieGestartet(t, r.startnummern[i]))
+            const int nr = r.startnummern[i];
+            if (nieGestartet(m_t, nr))
                 continue;
-            x.startnummern.push_back(r.startnummern[i]);
+            x.startnummern.push_back(nr);
             if (z.letzter)
-                x.letzte.push_back(r.startnummern[i]);
-            if (x.endrunde)
+                x.letzte.push_back(nr);
+            if (x.endrunde) {
                 x.endplaetze.push_back(z.endplatz);
-            else if (!redance.empty()) {
-                const auto it = redance.find(r.startnummern[i]);
+                continue;
+            }
+            if (!redance.empty()) {
+                const auto it = redance.find(nr);
                 x.feinrang.push_back(it == redance.end() ? 0 : it->second);
             }
-            if (!x.endrunde) // Rückzug vor der Runde/DQ: hinten
-                x.rangschluessel.push_back(z.letzter ? hintersterSchluessel(e.richtung) : z.rangschluessel);
+            x.rangschluessel.push_back(z.letzter ? hintersterSchluessel(e.richtung) : z.rangschluessel); // Rückzug vor der Runde/DQ: hinten
         }
-        uebernehmePhase(x, t, static_cast<int>(ri)); // Platzbereich, Feldherkunft (Schritt 3)
-        runden.push_back(x);
+        return x;
     }
-    // Läuft die Hoffnungsrunde noch, fehlt die Runde danach oder ist sie eine noch nicht auswertbare Endrunde, zählen
-    // die direkt Qualifizierten in keiner weiteren Runde: Sie teilen die ersten Plätze, vor allen aus der Hoffnungsrunde.
-    const int hoffnung = static_cast<int>(runden.size()) - 1;
-    const bool direktOffen = hoffnung >= 1 && !t.runden[static_cast<std::size_t>(hoffnung)].direktWeiter.empty();
-    if (direktOffen) {
-        Rundenteilnahme x;
-        x.startnummern = direktQualifizierte(t, hoffnung);
-        x.kreuze.assign(x.startnummern.size(), 0);
-        runden.push_back(std::move(x));
+
+    // Direkt Qualifizierte haben zuletzt die Runde vor der Hoffnungsrunde getanzt.
+    void setzeRundeDavor(Ergebniszeile &z) const
+    {
+        const Rundenteilnahme &vor = m_runden[static_cast<std::size_t>(m_hoffnung) - 1];
+        const auto it = std::find(vor.startnummern.begin(), vor.startnummern.end(), z.startnummer);
+        const std::size_t i = static_cast<std::size_t>(it - vor.startnummern.begin());
+        z.letzteRunde = m_hoffnung - 1;
+        z.kreuze = i < vor.rangschluessel.size() ? vor.rangschluessel[i] : -1;
+        z.richtung = vor.richtung;
     }
+
+    const Turnier &m_t;
+    const std::string &m_dqArt;
+    std::vector<Rundenteilnahme> m_runden;
+    std::vector<int> m_nochOffen; // Starter einer angesetzten, noch nicht gewerteten Platzierung
+    int m_hoffnung = -1;
+    bool m_direktOffen = false;
+};
+
+} // namespace
+
+Gesamtergebnis gesamtergebnisOhneStichrunden(const Turnier &t, const Regelwerk *regeln)
+{
+    if (t.voll)
+        return ohneVerborgene(gesamtergebnisOhneStichrunden(*t.voll, regeln), t);
     const std::string dqArt = regeln ? regeln->regeln.schalter.dqPlatzEndrunde : std::string();
+    const Rundenfolge folge(t, dqArt);
     const bool ohneAufruecken = dqArt == "letzterDerRunde" ? true
                                 : dqArt == "aufruecken" || dqArt == "letzterBleibtLeer" ? false
                                                           : annahmen().endrundeDisqualifiziertBleibtLetzter;
-    Gesamtergebnis g = setzeGesamtergebnis(runden, disqualifizierte(t), ohneAufruecken, dqArt == "letzterDerRunde", dqArt == "letzterBleibtLeer",
-                                           alteDqPlaetze(t));
-    if (direktOffen) // zuletzt getanzt haben sie die Runde davor
-        for (Ergebniszeile &z : g.zeilen)
-            if (z.letzteRunde > hoffnung) {
-                const Rundenteilnahme &vor = runden[static_cast<std::size_t>(hoffnung) - 1];
-                const auto it = std::find(vor.startnummern.begin(), vor.startnummern.end(), z.startnummer);
-                const std::size_t i = static_cast<std::size_t>(it - vor.startnummern.begin());
-                z.letzteRunde = hoffnung - 1;
-                z.kreuze = i < vor.rangschluessel.size() ? vor.rangschluessel[i] : -1;
-                z.richtung = vor.richtung;
-            }
-    if (!nochOffen.empty())
-        std::erase_if(g.zeilen, [&](const Ergebniszeile &z) {
-            return std::find(nochOffen.begin(), nochOffen.end(), z.startnummer) != nochOffen.end();
-        });
+    Gesamtergebnis g = setzeGesamtergebnis(folge.runden(), disqualifizierte(t), ohneAufruecken, dqArt == "letzterDerRunde",
+                                           dqArt == "letzterBleibtLeer", alteDqPlaetze(t));
+    folge.bereinige(g);
     return g;
 }
 
@@ -928,8 +1068,97 @@ bool istTrainer(const Starter &team, const std::string &name)
     return false;
 }
 
+namespace {
+
+// Wertungsrichter, die einen Starter des Turniers trainieren.
+void findeTrainer(const Veranstaltung &v, const Turnier &t, const Starter &s, const std::string &fundstelle, Wertungsgerichtslage &l)
+{
+    for (int id : t.wertungsrichterIds)
+        if (const Wertungsrichter *r = findeWertungsrichter(v, id); r && istTrainer(s, r->name))
+            l.trainer.push_back({r->kennung, anzeigename(s), fundstelle});
+}
+
+void sammleVereine(const Veranstaltung &v, const Turnier &t, Wertungsgerichtslage &l)
+{
+    std::set<std::string> vereine;
+    std::set<std::pair<std::string, std::string>> mitLtv;
+    for (const Meldung &m : t.meldungen)
+        if (const Starter *s = startet(m) ? findeStarter(v, m.starterId) : nullptr; s && !s->verein.name.empty()) {
+            vereine.insert(s->verein.name);
+            mitLtv.insert({s->verein.name, s->verein.ltv});
+        }
+    for (const auto &[name, ltv] : mitLtv)
+        l.startervereine.push_back({name, ltv, {}});
+    l.vereineDerStarter.assign(vereine.begin(), vereine.end());
+}
+
+using Aktive = std::multimap<std::string, const Person *>;
+
+void nimmAktiven(Aktive &aktiv, const Person &p)
+{
+    if (!p.vorname.empty() || !p.nachname.empty())
+        aktiv.emplace(p.vorname + " " + p.nachname, &p);
+}
+
+// Wer am Tag des Turniers irgendwo startet.
+Aktive aktiveAmTag(const Veranstaltung &v, const Turnier &t)
+{
+    Aktive aktiv;
+    for (const Turnier &x : v.turniere) {
+        if ((!t.datum.empty() && x.datum != t.datum) || (x.id != t.id && x.ablauf.zustand == Ablaufzustand::Ausgefallen))
+            continue;
+        for (const Meldung &m : x.meldungen) {
+            const Starter *s = startet(m) ? findeStarter(v, m.starterId) : nullptr;
+            if (!s)
+                continue;
+            nimmAktiven(aktiv, s->partner);
+            nimmAktiven(aktiv, s->partnerin);
+            for (const Aktiver &a : s->aufstellung) // Team: wer zur Startaufstellung gehört
+                if (a.startet)
+                    nimmAktiven(aktiv, a.person);
+        }
+    }
+    return aktiv;
+}
+
+// Haben beide eine Nummer und sind sie verschieden, ist es ein anderer Mensch gleichen Namens (R3-GV-1).
+bool istAndere(const Wertungsrichter &w, const Person &p)
+{
+    return (!w.verbandsId.empty() && !p.dtvId.empty()) ? w.verbandsId != p.dtvId
+                                                       : !w.wdsfId.empty() && !p.wdsfId.empty() && w.wdsfId != p.wdsfId;
+}
+
+// Dieselbe Nummer ist derselbe Mensch, auch wenn der Name anders geschrieben ist (R4-BC-3).
+bool istDieselbe(const Wertungsrichter &w, const Person &p)
+{
+    return (!w.verbandsId.empty() && !p.dtvId.empty()) ? w.verbandsId == p.dtvId : !w.wdsfId.empty() && w.wdsfId == p.wdsfId;
+}
+
+void sammlePersonen(const Veranstaltung &v, const Turnier &t, Wertungsgerichtslage &l)
+{
+    const Aktive aktiv = aktiveAmTag(v, t);
+    std::set<std::string> namen; // der Tanzenden, auch unter der Schreibweise des Wertungsrichters
+    for (const auto &[name, person] : aktiv)
+        namen.insert(name);
+    for (int id : t.wertungsrichterIds) {
+        const Wertungsrichter *w = findeWertungsrichter(v, id);
+        if (!w)
+            continue;
+        const auto [von, bis] = aktiv.equal_range(w->name);
+        const bool tanzt = std::ranges::any_of(aktiv, [&](const auto &x) { return istDieselbe(*w, *x.second); });
+        if (tanzt)
+            namen.insert(w->name);
+        const bool namensvetter = !tanzt && std::all_of(von, bis, [&](const auto &x) { return istAndere(*w, *x.second); });
+        l.wertungsrichter.push_back({w->kennung, w->verein.name, namensvetter ? std::string() : w->name, w->verein.ltv, w->verein.nation});
+    }
+    l.personenAktivAmTag.assign(namen.begin(), namen.end());
+}
+
+} // namespace
+
 Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier &t, int soll)
 {
+    const Regelwerk &regeln = regelnDesTurniers(v, t);
     Wertungsgerichtslage l;
     l.sollAnzahl = soll;
     l.abweichungGenehmigt = t.ablauf.abweichungGenehmigt;
@@ -937,72 +1166,21 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
     l.wdsf = verbandDesTurniers(t) == Verband::WDSF;
     l.taf = verbandDesTurniers(t) == Verband::TAF;
     l.breitensport = istBreitensportwettbewerb(t);
+    l.neutralFundstelle = vereinsneutral(t, regeln);
+    l.andereVerbaende = vomPraesidiumAusgeschrieben(t, regeln);
+    const Wettbewerbsart *w = regeln.wettbewerbsart(t.wettbewerbsart);
     // Zahlen ohne Genehmigung aus der Turnierform (z. B. 8/10/12 für AJS bei WDSF).
-    if (const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart))
-        if (const Turnierform *f = w->turnierform(t.turnierform)) {
-            l.zulaessig = f->wertungsrichterZulaessig;
-            l.genehmigungMoeglich = f->wertungsrichterGenehmigungMoeglich;
-            l.auslandMindestens = f->wertungsrichterAusland;
-        }
-    l.neutralFundstelle = vereinsneutral(t, regelnDesTurniers(v, t));
-    if (const Wettbewerbsart *w = regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart); w && !w->wertungsrichtereinsatz.trainerFundstelle.empty())
+    if (const Turnierform *f = w ? w->turnierform(t.turnierform) : nullptr) {
+        l.zulaessig = f->wertungsrichterZulaessig;
+        l.genehmigungMoeglich = f->wertungsrichterGenehmigungMoeglich;
+        l.auslandMindestens = f->wertungsrichterAusland;
+    }
+    if (w && !w->wertungsrichtereinsatz.trainerFundstelle.empty())
         for (const Meldung &m : t.meldungen)
             if (const Starter *s = startet(m) ? findeStarter(v, m.starterId) : nullptr)
-                for (int id : t.wertungsrichterIds)
-                    if (const Wertungsrichter *r = findeWertungsrichter(v, id); r && istTrainer(*s, r->name))
-                        l.trainer.push_back({r->kennung, anzeigename(*s), regelnDesTurniers(v, t).regeln.fundstellenPraefix + " " + w->wertungsrichtereinsatz.trainerFundstelle});
-    l.andereVerbaende = vomPraesidiumAusgeschrieben(t, regelnDesTurniers(v, t));
-    std::set<std::string> vereine;
-    std::set<std::pair<std::string, std::string>> mitLtv;
-    for (const Meldung &m : t.meldungen)
-        if (startet(m))
-            if (const Starter *s = findeStarter(v, m.starterId); s && !s->verein.name.empty()) {
-                vereine.insert(s->verein.name);
-                mitLtv.insert({s->verein.name, s->verein.ltv});
-            }
-    for (const auto &[name, ltv] : mitLtv)
-        l.startervereine.push_back({name, ltv, {}});
-    l.vereineDerStarter.assign(vereine.begin(), vereine.end());
-    std::multimap<std::string, const Person *> aktiv;
-    for (const Turnier &x : v.turniere) {
-        if ((!t.datum.empty() && x.datum != t.datum) || (x.id != t.id && x.ablauf.zustand == Ablaufzustand::Ausgefallen))
-            continue;
-        for (const Meldung &m : x.meldungen)
-            if (startet(m))
-                if (const Starter *s = findeStarter(v, m.starterId)) {
-                    const auto dazu = [&aktiv](const Person &p) {
-                        if (!p.vorname.empty() || !p.nachname.empty())
-                            aktiv.emplace(p.vorname + " " + p.nachname, &p);
-                    };
-                    dazu(s->partner);
-                    dazu(s->partnerin);
-                    for (const Aktiver &a : s->aufstellung) // Team: wer zur Startaufstellung gehört
-                        if (a.startet)
-                            dazu(a.person);
-                }
-    }
-    // Haben beide eine Nummer und sind sie verschieden, ist es ein anderer Mensch gleichen Namens (R3-GV-1).
-    const auto andere = [](const Wertungsrichter &w, const Person &p) {
-        return (!w.verbandsId.empty() && !p.dtvId.empty()) ? w.verbandsId != p.dtvId
-                                                           : !w.wdsfId.empty() && !p.wdsfId.empty() && w.wdsfId != p.wdsfId;
-    };
-    // Dieselbe Nummer ist derselbe Mensch, auch wenn der Name anders geschrieben ist (R4-BC-3).
-    const auto dieselbe = [](const Wertungsrichter &w, const Person &p) {
-        return (!w.verbandsId.empty() && !p.dtvId.empty()) ? w.verbandsId == p.dtvId : !w.wdsfId.empty() && w.wdsfId == p.wdsfId;
-    };
-    std::set<std::string> unterAnderemNamen;
-    for (int id : t.wertungsrichterIds)
-        if (const Wertungsrichter *w = findeWertungsrichter(v, id)) {
-            const auto [von, bis] = aktiv.equal_range(w->name);
-            const bool tanzt = std::ranges::any_of(aktiv, [&](const auto &x) { return dieselbe(*w, *x.second); });
-            if (tanzt)
-                unterAnderemNamen.insert(w->name);
-            const bool namensvetter = !tanzt && std::all_of(von, bis, [&](const auto &x) { return andere(*w, *x.second); });
-            l.wertungsrichter.push_back({w->kennung, w->verein.name, namensvetter ? std::string() : w->name, w->verein.ltv, w->verein.nation});
-        }
-    for (auto it = aktiv.begin(); it != aktiv.end(); it = aktiv.upper_bound(it->first))
-        unterAnderemNamen.insert(it->first);
-    l.personenAktivAmTag.assign(unterAnderemNamen.begin(), unterAnderemNamen.end());
+                findeTrainer(v, t, *s, regeln.regeln.fundstellenPraefix + " " + w->wertungsrichtereinsatz.trainerFundstelle, l);
+    sammleVereine(v, t, l);
+    sammlePersonen(v, t, l);
     return l;
 }
 
@@ -1027,91 +1205,142 @@ static std::string ausfallErklaertZahl(const Veranstaltung &v, const Turnier &t,
 
 // --- Abschluss -----------------------------------------------------------------
 
-std::string ergebnisAbdruck(const Turnier &t)
+namespace {
+
+// FNV-1a, auf jedem Rechner gleich.
+class Abdruck
 {
-    std::uint64_t h = 14695981039346656037ULL; // FNV-1a, auf jedem Rechner gleich
-    const auto zahl = [&](int x) {
+public:
+    void zahl(int x)
+    {
         for (int i = 0; i < 4; ++i)
-            h = (h ^ ((static_cast<std::uint32_t>(x) >> (8 * i)) & 0xff)) * 1099511628211ULL;
-    };
-    const auto text = [&](const std::string &s) {
+            m_h = (m_h ^ ((static_cast<std::uint32_t>(x) >> (8 * i)) & 0xff)) * 1099511628211ULL;
+    }
+    void zahlen(std::initializer_list<int> l)
+    {
+        for (const int x : l)
+            zahl(x);
+    }
+    void text(const std::string &s)
+    {
         zahl(static_cast<int>(s.size()));
         for (const char c : s)
             zahl(static_cast<unsigned char>(c));
-    };
-    const auto liste = [&](std::vector<int> l, bool sortiert = false) {
-        if (sortiert)
-            std::ranges::sort(l);
+    }
+    void liste(const std::vector<int> &l)
+    {
         zahl(static_cast<int>(l.size()));
         for (const int x : l)
             zahl(x);
-    };
-    const auto offizieller = [&](int id) { // Kennung des Wertungsrichters bei der WDSF
+    }
+    void sortiert(std::vector<int> l)
+    {
+        std::ranges::sort(l);
+        liste(l);
+    }
+    std::string ergebnis() const { return std::to_string(m_h); }
+
+private:
+    std::uint64_t m_h = 14695981039346656037ULL;
+};
+
+// Kennung des Wertungsrichters bei der WDSF.
+int offizieller(const Turnier &t, int wertungsrichterId)
+{
+    const auto &l = t.wdsfZuordnung.offizielle;
+    const auto x = std::ranges::find(l, wertungsrichterId, &WdsfOffizielleneintrag::wertungsrichterId);
+    return x == l.end() ? 0 : x->id;
+}
+
+void nimmMeldung(Abdruck &h, const Turnier &t, const Meldung &m)
+{
+    h.zahlen({m.starterId, m.startnummer, static_cast<int>(m.status), m.gesetztFuerRunde, m.wdsfTeilnehmer});
+    const bool inRunde = std::ranges::any_of(t.runden, [&](const Runde &r) { return std::ranges::find(r.startnummern, m.startnummer) != r.startnummern.end(); });
+    const bool fehlt = m.anwesenheit == Anwesenheit::FehltEntschuldigt || m.anwesenheit == Anwesenheit::FehltUnentschuldigt;
+    h.zahl(!inRunde && fehlt ? static_cast<int>(m.anwesenheit) : -1);
+}
+
+void nimmRundenkopf(Abdruck &h, const Turnier &t, int ri)
+{
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    h.zahlen({-1, static_cast<int>(r.art), static_cast<int>(r.verfahren), static_cast<int>(r.eingabeart), r.zuQualifizieren});
+    h.text(r.bezeichnung);
+    const std::vector<std::string> taenze = effektiveTaenze(t, r);
+    for (std::size_t k = 0; k < taenze.size(); ++k) {
+        h.text(taenze[k]);
+        h.zahl(istAjsRunde(r) ? static_cast<int>(ajsTanzart(r, static_cast<int>(k))) : 0);
+    }
+    for (const int id : effektiveWertungsrichter(t, r))
+        h.zahlen({id, offizieller(t, id)});
+    for (const int id : ausgefalleneOhneErsatz(t, ri)) // für sie geht „nicht gewertet“ hinaus
+        h.zahlen({-2, id, offizieller(t, id)});
+    h.liste(r.direktWeiter);
+    h.liste(r.kreuzeAusRunden);
+    for (const Liftwertung &x : r.lifts) {
+        h.zahl(x.startnummer);
+        h.text(x.tanz);
+        h.zahl(x.wertungsrichterId);
+    }
+    if (!istAjsRunde(r))
+        return;
+    h.zahlen({r.schnitt, r.ajs.toleranz, r.ajs.kriterien});
+    h.text(r.ajs.regeln.verfahren);
+    h.sortiert(r.ajs.ausgefallen);
+    for (const std::vector<int> &g : r.ajs.gruppen)
+        h.sortiert(g);
+}
+
+void nimmWertungen(Abdruck &h, const Turnier &t, const Runde &r)
+{
+    for (int nr : r.startnummern)
+        h.zahl(nr);
+    for (const auto &tanz : r.wertungen)
+        for (const auto &paar : tanz)
+            for (int w : paar)
+                h.zahl(w);
+    for (int s : r.kreuzsummen)
+        h.zahl(s);
+    for (const Rundenausfall &a : r.ausfaelle)
+        h.zahlen({a.startnummer, a.abTanz, static_cast<int>(a.art), a.entschuldigt});
+    for (const AjsEintrag &e : r.ajs.wertungen)
+        h.zahlen({e.tanz, e.startnummer, e.wertungsrichterId, e.wert1, e.wert2, e.wert3, e.wert4, e.wert5});
+    for (const AjsAbzug &a : r.ajs.abzuege)
+        h.zahlen({a.tanz, a.startnummer, a.tausendstel});
+    if (std::ranges::any_of(r.ajs.abzuege, [](const AjsAbzug &a) { return a.tausendstel > 0; })) { // gehen mit der Kennung der Chairperson hinaus
         const auto &l = t.wdsfZuordnung.offizielle;
-        const auto x = std::ranges::find(l, id, &WdsfOffizielleneintrag::wertungsrichterId);
-        return x == l.end() ? 0 : x->id;
-    };
+        const auto x = std::ranges::find_if(l, [&](const WdsfOffizielleneintrag &e) { return e.funktionaerId && e.funktionaerId == t.rollen.chairmanId; });
+        h.zahlen({-4, x == l.end() ? 0 : x->id});
+    }
+}
+
+void nimmStichrunde(Abdruck &h, const Stichrunde &s)
+{
+    h.zahlen({-3, s.nachRunde, static_cast<int>(s.zweck), s.platzVon, s.platzBis});
+    h.liste(s.startnummern);
+    for (const auto &tanz : s.wertungen)
+        for (const auto &paar : tanz)
+            h.liste(paar);
+    for (const Rundenausfall &a : s.ausfaelle)
+        h.zahlen({a.startnummer, a.abTanz, static_cast<int>(a.art)});
+}
+
+} // namespace
+
+std::string ergebnisAbdruck(const Turnier &t)
+{
     // Alles, was in die Meldung eingeht (planeWdsfUpload); was sie nicht ändert, bleibt draußen, sonst erinnert das Programm grundlos.
-    for (const Meldung &m : t.meldungen) {
-        zahl(m.starterId), zahl(m.startnummer), zahl(static_cast<int>(m.status)), zahl(m.gesetztFuerRunde), zahl(m.wdsfTeilnehmer);
-        const bool inRunde = std::ranges::any_of(t.runden, [&](const Runde &r) { return std::ranges::find(r.startnummern, m.startnummer) != r.startnummern.end(); });
-        const bool fehlt = m.anwesenheit == Anwesenheit::FehltEntschuldigt || m.anwesenheit == Anwesenheit::FehltUnentschuldigt;
-        zahl(!inRunde && fehlt ? static_cast<int>(m.anwesenheit) : -1);
-    }
-    liste(disqualifizierte(t), true); // auch aus Vermerken der Runden
+    Abdruck h;
+    for (const Meldung &m : t.meldungen)
+        nimmMeldung(h, t, m);
+    h.sortiert(disqualifizierte(t)); // auch aus Vermerken der Runden
     for (int i = 0; i < static_cast<int>(t.runden.size()); ++i) {
-        const Runde &r = t.runden[static_cast<std::size_t>(i)];
-        zahl(-1), zahl(static_cast<int>(r.art)), zahl(static_cast<int>(r.verfahren)), zahl(static_cast<int>(r.eingabeart)), zahl(r.zuQualifizieren);
-        text(r.bezeichnung);
-        const std::vector<std::string> taenze = effektiveTaenze(t, r);
-        for (std::size_t k = 0; k < taenze.size(); ++k)
-            text(taenze[k]), zahl(istAjsRunde(r) ? static_cast<int>(ajsTanzart(r, static_cast<int>(k))) : 0);
-        for (const int id : effektiveWertungsrichter(t, r))
-            zahl(id), zahl(offizieller(id));
-        for (const int id : ausgefalleneOhneErsatz(t, i)) // für sie geht „nicht gewertet“ hinaus
-            zahl(-2), zahl(id), zahl(offizieller(id));
-        liste(r.direktWeiter), liste(r.kreuzeAusRunden);
-        for (const Liftwertung &x : r.lifts)
-            zahl(x.startnummer), text(x.tanz), zahl(x.wertungsrichterId);
-        if (istAjsRunde(r)) {
-            zahl(r.schnitt), zahl(r.ajs.toleranz), zahl(r.ajs.kriterien), text(r.ajs.regeln.verfahren);
-            liste(r.ajs.ausgefallen, true);
-            for (const std::vector<int> &g : r.ajs.gruppen)
-                liste(g, true);
-        }
-        for (int nr : r.startnummern)
-            zahl(nr);
-        for (const auto &tanz : r.wertungen)
-            for (const auto &paar : tanz)
-                for (int w : paar)
-                    zahl(w);
-        for (int s : r.kreuzsummen)
-            zahl(s);
-        for (const Rundenausfall &a : r.ausfaelle)
-            zahl(a.startnummer), zahl(a.abTanz), zahl(static_cast<int>(a.art)), zahl(a.entschuldigt);
-        for (const AjsEintrag &e : r.ajs.wertungen)
-            for (int x : {e.tanz, e.startnummer, e.wertungsrichterId, e.wert1, e.wert2, e.wert3, e.wert4, e.wert5})
-                zahl(x);
-        for (const AjsAbzug &a : r.ajs.abzuege)
-            zahl(a.tanz), zahl(a.startnummer), zahl(a.tausendstel);
-        if (std::ranges::any_of(r.ajs.abzuege, [](const AjsAbzug &a) { return a.tausendstel > 0; })) { // gehen mit der Kennung der Chairperson hinaus
-            const auto &l = t.wdsfZuordnung.offizielle;
-            const auto x = std::ranges::find_if(l, [&](const WdsfOffizielleneintrag &e) { return e.funktionaerId && e.funktionaerId == t.rollen.chairmanId; });
-            zahl(-4), zahl(x == l.end() ? 0 : x->id);
-        }
+        nimmRundenkopf(h, t, i);
+        nimmWertungen(h, t, t.runden[static_cast<std::size_t>(i)]);
     }
-    for (const Stichrunde &s : t.stichrunden) {
-        if (!aendertPlaetze(s))
-            continue;
-        zahl(-3), zahl(s.nachRunde), zahl(static_cast<int>(s.zweck)), zahl(s.platzVon), zahl(s.platzBis);
-        liste(s.startnummern);
-        for (const auto &tanz : s.wertungen)
-            for (const auto &paar : tanz)
-                liste(paar);
-        for (const Rundenausfall &a : s.ausfaelle)
-            zahl(a.startnummer), zahl(a.abTanz), zahl(static_cast<int>(a.art));
-    }
-    return std::to_string(h);
+    for (const Stichrunde &s : t.stichrunden)
+        if (aendertPlaetze(s))
+            nimmStichrunde(h, s);
+    return h.ergebnis();
 }
 
 void merkeWdsfUpload(Turnier &t, bool vollstaendig)
@@ -1119,114 +1348,177 @@ void merkeWdsfUpload(Turnier &t, bool vollstaendig)
     t.ablauf.wdsfHochgeladen = vollstaendig ? ergebnisAbdruck(t) : std::string("offen");
 }
 
-Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, const Abschlussangaben &a)
+namespace {
+
+class Lagebild
 {
-    Abschlusslage l;
-    l.regeln = &regelnDesTurniers(v, t);
-    for (std::size_t i = 0; i < t.runden.size(); ++i) {
-        const Runde &r = t.runden[i];
+public:
+    Lagebild(const Veranstaltung &v, const Turnier &t) : m_v(v), m_t(t), m_regeln(regelnDesTurniers(v, t)) { m_l.regeln = &m_regeln; }
+
+    Abschlusslage schreibe(const Abschlussangaben &a)
+    {
+        for (int i = 0; i < runden(); ++i)
+            m_l.runden.push_back(rundenstand(i));
+        zaehleStichrunden();
+        m_l.turnierleiterBenannt = m_t.rollen.turnierleiterId != 0;
+        m_l.beisitzerBenannt = !m_t.rollen.beisitzerIds.empty();
+        m_l.beisitzerIstTurnierleiter = nurTurnierleiterAlsBeisitzer(m_t);
+        m_l.chairpersonBenannt = m_t.rollen.chairmanId != 0;
+        pruefeGericht(a.sollAnzahlWertungsrichter);
+        for (int i = 0; i < runden(); ++i)
+            pruefeFeldDanach(i);
+        for (const Ausfall &x : m_ausfaelle)
+            pruefeVermerk(x);
+        findeLiftOhneDisqualifikation();
+        schreibeUnterlagen(a);
+        return std::move(m_l);
+    }
+
+private:
+    int runden() const { return static_cast<int>(m_t.runden.size()); }
+    const Runde &runde(int ri) const { return m_t.runden[static_cast<std::size_t>(ri)]; }
+
+    Rundenstand rundenstand(int ri) const
+    {
+        const Runde &r = runde(ri);
         Rundenstand s;
         s.endrunde = istPlatzierungsrunde(r);
-        s.bezeichnung = rundenName(t, static_cast<int>(i));
+        s.bezeichnung = rundenName(m_t, ri);
         if (erfassungsart(r) == Erfassungsart::Kreuze) {
             // Ältere/importierte Runden ohne Zettelvermerk gelten mit Kreuzen als erfasst.
-            s.wertungenVollstaendig = kreuzrundeUnvollstaendig(t, r).empty()
+            s.wertungenVollstaendig = kreuzrundeUnvollstaendig(m_t, r).empty()
                                       || (!r.zettelstandBekannt && r.erfassteZettel.empty() && r.eingabeart == Eingabeart::Einzelkreuze
                                           && kreuzeLiegenVor(r));
-            s.naechsteRundeFestgelegt = i + 1 < t.runden.size();
-        } else {
-            // Plätze und AJS: Vollständigkeit und Eingabefehler aus dem Baustein der Runde.
-            const Rundenergebnis e = werteRunde(t, r);
-            s.wertungenVollstaendig = e.vollstaendig;
-            s.pruefhinweise = e.fehler;
-            // Mit der Kennung des Wertungsrichters statt der Spaltennummer.
-            if (const std::string m = zettelmaengelText(v, t, r); !m.empty() && !e.fehler.empty())
-                s.pruefhinweise = {m};
-            if (erfassungsart(r) == Erfassungsart::AjsWerte)
-                s.naechsteRundeFestgelegt = s.endrunde || i + 1 < t.runden.size();
+            s.naechsteRundeFestgelegt = ri + 1 < runden();
+            return s;
         }
-        l.runden.push_back(s);
+        // Plätze und AJS: Vollständigkeit und Eingabefehler aus dem Baustein der Runde.
+        const Rundenergebnis e = werteRunde(m_t, r);
+        s.wertungenVollstaendig = e.vollstaendig;
+        s.pruefhinweise = e.fehler;
+        // Mit der Kennung des Wertungsrichters statt der Spaltennummer.
+        if (const std::string m = zettelmaengelText(m_v, m_t, r); !m.empty() && !e.fehler.empty())
+            s.pruefhinweise = {m};
+        if (erfassungsart(r) == Erfassungsart::AjsWerte)
+            s.naechsteRundeFestgelegt = s.endrunde || ri + 1 < runden();
+        return s;
     }
+
     // Angesetzte Stichrunden (kern/stichrunde.h): offen, solange die Wertung fehlt.
-    for (const Stichrunde &st : t.stichrunden) {
-        const Stichrundenauswertung sa = werteStichrundeImTurnier(t, st, regelnDesTurniers(v, t));
-        if (!sa.auswertbar || (st.zweck == Stichrundenzweck::Meisterschaft && stichrundeUeberholt(t, st)))
-            ++l.stichrundenOffen;
-        else if (st.zweck != Stichrundenzweck::PlatzEins && !sa.ergebnis.weiterGeteilt.empty())
-            ++l.stichrundenWeiterGeteilt;
+    void zaehleStichrunden()
+    {
+        for (const Stichrunde &st : m_t.stichrunden) {
+            const Stichrundenauswertung sa = werteStichrundeImTurnier(m_t, st, m_regeln);
+            if (!sa.auswertbar || (st.zweck == Stichrundenzweck::Meisterschaft && stichrundeUeberholt(m_t, st)))
+                ++m_l.stichrundenOffen;
+            else if (st.zweck != Stichrundenzweck::PlatzEins && !sa.ergebnis.weiterGeteilt.empty())
+                ++m_l.stichrundenWeiterGeteilt;
+        }
+        if (stichrundeZurMeisterschaft(m_t, m_regeln).moeglich) // F I 6.5.6.1, I 21.3: noch nicht angesetzt
+            ++m_l.stichrundenOffen;
     }
-    if (stichrundeZurMeisterschaft(t, regelnDesTurniers(v, t)).moeglich) // F I 6.5.6.1, I 21.3: noch nicht angesetzt
-        ++l.stichrundenOffen;
-    l.turnierleiterBenannt = t.rollen.turnierleiterId != 0;
-    l.beisitzerBenannt = !t.rollen.beisitzerIds.empty();
-    l.beisitzerIstTurnierleiter = nurTurnierleiterAlsBeisitzer(t);
-    l.chairpersonBenannt = t.rollen.chairmanId != 0;
-    l.wertungsgerichtFest = wertungsgerichtGesperrt(t);
-    const std::string ausfall = l.wertungsgerichtFest ? ausfallErklaertZahl(v, t, a.sollAnzahlWertungsrichter) : std::string();
-    for (const Pruefhinweis &h : pruefeWertungsgericht(wertungsgerichtslage(v, t, a.sollAnzahlWertungsrichter)))
-        if (h.schwere == Pruefhinweis::Schwere::Fehler) {
+
+    void pruefeGericht(int soll)
+    {
+        m_l.wertungsgerichtFest = wertungsgerichtGesperrt(m_t);
+        const std::string ausfall = m_l.wertungsgerichtFest ? ausfallErklaertZahl(m_v, m_t, soll) : std::string();
+        for (const Pruefhinweis &h : pruefeWertungsgericht(wertungsgerichtslage(m_v, m_t, soll))) {
+            if (h.schwere != Pruefhinweis::Schwere::Fehler)
+                continue;
             if (h.abweichung && !ausfall.empty()) // Weiterwerten nach einem Ausfall ist erlaubt (kern/annahmen.h, F2)
-                l.wertungsgerichtHinweise.push_back(satz("%1. Grund ist der vermerkte Ausfall (Wertungsrichter %2).", h.text, ausfall));
+                m_l.wertungsgerichtHinweise.push_back(satz("%1. Grund ist der vermerkte Ausfall (Wertungsrichter %2).", h.text, ausfall));
             else
-                l.wertungsgerichtFehler.push_back(h.text);
+                m_l.wertungsgerichtFehler.push_back(h.text);
         }
-    for (std::size_t i = 0; i < t.runden.size(); ++i) {
-        const Runde &r = t.runden[i];
-        if (r.siegerWeiter && feldNachKorrekturOffen(t, static_cast<int>(i), regelnDesTurniers(v, t)))
-            l.feldAbweichend.push_back(rundenName(t, static_cast<int>(i) + 1)), l.feldEntscheidet.push_back(rundenName(t, static_cast<int>(i)));
-        if (istPlatzierungsrunde(r))
-            continue; // Schnitt und Stichrunde nur nach Auswahlrunden
-        const Schnittanalyse an = schnittanalyse(t, static_cast<int>(i), regelnDesTurniers(v, t));
-        if (feldNachKorrekturOffen(t, static_cast<int>(i), regelnDesTurniers(v, t)))
-            l.feldAbweichend.push_back(rundenName(t, static_cast<int>(i) + 1)), l.feldEntscheidet.push_back(rundenName(t, static_cast<int>(i)));
+    }
+
+    void pruefeFeldDanach(int ri)
+    {
+        const Runde &r = runde(ri);
+        const bool auswahl = !istPlatzierungsrunde(r); // Schnitt und Stichrunde nur nach Auswahlrunden
+        for (const bool gilt : {r.siegerWeiter, auswahl})
+            if (gilt && feldNachKorrekturOffen(m_t, ri, m_regeln)) {
+                m_l.feldAbweichend.push_back(rundenName(m_t, ri + 1));
+                m_l.feldEntscheidet.push_back(rundenName(m_t, ri));
+            }
         // C 16.3.2: Entscheidung des Turnierleiters mit Begründung
-        if (const int folge = folgtHoffnungsrunde(t, static_cast<int>(i)) || folgtKleinesFinale(t, static_cast<int>(i)) ? -1 : rundeDerGewaehlten(t, static_cast<int>(i)); folge >= 0) {
-            const Runde &naechste = t.runden[static_cast<std::size_t>(folge)];
-            int paare = paareOhneNachgerueckte(naechste);
-            for (int nr : r.direktWeiter) // gezählt werden die Aufsteiger
-                paare -= std::find(naechste.startnummern.begin(), naechste.startnummern.end(), nr) != naechste.startnummern.end();
-            // Absolute Wertung: Die Analyse kennt nur erfasste Kreuze; den Schnitt entscheidet dort der AJS-Dialog.
-            if (!istAjsRunde(r) && schnittBrauchtBegruendung(an, paare) && r.schnittBegruendung.empty())
-                l.entscheidungenBegruendet = false;
+        // Absolute Wertung: Die Analyse kennt nur erfasste Kreuze; den Schnitt entscheidet dort der AJS-Dialog.
+        if (!auswahl || istAjsRunde(r) || !r.schnittBegruendung.empty() || folgtHoffnungsrunde(m_t, ri) || folgtKleinesFinale(m_t, ri))
+            return;
+        if (const int folge = rundeDerGewaehlten(m_t, ri); folge >= 0 && schnittBrauchtBegruendung(schnittanalyse(m_t, ri, m_regeln), aufsteiger(r, runde(folge))))
+            m_l.entscheidungenBegruendet = false;
+    }
+
+    static int aufsteiger(const Runde &r, const Runde &naechste)
+    {
+        int paare = paareOhneNachgerueckte(naechste);
+        for (int nr : r.direktWeiter) // gezählt werden die Aufsteiger
+            paare -= std::find(naechste.startnummern.begin(), naechste.startnummern.end(), nr) != naechste.startnummern.end();
+        return paare;
+    }
+
+    void pruefeVermerk(const Ausfall &x)
+    {
+        if (!pruefeAusfall(x, static_cast<int>(effektiveTaenze(m_t, runde(x.runde)).size())).empty())
+            ++m_l.ausfaelleUnvollstaendig;
+        if (x.art == Ausfallart::Disqualifikation && x.begruendung.empty())
+            ++m_l.disqualifikationenOhneBegruendung;
+    }
+
+    // Die Mehrheit erkannte Lift, disqualifiziert wurde nicht: muss vor dem Abschluss auffallen (F I 6.7.2, G I 17.6).
+    void findeLiftOhneDisqualifikation()
+    {
+        const auto disqualifiziert = [&](int nr) {
+            return std::any_of(m_ausfaelle.begin(), m_ausfaelle.end(), [nr](const Ausfall &x) { return x.startnummer == nr && x.art == Ausfallart::Disqualifikation; });
+        };
+        std::vector<int> &l = m_l.liftOhneDisqualifikation;
+        for (const Runde &r : m_t.runden) {
+            if (r.lifts.empty() || erfassungsart(r) != Erfassungsart::Plaetze)
+                continue;
+            for (int nr : werteEndrundeImTurnier(m_t, r).liftMehrheit)
+                if (!disqualifiziert(nr) && std::find(l.begin(), l.end(), nr) == l.end())
+                    l.push_back(nr);
         }
     }
-    // Die Mehrheit erkannte Lift, disqualifiziert wurde nicht: muss vor dem Abschluss auffallen (F I 6.7.2, G I 17.6).
-    const auto ausfaelle = alleAusfaelle(t);
-    for (const Runde &r : t.runden)
-        if (!r.lifts.empty() && erfassungsart(r) == Erfassungsart::Plaetze)
-            for (int nr : werteEndrundeImTurnier(t, r).liftMehrheit)
-                if (std::none_of(ausfaelle.begin(), ausfaelle.end(), [nr](const Ausfall &x) { return x.startnummer == nr && x.art == Ausfallart::Disqualifikation; })
-                    && std::find(l.liftOhneDisqualifikation.begin(), l.liftOhneDisqualifikation.end(), nr) == l.liftOhneDisqualifikation.end())
-                    l.liftOhneDisqualifikation.push_back(nr);
-    for (const Ausfall &x : ausfaelle) {
-        const auto &taenze = effektiveTaenze(t, t.runden[static_cast<std::size_t>(x.runde)]);
-        if (!pruefeAusfall(x, static_cast<int>(taenze.size())).empty())
-            ++l.ausfaelleUnvollstaendig;
-        if (x.art == Ausfallart::Disqualifikation && x.begruendung.empty())
-            ++l.disqualifikationenOhneBegruendung;
+
+    void schreibeUnterlagen(const Abschlussangaben &a)
+    {
+        const Turnierablauf &x = m_t.ablauf;
+        m_l.turnierberichtErstellt = x.berichtErstellt;
+        m_l.ergebnislisteErstellt = x.ergebnislisteErstellt;
+        m_l.berichtspflichtigeVorfaelleOhneVermerk = 0; // alle Ausfälle stehen automatisch im Bericht
+        // Aufstieg ist keine Anforderung mehr (rechnet der Verband nach dem
+        // Upload); ist die Berechnung eingeschaltet, muss die Tabelle geladen sein.
+        m_l.breitensport = istBreitensportwettbewerb(m_t);
+        m_l.aufstiegBerechnet = !a.aufstiegBerechnen || a.aufstiegstabelleGeladen;
+        m_l.ersterOrdnung = a.aufstiegBerechnen && !m_l.breitensport;
+        m_l.papierhaft = x.papierhaft;
+        m_l.unterschriftenTurnierleitung = x.unterschrieben;
+        m_l.esvNoetig = !x.papierhaft && meldetAnEsv(m_t);
+        m_l.esvErstellt = x.esvErstellt;
+        m_l.esvAngenommen = x.esvAngenommen;
+        m_l.wdsfUploadVeraltet = !x.wdsfHochgeladen.empty() && x.wdsfHochgeladen != ergebnisAbdruck(m_t);
+        m_l.partnermeldungen = partnermeldungenHinweis(m_v, m_t);
+        if (!x.papierhaft)
+            for (const Turnier *p : partnerturniere(m_v, m_t))
+                if (!p->ablauf.esvErstellt && p->ablauf.zustand != Ablaufzustand::Ausgefallen && meldetAnEsv(*p))
+                    m_l.esvPartnerOffen.push_back({p->id, titelOderArt(*p)});
+        m_l.wertungszettelZurEinsendung = x.zettelZurEinsendung;
+        m_l.datensicherung = a.datensicherung;
     }
-    l.turnierberichtErstellt = t.ablauf.berichtErstellt;
-    l.ergebnislisteErstellt = t.ablauf.ergebnislisteErstellt;
-    l.berichtspflichtigeVorfaelleOhneVermerk = 0; // alle Ausfälle stehen automatisch im Bericht
-    // Aufstieg ist keine Anforderung mehr (rechnet der Verband nach dem
-    // Upload); ist die Berechnung eingeschaltet, muss die Tabelle geladen sein.
-    l.breitensport = istBreitensportwettbewerb(t);
-    l.aufstiegBerechnet = !a.aufstiegBerechnen || a.aufstiegstabelleGeladen;
-    l.ersterOrdnung = a.aufstiegBerechnen && !l.breitensport;
-    l.papierhaft = t.ablauf.papierhaft;
-    l.unterschriftenTurnierleitung = t.ablauf.unterschrieben;
-    l.esvNoetig = !t.ablauf.papierhaft && l.regeln && meldetAnEsv(t);
-    l.esvErstellt = t.ablauf.esvErstellt;
-    l.esvAngenommen = t.ablauf.esvAngenommen;
-    l.wdsfUploadVeraltet = !t.ablauf.wdsfHochgeladen.empty() && t.ablauf.wdsfHochgeladen != ergebnisAbdruck(t);
-    l.partnermeldungen = partnermeldungenHinweis(v, t);
-    if (!t.ablauf.papierhaft)
-        for (const Turnier *p : partnerturniere(v, t))
-            if (!p->ablauf.esvErstellt && p->ablauf.zustand != Ablaufzustand::Ausgefallen && meldetAnEsv(*p))
-                l.esvPartnerOffen.push_back({p->id, titelOderArt(*p)});
-    l.wertungszettelZurEinsendung = t.ablauf.zettelZurEinsendung;
-    l.datensicherung = a.datensicherung;
-    return l;
+
+    const Veranstaltung &m_v;
+    const Turnier &m_t;
+    const Regelwerk &m_regeln;
+    const std::vector<Ausfall> m_ausfaelle = alleAusfaelle(m_t);
+    Abschlusslage m_l;
+};
+
+} // namespace
+
+Abschlusslage abschlusslageImTurnier(const Veranstaltung &v, const Turnier &t, const Abschlussangaben &a)
+{
+    return Lagebild(v, t).schreibe(a);
 }
 
 std::vector<std::string> offenePunkteImTurnier(const Veranstaltung &v, const Turnier &t, const Abschlussangaben &a)
@@ -1252,6 +1544,14 @@ void entferneSchrittvermerk(Runde &r, int startnummer)
             v.end());
 }
 
+static bool disqualifiziertIn(const Runde &r, int nr)
+{
+    return std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(),
+                       [nr](const Rundenausfall &a) { return a.startnummer == nr && a.art == Ausfallart::Disqualifikation; })
+           || std::any_of(r.trickvermerke.begin(), r.trickvermerke.end(), // Trickbegrenzung: gewöhnliche Disqualifikation
+                          [nr](const Trickvermerk &x) { return x.startnummer == nr && x.disqualifikation; });
+}
+
 int verwarnungDisqualifikationImTurnier(const Turnier &t, int nr)
 {
     bool verwarnt = false, dqSchritt = false, dq = false;
@@ -1259,11 +1559,7 @@ int verwarnungDisqualifikationImTurnier(const Turnier &t, int nr)
         for (const Schrittvermerk &x : r.schrittvermerke)
             if (x.startnummer == nr)
                 (x.disqualifikation ? dqSchritt : verwarnt) = true;
-        for (const Rundenausfall &a : r.ausfaelle)
-            if (a.startnummer == nr && a.art == Ausfallart::Disqualifikation)
-                dq = true;
-        for (const Trickvermerk &x : r.trickvermerke) // Trickbegrenzung: gewöhnliche Disqualifikation
-            dq = dq || (x.startnummer == nr && x.disqualifikation);
+        dq = dq || disqualifiziertIn(r, nr);
     }
     return dqSchritt ? 2 : dq ? 3 : verwarnt ? 1 : 0;
 }

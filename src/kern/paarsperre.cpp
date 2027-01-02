@@ -200,38 +200,47 @@ bool legeErsteRundeOhneGesperrteAn(const Veranstaltung &v, Turnier &t, bool nurA
     return true;
 }
 
+namespace {
+
+void merke(std::vector<int> &l, int nr)
+{
+    if (!enthaelt(l, nr))
+        l.push_back(nr);
+}
+
+void gleicheRundeAb(const Veranstaltung &v, Turnier &t, int ri, const std::string &jetzt, Sperrabgleich &e)
+{
+    for (const Meldung &m : t.meldungen) {
+        const int nr = m.startnummer;
+        Runde &r = t.runden[static_cast<std::size_t>(ri)];
+        if (nr <= 0 || !enthaelt(r.startnummern, nr))
+            continue;
+        const auto a = std::find_if(r.ausfaelle.begin(), r.ausfaelle.end(), [nr](const Rundenausfall &x) { return x.startnummer == nr; });
+        if (istGesperrt(v, m.starterId)) {
+            if (a != r.ausfaelle.end())
+                continue; // fehlt schon aus anderem Grund, der bleibt nach der Rücknahme
+            zieheVorRundeZurueck(t, ri, nr, true, 0);
+            for (Rundenausfall &x : t.runden[static_cast<std::size_t>(ri)].ausfaelle)
+                if (x.startnummer == nr) {
+                    x.sperre = true;
+                    vermerke(t, jetzt, "Ausfall", satz("Nr. %1 tritt auf Entscheidung der Turnierleitung vorläufig nicht zur %2 an.", nr, rundenName(t, ri)));
+                    merke(e.herausgenommen, nr);
+                }
+        } else if (a != r.ausfaelle.end() && a->sperre && nimmRueckzugZurueck(t, ri, nr).empty()) {
+            vermerke(t, jetzt, "Ausfall", satz("Nr. %1 tritt zur %2 wieder an.", nr, rundenName(t, ri)));
+            merke(e.wiederDabei, nr);
+        }
+    }
+}
+
+} // namespace
+
 Sperrabgleich gleicheSperrenAb(const Veranstaltung &v, Turnier &t, const std::string &jetzt)
 {
     Sperrabgleich e;
-    const auto merke = [](std::vector<int> &l, int nr) {
-        if (!enthaelt(l, nr))
-            l.push_back(nr);
-    };
-    for (int ri = ersteOffene(t); ri < static_cast<int>(t.runden.size()); ++ri) {
-        if (!unberuehrt(t.runden[static_cast<std::size_t>(ri)]))
-            continue;
-        for (const Meldung &m : t.meldungen) {
-            const int nr = m.startnummer;
-            Runde &r = t.runden[static_cast<std::size_t>(ri)];
-            if (nr <= 0 || !enthaelt(r.startnummern, nr))
-                continue;
-            const auto a = std::find_if(r.ausfaelle.begin(), r.ausfaelle.end(), [nr](const Rundenausfall &x) { return x.startnummer == nr; });
-            if (istGesperrt(v, m.starterId)) {
-                if (a != r.ausfaelle.end())
-                    continue; // fehlt schon aus anderem Grund, der bleibt nach der Rücknahme
-                zieheVorRundeZurueck(t, ri, nr, true, 0);
-                for (Rundenausfall &x : t.runden[static_cast<std::size_t>(ri)].ausfaelle)
-                    if (x.startnummer == nr) {
-                        x.sperre = true;
-                        vermerke(t, jetzt, "Ausfall", satz("Nr. %1 tritt auf Entscheidung der Turnierleitung vorläufig nicht zur %2 an.", nr, rundenName(t, ri)));
-                        merke(e.herausgenommen, nr);
-                    }
-            } else if (a != r.ausfaelle.end() && a->sperre && nimmRueckzugZurueck(t, ri, nr).empty()) {
-                vermerke(t, jetzt, "Ausfall", satz("Nr. %1 tritt zur %2 wieder an.", nr, rundenName(t, ri)));
-                merke(e.wiederDabei, nr);
-            }
-        }
-    }
+    for (int ri = ersteOffene(t); ri < static_cast<int>(t.runden.size()); ++ri)
+        if (unberuehrt(t.runden[static_cast<std::size_t>(ri)]))
+            gleicheRundeAb(v, t, ri, jetzt, e);
     return e;
 }
 

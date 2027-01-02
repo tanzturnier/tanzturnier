@@ -225,6 +225,15 @@ bool partnerrundeGewertet(const Veranstaltung &v, int ti, int ri, const Regelwer
     return gi >= 0 && !nurPartner && erfassteWertungen(p.runden[static_cast<std::size_t>(gi)]) > 0;
 }
 
+// Paarungen der Runden vor `bis`, immer als (größere Seite, kleinere Seite)
+static void sammlePaarungen(Paarungen &frueher, const Turnier &u, int bis, bool groesser)
+{
+    for (int i = 0; i < bis; ++i)
+        for (const auto &tanz : u.runden[static_cast<std::size_t>(i)].partner)
+            for (const Partnerzuteilung &q : tanz)
+                frueher.insert(groesser ? std::pair{q.startnummer, q.partner} : std::pair{q.partner, q.startnummer});
+}
+
 std::string losePartner(Veranstaltung &v, int ti, int ri, int jeGruppe, std::uint64_t startwert, const std::string &zeitpunkt, const Regelwerk &regeln)
 {
     if (std::string h = partnerlosungHindernis(v, ti, ri, regeln); !h.empty())
@@ -246,14 +255,8 @@ std::string losePartner(Veranstaltung &v, int ti, int ri, int jeGruppe, std::uin
     mische(y, z);
     if (!istPlatzierungsrunde(a)) { // im Finale tanzt ohnehin jeder mit jedem
         Paarungen frueher;
-        const auto sammle = [&frueher](const Turnier &u, int bis, bool groesser) {
-            for (int i = 0; i < bis; ++i)
-                for (const auto &tanz : u.runden[static_cast<std::size_t>(i)].partner)
-                    for (const Partnerzuteilung &q : tanz)
-                        frueher.insert(groesser ? std::pair{q.startnummer, q.partner} : std::pair{q.partner, q.startnummer});
-        };
-        sammle(t, ri, aIstGroesser);
-        sammle(p, gi, !aIstGroesser); // die andere Seite kann eine Runde mehr haben
+        sammlePaarungen(frueher, t, ri, aIstGroesser);
+        sammlePaarungen(frueher, p, gi, !aIstGroesser); // die andere Seite kann eine Runde mehr haben
         meideFruehere(x, y, taenze, frueher, z);
     }
     Plan plan = istPlatzierungsrunde(a) ? finalplan(x, y, taenze) : rundenplan(x, y, taenze, jeGruppe);

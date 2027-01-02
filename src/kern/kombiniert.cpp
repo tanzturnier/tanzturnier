@@ -149,6 +149,26 @@ std::string verbinde(const std::vector<std::string> &l, const std::string &trenn
     return s;
 }
 
+// Die Regel selbst; `b`: Bereich von `o`, danach der angewandte.
+bool plaetzeLautGesamt(const Regelwerk &rw, const Turnier &o, const Turnier &x, const Kombinationsbereich *&b)
+{
+    const Kombinationsregeln &k = rw.regeln.kombiniert;
+    const std::string go = gruppeImRegelwerk(rw, o), gx = gruppeImRegelwerk(rw, x);
+    if (go == gx && !go.empty() && o.startklasse != x.startklasse) {
+        const int ro = klassenrang(rw, o, o.startklasse), rx = klassenrang(rw, x, x.startklasse);
+        return ro >= 0 && rx >= 0 && (ro > rx) == k.hoehereKlasseBehaeltGesamt;
+    }
+    if (go == gx || o.startklasse != x.startklasse || !b)
+        return false;
+    const int io = spanne(k.gruppenfolge, einzelgruppen(rw, o, go)).first, ix = spanne(k.gruppenfolge, einzelgruppen(rw, x, gx)).first;
+    if (io < 0 || ix < 0)
+        return false;
+    // Jugend mit Hauptgruppe liegt in zwei Bereichen: Es gilt der der jüngeren Gruppe (AP1.22).
+    if (const Kombinationsbereich *bx = k.bereich(einzelgruppen(rw, x, gx).front()); bx && ix < io)
+        b = bx;
+    return (io > ix) == b->aeltereBehaeltGesamt;
+}
+
 // Behält Ursprungsturnier `o` gegenüber `x` die Plätze laut Gesamtergebnis
 // (F I 7.1.10)? `fs`: Fundstelle (ohne Präfix) der angewandten Regel.
 bool behaeltGesamt(const Regelwerk &rw, const Turnier &o, const Turnier &x, std::string *fundstelle)
@@ -159,31 +179,11 @@ bool behaeltGesamt(const Regelwerk &rw, const Turnier &o, const Turnier &x, std:
         return false;
     }
     const Kombinationsregeln &k = rw.regeln.kombiniert;
-    const std::string go = gruppeImRegelwerk(rw, o), gx = gruppeImRegelwerk(rw, x);
-    const Kombinationsbereich *b = k.vorhanden ? k.bereich(einzelgruppen(rw, o, go).front()) : nullptr;
-    auto setze = [&](bool gesamt) {
-        if (fundstelle)
-            *fundstelle = b ? b->fundstelle + (gesamt ? ".1" : ".2") : k.fundstelle("ergebnis");
-        return gesamt;
-    };
-    if (!k.vorhanden)
-        return setze(false);
-    if (go == gx && !go.empty() && o.startklasse != x.startklasse) {
-        const int ro = klassenrang(rw, o, o.startklasse), rx = klassenrang(rw, x, x.startklasse);
-        if (ro < 0 || rx < 0)
-            return setze(false);
-        return setze((ro > rx) == k.hoehereKlasseBehaeltGesamt);
-    }
-    if (go != gx && o.startklasse == x.startklasse && b) {
-        const int io = spanne(k.gruppenfolge, einzelgruppen(rw, o, go)).first, ix = spanne(k.gruppenfolge, einzelgruppen(rw, x, gx)).first;
-        if (io < 0 || ix < 0)
-            return setze(false);
-        // Jugend mit Hauptgruppe liegt in zwei Bereichen: Es gilt der der jüngeren Gruppe (AP1.22).
-        if (const Kombinationsbereich *bx = k.bereich(einzelgruppen(rw, x, gx).front()); bx && ix < io)
-            b = bx;
-        return setze((io > ix) == b->aeltereBehaeltGesamt);
-    }
-    return setze(false);
+    const Kombinationsbereich *b = k.vorhanden ? k.bereich(einzelgruppen(rw, o, gruppeImRegelwerk(rw, o)).front()) : nullptr;
+    const bool gesamt = k.vorhanden && plaetzeLautGesamt(rw, o, x, b);
+    if (fundstelle)
+        *fundstelle = b ? b->fundstelle + (gesamt ? ".1" : ".2") : k.fundstelle("ergebnis");
+    return gesamt;
 }
 
 } // namespace
@@ -239,6 +239,21 @@ bool gemeinsamTanzbar(const Turnier &a, const Turnier &b)
 
 namespace {
 
+std::string paareText(const std::vector<std::pair<std::string, std::string>> &l)
+{
+    std::vector<std::string> paare;
+    for (const auto &[x, y] : l)
+        paare.push_back(x + "/" + y);
+    return verbinde(paare, ", ");
+}
+
+bool gruppenpaarErlaubt(const Artkombination &k, const std::string &a, const std::string &b)
+{
+    return k.gruppenpaare.empty() || std::any_of(k.gruppenpaare.begin(), k.gruppenpaare.end(), [&](const auto &x) {
+               return (x.first == a && x.second == b) || (x.first == b && x.second == a);
+           });
+}
+
 // JMC: Formationen nach I 12, Solo und Duo nach I 57 und 52.5.
 Kombinationspruefung pruefeArtkombination(const Regelwerk &rw, const Artkombination &k, const Turnier &a, const Turnier &b)
 {
@@ -250,7 +265,7 @@ Kombinationspruefung pruefeArtkombination(const Regelwerk &rw, const Artkombinat
     };
     const std::string ga = gruppeImRegelwerk(rw, a), gb = gruppeImRegelwerk(rw, b);
     const bool gruppen = !ga.empty() ? ga != gb : a.startgruppe != b.startgruppe, klassen = a.startklasse != b.startklasse;
-    const bool arten = a.wettbewerbsart != b.wettbewerbsart;
+    const bool arten = a.wettbewerbsart != b.wettbewerbsart, nurArten = arten && !gruppen && !klassen;
     p.art = arten ? "Wettbewerbsarten" : gruppen ? "Startgruppen" : "Startklassen";
     p.urteil = Kombinationsurteil::Zulaessig;
     if (a.turnierart != b.turnierart)
@@ -264,24 +279,13 @@ Kombinationspruefung pruefeArtkombination(const Regelwerk &rw, const Artkombinat
     if (klassen && gruppen && k.klassen)
         dagegen(satz("Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen "
                      "derselben Startklasse (%1) oder Startklassen derselben Startgruppe (%2)", stelle("startgruppen"), stelle("startklassen")));
-    if (gruppen && !k.gruppenpaare.empty()
-        && std::none_of(k.gruppenpaare.begin(), k.gruppenpaare.end(), [&](const auto &x) {
-               return (x.first == ga && x.second == gb) || (x.first == gb && x.second == ga);
-           })) {
-        std::vector<std::string> paare;
-        for (const auto &[x, y] : k.gruppenpaare)
-            paare.push_back(x + "/" + y);
-        dagegen(satz("Startgruppen %1 und %2 nicht kombinierbar, zulässig nur %3 (%4)", a.startgruppe, b.startgruppe, verbinde(paare, ", "),
+    if (gruppen && !gruppenpaarErlaubt(k, ga, gb))
+        dagegen(satz("Startgruppen %1 und %2 nicht kombinierbar, zulässig nur %3 (%4)", a.startgruppe, b.startgruppe, paareText(k.gruppenpaare),
                      stelle("startgruppen")));
-    }
-    for (const Turnier *t : {&a, &b})
-        if (!k.startklassen.empty() && indexIn(k.startklassen, t->startklasse) < 0) {
-            dagegen(satz("nur in %1 vorgesehen (%2)", verbinde(k.startklassen, ", "), stelle("startklassen")));
-            break;
-        }
+    if (!k.startklassen.empty() && (indexIn(k.startklassen, a.startklasse) < 0 || indexIn(k.startklassen, b.startklasse) < 0))
+        dagegen(satz("nur in %1 vorgesehen (%2)", verbinde(k.startklassen, ", "), stelle("startklassen")));
     if (p.urteil == Kombinationsurteil::Zulaessig)
-        p.gruende.push_back(satz("Plätze getrennt ermittelt; Zustimmung: %1 (%2)", k.genehmigung,
-                                 stelle(arten && !gruppen && !klassen ? "geschlecht" : "genehmigung")));
+        p.gruende.push_back(satz("Plätze getrennt ermittelt; Zustimmung: %1 (%2)", k.genehmigung, stelle(nurArten ? "geschlecht" : "genehmigung")));
     p.zeile = satz("Kombination %1 / %2: ", bezeichnung(a), bezeichnung(b))
               + (p.urteil == Kombinationsurteil::Zulaessig ? satz("zulässig") : satz("nicht zulässig")) + " (" + verbinde(p.gruende, "; ") + ")";
     if (a.turnierform != b.turnierform)
@@ -289,6 +293,144 @@ Kombinationspruefung pruefeArtkombination(const Regelwerk &rw, const Artkombinat
             satz("Turnierform verschieden (%1 / %2) – es gilt die des führenden Turniers.", a.turnierform, b.turnierform));
     return p;
 }
+
+// F I 6.2: Startgruppen derselben Startklasse oder Startklassen derselben Startgruppe.
+class Anhang5pruefung
+{
+public:
+    Anhang5pruefung(const Regelwerk &rw, const Turnier &a, const Turnier &b)
+        : m_rw(rw), m_k(rw.regeln.kombiniert), m_a(a), m_b(b), m_ga(gruppeImRegelwerk(rw, a)), m_gb(gruppeImRegelwerk(rw, b))
+    {
+    }
+
+    Kombinationspruefung pruefe()
+    {
+        vergleicheAngaben();
+        const std::string kopf = satz("Kombination %1 / %2: ", bezeichnung(m_a), bezeichnung(m_b));
+        if (!m_k.vorhanden) {
+            urteil(Kombinationsurteil::NichtPruefbar,
+                   satz("Regelwerk %1 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.", m_rw.anzeigename));
+            m_p.zeile = satz("%1nicht prüfbar (%2)", kopf, m_p.gruende.back());
+            return std::move(m_p);
+        }
+        if (andereArt())
+            urteil(Kombinationsurteil::Unzulaessig, "");
+        const bool gleicheGruppe = !m_ga.empty() ? m_ga == m_gb : m_a.startgruppe == m_b.startgruppe;
+        const bool gleicheKlasse = m_a.startklasse == m_b.startklasse;
+        if (gleicheGruppe && gleicheKlasse)
+            urteil(Kombinationsurteil::Unzulaessig,
+                   satz("gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (%1)", fs(m_rw, "kombiniert")));
+        else if (!gleicheGruppe && !gleicheKlasse)
+            urteil(Kombinationsurteil::Unzulaessig, satz("Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen "
+                                                         "derselben Startklasse (%1) oder Startklassen derselben Startgruppe (%2)",
+                                                         fs(m_rw, "startgruppen"), fs(m_rw, "startklassen")));
+        else if (!gleicheGruppe)
+            pruefeGruppen();
+        else
+            pruefeKlassen();
+        m_p.zeile = kopf + wort() + (m_p.gruende.empty() ? std::string() : " (" + verbinde(m_p.gruende, "; ") + ")");
+        return std::move(m_p);
+    }
+
+private:
+    void urteil(Kombinationsurteil u, std::string grund)
+    {
+        m_p.urteil = u;
+        if (!grund.empty())
+            m_p.gruende.push_back(std::move(grund));
+    }
+
+    bool andereArt() const { return m_a.wettbewerbsart != m_b.wettbewerbsart || m_a.turnierart != m_b.turnierart; }
+
+    void vergleicheAngaben()
+    {
+        if (andereArt())
+            m_p.zusatz.push_back(
+                satz("Wettbewerbsart oder Turnierart verschieden (%1 / %2) – kombiniert werden nur Turniere derselben Turnierart.",
+                     bezeichnung(m_a), bezeichnung(m_b)));
+        if (m_a.taenze != m_b.taenze)
+            m_p.zusatz.push_back(satz("Tänze verschieden – getanzt werden die des führenden Turniers (%1).", verbinde(m_a.taenze, ", ")));
+        if (m_a.turnierform != m_b.turnierform)
+            m_p.zusatz.push_back(
+                satz("Turnierform verschieden (%1 / %2) – es gilt die des führenden Turniers.", m_a.turnierform, m_b.turnierform));
+    }
+
+    void pruefeGruppen()
+    {
+        m_p.art = "Startgruppen";
+        const auto sa = spanne(m_k.gruppenfolge, einzelgruppen(m_rw, m_a, m_ga)), sb = spanne(m_k.gruppenfolge, einzelgruppen(m_rw, m_b, m_gb));
+        if (sa.first < 0 || sb.first < 0) {
+            urteil(Kombinationsurteil::NichtPruefbar,
+                   satz("Startgruppe „%1“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (%2)",
+                        (sa.first < 0 ? m_a.startgruppe : m_b.startgruppe), fs(m_rw, "startgruppen")));
+            return;
+        }
+        // Überschneiden sie sich („Kinder“ und „Kinder I“), ist der Abstand höchstens 0: nicht aufeinanderfolgend.
+        if (m_p.urteil != Kombinationsurteil::Unzulaessig)
+            beurteileAbstand(std::max(sb.first - sa.second, sa.first - sb.second));
+        const Kombinationsbereich *ba = m_k.bereich(einzelgruppen(m_rw, m_a, m_ga).front()), *bb = m_k.bereich(einzelgruppen(m_rw, m_b, m_gb).front());
+        if (ba && bb && ba != bb)
+            m_p.zusatz.push_back(
+                satz("Startgruppen aus verschiedenen Altersbereichen (%1 / %2): Die ältere Startgruppe behält die Plätze laut "
+                     "Gesamtergebnis, die jüngere wird neu durchnummeriert und bekommt Punkte für geschlagene Paare beider "
+                     "Startgruppen (%3 %4; Annahme AP1.22).",
+                     ba->name, bb->name, praefix(m_rw), std::min(ba, bb)->fundstelle)); // der Bereich der jüngeren
+    }
+
+    void beurteileAbstand(int abstand)
+    {
+        if (abstand == 1)
+            urteil(Kombinationsurteil::Zulaessig, satz("%1 und %2 aufeinanderfolgend, gleiche Startklasse (%3)",
+                                                       startgruppeKurz(m_ga), startgruppeKurz(m_gb), fs(m_rw, "startgruppen")));
+        else if (abstand == 2 && m_k.ueberEineGruppeMitAusnahme)
+            urteil(Kombinationsurteil::MitAusnahme,
+                   satz("über eine Startgruppe hinweg nur in Ausnahmefällen mit Genehmigung (%1)", fs(m_rw, "startgruppen")));
+        else
+            urteil(Kombinationsurteil::Unzulaessig, satz("Startgruppen nicht aufeinanderfolgend (%1)", fs(m_rw, "startgruppen")));
+    }
+
+    // Zusammen durchgeführte Klassen schließen mit ihrer niedrigsten bzw. höchsten an („C“ und „B/A/S“).
+    std::string randklasse(const Turnier &t, bool oben) const
+    {
+        const Wettbewerbsart *w = m_rw.wettbewerbsart(m_a.wettbewerbsart.empty() ? std::string("Einzel") : m_a.wettbewerbsart);
+        const std::vector<std::string> l = einzelklassen(m_rw, t);
+        return !w ? l.front() : *std::max_element(l.begin(), l.end(), [&](const std::string &x, const std::string &y) {
+            const int i = indexIn(w->startklassen, x), j = indexIn(w->startklassen, y);
+            return oben ? i < j : i > j;
+        });
+    }
+
+    void pruefeKlassen()
+    {
+        m_p.art = "Startklassen";
+        if (m_p.urteil == Kombinationsurteil::Unzulaessig)
+            return;
+        const auto anschluss = [&](const auto &x, const Turnier &unten, const Turnier &oben) {
+            return x.first == randklasse(unten, true) && x.second == randklasse(oben, false);
+        };
+        const bool gefunden = std::any_of(m_k.klassenpaare.begin(), m_k.klassenpaare.end(),
+                                          [&](const auto &x) { return anschluss(x, m_a, m_b) || anschluss(x, m_b, m_a); });
+        urteil(gefunden ? Kombinationsurteil::Zulaessig : Kombinationsurteil::Unzulaessig,
+               gefunden ? satz("Startklassen %1 und %2 aufeinanderfolgend mit gleicher Tanzzahl (%3)", m_a.startklasse,
+                               m_b.startklasse, fs(m_rw, "startklassen"))
+                        : satz("Startklassen %1 und %2 nicht kombinierbar, zulässig nur %3 (%4)", m_a.startklasse,
+                               m_b.startklasse, paareText(m_k.klassenpaare), fs(m_rw, "startklassen")));
+    }
+
+    std::string wort() const
+    {
+        return m_p.urteil == Kombinationsurteil::Zulaessig     ? satz("zulässig")
+               : m_p.urteil == Kombinationsurteil::MitAusnahme ? satz("nur mit Ausnahmegenehmigung")
+               : m_p.urteil == Kombinationsurteil::Unzulaessig ? satz("nicht zulässig")
+                                                               : satz("nicht prüfbar");
+    }
+
+    const Regelwerk &m_rw;
+    const Kombinationsregeln &m_k;
+    const Turnier &m_a, &m_b;
+    const std::string m_ga, m_gb; // Startgruppen laut Regelwerk
+    Kombinationspruefung m_p;
+};
 
 } // namespace
 
@@ -304,103 +446,7 @@ Kombinationspruefung pruefeKombination(const Veranstaltung &v, const Turnier &a,
         p.zeile = satz("Kombination %1 / %2: ", bezeichnung(a), bezeichnung(b)) + satz("nicht prüfbar") + " (" + p.gruende.back() + ")";
         return p;
     }
-    const Regelwerk &rw = regelnDesTurniers(v, a);
-    const Kombinationsregeln &k = rw.regeln.kombiniert;
-    const std::string kopf = satz("Kombination %1 / %2: ", bezeichnung(a), bezeichnung(b));
-    auto urteil = [&](Kombinationsurteil u, std::string grund) {
-        p.urteil = u;
-        if (!grund.empty())
-            p.gruende.push_back(std::move(grund));
-    };
-    if (a.wettbewerbsart != b.wettbewerbsart || a.turnierart != b.turnierart)
-        p.zusatz.push_back(
-            satz("Wettbewerbsart oder Turnierart verschieden (%1 / %2) – kombiniert werden nur Turniere derselben Turnierart.",
-                 bezeichnung(a), bezeichnung(b)));
-    if (a.taenze != b.taenze)
-        p.zusatz.push_back(satz("Tänze verschieden – getanzt werden die des führenden Turniers (%1).", verbinde(a.taenze, ", ")));
-    if (a.turnierform != b.turnierform)
-        p.zusatz.push_back(
-            satz("Turnierform verschieden (%1 / %2) – es gilt die des führenden Turniers.", a.turnierform, b.turnierform));
-    if (!k.vorhanden) {
-        urteil(Kombinationsurteil::NichtPruefbar,
-               satz("Regelwerk %1 enthält keine Regeln für kombinierte Turniere – Zulässigkeit nicht prüfbar.", rw.anzeigename));
-        p.zeile = satz("%1nicht prüfbar (%2)", kopf, p.gruende.back());
-        return p;
-    }
-    if (a.wettbewerbsart != b.wettbewerbsart || a.turnierart != b.turnierart)
-        urteil(Kombinationsurteil::Unzulaessig, "");
-    const std::string ga = gruppeImRegelwerk(rw, a), gb = gruppeImRegelwerk(rw, b);
-    const bool gleicheGruppe = !ga.empty() ? ga == gb : a.startgruppe == b.startgruppe;
-    const bool gleicheKlasse = a.startklasse == b.startklasse;
-    if (gleicheGruppe && gleicheKlasse) {
-        urteil(Kombinationsurteil::Unzulaessig,
-               satz("gleiche Startgruppe und Startklasse – das ist kein kombiniertes Turnier (%1)", fs(rw, "kombiniert")));
-    } else if (!gleicheGruppe && !gleicheKlasse) {
-        urteil(Kombinationsurteil::Unzulaessig, satz("Startgruppe und Startklasse verschieden – kombiniert werden Startgruppen "
-                                                     "derselben Startklasse (%1) oder Startklassen derselben Startgruppe (%2)",
-                                                     fs(rw, "startgruppen"), fs(rw, "startklassen")));
-    } else if (!gleicheGruppe) {
-        p.art = "Startgruppen";
-        const auto sa = spanne(k.gruppenfolge, einzelgruppen(rw, a, ga)), sb = spanne(k.gruppenfolge, einzelgruppen(rw, b, gb));
-        const int ia = sa.first, ib = sb.first;
-        if (ia < 0 || ib < 0) {
-            urteil(Kombinationsurteil::NichtPruefbar,
-                   satz("Startgruppe „%1“ nicht in der Reihe der Startgruppen – Zulässigkeit nicht prüfbar (%2)",
-                        (ia < 0 ? a.startgruppe : b.startgruppe), fs(rw, "startgruppen")));
-        } else {
-            // Überschneiden sie sich („Kinder“ und „Kinder I“), ist der Abstand höchstens 0: nicht aufeinanderfolgend.
-            const int abstand = std::max(sb.first - sa.second, sa.first - sb.second);
-            if (p.urteil != Kombinationsurteil::Unzulaessig) {
-                if (abstand == 1)
-                    urteil(Kombinationsurteil::Zulaessig, satz("%1 und %2 aufeinanderfolgend, gleiche Startklasse (%3)",
-                                                               startgruppeKurz(ga), startgruppeKurz(gb), fs(rw, "startgruppen")));
-                else if (abstand == 2 && k.ueberEineGruppeMitAusnahme)
-                    urteil(
-                        Kombinationsurteil::MitAusnahme,
-                        satz("über eine Startgruppe hinweg nur in Ausnahmefällen mit Genehmigung (%1)", fs(rw, "startgruppen")));
-                else
-                    urteil(Kombinationsurteil::Unzulaessig,
-                           satz("Startgruppen nicht aufeinanderfolgend (%1)", fs(rw, "startgruppen")));
-            }
-            const Kombinationsbereich *ba = k.bereich(einzelgruppen(rw, a, ga).front()), *bb = k.bereich(einzelgruppen(rw, b, gb).front());
-            if (ba && bb && ba != bb)
-                p.zusatz.push_back(
-                    satz("Startgruppen aus verschiedenen Altersbereichen (%1 / %2): Die ältere Startgruppe behält die Plätze laut "
-                         "Gesamtergebnis, die jüngere wird neu durchnummeriert und bekommt Punkte für geschlagene Paare beider "
-                         "Startgruppen (%3 %4; Annahme AP1.22).",
-                         ba->name, bb->name, praefix(rw), std::min(ba, bb)->fundstelle)); // der Bereich der jüngeren
-        }
-    } else {
-        p.art = "Startklassen";
-        bool gefunden = false;
-        // Zusammen durchgeführte Klassen schließen mit ihrer niedrigsten bzw. höchsten an („C“ und „B/A/S“).
-        const Wettbewerbsart *w = rw.wettbewerbsart(a.wettbewerbsart.empty() ? std::string("Einzel") : a.wettbewerbsart);
-        const auto rand = [&](const Turnier &t, bool oben) {
-            const std::vector<std::string> l = einzelklassen(rw, t);
-            return !w ? l.front() : *std::max_element(l.begin(), l.end(), [&](const std::string &x, const std::string &y) {
-                const int i = indexIn(w->startklassen, x), j = indexIn(w->startklassen, y);
-                return oben ? i < j : i > j;
-            });
-        };
-        for (const auto &[n, h] : k.klassenpaare)
-            gefunden = gefunden || (n == rand(a, true) && h == rand(b, false)) || (n == rand(b, true) && h == rand(a, false));
-        if (p.urteil != Kombinationsurteil::Unzulaessig) {
-            std::vector<std::string> paare;
-            for (const auto &[n, h] : k.klassenpaare)
-                paare.push_back(n + "/" + h);
-            urteil(gefunden ? Kombinationsurteil::Zulaessig : Kombinationsurteil::Unzulaessig,
-                   gefunden ? satz("Startklassen %1 und %2 aufeinanderfolgend mit gleicher Tanzzahl (%3)", a.startklasse,
-                                   b.startklasse, fs(rw, "startklassen"))
-                            : satz("Startklassen %1 und %2 nicht kombinierbar, zulässig nur %3 (%4)", a.startklasse,
-                                   b.startklasse, verbinde(paare, ", "), fs(rw, "startklassen")));
-        }
-    }
-    const std::string wort = p.urteil == Kombinationsurteil::Zulaessig   ? satz("zulässig")
-                       : p.urteil == Kombinationsurteil::MitAusnahme ? satz("nur mit Ausnahmegenehmigung")
-                       : p.urteil == Kombinationsurteil::Unzulaessig ? satz("nicht zulässig")
-                                                                      : satz("nicht prüfbar");
-    p.zeile = kopf + wort + (p.gruende.empty() ? std::string() : " (" + verbinde(p.gruende, "; ") + ")");
-    return p;
+    return Anhang5pruefung(regelnDesTurniers(v, a), a, b).pruefe();
 }
 
 int offeneMeldungenImPartner(const Veranstaltung &v, const Turnier &fuehrend)
@@ -526,21 +572,9 @@ std::string kombinationSperrtMeldung(const Veranstaltung &v, const Turnier &t, i
     return {};
 }
 
-std::vector<std::string> kombinationshinweise(const Veranstaltung &v, const Turnier &t)
+// Gibt es die Partner, sind es nicht zu viele, und passen sie zusammen?
+static void pruefePartner(const Veranstaltung &v, const Turnier &t, std::vector<std::string> &h)
 {
-    std::vector<std::string> h;
-    if (const Turnier *f = fuehrendesTurnier(v, t)) {
-        const Regelwerk &rw = regelnDesTurniers(v, *f);
-        h.push_back(satz("Kombiniert mit „%1“: gemeinsam getanzt wird dort, die Plätze dieses Turniers ergeben sich aus dem "
-                         "Teilergebnis (%2).",
-                         name(*f), fsFuer(rw, *f, "ergebnis", "F I 7.1.10")));
-        if (const auto n = std::count_if(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) { return m.status != Meldestatus::Abgemeldet; }))
-            h.push_back(satz("%1 %2 noch hier und nicht im führenden Turnier – dort mit „Meldungen übernehmen …“ übernehmen.", n,
-                             (n == 1 ? satz("Meldung steht") : satz("Meldungen stehen"))));
-        return h;
-    }
-    if (!t.kombination.gesetzt())
-        return h;
     const Regelwerk &rw = regelnDesTurniers(v, t);
     const Kombinationsregeln &k = rw.regeln.kombiniert;
     const auto partner = partnerturniere(v, t);
@@ -558,6 +592,41 @@ std::vector<std::string> kombinationshinweise(const Veranstaltung &v, const Turn
         for (const std::string &z : pr.zusatz)
             h.push_back(z);
     }
+}
+
+// F I 7.1.10: maßgeblich ist die eigene Startgruppe, nie die Doppelstartgruppe.
+static void pruefeDoppelstarts(const Veranstaltung &v, const Turnier &t, std::vector<std::string> &h)
+{
+    for (const Meldung &m : t.meldungen) {
+        const Turnier *u = ursprungDerMeldung(t, m) == t.id ? &t : turnierMitId(v, m.ursprungTurnierId);
+        const Starter *s = findeStarter(v, m.starterId);
+        if (!u || !s)
+            continue;
+        const Doppelstartbefund d = pruefeDoppelstart(v, *u, *s);
+        if (d.doppelstart() && !d.eigeneGruppe.empty())
+            h.push_back(satz("Nr. %1: Doppelstart (eigene Startgruppe %2) – im kombinierten Turnier gilt die eigene Startgruppe, "
+                             "nie die Doppelstartgruppe (%3); Teilliste „%4“ mit der Turnierleitung prüfen (Annahme AP1.24).",
+                             m.startnummer, d.eigeneGruppe, fs(regelnDesTurniers(v, t), "ergebnis", "F I 7.1.10"), name(*u)));
+    }
+}
+
+std::vector<std::string> kombinationshinweise(const Veranstaltung &v, const Turnier &t)
+{
+    std::vector<std::string> h;
+    if (const Turnier *f = fuehrendesTurnier(v, t)) {
+        const Regelwerk &rw = regelnDesTurniers(v, *f);
+        h.push_back(satz("Kombiniert mit „%1“: gemeinsam getanzt wird dort, die Plätze dieses Turniers ergeben sich aus dem "
+                         "Teilergebnis (%2).",
+                         name(*f), fsFuer(rw, *f, "ergebnis", "F I 7.1.10")));
+        if (const auto n = std::count_if(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) { return m.status != Meldestatus::Abgemeldet; }))
+            h.push_back(satz("%1 %2 noch hier und nicht im führenden Turnier – dort mit „Meldungen übernehmen …“ übernehmen.", n,
+                             (n == 1 ? satz("Meldung steht") : satz("Meldungen stehen"))));
+        return h;
+    }
+    if (!t.kombination.gesetzt())
+        return h;
+    const Regelwerk &rw = regelnDesTurniers(v, t);
+    pruefePartner(v, t, h);
     if (t.kombination.genehmigtVon.empty())
         h.push_back(satz("Kombination: nicht vermerkt, wer genehmigt hat – Entscheidung vor Turnierbeginn (%1), Vermerk im "
                          "Turnierbericht mit Namen (%2).",
@@ -571,18 +640,7 @@ std::vector<std::string> kombinationshinweise(const Veranstaltung &v, const Turn
     for (const Meldung &m : t.meldungen)
         if (m.ursprungTurnierId != 0 && !erlaubt.count(m.ursprungTurnierId))
             h.push_back(satz("Nr. %1: Ursprungsturnier %2 gehört nicht zur Kombination.", m.startnummer, m.ursprungTurnierId));
-    // F I 7.1.10: maßgeblich ist die eigene Startgruppe, nie die Doppelstartgruppe.
-    for (const Meldung &m : t.meldungen) {
-        const Turnier *u = ursprungDerMeldung(t, m) == t.id ? &t : turnierMitId(v, m.ursprungTurnierId);
-        const Starter *s = findeStarter(v, m.starterId);
-        if (!u || !s)
-            continue;
-        const Doppelstartbefund d = pruefeDoppelstart(v, *u, *s);
-        if (d.doppelstart() && !d.eigeneGruppe.empty())
-            h.push_back(satz("Nr. %1: Doppelstart (eigene Startgruppe %2) – im kombinierten Turnier gilt die eigene Startgruppe, "
-                             "nie die Doppelstartgruppe (%3); Teilliste „%4“ mit der Turnierleitung prüfen (Annahme AP1.24).",
-                             m.startnummer, d.eigeneGruppe, fs(rw, "ergebnis", "F I 7.1.10"), name(*u)));
-    }
+    pruefeDoppelstarts(v, t, h);
     return h;
 }
 
@@ -599,6 +657,20 @@ std::string kombinationshindernis(const Veranstaltung &v, const Turnier &fuehren
         return satz("Kombiniertes Turnier: %1 %2 noch im Partnerturnier – im Kasten „Kombiniertes Turnier“ übernehmen (im Netz am Hauptrechner; das Turnier vorher am Arbeitsplatz schließen).", n,
                     (n == 1 ? satz("Meldung steht") : satz("Meldungen stehen")));
     return {};
+}
+
+static std::vector<std::string> doppelteMeldungen(const Turnier &p, const Turnier &f)
+{
+    std::vector<std::string> doppelt;
+    for (const Meldung &m : p.meldungen) {
+        for (const Meldung &o : f.meldungen) {
+            if (o.starterId == m.starterId)
+                doppelt.push_back(satz("Starter von Nr. %1 in beiden Turnieren gemeldet", m.startnummer));
+            else if (o.startnummer == m.startnummer && m.startnummer > 0)
+                doppelt.push_back(satz("Startnummer %1 in beiden Turnieren vergeben", m.startnummer));
+        }
+    }
+    return doppelt;
 }
 
 std::string kombiniere(Veranstaltung &v, int fuehrendId, int partnerId, const std::string &genehmigtVon,
@@ -627,15 +699,7 @@ std::string kombiniere(Veranstaltung &v, int fuehrendId, int partnerId, const st
     if (!f->runden.empty() && !p->meldungen.empty())
         if (const std::string grund = nachmeldungZuSpaet(v, *f); !grund.empty())
             return grund;
-    std::vector<std::string> doppelt;
-    for (const Meldung &m : p->meldungen) {
-        for (const Meldung &o : f->meldungen) {
-            if (o.starterId == m.starterId)
-                doppelt.push_back(satz("Starter von Nr. %1 in beiden Turnieren gemeldet", m.startnummer));
-            else if (o.startnummer == m.startnummer && m.startnummer > 0)
-                doppelt.push_back(satz("Startnummer %1 in beiden Turnieren vergeben", m.startnummer));
-        }
-    }
+    const std::vector<std::string> doppelt = doppelteMeldungen(*p, *f);
     if (!doppelt.empty())
         return satz("Kombinieren nicht möglich: %1. Bitte vorher umnummerieren bzw. eine Meldung streichen.",
                     verbinde(doppelt, "; "));
@@ -733,6 +797,37 @@ std::vector<Teilzeile> teilzeilen(const Gesamtergebnis &g, const std::vector<int
     return z;
 }
 
+static Teilergebnis teilergebnis(const Regelwerk &rw, const Turnier &fuehrend, const Turnier &o, const std::vector<const Turnier *> &alle,
+                                 const Gesamtergebnis &g)
+{
+    Teilergebnis te;
+    te.turnierId = o.id;
+    te.titel = name(o);
+    te.startgruppe = o.startgruppe;
+    te.startklasse = o.startklasse;
+    // Gesamtergebnis nur, wenn die Regel es gegenüber jedem anderen Turnier sagt.
+    bool gesamt = alle.size() > 1;
+    std::string f;
+    for (const Turnier *x : alle) {
+        if (x == &o)
+            continue;
+        std::string fx;
+        gesamt = behaeltGesamt(rw, o, *x, &fx) && gesamt;
+        if (f.empty() || !gesamt)
+            f = fx;
+    }
+    te.lautGesamt = gesamt;
+    te.fundstelle = artkombination(rw, o) ? fsFuer(rw, o, "kombiniert")
+                    : nachAnhang5(rw, o) ? praefix(rw) + " " + (f.empty() ? std::string("F I 7.1.10") : f)
+                                    : std::string("DTV, Anforderungen an Turniersoftware ") + (o.wettbewerbsart.starts_with("Solo") ? "2.1.3" : "2.1.2");
+    std::vector<int> nummern;
+    for (const Meldung &m : fuehrend.meldungen)
+        if (ursprungDerMeldung(fuehrend, m) == o.id)
+            nummern.push_back(m.startnummer);
+    te.zeilen = teilzeilen(g, nummern, gesamt);
+    return te;
+}
+
 std::vector<Teilergebnis> teilergebnisse(const Veranstaltung &v, const Turnier &fuehrend, const Gesamtergebnis &g)
 {
     std::vector<Teilergebnis> l;
@@ -746,37 +841,11 @@ std::vector<Teilergebnis> teilergebnisse(const Veranstaltung &v, const Turnier &
             });
         return l;
     }
-    const Regelwerk &rw = regelnDesTurniers(v, fuehrend);
     std::vector<const Turnier *> alle{&fuehrend};
     for (const Turnier *p : partnerturniere(v, fuehrend))
         alle.push_back(p);
-    for (const Turnier *o : alle) {
-        Teilergebnis te;
-        te.turnierId = o->id;
-        te.titel = name(*o);
-        te.startgruppe = o->startgruppe;
-        te.startklasse = o->startklasse;
-        // Gesamtergebnis nur, wenn die Regel es gegenüber jedem anderen Turnier sagt.
-        bool gesamt = alle.size() > 1;
-        std::string f;
-        for (const Turnier *x : alle)
-            if (x != o) {
-                std::string fx;
-                gesamt = behaeltGesamt(rw, *o, *x, &fx) && gesamt;
-                if (f.empty() || !gesamt)
-                    f = fx;
-            }
-        te.lautGesamt = gesamt;
-        te.fundstelle = artkombination(rw, *o) ? fsFuer(rw, *o, "kombiniert")
-                        : nachAnhang5(rw, *o) ? praefix(rw) + " " + (f.empty() ? std::string("F I 7.1.10") : f)
-                                        : std::string("DTV, Anforderungen an Turniersoftware ") + (o->wettbewerbsart.starts_with("Solo") ? "2.1.3" : "2.1.2");
-        std::vector<int> nummern;
-        for (const Meldung &m : fuehrend.meldungen)
-            if (ursprungDerMeldung(fuehrend, m) == o->id)
-                nummern.push_back(m.startnummer);
-        te.zeilen = teilzeilen(g, nummern, gesamt);
-        l.push_back(std::move(te));
-    }
+    for (const Turnier *o : alle)
+        l.push_back(teilergebnis(regelnDesTurniers(v, fuehrend), fuehrend, *o, alle, g));
     return l;
 }
 

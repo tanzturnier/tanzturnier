@@ -1,0 +1,2551 @@
+== gesamtergebnis 0
+runden 3 schalter 6 dq 2
+  6 3-3 r1 k-12 e0.000 s0 g4 f0 niedrig
+  1 4-4 r1 k10 e0.000 s0 g3 f0 niedrig
+  2 5-5 r1 k3 e0.000 s1 g-1 f0 niedrig
+  3 6-6 r0 k8 e0.000 s0 g2 f0
+  4 7-7 r2 k-1 e1.500 s0 g1 f0
+  5 8-8 r2 k-1 e2.500 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 1
+runden 5 schalter 13 dq 2,7
+  3 1-1 r4 k-1 e2.000 s0 g5 f0
+  2 0-0 r4 k-1 e0.000 s1 g-1 f0
+  7 0-0 r4 k-1 e0.000 s1 g-1 f0
+  21 4-4 r3 k4 e0.000 s0 g4 f0
+  4 5-5 r0 k-1 e1.500 s0 g3 f0
+  1 6-7 r0 k-1 e4.500 s0 g1 f0
+  5 6-7 r0 k-1 e4.500 s0 g1 f0
+  6 8-8 r0 k-1 e6.000 s0 g0 f0
+  hinweis: Startnummer 21 steht in Runde 3, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 2
+runden 5 schalter 3 dq 8,3
+  9 5-6 r4 k-1 e2.000 s0 g2 f0
+  23 2-2 r4 k-1 e2.500 s0 g6 f0
+  6 3-3 r4 k-1 e4.000 s0 g5 f0
+  2 4-4 r4 k-1 e4.500 s0 g4 f0
+  5 5-5 r4 k-1 e6.500 s0 g2 f0
+  3 5-6 r4 k-1 e0.000 s1 g-1 f0
+  1 0-0 r2 k10 e0.000 s0 g-1 f0
+  4 8-9 r1 k6 e0.000 s0 g0 f0 niedrig
+  7 8-9 r1 k6 e0.000 s0 g0 f0 niedrig
+  8 10-10 r1 k1 e0.000 s1 g-1 f0 niedrig
+  hinweis: Runde 3: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Startnummer 23 steht in Runde 5, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 3
+runden 5 schalter 4 dq 
+  6 1-1 r4 k-1 e1.000 s0 g5 f0
+  1 2-2 r2 k4 e0.000 s0 g4 f0
+  3 5-5 r1 k3 e0.000 s0 g3 f0 niedrig
+  5 6-6 r1 k9 e0.000 s0 g2 f0 niedrig
+  2 7-7 r0 k9 e0.000 s0 g1 f0
+  4 8-8 r0 k5 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 4
+runden 3 schalter 9 dq 3,5
+  1 1-2 r2 k-1 e2.000 s0 g6 f0
+  9 3-3 r2 k-1 e2.500 s0 g5 f0
+  7 4-4 r2 k-1 e4.500 s0 g4 f0
+  5 0-0 r2 k-1 e0.000 s1 g-1 f0
+  4 5-5 r1 k7 e0.000 s0 g3 f0 niedrig
+  6 6-6 r1 k10 e0.000 s0 g2 f0 niedrig
+  8 7-7 r1 k2147483647 e0.000 s0 g1 f0 niedrig
+  3 0-0 r1 k4 e0.000 s1 g-1 f0 niedrig
+  2 8-8 r0 k0 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 5
+runden 5 schalter 6 dq 4
+  5 1-1 r3 k0 e0.000 s0 g5 f0
+  1 2-2 r1 k8 e0.000 s0 g4 f0
+  7 3-3 r1 k5 e0.000 s0 g3 f0
+  2 4-4 r0 k9 e0.000 s0 g2 f0
+  3 5-5 r0 k1 e0.000 s0 g1 f0
+  6 6-6 r0 k0 e0.000 s0 g0 f0
+  4 7-7 r0 k3 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 6
+runden 0 schalter 6 dq 8
+  stichrunde 00  0-0 0
+== gesamtergebnis 7
+runden 1 schalter 4 dq 3,5,5
+  8 1-1 r0 k-1 e1.500 s0 g6 f0
+  7 2-2 r0 k-1 e3.500 s0 g5 f0
+  2 3-4 r0 k-1 e5.000 s0 g3 f0
+  4 3-4 r0 k-1 e5.000 s0 g3 f0
+  9 5-5 r0 k-1 e6.000 s0 g2 f0
+  6 6-6 r0 k-1 e7.500 s0 g1 f0
+  1 7-7 r0 k-1 e8.500 s0 g0 f0
+  3 0-0 r0 k-1 e0.000 s1 g-1 f0
+  5 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 8
+runden 0 schalter 4 dq 10
+  stichrunde 00  0-0 0
+== gesamtergebnis 9
+runden 0 schalter 2 dq 1,1
+  stichrunde 00  0-0 0
+== gesamtergebnis 10
+runden 5 schalter 11 dq 8,8,5
+  4 0-0 r4 k-1 e1.000 s0 g-1 f0
+  8 0-0 r4 k-1 e0.000 s1 g-1 f0
+  6 3-3 r1 k5 e0.000 s0 g4 f0
+  7 4-4 r1 k1 e0.000 s0 g3 f0
+  5 5-5 r1 k3 e0.000 s1 g-1 f0
+  1 6-6 r0 k-1 e5.500 s0 g2 f0
+  3 7-7 r0 k-1 e6.000 s0 g1 f0
+  2 8-8 r0 k-1 e7.500 s0 g0 f0
+  hinweis: Runde 5: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 11
+runden 2 schalter 2 dq 2,5,4
+  3 2-5 r1 k-1 e3.500 s0 g0 f0
+  1 2-2 r1 k-1 e5.500 s0 g0 f0
+  2 2-5 r1 k-1 e0.000 s1 g-1 f0
+  4 2-5 r1 k-1 e0.000 s1 g-1 f0
+  5 2-5 r1 k-1 e0.000 s1 g-1 f0
+  hinweis: Runde 1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 12
+runden 1 schalter 13 dq 1
+  4 1-2 r0 k-1 e2.500 s0 g6 f0
+  10 1-2 r0 k-1 e2.500 s0 g6 f0
+  7 3-3 r0 k-1 e3.500 s0 g5 f0
+  2 4-5 r0 k-1 e5.000 s0 g3 f0
+  6 4-5 r0 k-1 e5.000 s0 g3 f0
+  3 6-7 r0 k-1 e7.500 s0 g1 f0
+  5 6-7 r0 k-1 e7.500 s0 g1 f0
+  9 8-8 r0 k-1 e10.500 s0 g0 f0
+  8 0-0 r0 k-1 e0.000 s0 g-1 f0
+  1 0-0 r0 k-1 e0.000 s1 g-1 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 8
+  stichrunde 01 2,6 4-5 1
+== gesamtergebnis 13
+runden 1 schalter 15 dq 3,4,3
+  5 1-1 r0 k-1 e1.500 s0 g4 f0
+  2 2-2 r0 k-1 e2.000 s0 g3 f0
+  6 3-3 r0 k-1 e2.500 s0 g2 f0
+  1 4-4 r0 k-1 e5.500 s0 g1 f0
+  7 5-5 r0 k-1 e6.000 s0 g0 f0
+  3 6-7 r0 k-1 e0.000 s1 g-1 f0
+  4 6-7 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 14
+runden 3 schalter 15 dq 1
+  3 2-2 r1 k8 e0.000 s0 g0 f0
+  1 3-3 r1 k9 e0.000 s1 g-1 f0
+  2 0-0 r2 k-1 e0.000 s0 g-1 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 2
+  stichrunde 00  0-0 0
+== gesamtergebnis 15
+runden 0 schalter 11 dq 
+  stichrunde 00  0-0 0
+== gesamtergebnis 16
+runden 5 schalter 8 dq 3,8
+  2 3-3 r4 k-1 e1.500 s0 g9 f0
+  6 4-4 r4 k-1 e2.000 s0 g8 f0
+  12 5-5 r4 k-1 e2.500 s0 g7 f0
+  9 6-6 r4 k-1 e5.000 s0 g5 f0
+  1 7-7 r4 k-1 e5.500 s0 g3 f0
+  3 0-0 r4 k-1 e0.000 s1 g-1 f0
+  8 0-0 r4 k-1 e0.000 s1 g-1 f0
+  7 6-6 r3 k11 e0.000 s0 g5 f0
+  4 7-7 r3 k5 e0.000 s0 g3 f0
+  11 8-8 r3 k0 e0.000 s0 g2 f0
+  10 9-9 r0 k7 e0.000 s0 g1 f0
+  5 10-10 r0 k0 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 17
+runden 5 schalter 4 dq 
+  1 2-2 r3 k4 e0.000 s0 g11 f0
+  9 3-3 r3 k0 e0.000 s0 g10 f0
+  11 4-4 r2 k8 e0.000 s0 g9 f0
+  7 5-5 r2 k0 e0.000 s0 g8 f0
+  8 6-6 r4 k-1 e1.500 s0 g6 f0
+  5 6-6 r1 k-1 e2.000 s0 g6 f0
+  20 7-7 r1 k-1 e4.000 s0 g5 f0
+  6 8-8 r1 k-1 e6.500 s0 g4 f0
+  2 9-9 r0 k10 e0.000 s0 g3 f0
+  3 10-10 r0 k7 e0.000 s0 g2 f0
+  10 11-11 r0 k1 e0.000 s0 g1 f0
+  4 12-12 r0 k0 e0.000 s0 g0 f0
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 18
+runden 4 schalter 5 dq 11,1,9
+  2 5-5 r1 k8 e0.000 s0 g8 f0
+  1 0-0 r1 k6 e0.000 s1 g-1 f0
+  10 7-7 r3 k-1 e2.000 s0 g6 f0
+  8 8-8 r3 k-1 e3.000 s0 g4 f0
+  3 9-9 r3 k-1 e4.500 s0 g2 f0
+  9 0-0 r3 k-1 e0.000 s1 g-1 f0
+  4 7-7 r0 k-1 e3.500 s0 g6 f0
+  5 8-8 r0 k-1 e5.000 s0 g4 f0
+  7 9-9 r0 k-1 e6.500 s0 g2 f0
+  6 10-10 r0 k-1 e10.500 s0 g1 f0
+  12 11-11 r0 k-1 e12.500 s0 g0 f0
+  11 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 19
+runden 3 schalter 10 dq 
+  5 1-1 r2 k11 e0.000 s0 g13 f0
+  7 2-2 r2 k8 e0.000 s0 g12 f0
+  2 3-4 r2 k7 e0.000 s0 g10 f0
+  10 3-4 r2 k7 e0.000 s0 g10 f0
+  3 5-5 r2 k6 e0.000 s0 g9 f0
+  8 6-7 r2 k0 e0.000 s0 g7 f0
+  11 6-7 r2 k0 e0.000 s0 g7 f0
+  4 8-9 r0 k11 e0.000 s0 g5 f0
+  13 8-9 r0 k11 e0.000 s0 g5 f0
+  6 10-12 r0 k7 e0.000 s0 g2 f0
+  9 10-12 r0 k7 e0.000 s0 g2 f0
+  12 10-12 r0 k7 e0.000 s0 g2 f0
+  14 13-13 r0 k2 e0.000 s0 g1 f0
+  1 14-14 r0 k0 e0.000 s0 g0 f0
+  stichrunde 10 2,10 3-4 1
+== gesamtergebnis 20
+runden 1 schalter 12 dq 6
+  2 1-1 r0 k-1 e2.500 s0 g5 f0
+  4 2-2 r0 k-1 e3.500 s0 g4 f0
+  1 3-3 r0 k-1 e4.000 s0 g3 f0
+  7 4-4 r0 k-1 e5.500 s0 g2 f0
+  5 5-5 r0 k-1 e6.000 s0 g1 f0
+  3 6-6 r0 k-1 e7.000 s0 g0 f0
+  6 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 21
+runden 2 schalter 8 dq 7
+  3 1-1 r1 k-1 e1.000 s0 g7 f0
+  8 2-2 r1 k-1 e1.500 s0 g6 f0
+  5 3-3 r1 k-1 e3.000 s0 g5 f0
+  9 4-4 r1 k-1 e5.500 s0 g4 f0
+  7 0-0 r1 k-1 e0.000 s1 g-1 f0
+  6 5-5 r0 k9 e0.000 s0 g3 f0
+  1 6-6 r0 k5 e0.000 s0 g2 f0
+  2 7-7 r0 k4 e0.000 s0 g1 f0
+  4 8-8 r0 k1 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 22
+runden 1 schalter 1 dq 9
+  6 1-1 r0 k-1 e1.000 s0 g9 f0
+  4 2-2 r0 k-1 e2.000 s0 g8 f0
+  1 3-4 r0 k-1 e2.500 s0 g6 f0
+  8 3-4 r0 k-1 e2.500 s0 g6 f0
+  5 5-5 r0 k-1 e5.000 s0 g5 f0
+  11 6-6 r0 k-1 e5.500 s0 g4 f0
+  10 7-7 r0 k-1 e6.500 s0 g3 f0
+  3 9-10 r0 k-1 e10.500 s0 g1 f0
+  7 9-10 r0 k-1 e10.500 s0 g1 f0
+  2 11-11 r0 k-1 e11.000 s0 g0 f0
+  9 0-0 r0 k-1 e0.000 s1 g-1 f8
+  stichrunde 00  0-0 0
+== gesamtergebnis 23
+runden 3 schalter 9 dq 
+  6 1-3 r2 k6 e0.000 s0 g5 f0
+  7 1-3 r2 k6 e0.000 s0 g5 f0
+  8 1-3 r2 k6 e0.000 s0 g5 f0
+  2 4-6 r2 k3 e0.000 s0 g2 f0
+  4 4-6 r2 k3 e0.000 s0 g2 f0
+  5 4-6 r2 k3 e0.000 s0 g2 f0
+  1 7-7 r0 k4 e0.000 s0 g1 f0
+  3 8-8 r0 k0 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 24
+runden 4 schalter 15 dq 8
+  4 1-1 r3 k-1 e1.000 s0 g11 f0
+  6 2-3 r3 k-1 e2.500 s0 g9 f0
+  10 2-3 r3 k-1 e2.500 s0 g9 f0
+  2 4-4 r3 k-1 e3.000 s0 g8 f0
+  22 5-5 r3 k-1 e6.500 s0 g7 f0
+  3 6-6 r3 k-1 e7.000 s0 g6 f0
+  12 7-7 r3 k-1 e7.500 s0 g5 f0
+  1 8-8 r3 k-1 e8.000 s0 g4 f0
+  7 9-9 r3 k-1 e9.000 s0 g3 f0
+  11 10-10 r0 k-10 e0.000 s0 g2 f0 niedrig
+  5 11-12 r0 k8 e0.000 s0 g0 f0 niedrig
+  9 11-12 r0 k8 e0.000 s0 g0 f0 niedrig
+  8 13-13 r0 k10 e0.000 s1 g-1 f0 niedrig
+  hinweis: Startnummer 22 steht in Runde 4, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 25
+runden 4 schalter 13 dq 2,3
+  5 1-1 r3 k-1 e2.500 s0 g3 f0
+  1 2-2 r3 k-1 e3.000 s0 g2 f0
+  4 3-4 r3 k-1 e3.500 s0 g0 f0
+  6 3-4 r3 k-1 e3.500 s0 g0 f0
+  2 0-0 r3 k-1 e0.000 s1 g-1 f0
+  3 0-0 r2 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 26
+runden 2 schalter 15 dq 1
+  1 1-1 r1 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 27
+runden 1 schalter 14 dq 2,12
+  10 1-1 r0 k-1 e1.000 s0 g10 f0
+  4 2-3 r0 k-1 e5.500 s0 g8 f0
+  11 2-3 r0 k-1 e5.500 s0 g8 f0
+  3 4-4 r0 k-1 e6.500 s0 g7 f0
+  6 5-6 r0 k-1 e7.500 s0 g6 f0
+  13 11-13 r0 k-1 e7.500 s0 g0 f0
+  5 7-7 r0 k-1 e8.000 s0 g5 f0
+  1 8-8 r0 k-1 e9.000 s0 g4 f0
+  9 9-9 r0 k-1 e9.500 s0 g3 f0
+  8 10-10 r0 k-1 e11.000 s0 g2 f0
+  7 11-11 r0 k-1 e13.000 s0 g0 f0
+  2 11-13 r0 k-1 e0.000 s1 g-1 f0
+  12 11-13 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 28
+runden 4 schalter 13 dq 
+  2 3-3 r3 k6 e0.000 s0 g1 f0 niedrig
+  1 4-4 r3 k11 e0.000 s0 g0 f0 niedrig
+  stichrunde 00  0-0 0
+== gesamtergebnis 29
+runden 1 schalter 0 dq 7
+  5 1-1 r0 k-1 e1.000 s0 g5 f0
+  6 2-2 r0 k-1 e3.500 s0 g4 f0
+  1 3-4 r0 k-1 e4.000 s0 g2 f0
+  2 3-4 r0 k-1 e4.000 s0 g2 f0
+  3 5-6 r0 k-1 e5.000 s0 g0 f0
+  4 5-6 r0 k-1 e5.000 s0 g0 f0
+  7 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 01 3,4 5-6 1
+== gesamtergebnis 30
+runden 4 schalter 4 dq 1
+  2 2-2 r2 k-1 e1.500 s0 g3 f0
+  4 3-3 r3 k5 e0.000 s0 g2 f0
+  5 4-4 r1 k6 e0.000 s0 g0 f0
+  3 4-4 r0 k11 e0.000 s0 g0 f0
+  1 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 31
+runden 1 schalter 12 dq 2,2,1
+  1 0-0 r0 k5 e0.000 s1 g-1 f0 niedrig
+  2 0-0 r0 k7 e0.000 s1 g-1 f0 niedrig
+  stichrunde 00  0-0 0
+== gesamtergebnis 32
+runden 5 schalter 8 dq 6
+  1 2-2 r3 k-1 e1.000 s0 g4 f0
+  3 3-3 r2 k8 e0.000 s0 g3 f0
+  6 0-0 r2 k7 e0.000 s1 g-1 f0
+  4 4-4 r4 k-1 e1.000 s0 g1 f0
+  5 4-4 r0 k7 e0.000 s0 g1 f0
+  2 5-5 r0 k5 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 33
+runden 4 schalter 5 dq 4,5
+  3 3-3 r2 k10 e0.000 s0 g3 f0
+  21 4-4 r2 k8 e0.000 s0 g2 f0
+  5 0-0 r2 k3 e0.000 s1 g-1 f0
+  2 6-6 r3 k-1 e1.000 s0 g0 f0
+  4 0-0 r3 k-1 e0.000 s1 g-1 f0
+  1 6-6 r0 k8 e0.000 s0 g0 f0
+  hinweis: Startnummer 21 steht in Runde 3, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 34
+runden 0 schalter 3 dq 
+  stichrunde 00  0-0 0
+== gesamtergebnis 35
+runden 5 schalter 8 dq 2
+  23 1-1 r4 k10 e0.000 s0 g5 f0
+  5 2-2 r4 k8 e0.000 s0 g4 f0
+  3 0-0 r3 k4 e0.000 s0 g-1 f0 niedrig
+  1 4-4 r2 k0 e0.000 s0 g3 f0 niedrig
+  7 5-5 r0 k4 e0.000 s0 g2 f0
+  6 6-6 r0 k3 e0.000 s0 g1 f0
+  4 7-7 r0 k0 e0.000 s0 g0 f0
+  2 0-0 r0 k1 e0.000 s1 g-1 f0
+  hinweis: Runde 4: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Startnummer 23 steht in Runde 5, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 36
+runden 4 schalter 4 dq 1,3,3
+  1 0-0 r2 k2 e0.000 s1 g-1 f0
+  2 2-2 r1 k9 e0.000 s0 g0 f0
+  3 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 37
+runden 2 schalter 8 dq 3,3
+  7 1-1 r1 k-1 e1.000 s0 g8 f0
+  2 2-4 r1 k-1 e2.000 s0 g5 f0
+  8 2-4 r1 k-1 e2.000 s0 g5 f0
+  9 2-4 r1 k-1 e2.000 s0 g5 f0
+  5 5-6 r1 k-1 e5.000 s0 g3 f0
+  6 5-6 r1 k-1 e5.000 s0 g3 f0
+  1 7-7 r1 k-1 e6.000 s0 g2 f0
+  4 8-8 r1 k-1 e8.000 s0 g1 f0
+  3 0-0 r1 k-1 e0.000 s1 g-1 f0
+  10 9-9 r0 k-1 e1.000 s0 g0 f0
+  stichrunde 01 2,8,9 2-4 2
+== gesamtergebnis 38
+runden 1 schalter 4 dq 2
+  1 1-1 r0 k-1 e1.000 s0 g8 f0
+  5 2-2 r0 k-1 e2.000 s0 g7 f0
+  10 3-3 r0 k-1 e2.500 s0 g6 f0
+  6 4-4 r0 k-1 e4.000 s0 g5 f0
+  7 5-5 r0 k-1 e4.500 s0 g4 f0
+  3 6-7 r0 k-1 e6.500 s0 g2 f0
+  4 6-7 r0 k-1 e6.500 s0 g2 f0
+  8 8-8 r0 k-1 e9.500 s0 g1 f0
+  9 9-9 r0 k-1 e10.000 s0 g0 f0
+  2 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 39
+runden 0 schalter 0 dq 
+  stichrunde 00  0-0 0
+== gesamtergebnis 40
+runden 3 schalter 11 dq 2,9,3
+  5 1-1 r2 k11 e0.000 s0 g3 f0
+  7 2-2 r2 k6 e0.000 s0 g2 f0
+  8 3-3 r2 k0 e0.000 s0 g1 f0
+  2 4-6 r2 k1 e0.000 s1 g-1 f0
+  3 4-6 r2 k9 e0.000 s1 g-1 f0
+  9 4-6 r2 k0 e0.000 s1 g-1 f0
+  6 7-7 r1 k3 e0.000 s0 g0 f0
+  1 0-0 r0 k0 e0.000 s0 g-1 f0 niedrig
+  4 0-0 r0 k6 e0.000 s0 g-1 f0 niedrig
+  hinweis: Runde 1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 41
+runden 3 schalter 4 dq 3,2,3
+  1 1-1 r2 k-1 e2.500 s0 g2 f0
+  21 2-2 r2 k-1 e4.500 s0 g1 f0
+  2 0-0 r2 k-1 e0.000 s1 g-1 f0
+  3 0-0 r2 k-1 e0.000 s1 g-1 f0
+  4 5-5 r1 k8 e0.000 s0 g0 f0
+  hinweis: Startnummer 21 steht in Runde 3, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 42
+runden 4 schalter 7 dq 1,2,2
+  1 1-1 r2 k9 e0.000 s1 g-1 f0
+  3 2-2 r0 k0 e0.000 s0 g0 f0 niedrig
+  2 3-3 r0 k8 e0.000 s1 g-1 f0 niedrig
+  stichrunde 00  0-0 0
+== gesamtergebnis 43
+runden 3 schalter 2 dq 11,7
+  4 1-1 r2 k-1 e2.000 s0 g10 f0
+  3 2-2 r2 k-1 e4.500 s0 g9 f0
+  8 3-3 r2 k-1 e5.500 s0 g8 f0
+  10 4-4 r2 k-1 e8.000 s0 g7 f0
+  5 6-8 r2 k-1 e8.500 s0 g5 f0
+  21 5-6 r2 k-1 e8.500 s0 g5 f0
+  7 6-8 r2 k-1 e0.000 s1 g-1 f0
+  11 6-8 r2 k-1 e0.000 s1 g-1 f0
+  12 9-9 r1 k3 e0.000 s0 g4 f0 niedrig
+  2 10-10 r1 k7 e0.000 s0 g3 f0 niedrig
+  1 11-11 r1 k10 e0.000 s0 g2 f0 niedrig
+  6 12-12 r0 k-1 e1.000 s0 g1 f0
+  9 13-13 r0 k-1 e12.500 s0 g0 f0
+  hinweis: Startnummer 21 steht in Runde 3, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 01 21 5-6 1
+== gesamtergebnis 44
+runden 4 schalter 8 dq 6,3
+  7 1-1 r3 k-1 e1.500 s0 g4 f0
+  4 2-2 r3 k-1 e3.500 s0 g3 f0
+  3 0-0 r3 k-1 e0.000 s1 g-1 f0
+  1 3-4 r0 k7 e0.000 s0 g1 f0
+  2 3-4 r0 k7 e0.000 s0 g1 f0
+  5 5-5 r0 k3 e0.000 s0 g0 f0
+  6 0-0 r0 k1 e0.000 s1 g-1 f0
+  hinweis: Runde 3: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 45
+runden 1 schalter 3 dq 5,5
+  2 1-1 r0 k-1 e2.500 s0 g5 f0
+  3 2-2 r0 k-1 e4.500 s0 g4 f0
+  7 3-3 r0 k-1 e5.000 s0 g3 f0
+  4 4-4 r0 k-1 e5.500 s0 g2 f0
+  6 5-5 r0 k-1 e7.000 s0 g1 f0
+  1 6-6 r0 k-1 e7.500 s0 g0 f0
+  5 7-7 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 46
+runden 2 schalter 2 dq 1,1
+  1 1-1 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 47
+runden 1 schalter 3 dq 
+  3 1-1 r0 k-1 e1.000 s0 g9 f0
+  10 2-2 r0 k-1 e2.000 s0 g8 f0
+  2 3-3 r0 k-1 e2.500 s0 g7 f0
+  5 4-5 r0 k-1 e3.000 s0 g5 f0
+  7 4-5 r0 k-1 e3.000 s0 g5 f0
+  1 6-6 r0 k-1 e5.500 s0 g4 f0
+  8 7-7 r0 k-1 e8.500 s0 g3 f0
+  4 8-9 r0 k-1 e9.000 s0 g1 f0
+  6 8-9 r0 k-1 e9.000 s0 g1 f0
+  9 10-10 r0 k-1 e10.500 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 48
+runden 0 schalter 9 dq 1
+  stichrunde 00  0-0 0
+== gesamtergebnis 49
+runden 3 schalter 1 dq 8,9
+  1 1-1 r2 k-1 e1.000 s0 g9 f0
+  11 2-2 r2 k-1 e2.500 s0 g8 f0
+  2 3-3 r2 k-1 e3.000 s0 g7 f0
+  21 4-4 r2 k-1 e4.000 s0 g6 f0
+  7 5-5 r2 k-1 e5.000 s0 g5 f0
+  4 7-7 r1 k4 e0.000 s0 g4 f0 niedrig
+  3 8-8 r1 k7 e0.000 s0 g3 f0 niedrig
+  10 9-9 r1 k8 e0.000 s0 g2 f0 niedrig
+  8 0-0 r1 k3 e0.000 s1 g-1 f6 niedrig
+  5 11-11 r0 k8 e0.000 s0 g1 f0
+  6 12-12 r0 k0 e0.000 s0 g0 f0
+  9 0-0 r0 k10 e0.000 s1 g-1 f10
+  hinweis: Startnummer 21 steht in Runde 3, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 50
+runden 3 schalter 7 dq 4,4,1
+  1 1-2 r2 k-1 e0.000 s1 g-1 f0
+  4 1-2 r2 k-1 e0.000 s1 g-1 f0
+  3 3-3 r0 k-1 e2.500 s0 g1 f0
+  2 4-4 r0 k-1 e4.500 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 51
+runden 2 schalter 10 dq 5,7
+  2 1-2 r1 k-1 e2.000 s0 g3 f0
+  4 1-2 r1 k-1 e2.000 s0 g3 f0
+  1 3-4 r1 k-1 e4.500 s0 g1 f0
+  6 3-4 r1 k-1 e4.500 s0 g1 f0
+  3 5-5 r0 k9 e0.000 s0 g0 f0
+  5 6-7 r0 k3 e0.000 s1 g-1 f0
+  7 6-7 r0 k11 e0.000 s1 g-1 f0
+  stichrunde 01 1,6 3-4 1
+== gesamtergebnis 52
+runden 3 schalter 0 dq 1,1
+  1 0-0 r2 k-1 e0.000 s1 g-1 f0
+  2 1-1 r1 k-1 e1.000 s0 g0 f0
+  20 0-0 r1 k-1 e0.000 s0 g-1 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 20
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 53
+runden 5 schalter 14 dq 4,2,3
+  5 1-1 r4 k3 e0.000 s0 g5 f0 niedrig
+  23 2-2 r4 k6 e0.000 s0 g4 f0 niedrig
+  8 3-3 r3 k8 e0.000 s0 g3 f0
+  4 4-4 r3 k6 e0.000 s1 g-1 f0
+  1 6-6 r1 k5 e0.000 s0 g2 f0
+  6 7-7 r1 k2 e0.000 s0 g1 f0
+  2 8-8 r1 k9 e0.000 s1 g-1 f0
+  9 9-9 r2 k10 e0.000 s0 g0 f0
+  11 0-0 r0 k8 e0.000 s0 g-1 f0
+  10 0-0 r0 k0 e0.000 s0 g-1 f0
+  7 0-0 r0 k0 e0.000 s0 g-1 f0
+  3 0-0 r0 k7 e0.000 s1 g-1 f0
+  hinweis: Runde 1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Startnummer 23 steht in Runde 5, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 54
+runden 3 schalter 7 dq 10,7,3
+  2 1-1 r2 k-1 e2.500 s0 g7 f0
+  1 2-2 r2 k-1 e4.000 s0 g6 f0
+  4 3-4 r2 k-1 e5.500 s0 g4 f0
+  9 3-4 r2 k-1 e5.500 s0 g4 f0
+  6 5-5 r2 k-1 e6.000 s0 g3 f0
+  5 6-6 r2 k-1 e7.500 s0 g2 f0
+  11 7-7 r2 k-1 e8.000 s0 g1 f0
+  10 8-8 r2 k-1 e0.000 s1 g-1 f0
+  3 9-10 r1 k-1 e0.000 s1 g-1 f0
+  7 9-10 r1 k-1 e0.000 s1 g-1 f0
+  8 11-11 r0 k7 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 55
+runden 0 schalter 7 dq 3,8,1
+  stichrunde 00  0-0 0
+== gesamtergebnis 56
+runden 3 schalter 5 dq 
+  4 1-1 r2 k-1 e1.000 s0 g9 f0
+  2 2-2 r2 k-1 e3.000 s0 g8 f0
+  5 3-3 r2 k-1 e3.500 s0 g7 f0
+  10 4-4 r2 k-1 e4.000 s0 g5 f0
+  1 5-6 r2 k-1 e6.500 s0 g1 f0
+  7 5-6 r2 k-1 e6.500 s0 g1 f0
+  9 4-4 r1 k4 e0.000 s0 g5 f0
+  3 5-5 r1 k3 e0.000 s0 g2 f0
+  6 6-6 r1 k2 e0.000 s0 g1 f0
+  8 10-10 r0 k1 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 57
+runden 4 schalter 15 dq 2,12,4
+  11 1-1 r3 k-1 e2.500 s0 g9 f0
+  8 2-2 r3 k-1 e3.500 s0 g8 f0
+  1 3-3 r3 k-1 e4.000 s0 g7 f0
+  14 4-4 r3 k-1 e5.500 s0 g6 f0
+  9 5-5 r3 k-1 e6.500 s0 g5 f0
+  12 6-6 r3 k-1 e0.000 s1 g-1 f0
+  10 7-7 r2 k-1 e2.500 s0 g4 f0
+  5 8-8 r1 k-1 e4.500 s0 g3 f0
+  6 9-9 r1 k-1 e5.000 s0 g2 f0
+  3 10-10 r1 k-1 e8.000 s0 g1 f0
+  13 11-11 r1 k-1 e13.000 s0 g0 f0
+  7 0-0 r1 k-1 e0.000 s0 g-1 f0
+  2 13-14 r1 k-1 e0.000 s1 g-1 f0
+  4 13-14 r1 k-1 e0.000 s1 g-1 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 7
+  stichrunde 00  0-0 0
+== gesamtergebnis 58
+runden 3 schalter 6 dq 
+  20 1-1 r2 k-1 e1.000 s0 g1 f0
+  1 2-2 r2 k-1 e2.000 s0 g0 f0
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 59
+runden 1 schalter 3 dq 8,12
+  2 1-1 r0 k-1 e2.000 s0 g9 f0
+  3 2-3 r0 k-1 e2.500 s0 g7 f0
+  6 2-3 r0 k-1 e2.500 s0 g7 f0
+  7 4-4 r0 k-1 e3.000 s0 g6 f0
+  9 5-5 r0 k-1 e4.500 s0 g5 f0
+  10 6-6 r0 k-1 e8.500 s0 g4 f0
+  1 7-7 r0 k-1 e9.000 s0 g3 f0
+  4 8-9 r0 k-1 e10.000 s0 g1 f0
+  5 8-9 r0 k-1 e10.000 s0 g1 f0
+  11 10-10 r0 k-1 e10.500 s0 g0 f0
+  8 11-12 r0 k-1 e0.000 s1 g-1 f0
+  12 11-12 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 60
+runden 0 schalter 14 dq 
+  stichrunde 00  0-0 0
+== gesamtergebnis 61
+runden 2 schalter 13 dq 13
+  5 2-3 r1 k11 e0.000 s0 g11 f0
+  14 2-3 r1 k11 e0.000 s0 g11 f0
+  10 4-4 r1 k9 e0.000 s0 g10 f0
+  8 5-5 r1 k6 e0.000 s0 g9 f0
+  2 6-7 r1 k4 e0.000 s0 g7 f0
+  6 6-7 r1 k4 e0.000 s0 g7 f0
+  7 8-8 r1 k1 e0.000 s0 g6 f0
+  1 9-10 r1 k0 e0.000 s0 g4 f0
+  9 9-10 r1 k0 e0.000 s0 g4 f0
+  12 11-11 r1 k0 e0.000 s0 g3 f0
+  13 0-0 r1 k9 e0.000 s1 g-1 f0
+  11 12-12 r0 k5 e0.000 s0 g2 f0 niedrig
+  3 13-13 r0 k6 e0.000 s0 g1 f0 niedrig
+  4 14-14 r0 k10 e0.000 s0 g0 f0 niedrig
+  stichrunde 00  0-0 0
+== gesamtergebnis 62
+runden 3 schalter 10 dq 
+  2 1-1 r2 k10 e0.000 s0 g0 f0
+  1 0-0 r1 k-1 e0.000 s0 g-1 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 1
+  stichrunde 00  0-0 0
+== gesamtergebnis 63
+runden 4 schalter 5 dq 5,4
+  3 1-1 r3 k-1 e1.500 s0 g2 f0
+  1 2-2 r3 k-1 e3.000 s0 g1 f0
+  4 0-0 r3 k-1 e0.000 s1 g-1 f0
+  5 0-0 r3 k-1 e0.000 s1 g-1 f0
+  2 5-5 r1 k11 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 64
+runden 1 schalter 15 dq 2
+  6 1-1 r0 k-1 e3.500 s0 g5 f0
+  1 2-2 r0 k-1 e5.500 s0 g4 f0
+  7 3-3 r0 k-1 e6.500 s0 g3 f0
+  4 4-5 r0 k-1 e7.000 s0 g1 f0
+  5 4-5 r0 k-1 e7.000 s0 g1 f0
+  3 6-6 r0 k-1 e7.500 s0 g0 f0
+  2 7-7 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 65
+runden 2 schalter 5 dq 9,4
+  2 1-1 r1 k-1 e2.000 s0 g6 f0
+  1 2-3 r1 k-1 e2.500 s0 g4 f0
+  8 2-3 r1 k-1 e2.500 s0 g4 f0
+  5 4-4 r1 k-1 e3.500 s0 g3 f0
+  3 5-5 r1 k-1 e6.500 s0 g2 f0
+  6 6-6 r1 k-1 e7.000 s0 g1 f0
+  7 7-7 r1 k-1 e9.000 s0 g0 f0
+  4 0-0 r1 k-1 e0.000 s1 g-1 f0
+  9 0-0 r1 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 66
+runden 0 schalter 14 dq 6,9
+  stichrunde 00  0-0 0
+== gesamtergebnis 67
+runden 2 schalter 10 dq 11
+  5 1-1 r1 k-1 e4.000 s0 g10 f0
+  1 2-4 r1 k-1 e5.000 s0 g7 f0
+  3 2-4 r1 k-1 e5.000 s0 g7 f0
+  6 2-4 r1 k-1 e5.000 s0 g7 f0
+  9 5-5 r1 k-1 e5.500 s0 g6 f0
+  2 6-6 r1 k-1 e6.000 s0 g5 f0
+  8 7-7 r1 k-1 e6.500 s0 g4 f0
+  7 8-8 r1 k-1 e8.500 s0 g3 f0
+  11 9-9 r1 k-1 e0.000 s1 g-1 f0
+  4 10-11 r0 k10 e0.000 s0 g1 f0
+  10 10-11 r0 k10 e0.000 s0 g1 f0
+  12 12-12 r0 k8 e0.000 s0 g0 f0
+  stichrunde 01 1,3,6 2-4 1
+== gesamtergebnis 68
+runden 5 schalter 9 dq 5
+  4 1-2 r4 k-1 e1.000 s0 g5 f0
+  6 1-2 r4 k-1 e1.000 s0 g5 f0
+  22 3-3 r4 k-1 e3.000 s0 g4 f0
+  2 4-4 r2 k9 e0.000 s0 g3 f0
+  21 5-5 r2 k2 e0.000 s0 g2 f0
+  1 6-6 r1 k2147483647 e0.000 s0 g1 f0 niedrig
+  5 0-0 r1 k7 e0.000 s1 g-1 f0 niedrig
+  3 7-7 r0 k3 e0.000 s0 g0 f0
+  hinweis: Startnummer 21 steht in Runde 3, aber nicht in der Runde davor (gesetzt?)
+  hinweis: Startnummer 22 steht in Runde 4, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 69
+runden 1 schalter 7 dq 4
+  3 1-1 r0 k-1 e1.500 s0 g6 f0
+  6 2-2 r0 k-1 e2.000 s0 g5 f0
+  5 3-3 r0 k-1 e3.000 s0 g4 f0
+  7 4-4 r0 k-1 e3.500 s0 g3 f0
+  1 5-5 r0 k-1 e5.000 s0 g2 f0
+  2 6-7 r0 k-1 e5.500 s0 g0 f0
+  8 6-7 r0 k-1 e5.500 s0 g0 f0
+  4 8-8 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 70
+runden 4 schalter 2 dq 
+  1 2-2 r0 k5 e0.000 s0 g1 f0 niedrig
+  2 5-5 r2 k7 e0.000 s0 g0 f0 niedrig
+  stichrunde 00  0-0 0
+== gesamtergebnis 71
+runden 4 schalter 1 dq 2
+  1 1-2 r3 k-1 e2.000 s0 g10 f0
+  7 1-2 r3 k-1 e2.000 s0 g10 f0
+  6 3-3 r3 k-1 e3.000 s0 g9 f0
+  4 4-4 r3 k-1 e4.000 s0 g8 f0
+  5 5-5 r3 k-1 e5.000 s0 g7 f0
+  2 0-0 r3 k-1 e0.000 s1 g-1 f6
+  20 7-7 r2 k8 e0.000 s0 g6 f0
+  11 8-8 r0 k11 e0.000 s0 g5 f0
+  12 9-9 r0 k5 e0.000 s0 g4 f0
+  8 10-11 r0 k4 e0.000 s0 g2 f0
+  10 10-11 r0 k4 e0.000 s0 g2 f0
+  9 12-12 r0 k2 e0.000 s0 g1 f0
+  3 13-13 r0 k0 e0.000 s0 g0 f0
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 72
+runden 3 schalter 0 dq 1,1,1
+  1 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 73
+runden 5 schalter 8 dq 4,5,1
+  1 0-0 r1 k11 e0.000 s1 g-1 f0 niedrig
+  4 0-0 r1 k1 e0.000 s1 g-1 f0 niedrig
+  2 2-2 r0 k10 e0.000 s0 g3 f0
+  7 3-3 r0 k5 e0.000 s0 g2 f0
+  3 4-4 r0 k4 e0.000 s0 g1 f0
+  5 0-0 r0 k1 e0.000 s1 g-1 f0
+  6 5-5 r3 k-1 e1.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 74
+runden 3 schalter 6 dq 4,7
+  8 1-1 r2 k-1 e1.000 s0 g7 f0
+  3 2-2 r2 k-1 e1.500 s0 g6 f0
+  10 3-3 r2 k-1 e2.000 s0 g5 f0
+  2 4-4 r2 k-1 e4.500 s0 g4 f0
+  5 5-5 r2 k-1 e5.500 s0 g3 f0
+  9 6-6 r2 k-1 e8.500 s0 g2 f0
+  1 7-7 r2 k-1 e9.500 s0 g1 f0
+  4 8-9 r2 k-1 e0.000 s1 g-1 f0
+  7 8-9 r2 k-1 e0.000 s1 g-1 f0
+  6 10-10 r1 k0 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 75
+runden 4 schalter 13 dq 5
+  7 4-4 r2 k4 e0.000 s0 g5 f0
+  2 5-5 r0 k10 e0.000 s0 g4 f0
+  6 6-6 r0 k7 e0.000 s0 g3 f0
+  5 0-0 r0 k11 e0.000 s1 g-1 f0
+  3 8-8 r3 k-1 e2.500 s0 g2 f0
+  1 9-9 r3 k-1 e3.000 s0 g1 f0
+  4 10-10 r3 k-1 e3.500 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 76
+runden 2 schalter 13 dq 7,9,7
+  4 1-2 r1 k-1 e1.500 s0 g7 f0
+  10 1-2 r1 k-1 e1.500 s0 g7 f0
+  8 3-3 r1 k-1 e2.000 s0 g6 f0
+  1 4-4 r1 k-1 e5.500 s0 g5 f0
+  11 5-5 r1 k-1 e6.000 s0 g4 f0
+  6 6-6 r1 k-1 e8.000 s0 g3 f0
+  3 7-7 r1 k-1 e9.500 s0 g2 f0
+  7 0-0 r1 k-1 e0.000 s1 g-1 f0
+  9 0-0 r1 k-1 e0.000 s1 g-1 f0
+  2 10-10 r0 k3 e0.000 s0 g1 f0 niedrig
+  5 11-11 r0 k11 e0.000 s0 g0 f0 niedrig
+  stichrunde 00  0-0 0
+== gesamtergebnis 77
+runden 1 schalter 12 dq 8,9
+  7 1-2 r0 k-1 e2.000 s0 g10 f0
+  11 1-2 r0 k-1 e2.000 s0 g10 f0
+  4 3-3 r0 k-1 e2.500 s0 g9 f0
+  14 4-4 r0 k-1 e4.500 s0 g8 f0
+  10 5-5 r0 k-1 e5.000 s0 g7 f0
+  5 6-7 r0 k-1 e6.000 s0 g5 f0
+  6 6-7 r0 k-1 e6.000 s0 g5 f0
+  2 8-8 r0 k-1 e8.000 s0 g4 f0
+  3 9-9 r0 k-1 e8.500 s0 g3 f0
+  13 10-10 r0 k-1 e9.500 s0 g2 f0
+  12 11-11 r0 k-1 e10.500 s0 g1 f0
+  1 12-12 r0 k-1 e11.500 s0 g0 f0
+  8 0-0 r0 k-1 e0.000 s1 g-1 f0
+  9 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 78
+runden 3 schalter 9 dq 6
+  1 1-1 r2 k-1 e1.500 s0 g3 f0
+  3 2-2 r2 k-1 e3.000 s0 g2 f0
+  5 3-3 r2 k-1 e3.500 s0 g1 f0
+  2 0-0 r1 k10 e0.000 s0 g-1 f0
+  4 0-0 r1 k0 e0.000 s0 g-1 f0
+  7 6-6 r0 k2 e0.000 s0 g0 f0
+  6 0-0 r0 k8 e0.000 s1 g-1 f0
+  hinweis: Runde 2: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 79
+runden 3 schalter 15 dq 
+  9 1-1 r2 k2 e0.000 s0 g6 f0
+  11 2-2 r2 k1 e0.000 s0 g5 f0
+  8 3-3 r2 k0 e0.000 s0 g4 f0
+  4 4-4 r1 k5 e0.000 s0 g3 f0
+  6 5-5 r1 k3 e0.000 s0 g2 f0
+  7 6-6 r1 k2 e0.000 s0 g1 f0
+  10 7-7 r1 k1 e0.000 s0 g0 f0
+  1 0-0 r0 k11 e0.000 s0 g-1 f0
+  3 0-0 r0 k11 e0.000 s0 g-1 f0
+  12 0-0 r0 k10 e0.000 s0 g-1 f0
+  5 0-0 r0 k6 e0.000 s0 g-1 f0
+  2 0-0 r0 k0 e0.000 s0 g-1 f0
+  hinweis: Runde 1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 80
+runden 0 schalter 13 dq 4,4,5
+  stichrunde 00  0-0 0
+== gesamtergebnis 81
+runden 3 schalter 3 dq 1,1,1
+  1 1-1 r1 k0 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 82
+runden 5 schalter 15 dq 1
+  10 1-1 r4 k3 e0.000 s0 g8 f0
+  2 2-2 r4 k0 e0.000 s0 g7 f0
+  4 3-3 r1 k7 e0.000 s0 g6 f0
+  8 4-4 r1 k7 e0.000 s0 g5 f0
+  6 5-5 r1 k3 e0.000 s0 g4 f0
+  9 6-6 r0 k11 e0.000 s0 g3 f0
+  3 7-8 r0 k10 e0.000 s0 g1 f0
+  5 7-8 r0 k10 e0.000 s0 g1 f0
+  7 9-9 r0 k9 e0.000 s0 g0 f0
+  1 10-10 r0 k2 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 83
+runden 5 schalter 8 dq 
+  23 1-1 r4 k-1 e1.500 s0 g1 f0
+  1 3-3 r2 k2 e0.000 s0 g0 f0
+  hinweis: Startnummer 23 steht in Runde 5, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 84
+runden 5 schalter 14 dq 5
+  7 1-1 r4 k-1 e1.000 s0 g5 f0
+  1 2-2 r3 k8 e0.000 s0 g4 f0
+  6 3-3 r1 k11 e0.000 s0 g3 f0
+  4 4-4 r1 k8 e0.000 s0 g2 f0
+  5 5-5 r1 k5 e0.000 s1 g-1 f0
+  3 6-6 r0 k8 e0.000 s0 g1 f0
+  2 7-7 r0 k2 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 85
+runden 1 schalter 0 dq 
+  3 1-1 r0 k-1 e4.000 s0 g9 f0
+  4 2-3 r0 k-1 e4.500 s0 g7 f0
+  10 2-3 r0 k-1 e4.500 s0 g7 f0
+  9 4-4 r0 k-1 e5.000 s0 g6 f0
+  1 5-5 r0 k-1 e5.500 s0 g5 f0
+  7 6-6 r0 k-1 e6.500 s0 g4 f0
+  6 7-7 r0 k-1 e7.000 s0 g3 f0
+  2 8-9 r0 k-1 e8.500 s0 g1 f0
+  8 8-9 r0 k-1 e8.500 s0 g1 f0
+  5 10-10 r0 k-1 e10.000 s0 g0 f0
+  stichrunde 01 4,10 2-3 1
+== gesamtergebnis 86
+runden 0 schalter 11 dq 
+  stichrunde 00  0-0 0
+== gesamtergebnis 87
+runden 5 schalter 13 dq 10
+  3 1-1 r4 k-1 e4.000 s0 g11 f0
+  5 2-2 r4 k-1 e4.500 s0 g10 f0
+  2 3-3 r4 k-1 e5.000 s0 g9 f0
+  12 4-5 r4 k-1 e6.500 s0 g7 f0
+  13 4-5 r4 k-1 e6.500 s0 g7 f0
+  10 0-0 r4 k-1 e0.000 s1 g-1 f0
+  1 7-8 r3 k9 e0.000 s0 g5 f0
+  6 7-8 r3 k9 e0.000 s0 g5 f0
+  7 9-10 r3 k8 e0.000 s0 g3 f0
+  9 9-10 r3 k8 e0.000 s0 g3 f0
+  8 11-12 r3 k7 e0.000 s0 g1 f0
+  11 11-12 r3 k7 e0.000 s0 g1 f0
+  4 13-13 r3 k5 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 88
+runden 0 schalter 2 dq 1,2,2
+  stichrunde 00  0-0 0
+== gesamtergebnis 89
+runden 3 schalter 7 dq 
+  3 3-3 r2 k-1 e2.000 s0 g12 f0
+  6 4-6 r2 k-1 e3.500 s0 g9 f0
+  11 4-6 r2 k-1 e3.500 s0 g9 f0
+  12 4-6 r2 k-1 e3.500 s0 g9 f0
+  2 7-7 r2 k-1 e4.000 s0 g8 f0
+  4 8-9 r2 k-1 e6.000 s0 g6 f0
+  8 8-9 r2 k-1 e6.000 s0 g6 f0
+  5 10-10 r2 k-1 e6.500 s0 g4 f0
+  7 11-11 r2 k-1 e8.500 s0 g2 f0
+  20 10-10 r1 k11 e0.000 s0 g4 f0
+  1 11-11 r0 k1 e0.000 s0 g2 f0
+  9 12-13 r0 k0 e0.000 s0 g0 f0
+  10 12-13 r0 k0 e0.000 s0 g0 f0
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 01 6,11,12 4-6 1
+== gesamtergebnis 90
+runden 3 schalter 12 dq 3
+  4 1-1 r2 k-1 e1.000 s0 g10 f0
+  9 2-3 r2 k-1 e3.000 s0 g8 f0
+  12 2-3 r2 k-1 e3.000 s0 g8 f0
+  8 4-4 r2 k-1 e5.000 s0 g7 f0
+  3 0-0 r2 k-1 e0.000 s1 g-1 f0
+  7 6-6 r1 k0 e0.000 s0 g6 f0 niedrig
+  2 7-7 r1 k6 e0.000 s0 g5 f0 niedrig
+  11 8-8 r1 k8 e0.000 s0 g4 f0 niedrig
+  6 9-9 r1 k10 e0.000 s0 g3 f0 niedrig
+  10 10-10 r0 k4 e0.000 s0 g2 f0
+  5 11-11 r0 k4 e0.000 s0 g1 f0
+  1 12-12 r0 k3 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 91
+runden 4 schalter 11 dq 2,1
+  1 1-1 r3 k-1 e0.000 s1 g-1 f0
+  20 2-2 r2 k0 e0.000 s0 g1 f0
+  3 3-3 r0 k11 e0.000 s0 g0 f0
+  2 4-4 r0 k3 e0.000 s1 g-1 f0
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 92
+runden 1 schalter 0 dq 
+  8 0-0 r0 k-1 e3.500 s0 g-1 f0
+  10 0-0 r0 k-1 e3.500 s0 g-1 f0
+  4 0-0 r0 k-1 e7.500 s0 g-1 f0
+  7 0-0 r0 k-1 e7.500 s0 g-1 f0
+  9 0-0 r0 k-1 e8.500 s0 g-1 f0
+  11 0-0 r0 k-1 e8.500 s0 g-1 f0
+  6 0-0 r0 k-1 e10.000 s0 g-1 f0
+  5 0-0 r0 k-1 e11.000 s0 g-1 f0
+  12 0-0 r0 k-1 e11.000 s0 g-1 f0
+  3 0-0 r0 k-1 e11.500 s0 g-1 f0
+  1 0-0 r0 k-1 e12.000 s0 g-1 f0
+  2 0-0 r0 k-1 e0.000 s0 g-1 f0
+  hinweis: Runde 1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Endrunde: kein Endplatz für Startnummer 2
+  stichrunde 00  0-0 0
+== gesamtergebnis 93
+runden 5 schalter 5 dq 1,1,1
+  22 1-1 r3 k-1 e1.500 s0 g1 f0
+  21 2-2 r2 k11 e0.000 s0 g0 f0
+  1 0-0 r1 k7 e0.000 s1 g-1 f0
+  hinweis: Runde 5: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Startnummer 21 steht in Runde 3, aber nicht in der Runde davor (gesetzt?)
+  hinweis: Startnummer 22 steht in Runde 4, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 94
+runden 3 schalter 11 dq 10
+  4 1-1 r2 k-1 e1.500 s0 g10 f0
+  11 2-2 r2 k-1 e2.500 s0 g9 f0
+  2 3-5 r2 k-1 e4.500 s0 g6 f0
+  6 3-5 r2 k-1 e4.500 s0 g6 f0
+  12 3-5 r2 k-1 e4.500 s0 g6 f0
+  3 6-6 r2 k-1 e6.500 s0 g5 f0
+  7 7-7 r1 k1 e0.000 s0 g4 f0
+  5 8-8 r0 k11 e0.000 s0 g3 f0
+  9 11-12 r0 k7 e0.000 s0 g0 f0
+  8 10-10 r0 k5 e0.000 s0 g2 f0
+  1 11-11 r0 k2 e0.000 s0 g0 f0
+  10 11-12 r0 k8 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 95
+runden 0 schalter 3 dq 
+  stichrunde 00  0-0 0
+== gesamtergebnis 96
+runden 2 schalter 5 dq 
+  2 1-1 r1 k-1 e1.000 s0 g1 f0
+  1 2-2 r0 k1 e0.000 s0 g0 f0 niedrig
+  stichrunde 00  0-0 0
+== gesamtergebnis 97
+runden 2 schalter 4 dq 
+  20 1-1 r1 k-1 e2.500 s0 g4 f0
+  3 2-4 r1 k-1 e4.500 s0 g1 f0
+  4 2-4 r1 k-1 e4.500 s0 g1 f0
+  5 2-4 r1 k-1 e4.500 s0 g1 f0
+  2 5-5 r1 k-1 e5.000 s0 g0 f0
+  1 0-0 r1 k-1 e0.000 s0 g-1 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 1
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 98
+runden 0 schalter 12 dq 8,11
+  stichrunde 00  0-0 0
+== gesamtergebnis 99
+runden 4 schalter 11 dq 3,12
+  10 1-1 r3 k-1 e1.000 s0 g7 f0
+  6 2-2 r3 k-1 e6.000 s0 g6 f0
+  7 3-4 r3 k-1 e6.500 s0 g4 f0
+  8 3-4 r3 k-1 e6.500 s0 g4 f0
+  1 0-0 r3 k-1 e0.000 s0 g-1 f0
+  9 0-0 r3 k-1 e0.000 s0 g-1 f0
+  5 7-7 r2 k8 e0.000 s0 g3 f0
+  3 8-8 r2 k9 e0.000 s1 g-1 f0
+  11 9-9 r1 k4 e0.000 s0 g2 f0 niedrig
+  2 10-10 r1 k6 e0.000 s0 g1 f0 niedrig
+  12 11-11 r1 k7 e0.000 s1 g-1 f0 niedrig
+  4 12-12 r0 k-1 e11.000 s0 g0 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 1
+  hinweis: Endrunde: kein Endplatz für Startnummer 9
+  stichrunde 00  0-0 0
+== gesamtergebnis 100
+runden 1 schalter 7 dq 
+  2 1-2 r0 k-1 e1.500 s0 g3 f0
+  4 1-2 r0 k-1 e1.500 s0 g3 f0
+  1 3-4 r0 k-1 e4.000 s0 g1 f0
+  5 3-4 r0 k-1 e4.000 s0 g1 f0
+  3 5-5 r0 k-1 e5.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 101
+runden 2 schalter 11 dq 5,3
+  1 1-1 r1 k-1 e2.500 s0 g2 f0
+  20 2-2 r1 k-1 e3.000 s0 g1 f0
+  4 0-0 r1 k-1 e0.000 s0 g-1 f0
+  2 4-4 r0 k6 e0.000 s0 g0 f0
+  3 5-6 r0 k5 e0.000 s1 g-1 f0
+  5 5-6 r0 k1 e0.000 s1 g-1 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 4
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 102
+runden 5 schalter 9 dq 2,2,2
+  23 1-1 r4 k-1 e1.000 s0 g2 f0
+  1 2-2 r1 k3 e0.000 s0 g1 f0
+  3 3-3 r0 k8 e0.000 s0 g0 f0
+  2 0-0 r0 k8 e0.000 s1 g-1 f0
+  hinweis: Startnummer 23 steht in Runde 5, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 103
+runden 4 schalter 5 dq 
+  9 1-1 r3 k-1 e1.500 s0 g6 f0
+  10 2-2 r3 k-1 e2.500 s0 g5 f0
+  1 0-0 r2 k11 e0.000 s0 g-1 f0
+  2 0-0 r2 k1 e0.000 s0 g-1 f0
+  6 0-0 r1 k11 e0.000 s0 g-1 f0 niedrig
+  7 6-6 r0 k0 e0.000 s0 g4 f0 niedrig
+  3 7-7 r0 k4 e0.000 s0 g3 f0 niedrig
+  5 8-8 r0 k8 e0.000 s0 g2 f0 niedrig
+  4 9-10 r0 k9 e0.000 s0 g0 f0 niedrig
+  8 9-10 r0 k9 e0.000 s0 g0 f0 niedrig
+  hinweis: Runde 2: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Runde 3: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 104
+runden 0 schalter 5 dq 
+  stichrunde 00  0-0 0
+== gesamtergebnis 105
+runden 4 schalter 5 dq 
+  1 5-5 r3 k-1 e2.000 s0 g3 f0
+  4 6-6 r3 k-1 e3.000 s0 g2 f0
+  5 7-7 r3 k-1 e3.500 s0 g1 f0
+  3 8-8 r3 k-1 e4.000 s0 g0 f0
+  2 0-0 r1 k2 e0.000 s0 g-1 f0
+  hinweis: Runde 2: Plätze schließen an eine Runde ohne Platz an; ohne Platz
+  hinweis: Runde 1: Platzvorgabe im Kreis; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 106
+runden 5 schalter 14 dq 4,10
+  1 1-1 r4 k-1 e1.000 s0 g6 f0
+  10 2-2 r4 k-1 e0.000 s1 g-1 f0
+  3 4-4 r1 k-1 e2.000 s0 g5 f0
+  9 5-5 r1 k-1 e6.000 s0 g4 f0
+  7 0-0 r1 k-1 e0.000 s0 g-1 f0
+  4 7-7 r1 k-1 e0.000 s1 g-1 f0
+  2 6-6 r2 k9 e0.000 s0 g3 f0
+  8 8-8 r0 k11 e0.000 s0 g2 f0
+  5 9-10 r0 k0 e0.000 s0 g0 f0
+  6 9-10 r0 k0 e0.000 s0 g0 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 7
+  stichrunde 00  0-0 0
+== gesamtergebnis 107
+runden 0 schalter 9 dq 2,4
+  stichrunde 00  0-0 0
+== gesamtergebnis 108
+runden 1 schalter 1 dq 9,3,9
+  6 1-1 r0 k-1 e1.000 s0 g6 f0
+  11 2-2 r0 k-1 e1.500 s0 g5 f0
+  1 3-3 r0 k-1 e2.500 s0 g4 f0
+  10 5-5 r0 k-1 e3.500 s0 g3 f0
+  5 7-8 r0 k-1 e6.000 s0 g1 f0
+  7 7-8 r0 k-1 e6.000 s0 g1 f0
+  8 9-9 r0 k-1 e6.500 s0 g0 f0
+  4 0-0 r0 k-1 e0.000 s0 g-1 f0
+  2 0-0 r0 k-1 e0.000 s0 g-1 f0
+  3 0-0 r0 k-1 e0.000 s1 g-1 f4
+  9 0-0 r0 k-1 e0.000 s1 g-1 f6
+  hinweis: Endrunde: kein Endplatz für Startnummer 4
+  hinweis: Endrunde: kein Endplatz für Startnummer 2
+  stichrunde 00  0-0 0
+== gesamtergebnis 109
+runden 4 schalter 5 dq 3,1
+  2 0-0 r3 k6 e0.000 s0 g-1 f0 niedrig
+  1 0-0 r2 k0 e0.000 s1 g-1 f0
+  3 0-0 r2 k2 e0.000 s1 g-1 f0
+  hinweis: Runde 4: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 110
+runden 3 schalter 15 dq 
+  8 1-1 r2 k-1 e2.000 s0 g8 f0
+  4 2-3 r2 k-1 e2.500 s0 g6 f0
+  7 2-3 r2 k-1 e2.500 s0 g6 f0
+  21 4-4 r2 k-1 e3.000 s0 g5 f0
+  6 5-5 r2 k-1 e5.500 s0 g4 f0
+  2 6-7 r2 k-1 e6.000 s0 g2 f0
+  3 6-7 r2 k-1 e6.000 s0 g2 f0
+  1 8-8 r1 k2147483647 e0.000 s0 g1 f0 niedrig
+  5 9-9 r0 k-1 e6.500 s0 g0 f0
+  hinweis: Startnummer 21 steht in Runde 3, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 111
+runden 0 schalter 5 dq 7,5
+  stichrunde 00  0-0 0
+== gesamtergebnis 112
+runden 0 schalter 11 dq 2,2,2
+  stichrunde 00  0-0 0
+== gesamtergebnis 113
+runden 0 schalter 1 dq 1
+  stichrunde 00  0-0 0
+== gesamtergebnis 114
+runden 5 schalter 9 dq 1,1,4
+  14 1-2 r4 k-1 e2.500 s0 g11 f0
+  9 3-3 r4 k-1 e3.000 s0 g10 f0
+  12 4-5 r4 k-1 e3.500 s0 g9 f0
+  22 6-6 r4 k-1 e6.500 s0 g8 f0
+  7 0-0 r4 k-1 e0.000 s0 g-1 f0
+  1 0-0 r4 k-1 e0.000 s1 g-1 f0
+  4 0-0 r4 k-1 e0.000 s1 g-1 f0
+  10 8-8 r2 k11 e0.000 s0 g7 f0
+  13 9-9 r2 k10 e0.000 s0 g6 f0
+  3 10-10 r2 k9 e0.000 s0 g5 f0
+  2 11-12 r2 k5 e0.000 s0 g3 f0
+  5 11-12 r2 k5 e0.000 s0 g3 f0
+  8 13-13 r2 k0 e0.000 s0 g2 f0
+  6 14-14 r1 k7 e0.000 s0 g1 f0
+  11 15-15 r1 k5 e0.000 s0 g0 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 7
+  hinweis: Startnummer 22 steht in Runde 4, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 115
+runden 3 schalter 6 dq 3,1,3
+  3 1-1 r1 k6 e0.000 s1 g-1 f0
+  2 2-2 r0 k-1 e2.000 s0 g0 f0
+  1 3-3 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 116
+runden 1 schalter 10 dq 9,1
+  8 1-1 r0 k-1 e1.000 s0 g6 f0
+  5 2-2 r0 k-1 e1.500 s0 g5 f0
+  10 3-3 r0 k-1 e3.000 s0 g4 f0
+  3 4-4 r0 k-1 e4.500 s0 g3 f0
+  7 5-5 r0 k-1 e6.500 s0 g2 f0
+  2 6-7 r0 k-1 e8.500 s0 g0 f0
+  4 6-7 r0 k-1 e8.500 s0 g0 f0
+  6 0-0 r0 k-1 e0.000 s0 g-1 f0
+  1 9-10 r0 k-1 e0.000 s1 g-1 f0
+  9 9-10 r0 k-1 e0.000 s1 g-1 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 6
+  stichrunde 00  0-0 0
+== gesamtergebnis 117
+runden 2 schalter 1 dq 1,1
+  20 2-2 r1 k-1 e2.500 s0 g0 f0
+  1 0-0 r1 k-1 e0.000 s1 g-1 f1
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 118
+runden 1 schalter 9 dq 
+  10 1-1 r0 k-1 e1.000 s0 g9 f0
+  7 2-2 r0 k-1 e2.000 s0 g8 f0
+  1 3-3 r0 k-1 e3.000 s0 g7 f0
+  2 4-4 r0 k-1 e6.000 s0 g6 f0
+  9 5-5 r0 k-1 e6.500 s0 g5 f0
+  6 6-6 r0 k-1 e7.000 s0 g4 f0
+  5 7-8 r0 k-1 e7.500 s0 g2 f0
+  8 7-8 r0 k-1 e7.500 s0 g2 f0
+  3 9-9 r0 k-1 e8.000 s0 g1 f0
+  4 10-10 r0 k-1 e10.500 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 119
+runden 4 schalter 15 dq 1,8
+  8 1-1 r3 k-1 e0.000 s1 g-1 f0
+  5 2-2 r2 k10 e0.000 s0 g6 f0
+  2 3-3 r1 k10 e0.000 s0 g5 f0
+  4 4-5 r1 k8 e0.000 s0 g3 f0
+  9 4-5 r1 k8 e0.000 s0 g3 f0
+  3 6-6 r0 k10 e0.000 s0 g2 f0
+  6 7-8 r0 k4 e0.000 s0 g0 f0
+  7 7-8 r0 k4 e0.000 s0 g0 f0
+  1 9-9 r0 k7 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 120
+runden 5 schalter 4 dq 
+  4 1-1 r4 k-1 e1.500 s0 g11 f0
+  3 2-2 r4 k-1 e2.000 s0 g10 f0
+  7 3-4 r4 k-1 e3.000 s0 g8 f0
+  10 3-4 r4 k-1 e3.000 s0 g8 f0
+  5 5-5 r4 k-1 e3.500 s0 g7 f0
+  22 6-6 r3 k8 e0.000 s0 g6 f0
+  2 7-7 r3 k6 e0.000 s0 g5 f0
+  1 8-9 r3 k4 e0.000 s0 g3 f0
+  8 8-9 r3 k4 e0.000 s0 g3 f0
+  6 10-10 r3 k3 e0.000 s0 g2 f0
+  9 11-11 r2 k2 e0.000 s0 g1 f0 niedrig
+  11 12-12 r0 k11 e0.000 s0 g0 f0
+  hinweis: Startnummer 22 steht in Runde 4, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 121
+runden 1 schalter 7 dq 2,2,2
+  1 1-1 r0 k-1 e1.000 s0 g0 f0
+  2 2-2 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 122
+runden 4 schalter 14 dq 7,1,9
+  12 1-1 r3 k-1 e2.000 s0 g7 f0
+  6 2-3 r3 k-1 e5.500 s0 g5 f0
+  11 2-3 r3 k-1 e5.500 s0 g5 f0
+  5 4-4 r3 k-1 e6.000 s0 g4 f0
+  3 5-5 r3 k-1 e6.500 s0 g3 f0
+  4 6-6 r3 k-1 e10.000 s0 g2 f0
+  8 0-0 r3 k-1 e0.000 s0 g-1 f0
+  1 8-10 r3 k-1 e0.000 s1 g-1 f0
+  7 8-10 r3 k-1 e0.000 s1 g-1 f0
+  9 8-10 r3 k-1 e0.000 s1 g-1 f0
+  2 11-11 r2 k10 e0.000 s0 g1 f0
+  10 12-12 r2 k0 e0.000 s0 g0 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 8
+  stichrunde 00  0-0 0
+== gesamtergebnis 123
+runden 3 schalter 6 dq 1
+  2 1-1 r2 k-1 e1.500 s0 g2 f0
+  4 0-0 r2 k-1 e0.000 s0 g-1 f0
+  1 3-3 r2 k-1 e0.000 s1 g-1 f0
+  20 4-4 r1 k0 e0.000 s0 g1 f0
+  3 5-5 r0 k6 e0.000 s0 g0 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 4
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 124
+runden 2 schalter 1 dq 6
+  12 1-1 r1 k-1 e1.000 s0 g11 f0
+  1 3-3 r1 k-1 e1.500 s0 g10 f0
+  4 4-4 r1 k-1 e2.500 s0 g9 f0
+  13 5-5 r1 k-1 e3.500 s0 g8 f0
+  9 6-6 r1 k-1 e4.000 s0 g7 f0
+  6 0-0 r1 k-1 e0.000 s1 g-1 f2
+  3 7-8 r0 k8 e0.000 s0 g5 f0
+  5 7-8 r0 k8 e0.000 s0 g5 f0
+  10 9-10 r0 k7 e0.000 s0 g3 f0
+  11 9-10 r0 k7 e0.000 s0 g3 f0
+  8 11-11 r0 k6 e0.000 s0 g2 f0
+  2 12-12 r0 k3 e0.000 s0 g1 f0
+  7 13-13 r0 k2 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 125
+runden 0 schalter 5 dq 
+  stichrunde 00  0-0 0
+== gesamtergebnis 126
+runden 4 schalter 0 dq 7
+  4 1-1 r3 k-1 e1.000 s0 g6 f0
+  5 2-2 r3 k-1 e1.500 s0 g5 f0
+  6 3-3 r2 k7 e0.000 s0 g4 f0
+  2 4-4 r2 k5 e0.000 s0 g3 f0
+  3 5-5 r1 k8 e0.000 s0 g2 f0
+  1 6-6 r1 k6 e0.000 s0 g1 f0
+  8 7-7 r1 k0 e0.000 s0 g0 f0
+  7 0-0 r1 k6 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 127
+runden 5 schalter 1 dq 6,7
+  6 0-0 r3 k-1 e0.000 s1 g-1 f1
+  4 2-2 r2 k11 e0.000 s0 g4 f0
+  7 0-0 r2 k0 e0.000 s1 g-1 f3
+  5 4-4 r1 k9 e0.000 s0 g3 f0
+  2 5-5 r1 k6 e0.000 s0 g2 f0
+  3 6-6 r1 k0 e0.000 s0 g1 f0
+  1 7-7 r0 k1 e0.000 s0 g0 f0 niedrig
+  stichrunde 00  0-0 0
+== gesamtergebnis 128
+runden 2 schalter 15 dq 1,1
+  1 4-4 r0 k1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 129
+runden 2 schalter 8 dq 
+  9 1-1 r1 k-1 e1.500 s0 g9 f0
+  1 2-3 r1 k-1 e2.000 s0 g7 f0
+  6 2-3 r1 k-1 e2.000 s0 g7 f0
+  5 4-4 r1 k-1 e3.000 s0 g6 f0
+  2 5-5 r1 k-1 e3.500 s0 g5 f0
+  7 6-7 r1 k-1 e4.500 s0 g3 f0
+  8 6-7 r1 k-1 e4.500 s0 g3 f0
+  3 8-8 r1 k-1 e7.500 s0 g2 f0
+  4 9-9 r1 k-1 e9.000 s0 g1 f0
+  10 10-10 r0 k4 e0.000 s0 g0 f0 niedrig
+  stichrunde 01 1,6 2-3 1
+== gesamtergebnis 130
+runden 0 schalter 9 dq 4
+  stichrunde 00  0-0 0
+== gesamtergebnis 131
+runden 0 schalter 2 dq 2
+  stichrunde 00  0-0 0
+== gesamtergebnis 132
+runden 2 schalter 11 dq 
+  8 1-1 r1 k-1 e1.000 s0 g13 f0
+  2 2-2 r1 k-1 e2.500 s0 g12 f0
+  10 3-3 r1 k-1 e4.500 s0 g11 f0
+  14 4-4 r1 k-1 e5.500 s0 g10 f0
+  5 5-6 r1 k-1 e6.000 s0 g8 f0
+  9 5-6 r1 k-1 e6.000 s0 g8 f0
+  4 7-8 r1 k-1 e7.500 s0 g6 f0
+  7 7-8 r1 k-1 e7.500 s0 g6 f0
+  1 9-9 r0 k6 e0.000 s0 g5 f0
+  3 10-11 r0 k4 e0.000 s0 g3 f0
+  12 10-11 r0 k4 e0.000 s0 g3 f0
+  13 12-12 r0 k2 e0.000 s0 g2 f0
+  6 13-13 r0 k1 e0.000 s0 g1 f0
+  11 14-14 r0 k0 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 133
+runden 3 schalter 4 dq 6
+  9 7-7 r2 k-1 e1.000 s0 g12 f0
+  5 8-8 r2 k-1 e2.000 s0 g11 f0
+  1 9-10 r2 k-1 e2.500 s0 g9 f0
+  12 9-10 r2 k-1 e2.500 s0 g9 f0
+  7 11-11 r2 k-1 e5.000 s0 g8 f0
+  11 12-12 r2 k-1 e7.500 s0 g7 f0
+  6 0-0 r2 k-1 e0.000 s1 g-1 f0
+  2 14-14 r1 k11 e0.000 s0 g5 f0
+  13 15-15 r1 k9 e0.000 s0 g3 f0
+  8 14-14 r0 k7 e0.000 s0 g5 f0
+  4 15-15 r0 k2 e0.000 s0 g3 f0
+  3 16-17 r0 k1 e0.000 s0 g1 f0
+  10 16-17 r0 k1 e0.000 s0 g1 f0
+  14 18-18 r0 k0 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 134
+runden 0 schalter 14 dq 
+  stichrunde 00  0-0 0
+== gesamtergebnis 135
+runden 5 schalter 6 dq 5,3
+  2 1-1 r3 k11 e0.000 s0 g2 f0
+  1 2-2 r2 k10 e0.000 s0 g1 f0 niedrig
+  4 3-3 r2 k11 e0.000 s0 g0 f0 niedrig
+  3 4-5 r1 k0 e0.000 s1 g-1 f0
+  5 4-5 r1 k4 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 136
+runden 4 schalter 4 dq 3,2,5
+  1 0-0 r3 k-1 e2.000 s0 g-1 f0
+  2 0-0 r3 k-1 e0.000 s1 g-1 f0
+  4 3-3 r1 k3 e0.000 s0 g0 f0
+  5 0-0 r1 k11 e0.000 s1 g-1 f0
+  3 0-0 r0 k2 e0.000 s1 g-1 f0
+  hinweis: Runde 4: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 137
+runden 2 schalter 2 dq 
+  8 1-1 r1 k-1 e2.500 s0 g8 f0
+  1 2-4 r1 k-1 e4.000 s0 g5 f0
+  2 2-4 r1 k-1 e4.000 s0 g5 f0
+  7 2-4 r1 k-1 e4.000 s0 g5 f0
+  4 5-6 r0 k8 e0.000 s0 g3 f0
+  9 5-6 r0 k8 e0.000 s0 g3 f0
+  5 7-7 r0 k6 e0.000 s0 g2 f0
+  6 8-8 r0 k4 e0.000 s0 g1 f0
+  3 9-9 r0 k3 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 138
+runden 2 schalter 10 dq 
+  10 1-1 r1 k-1 e1.500 s0 g6 f0
+  7 2-2 r1 k-1 e2.000 s0 g5 f0
+  1 3-3 r1 k-1 e4.500 s0 g4 f0
+  11 4-4 r1 k-1 e5.000 s0 g3 f0
+  12 5-5 r1 k-1 e6.000 s0 g2 f0
+  3 6-6 r1 k-1 e6.500 s0 g1 f0
+  9 7-7 r1 k-1 e7.500 s0 g0 f0
+  4 0-0 r0 k11 e0.000 s0 g-1 f0
+  6 0-0 r0 k8 e0.000 s0 g-1 f0
+  8 0-0 r0 k8 e0.000 s0 g-1 f0
+  2 0-0 r0 k2 e0.000 s0 g-1 f0
+  5 0-0 r0 k2 e0.000 s0 g-1 f0
+  hinweis: Runde 1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 139
+runden 1 schalter 13 dq 1,2,2
+  3 1-1 r0 k-1 e3.000 s0 g0 f0
+  1 0-0 r0 k-1 e0.000 s1 g-1 f0
+  2 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 140
+runden 4 schalter 2 dq 3,5,1
+  2 6-6 r3 k-1 e2.500 s0 g9 f0
+  11 7-7 r3 k-1 e4.500 s0 g7 f0
+  12 0-0 r3 k-1 e0.000 s0 g-1 f0
+  1 9-10 r3 k-1 e0.000 s1 g-1 f0
+  3 9-10 r3 k-1 e0.000 s1 g-1 f0
+  7 6-6 r2 k10 e0.000 s0 g9 f0
+  8 7-7 r2 k7 e0.000 s0 g7 f0
+  20 8-8 r1 k8 e0.000 s0 g6 f0
+  13 9-9 r1 k5 e0.000 s0 g5 f0
+  4 10-10 r1 k0 e0.000 s0 g4 f0
+  6 11-12 r0 k6 e0.000 s0 g2 f0
+  9 11-12 r0 k6 e0.000 s0 g2 f0
+  14 13-13 r0 k4 e0.000 s0 g1 f0
+  10 14-14 r0 k3 e0.000 s0 g0 f0
+  5 15-15 r0 k1 e0.000 s1 g-1 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 12
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 141
+runden 0 schalter 1 dq 
+  stichrunde 00  0-0 0
+== gesamtergebnis 142
+runden 5 schalter 13 dq 7,7
+  7 0-0 r3 k0 e0.000 s1 g-1 f0
+  6 2-2 r1 k5 e0.000 s0 g5 f0
+  3 3-3 r1 k3 e0.000 s0 g4 f0
+  1 4-4 r0 k10 e0.000 s0 g3 f0
+  5 5-5 r0 k4 e0.000 s0 g2 f0
+  4 6-6 r0 k3 e0.000 s0 g1 f0
+  2 7-7 r0 k0 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 143
+runden 5 schalter 3 dq 5,4
+  7 1-2 r4 k-1 e3.500 s0 g5 f0
+  23 1-2 r4 k-1 e3.500 s0 g5 f0
+  3 3-3 r4 k-1 e4.500 s0 g4 f0
+  4 4-4 r4 k-1 e0.000 s1 g-1 f0
+  2 5-5 r2 k8 e0.000 s0 g3 f0
+  8 6-6 r2 k4 e0.000 s0 g2 f0
+  6 7-7 r0 k7 e0.000 s0 g1 f0
+  1 8-8 r0 k5 e0.000 s0 g0 f0
+  5 9-9 r0 k0 e0.000 s1 g-1 f0
+  hinweis: Startnummer 23 steht in Runde 5, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 144
+runden 0 schalter 5 dq 3
+  stichrunde 00  0-0 0
+== gesamtergebnis 145
+runden 4 schalter 0 dq 7
+  11 0-0 r1 k5 e0.000 s0 g-1 f0
+  1 0-0 r1 k0 e0.000 s0 g-1 f0
+  3 9-9 r0 k-1 e1.000 s0 g8 f0
+  6 10-10 r0 k-1 e1.500 s0 g7 f0
+  10 11-11 r0 k-1 e5.000 s0 g6 f0
+  7 0-0 r0 k-1 e0.000 s1 g-1 f0
+  5 12-12 r2 k4 e0.000 s0 g5 f0 niedrig
+  4 13-13 r2 k7 e0.000 s0 g4 f0 niedrig
+  2 14-14 r2 k8 e0.000 s0 g3 f0 niedrig
+  8 15-16 r3 k-1 e2.000 s0 g1 f0
+  9 15-16 r3 k-1 e2.000 s0 g1 f0
+  22 17-17 r3 k-1 e2.500 s0 g0 f0
+  hinweis: Runde 2: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Startnummer 22 steht in Runde 4, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 146
+runden 3 schalter 15 dq 9,4
+  1 5-7 r2 k-1 e2.500 s0 g4 f0
+  8 5-7 r2 k-1 e2.500 s0 g4 f0
+  21 5-7 r2 k-1 e2.500 s0 g4 f0
+  7 8-8 r2 k-1 e4.500 s0 g3 f0
+  3 9-9 r2 k-1 e5.000 s0 g1 f0
+  4 10-10 r2 k-1 e0.000 s1 g-1 f0
+  2 0-0 r1 k8 e0.000 s0 g-1 f0
+  6 0-0 r1 k0 e0.000 s0 g-1 f0
+  10 9-9 r0 k11 e0.000 s0 g1 f0
+  5 10-10 r0 k1 e0.000 s0 g0 f0
+  9 11-11 r0 k11 e0.000 s1 g-1 f0
+  hinweis: Runde 2: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Startnummer 21 steht in Runde 3, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 147
+runden 4 schalter 1 dq 7,1
+  3 1-1 r3 k-1 e1.000 s0 g5 f0
+  2 2-2 r3 k-1 e2.500 s0 g4 f0
+  5 3-3 r3 k-1 e3.500 s0 g3 f0
+  1 0-0 r1 k8 e0.000 s1 g-1 f4
+  7 0-0 r1 k1 e0.000 s1 g-1 f5
+  4 6-6 r0 k9 e0.000 s0 g2 f0
+  6 7-7 r0 k4 e0.000 s0 g1 f0
+  8 8-8 r0 k0 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 148
+runden 0 schalter 13 dq 12,8,11
+  stichrunde 00  0-0 0
+== gesamtergebnis 149
+runden 2 schalter 6 dq 8,4
+  3 1-2 r1 k-1 e1.500 s0 g6 f0
+  5 1-2 r1 k-1 e1.500 s0 g6 f0
+  20 3-3 r1 k-1 e4.000 s0 g5 f0
+  9 4-4 r1 k-1 e5.500 s0 g4 f0
+  4 5-5 r1 k-1 e0.000 s1 g-1 f0
+  6 6-6 r0 k11 e0.000 s0 g3 f0
+  2 7-7 r0 k4 e0.000 s0 g2 f0
+  7 8-8 r0 k2 e0.000 s0 g1 f0
+  1 9-9 r0 k1 e0.000 s0 g0 f0
+  8 10-10 r0 k-1 e0.000 s1 g-1 f0
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 150
+runden 5 schalter 8 dq 2,9
+  10 3-3 r3 k0 e0.000 s0 g10 f0 niedrig
+  7 4-4 r3 k5 e0.000 s0 g9 f0 niedrig
+  11 5-5 r3 k9 e0.000 s0 g8 f0 niedrig
+  6 6-6 r1 k1 e0.000 s0 g7 f0 niedrig
+  5 7-7 r1 k4 e0.000 s0 g6 f0 niedrig
+  8 8-8 r1 k8 e0.000 s0 g4 f0 niedrig
+  1 9-10 r1 k10 e0.000 s0 g1 f0 niedrig
+  12 9-10 r1 k10 e0.000 s0 g1 f0 niedrig
+  13 11-11 r1 k11 e0.000 s0 g0 f0 niedrig
+  2 0-0 r1 k3 e0.000 s1 g-1 f0 niedrig
+  4 8-8 r4 k-1 e2.000 s0 g4 f0
+  3 9-9 r4 k-1 e3.500 s0 g1 f0
+  9 0-0 r4 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 151
+runden 5 schalter 6 dq 
+  1 1-1 r1 k-1 e1.500 s0 g1 f0
+  2 2-2 r0 k1 e0.000 s0 g0 f0 niedrig
+  stichrunde 00  0-0 0
+== gesamtergebnis 152
+runden 4 schalter 9 dq 4,2
+  8 1-1 r3 k-1 e2.000 s0 g10 f0
+  10 2-3 r3 k-1 e4.000 s0 g8 f0
+  22 2-3 r3 k-1 e4.000 s0 g8 f0
+  12 4-4 r3 k-1 e4.500 s0 g7 f0
+  5 5-5 r2 k-4 e0.000 s0 g6 f0 niedrig
+  4 0-0 r2 k9 e0.000 s1 g-1 f0 niedrig
+  6 6-6 r1 k-1 e2.000 s0 g5 f0
+  9 7-7 r0 k8 e0.000 s0 g4 f0
+  1 8-8 r0 k7 e0.000 s0 g3 f0
+  7 9-9 r0 k5 e0.000 s0 g2 f0
+  3 10-10 r0 k3 e0.000 s0 g1 f0
+  11 11-11 r0 k0 e0.000 s0 g0 f0
+  2 0-0 r0 k3 e0.000 s1 g-1 f0
+  hinweis: Startnummer 22 steht in Runde 4, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 01 10,22 2-3 1
+== gesamtergebnis 153
+runden 5 schalter 0 dq 1,2,3
+  4 1-1 r4 k-1 e1.000 s0 g2 f0
+  5 2-2 r3 k0 e0.000 s0 g1 f0
+  3 0-0 r3 k11 e0.000 s1 g-1 f0
+  6 3-3 r0 k9 e0.000 s0 g0 f0 niedrig
+  1 0-0 r0 k7 e0.000 s1 g-1 f0 niedrig
+  2 0-0 r0 k9 e0.000 s1 g-1 f0 niedrig
+  stichrunde 00  0-0 0
+== gesamtergebnis 154
+runden 5 schalter 7 dq 
+  2 1-3 r4 k-1 e1.000 s0 g3 f0
+  3 1-3 r4 k-1 e1.000 s0 g3 f0
+  6 1-3 r4 k-1 e1.000 s0 g3 f0
+  1 4-4 r3 k9 e0.000 s0 g2 f0
+  4 6-6 r0 k1 e0.000 s0 g1 f0
+  5 7-7 r1 k1 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 155
+runden 5 schalter 5 dq 
+  5 1-1 r4 k-1 e1.500 s0 g7 f0
+  6 2-2 r3 k-1 e1.500 s0 g6 f0
+  4 3-3 r2 k7 e0.000 s0 g5 f0
+  8 4-4 r1 k4 e0.000 s0 g4 f0
+  3 5-5 r1 k2 e0.000 s0 g3 f0
+  1 6-7 r0 k10 e0.000 s0 g1 f0
+  7 6-7 r0 k10 e0.000 s0 g1 f0
+  2 8-8 r0 k3 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 156
+runden 2 schalter 11 dq 
+  5 0-0 r1 k-1 e1.500 s0 g-1 f0
+  2 0-0 r1 k-1 e3.500 s0 g-1 f0
+  4 0-0 r1 k-1 e4.500 s0 g-1 f0
+  1 0-0 r1 k-1 e5.500 s0 g-1 f0
+  3 0-0 r1 k-1 e5.500 s0 g-1 f0
+  hinweis: Runde 1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Runde 2: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 157
+runden 3 schalter 13 dq 6,2,6
+  1 1-1 r2 k-1 e1.000 s0 g6 f0
+  8 2-2 r2 k-1 e2.500 s0 g5 f0
+  4 3-3 r2 k-1 e3.000 s0 g4 f0
+  5 4-4 r2 k-1 e4.000 s0 g3 f0
+  9 5-5 r2 k-1 e6.000 s0 g2 f0
+  6 0-0 r2 k-1 e0.000 s1 g-1 f0
+  3 7-7 r1 k7 e0.000 s0 g1 f0 niedrig
+  7 8-8 r1 k2147483647 e0.000 s0 g0 f0 niedrig
+  2 0-0 r1 k8 e0.000 s1 g-1 f0 niedrig
+  11 0-0 r0 k11 e0.000 s0 g-1 f0
+  12 0-0 r0 k11 e0.000 s0 g-1 f0
+  13 0-0 r0 k5 e0.000 s0 g-1 f0
+  10 0-0 r0 k2 e0.000 s0 g-1 f0
+  hinweis: Runde 1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 158
+runden 4 schalter 0 dq 
+  1 1-3 r3 k-1 e3.500 s0 g0 f0
+  2 1-3 r3 k-1 e3.500 s0 g0 f0
+  22 1-3 r3 k-1 e3.500 s0 g0 f0
+  hinweis: Runde 2: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Startnummer 22 steht in Runde 4, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 159
+runden 1 schalter 0 dq 2,2,2
+  1 1-1 r0 k10 e0.000 s0 g0 f0
+  2 0-0 r0 k1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 160
+runden 4 schalter 2 dq 
+  1 1-1 r3 k-1 e1.500 s0 g5 f0
+  2 2-2 r3 k-1 e2.500 s0 g4 f0
+  3 3-3 r2 k4 e0.000 s0 g3 f0
+  5 4-4 r2 k0 e0.000 s0 g2 f0
+  4 5-5 r1 k-1 e4.000 s0 g1 f0
+  6 6-6 r0 k7 e0.000 s0 g0 f0 niedrig
+  stichrunde 00  0-0 0
+== gesamtergebnis 161
+runden 4 schalter 4 dq 12
+  9 1-1 r3 k-1 e1.000 s0 g12 f0
+  10 2-2 r3 k-1 e2.500 s0 g10 f0
+  7 3-3 r3 k-1 e3.500 s0 g8 f0
+  6 2-2 r0 k4 e0.000 s0 g10 f0
+  8 3-3 r0 k4 e0.000 s0 g8 f0
+  1 4-4 r0 k3 e0.000 s0 g6 f0
+  13 5-5 r0 k2 e0.000 s0 g4 f0
+  12 0-0 r0 k10 e0.000 s1 g-1 f0
+  2 4-4 r2 k11 e0.000 s0 g6 f0
+  5 5-5 r2 k6 e0.000 s0 g4 f0
+  14 6-6 r1 k7 e0.000 s0 g3 f0
+  4 7-7 r1 k6 e0.000 s0 g2 f0
+  3 8-8 r1 k3 e0.000 s0 g1 f0
+  11 9-9 r1 k1 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 162
+runden 4 schalter 10 dq 1,1
+  21 3-3 r3 k10 e0.000 s0 g0 f0
+  1 4-4 r3 k3 e0.000 s1 g-1 f0
+  20 3-3 r1 k9 e0.000 s0 g0 f0
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  hinweis: Startnummer 21 steht in Runde 3, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 163
+runden 0 schalter 7 dq 
+  stichrunde 00  0-0 0
+== gesamtergebnis 164
+runden 3 schalter 0 dq 1,5
+  3 1-1 r2 k-1 e2.500 s0 g7 f0
+  6 2-2 r2 k-1 e3.000 s0 g6 f0
+  8 3-3 r2 k-1 e4.500 s0 g5 f0
+  9 4-4 r2 k-1 e5.000 s0 g4 f0
+  10 5-5 r2 k-1 e6.500 s0 g3 f0
+  1 0-0 r2 k-1 e0.000 s1 g-1 f0
+  5 0-0 r2 k-1 e0.000 s1 g-1 f0
+  2 6-6 r1 k10 e0.000 s0 g2 f0
+  7 7-7 r1 k3 e0.000 s0 g1 f0
+  4 8-8 r0 k2 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 165
+runden 0 schalter 1 dq 5
+  stichrunde 00  0-0 0
+== gesamtergebnis 166
+runden 3 schalter 6 dq 7,10
+  4 1-1 r2 k-1 e3.500 s0 g8 f0
+  1 2-3 r2 k-1 e4.500 s0 g6 f0
+  6 2-3 r2 k-1 e4.500 s0 g6 f0
+  2 4-4 r2 k-1 e5.500 s0 g5 f0
+  7 5-5 r2 k-1 e0.000 s1 g-1 f0
+  3 6-6 r1 k7 e0.000 s0 g4 f0 niedrig
+  5 7-8 r1 k8 e0.000 s0 g2 f0 niedrig
+  8 7-8 r1 k8 e0.000 s0 g2 f0 niedrig
+  20 9-9 r1 k9 e0.000 s0 g1 f0 niedrig
+  10 10-10 r1 k5 e0.000 s1 g-1 f0 niedrig
+  9 11-11 r0 k-1 e4.000 s0 g0 f0
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 167
+runden 4 schalter 3 dq 6,8
+  3 1-1 r3 k-1 e1.000 s0 g6 f0
+  5 2-2 r3 k-1 e1.500 s0 g5 f0
+  9 3-3 r3 k-1 e2.500 s0 g4 f0
+  8 4-4 r3 k-1 e0.000 s1 g-1 f0
+  7 5-5 r1 k0 e0.000 s0 g3 f0 niedrig
+  1 6-6 r1 k5 e0.000 s0 g2 f0 niedrig
+  4 7-7 r1 k7 e0.000 s0 g1 f0 niedrig
+  2 8-8 r1 k7 e0.000 s0 g0 f0 niedrig
+  6 9-9 r1 k4 e0.000 s1 g-1 f0 niedrig
+  stichrunde 00  0-0 0
+== gesamtergebnis 168
+runden 3 schalter 11 dq 1,1
+  1 1-1 r0 k6 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 169
+runden 4 schalter 7 dq 1,1
+  3 1-2 r3 k-1 e1.500 s0 g2 f0
+  1 1-2 r3 k-1 e0.000 s1 g-1 f0
+  4 3-3 r2 k5 e0.000 s0 g1 f0
+  2 4-4 r1 k0 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 170
+runden 1 schalter 1 dq 3,2
+  1 2-2 r0 k-1 e2.500 s0 g0 f0
+  2 0-0 r0 k-1 e0.000 s1 g-1 f1
+  3 0-0 r0 k-1 e0.000 s1 g-1 f3
+  stichrunde 00  0-0 0
+== gesamtergebnis 171
+runden 4 schalter 12 dq 6
+  5 1-1 r3 k-1 e2.500 s0 g7 f0
+  7 2-2 r3 k-1 e3.000 s0 g6 f0
+  3 3-4 r3 k-1 e3.500 s0 g4 f0
+  4 3-4 r3 k-1 e3.500 s0 g4 f0
+  1 5-5 r3 k-1 e6.500 s0 g3 f0
+  21 6-6 r3 k-1 e7.000 s0 g2 f0
+  2 7-7 r3 k-1 e8.500 s0 g1 f0
+  6 0-0 r3 k-1 e0.000 s1 g-1 f0
+  20 9-9 r1 k7 e0.000 s0 g0 f0
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 172
+runden 4 schalter 14 dq 2,3,8
+  5 0-0 r3 k-1 e2.000 s0 g-1 f0
+  3 0-0 r3 k-1 e0.000 s1 g-1 f0
+  1 1-1 r0 k4 e0.000 s0 g4 f0
+  6 2-2 r0 k0 e0.000 s0 g3 f0
+  2 3-4 r0 k2 e0.000 s1 g-1 f0
+  8 3-4 r0 k5 e0.000 s1 g-1 f0
+  20 8-8 r1 k9 e0.000 s0 g2 f0
+  4 9-9 r1 k4 e0.000 s0 g1 f0
+  7 10-10 r1 k0 e0.000 s0 g0 f0
+  hinweis: Runde 4: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 173
+runden 0 schalter 13 dq 4
+  stichrunde 00  0-0 0
+== gesamtergebnis 174
+runden 2 schalter 6 dq 8
+  14 1-1 r1 k-1 e3.500 s0 g12 f0
+  11 2-3 r1 k-1 e4.000 s0 g10 f0
+  13 2-3 r1 k-1 e4.000 s0 g10 f0
+  3 4-5 r1 k-1 e4.500 s0 g8 f0
+  7 4-5 r1 k-1 e4.500 s0 g8 f0
+  1 6-7 r1 k-1 e7.500 s0 g6 f0
+  2 6-7 r1 k-1 e7.500 s0 g6 f0
+  4 13-14 r0 k6 e0.000 s0 g0 f0
+  6 9-10 r0 k4 e0.000 s0 g4 f0
+  10 9-10 r0 k4 e0.000 s0 g4 f0
+  5 11-12 r0 k2 e0.000 s0 g2 f0
+  12 11-12 r0 k2 e0.000 s0 g2 f0
+  9 13-13 r0 k0 e0.000 s0 g0 f0
+  8 13-14 r0 k1 e0.000 s1 g-1 f0
+  stichrunde 01 3,7 4-5 1
+== gesamtergebnis 175
+runden 0 schalter 3 dq 3
+  stichrunde 00  0-0 0
+== gesamtergebnis 176
+runden 0 schalter 9 dq 6,9,4
+  stichrunde 00  0-0 0
+== gesamtergebnis 177
+runden 1 schalter 2 dq 4,1
+  5 1-3 r0 k7 e0.000 s0 g7 f0
+  9 1-3 r0 k7 e0.000 s0 g7 f0
+  11 1-3 r0 k7 e0.000 s0 g7 f0
+  2 4-5 r0 k6 e0.000 s0 g5 f0
+  8 4-5 r0 k6 e0.000 s0 g5 f0
+  6 6-8 r0 k5 e0.000 s0 g2 f0
+  7 6-8 r0 k5 e0.000 s0 g2 f0
+  12 6-8 r0 k5 e0.000 s0 g2 f0
+  10 9-9 r0 k3 e0.000 s0 g1 f0
+  3 10-10 r0 k0 e0.000 s0 g0 f0
+  1 11-12 r0 k3 e0.000 s1 g-1 f0
+  4 11-12 r0 k9 e0.000 s1 g-1 f0
+  stichrunde 10 2,8 4-5 1
+== gesamtergebnis 178
+runden 3 schalter 4 dq 3,6
+  2 1-1 r2 k11 e0.000 s0 g6 f0
+  1 2-2 r2 k7 e0.000 s0 g5 f0
+  3 0-0 r2 k10 e0.000 s1 g-1 f0
+  6 0-0 r2 k3 e0.000 s1 g-1 f0
+  4 5-5 r0 k-1 e4.000 s0 g4 f0
+  9 6-6 r0 k-1 e6.500 s0 g3 f0
+  8 7-7 r0 k-1 e7.000 s0 g2 f0
+  5 8-9 r0 k-1 e9.000 s0 g0 f0
+  7 8-9 r0 k-1 e9.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 179
+runden 5 schalter 7 dq 7,6,9
+  11 4-4 r2 k7 e0.000 s0 g7 f0
+  4 5-5 r2 k3 e0.000 s0 g6 f0
+  1 6-6 r1 k-1 e2.500 s0 g5 f0
+  2 7-7 r1 k-1 e3.000 s0 g4 f0
+  7 8-9 r1 k-1 e0.000 s1 g-1 f0
+  9 8-9 r1 k-1 e0.000 s1 g-1 f0
+  8 8-8 r4 k-1 e2.000 s0 g3 f0
+  10 9-9 r4 k-1 e3.500 s0 g2 f0
+  23 0-0 r4 k-1 e0.000 s0 g-1 f0
+  3 10-10 r0 k4 e0.000 s0 g1 f0 niedrig
+  5 11-11 r0 k11 e0.000 s0 g0 f0 niedrig
+  6 12-12 r0 k-12 e0.000 s1 g-1 f0 niedrig
+  hinweis: Endrunde: kein Endplatz für Startnummer 23
+  hinweis: Startnummer 23 steht in Runde 5, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 180
+runden 1 schalter 12 dq 4,1,1
+  2 9-9 r0 k-1 e1.500 s0 g4 f0
+  5 10-10 r0 k-1 e4.500 s0 g3 f0
+  6 11-11 r0 k-1 e5.000 s0 g2 f0
+  3 12-12 r0 k-1 e5.500 s0 g1 f0
+  7 13-13 r0 k-1 e6.000 s0 g0 f0
+  1 0-0 r0 k-1 e0.000 s1 g-1 f0
+  4 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 181
+runden 5 schalter 0 dq 2,1,2
+  2 0-0 r4 k-1 e0.000 s1 g-1 f0
+  1 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 182
+runden 4 schalter 6 dq 1,1
+  1 0-0 r1 k3 e0.000 s1 g-1 f0 niedrig
+  hinweis: Runde 2: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 183
+runden 2 schalter 8 dq 2
+  2 0-0 r1 k-1 e0.000 s1 g-1 f0
+  3 1-1 r0 k5 e0.000 s0 g1 f0
+  1 2-2 r0 k2 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 184
+runden 1 schalter 5 dq 5,11,3
+  10 1-1 r0 k-1 e1.500 s0 g7 f0
+  9 2-2 r0 k-1 e2.500 s0 g6 f0
+  7 3-3 r0 k-1 e4.000 s0 g5 f0
+  1 4-4 r0 k-1 e7.000 s0 g4 f0
+  4 5-5 r0 k-1 e8.500 s0 g3 f0
+  2 6-6 r0 k-1 e9.000 s0 g2 f0
+  6 7-8 r0 k-1 e11.000 s0 g0 f0
+  8 7-8 r0 k-1 e11.000 s0 g0 f0
+  3 0-0 r0 k-1 e0.000 s1 g-1 f0
+  5 0-0 r0 k-1 e0.000 s1 g-1 f0
+  11 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 185
+runden 1 schalter 0 dq 3
+  2 1-1 r0 k-1 e1.000 s0 g1 f0
+  1 2-2 r0 k-1 e2.000 s0 g0 f0
+  3 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 186
+runden 5 schalter 4 dq 11
+  2 5-5 r2 k-1 e1.500 s0 g9 f0
+  10 6-6 r2 k-1 e5.000 s0 g8 f0
+  11 0-0 r2 k-1 e0.000 s1 g-1 f0
+  3 8-8 r1 k11 e0.000 s0 g7 f0
+  5 9-9 r1 k8 e0.000 s0 g6 f0
+  8 10-10 r1 k0 e0.000 s0 g5 f0
+  1 11-11 r4 k-1 e3.000 s0 g3 f0
+  9 12-12 r4 k-1 e3.500 s0 g2 f0
+  6 13-14 r4 k-1 e4.000 s0 g0 f0
+  7 13-14 r4 k-1 e4.000 s0 g0 f0
+  4 11-11 r0 k11 e0.000 s0 g3 f0 niedrig
+  stichrunde 00  0-0 0
+== gesamtergebnis 187
+runden 4 schalter 13 dq 3,1,3
+  2 1-1 r3 k-1 e2.500 s0 g4 f0
+  1 0-0 r3 k-1 e0.000 s1 g-1 f0
+  7 3-3 r1 k2 e0.000 s0 g2 f0
+  4 4-4 r1 k0 e0.000 s0 g0 f0
+  6 3-3 r0 k8 e0.000 s0 g2 f0
+  5 4-4 r0 k0 e0.000 s0 g0 f0
+  3 0-0 r0 k4 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 188
+runden 5 schalter 9 dq 
+  23 1-1 r4 k-1 e1.500 s0 g2 f0
+  22 2-2 r3 k4 e0.000 s0 g1 f0 niedrig
+  3 3-3 r1 k-1 e1.500 s0 g0 f0
+  2 0-0 r0 k-1 e2.000 s0 g-1 f0
+  1 0-0 r0 k-1 e2.500 s0 g-1 f0
+  hinweis: Runde 1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Startnummer 22 steht in Runde 4, aber nicht in der Runde davor (gesetzt?)
+  hinweis: Startnummer 23 steht in Runde 5, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 189
+runden 0 schalter 13 dq 2
+  stichrunde 00  0-0 0
+== gesamtergebnis 190
+runden 3 schalter 12 dq 6,3,2
+  2 0-0 r2 k2 e0.000 s1 g-1 f0
+  6 0-0 r2 k1 e0.000 s1 g-1 f0
+  4 3-3 r1 k9 e0.000 s0 g2 f0
+  5 4-4 r1 k2 e0.000 s0 g1 f0
+  3 0-0 r1 k3 e0.000 s1 g-1 f0
+  1 6-6 r0 k6 e0.000 s0 g0 f0 niedrig
+  stichrunde 00  0-0 0
+== gesamtergebnis 191
+runden 3 schalter 13 dq 
+  1 0-0 r2 k-1 e1.000 s0 g-1 f0
+  14 0-0 r2 k-1 e1.500 s0 g-1 f0
+  5 0-0 r2 k-1 e3.000 s0 g-1 f0
+  7 0-0 r2 k-1 e3.000 s0 g-1 f0
+  4 0-0 r2 k-1 e4.000 s0 g-1 f0
+  12 0-0 r2 k-1 e4.000 s0 g-1 f0
+  11 0-0 r2 k-1 e5.500 s0 g-1 f0
+  8 0-0 r2 k-1 e6.000 s0 g-1 f0
+  9 0-0 r2 k-1 e7.000 s0 g-1 f0
+  10 0-0 r2 k-1 e11.500 s0 g-1 f0
+  2 0-0 r2 k-1 e12.500 s0 g-1 f0
+  3 0-0 r2 k-1 e12.500 s0 g-1 f0
+  13 0-0 r2 k-1 e13.500 s0 g-1 f0
+  6 0-0 r0 k1 e0.000 s0 g-1 f0
+  hinweis: Runde 1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Runde 3: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 192
+runden 5 schalter 5 dq 7,12,10
+  3 1-1 r4 k-1 e2.500 s0 g8 f0
+  6 2-2 r4 k-1 e3.500 s0 g7 f0
+  8 3-3 r4 k-1 e4.500 s0 g6 f0
+  7 0-0 r4 k-1 e0.000 s1 g-1 f0
+  12 0-0 r4 k-1 e0.000 s1 g-1 f0
+  5 6-6 r1 k10 e0.000 s0 g5 f0
+  1 7-7 r1 k9 e0.000 s0 g4 f0
+  4 8-8 r1 k6 e0.000 s0 g3 f0
+  9 9-9 r1 k3 e0.000 s0 g2 f0
+  10 0-0 r1 k6 e0.000 s1 g-1 f0
+  2 11-11 r0 k10 e0.000 s0 g1 f0
+  11 12-12 r0 k4 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 193
+runden 4 schalter 6 dq 1
+  3 1-1 r3 k-1 e1.000 s0 g2 f0
+  22 2-2 r3 k-1 e2.000 s0 g1 f0
+  2 3-3 r2 k7 e0.000 s0 g0 f0 niedrig
+  1 4-4 r0 k-1 e0.000 s1 g-1 f0
+  hinweis: Startnummer 22 steht in Runde 4, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 194
+runden 2 schalter 15 dq 7,7
+  6 0-0 r1 k10 e0.000 s0 g-1 f0
+  8 0-0 r1 k10 e0.000 s0 g-1 f0
+  5 0-0 r1 k7 e0.000 s0 g-1 f0
+  1 0-0 r1 k5 e0.000 s0 g-1 f0
+  3 0-0 r1 k4 e0.000 s0 g-1 f0
+  4 0-0 r1 k4 e0.000 s0 g-1 f0
+  2 0-0 r1 k2 e0.000 s0 g-1 f0
+  7 0-0 r1 k7 e0.000 s1 g-1 f0
+  hinweis: Runde 1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Runde 2: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 195
+runden 5 schalter 1 dq 2,5,2
+  1 1-1 r4 k-1 e1.000 s0 g2 f0
+  2 0-0 r1 k1 e0.000 s1 g-1 f2
+  3 3-3 r0 k-1 e2.000 s0 g1 f0
+  4 4-4 r0 k-1 e2.500 s0 g0 f0
+  5 0-0 r0 k-1 e0.000 s1 g-1 f5
+  stichrunde 00  0-0 0
+== gesamtergebnis 196
+runden 3 schalter 7 dq 1
+  2 1-1 r2 k-1 e1.000 s0 g2 f0
+  4 2-2 r2 k-1 e2.000 s0 g1 f0
+  1 3-3 r1 k9 e0.000 s1 g-1 f0
+  3 4-4 r0 k3 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 197
+runden 4 schalter 6 dq 
+  1 1-2 r3 k-1 e1.500 s0 g5 f0
+  7 1-2 r3 k-1 e1.500 s0 g5 f0
+  2 3-3 r3 k-1 e2.500 s0 g4 f0
+  3 4-4 r0 k8 e0.000 s0 g3 f0
+  6 5-5 r0 k3 e0.000 s0 g2 f0
+  5 6-6 r0 k0 e0.000 s0 g1 f0
+  4 7-7 r0 k0 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 198
+runden 0 schalter 9 dq 2,6
+  stichrunde 00  0-0 0
+== gesamtergebnis 199
+runden 3 schalter 12 dq 2,1
+  2 0-0 r1 k1 e0.000 s1 g-1 f0
+  1 0-0 r0 k1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 200
+runden 4 schalter 14 dq 6,6,6
+  3 1-1 r3 k-1 e1.500 s0 g7 f0
+  6 2-2 r3 k-1 e0.000 s1 g-1 f0
+  20 5-5 r1 k1 e0.000 s0 g6 f0
+  5 6-6 r2 k10 e0.000 s0 g4 f0
+  21 7-7 r2 k1 e0.000 s0 g2 f0
+  2 6-6 r0 k1 e0.000 s0 g4 f0 niedrig
+  1 7-7 r0 k2 e0.000 s0 g2 f0 niedrig
+  4 8-8 r0 k3 e0.000 s0 g1 f0 niedrig
+  7 9-9 r0 k6 e0.000 s0 g0 f0 niedrig
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  hinweis: Startnummer 21 steht in Runde 3, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 201
+runden 5 schalter 5 dq 1,1,1
+  1 0-0 r2 k1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 202
+runden 3 schalter 3 dq 
+  4 1-2 r2 k-1 e2.000 s0 g6 f0
+  6 1-2 r2 k-1 e2.000 s0 g6 f0
+  2 3-4 r2 k-1 e4.000 s0 g4 f0
+  7 3-4 r2 k-1 e4.000 s0 g4 f0
+  5 5-6 r0 k11 e0.000 s0 g2 f0
+  8 5-6 r0 k11 e0.000 s0 g2 f0
+  3 7-7 r0 k3 e0.000 s0 g1 f0
+  1 8-8 r0 k2 e0.000 s0 g0 f0
+  stichrunde 10 5,8 5-6 1
+== gesamtergebnis 203
+runden 3 schalter 4 dq 1,1
+  8 5-5 r2 k-1 e2.000 s0 g6 f0
+  3 6-6 r2 k-1 e3.000 s0 g4 f0
+  2 7-8 r2 k-1 e3.500 s0 g0 f0
+  7 7-8 r2 k-1 e3.500 s0 g0 f0
+  6 5-5 r0 k-1 e4.500 s0 g6 f0
+  9 6-6 r0 k-1 e5.500 s0 g4 f0
+  5 7-7 r0 k-1 e7.000 s0 g1 f0
+  4 8-8 r0 k-1 e8.500 s0 g0 f0
+  1 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 204
+runden 3 schalter 0 dq 5,10
+  12 1-1 r2 k10 e0.000 s0 g9 f0
+  1 2-2 r2 k10 e0.000 s0 g8 f0
+  9 3-3 r2 k9 e0.000 s0 g7 f0
+  6 4-4 r2 k5 e0.000 s0 g6 f0
+  8 5-5 r2 k4 e0.000 s0 g5 f0
+  2 6-6 r2 k2 e0.000 s0 g3 f0
+  4 7-7 r2 k0 e0.000 s0 g1 f0
+  11 6-6 r0 k9 e0.000 s0 g3 f0
+  7 7-7 r0 k0 e0.000 s0 g1 f0
+  5 0-0 r0 k0 e0.000 s1 g-1 f0
+  10 0-0 r0 k7 e0.000 s1 g-1 f0
+  3 8-8 r1 k9 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 205
+runden 5 schalter 13 dq 1
+  4 0-0 r3 k11 e0.000 s0 g-1 f0 niedrig
+  5 4-5 r1 k9 e0.000 s0 g3 f0
+  6 4-5 r1 k9 e0.000 s0 g3 f0
+  1 0-0 r1 k3 e0.000 s1 g-1 f0
+  2 5-5 r2 k-1 e1.000 s0 g3 f0
+  21 6-6 r2 k-1 e2.000 s0 g1 f0
+  3 6-6 r0 k3 e0.000 s0 g1 f0
+  7 7-7 r0 k1 e0.000 s0 g0 f0
+  hinweis: Runde 4: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Startnummer 21 steht in Runde 3, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 10 5,6 4-5 1
+== gesamtergebnis 206
+runden 0 schalter 10 dq 2,3,2
+  stichrunde 00  0-0 0
+== gesamtergebnis 207
+runden 2 schalter 9 dq 1,7
+  5 1-2 r1 k-1 e1.000 s0 g5 f0
+  8 1-2 r1 k-1 e1.000 s0 g5 f0
+  4 3-3 r1 k-1 e2.000 s0 g4 f0
+  2 4-7 r1 k-1 e3.000 s0 g1 f0
+  6 4-7 r1 k-1 e3.000 s0 g1 f0
+  9 4-7 r1 k-1 e3.000 s0 g1 f0
+  1 0-0 r1 k-1 e0.000 s1 g-1 f0
+  3 8-8 r0 k8 e0.000 s0 g0 f0
+  7 0-0 r0 k7 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 208
+runden 1 schalter 13 dq 1
+  1 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 209
+runden 5 schalter 4 dq 
+  2 1-1 r4 k-1 e1.500 s0 g10 f0
+  8 2-3 r4 k-1 e3.000 s0 g8 f0
+  10 2-3 r4 k-1 e3.000 s0 g8 f0
+  1 4-4 r4 k-1 e3.500 s0 g7 f0
+  5 5-5 r4 k-1 e4.500 s0 g6 f0
+  4 0-0 r4 k-1 e0.000 s0 g-1 f0
+  7 7-8 r1 k-1 e4.500 s0 g2 f0
+  11 7-8 r1 k-1 e4.500 s0 g2 f0
+  6 9-9 r1 k-1 e7.000 s0 g0 f0
+  12 7-7 r0 k9 e0.000 s0 g3 f0
+  9 8-8 r0 k3 e0.000 s0 g2 f0
+  3 9-9 r0 k0 e0.000 s0 g0 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 4
+  stichrunde 00  0-0 0
+== gesamtergebnis 210
+runden 1 schalter 0 dq 
+  1 1-1 r0 k-1 e2.500 s0 g8 f0
+  4 2-4 r0 k-1 e3.500 s0 g5 f0
+  6 2-4 r0 k-1 e3.500 s0 g5 f0
+  9 2-4 r0 k-1 e3.500 s0 g5 f0
+  3 5-5 r0 k-1 e4.000 s0 g4 f0
+  8 6-6 r0 k-1 e4.500 s0 g3 f0
+  5 7-8 r0 k-1 e5.000 s0 g1 f0
+  7 7-8 r0 k-1 e5.000 s0 g1 f0
+  2 9-9 r0 k-1 e9.000 s0 g0 f0
+  stichrunde 01 4,6,9 2-4 1
+== gesamtergebnis 211
+runden 1 schalter 15 dq 9,10,6
+  7 1-1 r0 k-1 e3.500 s0 g9 f0
+  2 2-3 r0 k-1 e4.500 s0 g7 f0
+  4 2-3 r0 k-1 e4.500 s0 g7 f0
+  5 4-4 r0 k-1 e5.000 s0 g6 f0
+  3 5-5 r0 k-1 e5.500 s0 g5 f0
+  8 6-6 r0 k-1 e7.500 s0 g4 f0
+  11 7-7 r0 k-1 e8.000 s0 g3 f0
+  13 8-8 r0 k-1 e9.000 s0 g2 f0
+  1 9-10 r0 k-1 e9.500 s0 g0 f0
+  12 9-10 r0 k-1 e9.500 s0 g0 f0
+  6 11-13 r0 k-1 e0.000 s1 g-1 f0
+  9 11-13 r0 k-1 e0.000 s1 g-1 f0
+  10 11-13 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 212
+runden 0 schalter 11 dq 9,5
+  stichrunde 00  0-0 0
+== gesamtergebnis 213
+runden 5 schalter 11 dq 4,12,12
+  1 1-1 r4 k-1 e1.000 s0 g9 f0
+  3 2-2 r4 k-1 e3.500 s0 g8 f0
+  12 3-3 r4 k-1 e0.000 s1 g-1 f0
+  6 4-4 r3 k-1 e2.500 s0 g7 f0
+  2 5-5 r3 k-1 e4.000 s0 g6 f0
+  8 6-6 r3 k-1 e5.500 s0 g5 f0
+  11 7-7 r1 k7 e0.000 s0 g4 f0
+  10 8-8 r1 k5 e0.000 s0 g3 f0
+  7 9-9 r1 k2 e0.000 s0 g2 f0
+  4 10-10 r1 k6 e0.000 s1 g-1 f0
+  9 11-11 r0 k-1 e3.500 s0 g1 f0
+  5 12-12 r0 k-1 e8.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 214
+runden 5 schalter 11 dq 1
+  8 3-3 r4 k-1 e2.500 s0 g5 f0
+  1 4-4 r4 k-1 e0.000 s1 g-1 f0
+  4 3-3 r2 k3 e0.000 s0 g5 f0 niedrig
+  7 4-4 r2 k10 e0.000 s0 g4 f0 niedrig
+  3 5-5 r1 k11 e0.000 s0 g3 f0
+  6 6-6 r1 k5 e0.000 s0 g2 f0
+  2 7-7 r1 k4 e0.000 s0 g1 f0
+  5 8-8 r0 k5 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 215
+runden 5 schalter 4 dq 6,8,5
+  2 1-2 r4 k10 e0.000 s0 g3 f0
+  7 1-2 r4 k10 e0.000 s0 g3 f0
+  4 3-3 r4 k8 e0.000 s0 g1 f0
+  3 3-3 r2 k6 e0.000 s0 g1 f0 niedrig
+  5 0-0 r2 k3 e0.000 s1 g-1 f0 niedrig
+  1 4-4 r3 k-1 e1.000 s0 g0 f0
+  6 0-0 r3 k-1 e0.000 s1 g-1 f0
+  8 0-0 r3 k-1 e0.000 s1 g-1 f0
+  hinweis: Runde 1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 216
+runden 5 schalter 15 dq 2
+  2 2-2 r0 k9 e0.000 s1 g-1 f0
+  1 7-7 r4 k-1 e1.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 217
+runden 2 schalter 5 dq 4,8,12
+  5 1-1 r1 k10 e0.000 s0 g9 f0
+  13 2-2 r1 k5 e0.000 s0 g8 f0
+  9 3-3 r1 k0 e0.000 s0 g7 f0
+  4 0-0 r1 k8 e0.000 s1 g-1 f0
+  8 0-0 r1 k11 e0.000 s1 g-1 f0
+  12 0-0 r1 k9 e0.000 s1 g-1 f0
+  6 7-7 r0 k7 e0.000 s0 g6 f0
+  2 8-8 r0 k5 e0.000 s0 g5 f0
+  10 9-9 r0 k4 e0.000 s0 g4 f0
+  1 10-11 r0 k3 e0.000 s0 g2 f0
+  3 10-11 r0 k3 e0.000 s0 g2 f0
+  7 12-12 r0 k2 e0.000 s0 g1 f0
+  11 13-13 r0 k0 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 218
+runden 4 schalter 15 dq 2,4
+  1 1-1 r3 k5 e0.000 s0 g4 f0
+  5 3-4 r3 k4 e0.000 s0 g2 f0
+  22 3-3 r3 k0 e0.000 s0 g2 f0
+  4 3-4 r3 k9 e0.000 s1 g-1 f0
+  20 5-5 r1 k8 e0.000 s0 g1 f0 niedrig
+  3 6-6 r0 k2147483647 e0.000 s0 g0 f0 niedrig
+  2 7-7 r0 k6 e0.000 s1 g-1 f0 niedrig
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  hinweis: Startnummer 22 steht in Runde 4, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 219
+runden 4 schalter 8 dq 
+  8 1-1 r3 k-1 e2.000 s0 g13 f0
+  4 2-2 r3 k-1 e3.000 s0 g12 f0
+  1 3-3 r3 k-1 e3.500 s0 g11 f0
+  2 4-4 r3 k-1 e4.000 s0 g10 f0
+  12 5-5 r3 k-1 e5.000 s0 g9 f0
+  14 6-6 r2 k6 e0.000 s0 g8 f0
+  13 7-7 r2 k5 e0.000 s0 g6 f0
+  5 7-7 r0 k8 e0.000 s0 g6 f0
+  7 8-8 r0 k7 e0.000 s0 g4 f0
+  3 9-9 r0 k6 e0.000 s0 g2 f0
+  9 10-10 r0 k5 e0.000 s0 g1 f0
+  10 11-11 r0 k3 e0.000 s0 g0 f0
+  6 8-8 r1 k-1 e4.000 s0 g4 f0
+  11 9-9 r1 k-1 e9.000 s0 g2 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 220
+runden 0 schalter 6 dq 
+  stichrunde 00  0-0 0
+== gesamtergebnis 221
+runden 5 schalter 3 dq 5
+  8 1-1 r4 k-1 e1.000 s0 g8 f0
+  3 2-3 r3 k-1 e3.500 s0 g7 f0
+  5 2-3 r3 k-1 e0.000 s1 g-1 f0
+  1 4-4 r2 k10 e0.000 s0 g6 f0
+  6 5-5 r1 k10 e0.000 s0 g5 f0
+  2 6-6 r1 k9 e0.000 s0 g4 f0
+  4 7-8 r1 k8 e0.000 s0 g2 f0
+  9 7-8 r1 k8 e0.000 s0 g2 f0
+  7 9-9 r1 k0 e0.000 s0 g1 f0
+  10 10-10 r0 k2 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 222
+runden 5 schalter 7 dq 2
+  1 0-0 r4 k-1 e0.000 s0 g-1 f0
+  3 2-2 r2 k9 e0.000 s0 g1 f0
+  20 3-3 r1 k7 e0.000 s0 g0 f0 niedrig
+  2 4-4 r0 k9 e0.000 s1 g-1 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 1
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 223
+runden 2 schalter 11 dq 3
+  5 0-0 r1 k11 e0.000 s0 g-1 f0
+  11 0-0 r1 k10 e0.000 s0 g-1 f0
+  20 0-0 r1 k8 e0.000 s0 g-1 f0
+  8 0-0 r1 k5 e0.000 s0 g-1 f0
+  1 0-0 r1 k2 e0.000 s0 g-1 f0
+  12 0-0 r1 k2 e0.000 s0 g-1 f0
+  6 0-0 r1 k0 e0.000 s0 g-1 f0
+  13 0-0 r0 k9 e0.000 s0 g-1 f0
+  10 0-0 r0 k5 e0.000 s0 g-1 f0
+  9 0-0 r0 k4 e0.000 s0 g-1 f0
+  4 0-0 r0 k3 e0.000 s0 g-1 f0
+  2 0-0 r0 k2 e0.000 s0 g-1 f0
+  7 0-0 r0 k0 e0.000 s0 g-1 f0
+  3 0-0 r0 k3 e0.000 s1 g-1 f0
+  hinweis: Runde 2: Plätze schließen an eine Runde ohne Platz an; ohne Platz
+  hinweis: Runde 1: Platzvorgabe im Kreis; ohne Platz
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 224
+runden 2 schalter 2 dq 3
+  10 7-7 r1 k-1 e2.500 s0 g5 f0
+  11 8-8 r1 k-1 e3.000 s0 g4 f0
+  4 9-10 r1 k-1 e4.000 s0 g2 f0
+  13 9-10 r1 k-1 e4.000 s0 g2 f0
+  6 11-11 r1 k-1 e4.500 s0 g1 f0
+  2 12-12 r1 k-1 e6.500 s0 g0 f0
+  3 13-13 r1 k-1 e0.000 s1 g-1 f0
+  1 0-0 r0 k5 e0.000 s0 g-1 f0 niedrig
+  12 0-0 r0 k5 e0.000 s0 g-1 f0 niedrig
+  8 0-0 r0 k6 e0.000 s0 g-1 f0 niedrig
+  5 0-0 r0 k9 e0.000 s0 g-1 f0 niedrig
+  9 0-0 r0 k9 e0.000 s0 g-1 f0 niedrig
+  7 0-0 r0 k10 e0.000 s0 g-1 f0 niedrig
+  hinweis: Runde 1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 225
+runden 0 schalter 13 dq 2
+  stichrunde 00  0-0 0
+== gesamtergebnis 226
+runden 5 schalter 12 dq 11
+  9 3-3 r3 k10 e0.000 s0 g8 f0
+  4 3-3 r0 k-7 e0.000 s0 g8 f0 niedrig
+  7 4-4 r0 k7 e0.000 s0 g6 f0 niedrig
+  3 5-5 r0 k8 e0.000 s0 g4 f0 niedrig
+  5 6-6 r0 k9 e0.000 s0 g3 f0 niedrig
+  10 7-7 r0 k11 e0.000 s0 g2 f0 niedrig
+  6 8-8 r0 k11 e0.000 s0 g1 f0 niedrig
+  2 4-4 r1 k7 e0.000 s0 g6 f0
+  1 5-5 r1 k2 e0.000 s0 g4 f0
+  8 9-9 r4 k-1 e2.000 s0 g0 f0
+  11 0-0 r4 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 227
+runden 4 schalter 15 dq 1,3
+  1 2-3 r0 k1 e0.000 s1 g-1 f0
+  3 2-3 r0 k5 e0.000 s1 g-1 f0
+  2 4-4 r1 k1 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 228
+runden 4 schalter 12 dq 
+  5 1-1 r3 k-1 e1.500 s0 g8 f0
+  1 2-3 r3 k-1 e3.500 s0 g6 f0
+  7 2-3 r3 k-1 e3.500 s0 g6 f0
+  6 4-4 r3 k-1 e4.500 s0 g5 f0
+  3 5-5 r3 k-1 e5.500 s0 g4 f0
+  8 6-6 r2 k4 e0.000 s0 g3 f0
+  9 7-7 r1 k9 e0.000 s0 g2 f0
+  2 8-8 r1 k6 e0.000 s0 g1 f0
+  4 9-9 r1 k3 e0.000 s0 g0 f0
+  stichrunde 01 1,7 2-3 1
+== gesamtergebnis 229
+runden 1 schalter 13 dq 6,4
+  11 1-1 r0 k-1 e1.000 s0 g9 f0
+  9 2-2 r0 k-1 e4.000 s0 g8 f0
+  2 3-3 r0 k-1 e4.500 s0 g7 f0
+  5 4-4 r0 k-1 e5.000 s0 g6 f0
+  7 5-5 r0 k-1 e6.000 s0 g5 f0
+  1 6-6 r0 k-1 e6.500 s0 g4 f0
+  3 7-8 r0 k-1 e8.500 s0 g2 f0
+  10 7-8 r0 k-1 e8.500 s0 g2 f0
+  8 9-9 r0 k-1 e10.500 s0 g1 f0
+  12 10-10 r0 k-1 e11.000 s0 g0 f0
+  4 0-0 r0 k-1 e0.000 s1 g-1 f0
+  6 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 230
+runden 5 schalter 3 dq 2
+  2 1-1 r4 k-1 e0.000 s1 g-1 f0
+  1 2-2 r3 k-1 e2.500 s0 g1 f0
+  21 3-3 r2 k7 e0.000 s0 g0 f0
+  hinweis: Startnummer 21 steht in Runde 3, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 231
+runden 2 schalter 15 dq 1,4,2
+  3 1-1 r1 k-1 e1.000 s0 g1 f0
+  4 2-2 r1 k-1 e0.000 s1 g-1 f0
+  5 3-3 r0 k7 e0.000 s0 g0 f0
+  1 4-5 r0 k2 e0.000 s1 g-1 f0
+  2 4-5 r0 k10 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 232
+runden 3 schalter 12 dq 4,10,1
+  2 1-1 r2 k-1 e1.500 s0 g6 f0
+  5 2-2 r2 k-1 e3.500 s0 g5 f0
+  7 3-4 r2 k-1 e5.000 s0 g3 f0
+  8 3-4 r2 k-1 e5.000 s0 g3 f0
+  3 5-5 r2 k-1 e8.000 s0 g2 f0
+  9 6-6 r2 k-1 e8.500 s0 g1 f0
+  6 7-7 r2 k-1 e10.000 s0 g0 f0
+  1 0-0 r2 k-1 e0.000 s1 g-1 f0
+  4 0-0 r2 k-1 e0.000 s1 g-1 f0
+  10 0-0 r2 k-1 e0.000 s1 g-1 f0
+  hinweis: Runde 2: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 233
+runden 0 schalter 13 dq 12
+  stichrunde 00  0-0 0
+== gesamtergebnis 234
+runden 4 schalter 4 dq 4
+  12 0-0 r3 k-1 e3.500 s0 g-1 f0
+  8 0-0 r3 k-1 e4.500 s0 g-1 f0
+  9 0-0 r3 k-1 e4.500 s0 g-1 f0
+  4 0-0 r3 k-1 e0.000 s1 g-1 f0
+  2 4-4 r2 k1 e0.000 s0 g3 f0 niedrig
+  7 5-5 r2 k2 e0.000 s0 g2 f0 niedrig
+  13 6-6 r2 k10 e0.000 s0 g1 f0 niedrig
+  1 7-7 r2 k11 e0.000 s0 g0 f0 niedrig
+  3 0-0 r0 k0 e0.000 s0 g-1 f0 niedrig
+  6 0-0 r0 k3 e0.000 s0 g-1 f0 niedrig
+  11 0-0 r0 k6 e0.000 s0 g-1 f0 niedrig
+  5 0-0 r0 k9 e0.000 s0 g-1 f0 niedrig
+  10 0-0 r0 k10 e0.000 s0 g-1 f0 niedrig
+  hinweis: Runde 1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Runde 4: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 235
+runden 1 schalter 13 dq 
+  3 1-1 r0 k-1 e1.500 s0 g4 f0
+  5 2-2 r0 k-1 e2.000 s0 g3 f0
+  4 3-3 r0 k-1 e4.000 s0 g2 f0
+  1 4-4 r0 k-1 e5.500 s0 g1 f0
+  2 5-5 r0 k-1 e6.000 s0 g0 f0
+  6 0-0 r0 k-1 e0.000 s0 g-1 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 6
+  stichrunde 00  0-0 0
+== gesamtergebnis 236
+runden 1 schalter 9 dq 8
+  9 1-1 r0 k-1 e1.000 s0 g11 f0
+  12 2-2 r0 k-1 e2.500 s0 g10 f0
+  13 3-3 r0 k-1 e4.500 s0 g9 f0
+  4 4-4 r0 k-1 e5.000 s0 g8 f0
+  5 5-5 r0 k-1 e5.500 s0 g7 f0
+  7 6-6 r0 k-1 e6.000 s0 g6 f0
+  6 7-7 r0 k-1 e8.000 s0 g5 f0
+  3 8-8 r0 k-1 e8.500 s0 g4 f0
+  1 10-10 r0 k-1 e12.000 s0 g3 f0
+  2 11-11 r0 k-1 e13.000 s0 g2 f0
+  10 12-13 r0 k-1 e13.500 s0 g0 f0
+  11 12-13 r0 k-1 e13.500 s0 g0 f0
+  8 0-0 r0 k-1 e0.000 s1 g-1 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 237
+runden 5 schalter 5 dq 
+  6 1-1 r4 k-1 e1.000 s0 g5 f0
+  5 2-2 r4 k-1 e2.500 s0 g4 f0
+  3 0-0 r3 k9 e0.000 s0 g-1 f0 niedrig
+  7 4-4 r1 k0 e0.000 s0 g3 f0
+  4 5-5 r0 k-10 e0.000 s0 g2 f0 niedrig
+  2 6-6 r0 k5 e0.000 s0 g1 f0 niedrig
+  1 7-7 r0 k11 e0.000 s0 g0 f0 niedrig
+  hinweis: Runde 4: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 238
+runden 4 schalter 8 dq 4,2
+  9 1-1 r3 k-1 e3.500 s0 g6 f0
+  3 2-2 r3 k-1 e5.000 s0 g5 f0
+  5 3-4 r3 k-1 e5.500 s0 g3 f0
+  7 3-4 r3 k-1 e5.500 s0 g3 f0
+  2 0-0 r3 k-1 e0.000 s1 g-1 f0
+  12 5-5 r2 k3 e0.000 s0 g2 f0
+  1 0-0 r1 k7 e0.000 s0 g-1 f0
+  11 0-0 r1 k3 e0.000 s0 g-1 f0
+  8 0-0 r1 k0 e0.000 s0 g-1 f0
+  4 0-0 r1 k5 e0.000 s1 g-1 f0
+  10 9-9 r0 k-1 e5.000 s0 g1 f0
+  6 10-10 r0 k-1 e9.000 s0 g0 f0
+  hinweis: Runde 2: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 239
+runden 4 schalter 6 dq 7,7
+  1 1-2 r3 k-1 e1.000 s0 g5 f0
+  4 1-2 r3 k-1 e1.000 s0 g5 f0
+  8 3-3 r3 k-1 e2.000 s0 g4 f0
+  5 4-4 r3 k-1 e3.500 s0 g3 f0
+  7 5-5 r3 k-1 e0.000 s1 g-1 f0
+  6 6-6 r2 k11 e0.000 s0 g2 f0
+  3 7-7 r1 k-1 e3.000 s0 g1 f0
+  2 8-8 r0 k-1 e6.500 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 240
+runden 1 schalter 8 dq 
+  9 1-1 r0 k-1 e2.000 s0 g9 f0
+  2 2-2 r0 k-1 e2.500 s0 g8 f0
+  10 3-3 r0 k-1 e3.500 s0 g7 f0
+  4 4-4 r0 k-1 e4.000 s0 g6 f0
+  3 5-6 r0 k-1 e4.500 s0 g4 f0
+  8 5-6 r0 k-1 e4.500 s0 g4 f0
+  6 7-7 r0 k-1 e5.500 s0 g3 f0
+  1 8-10 r0 k-1 e7.500 s0 g0 f0
+  5 8-10 r0 k-1 e7.500 s0 g0 f0
+  7 8-10 r0 k-1 e7.500 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 241
+runden 4 schalter 3 dq 
+  2 1-2 r3 k-1 e1.500 s0 g7 f0
+  9 1-2 r3 k-1 e1.500 s0 g7 f0
+  4 3-3 r3 k-1 e2.000 s0 g6 f0
+  1 4-4 r3 k-1 e4.500 s0 g5 f0
+  3 5-5 r2 k11 e0.000 s0 g4 f0 niedrig
+  5 6-6 r1 k0 e0.000 s0 g3 f0
+  6 7-7 r0 k-1 e6.500 s0 g2 f0
+  7 8-9 r0 k-1 e8.000 s0 g0 f0
+  8 8-9 r0 k-1 e8.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 242
+runden 3 schalter 9 dq 5
+  2 1-1 r2 k-1 e1.500 s0 g2 f0
+  1 2-3 r2 k-1 e2.500 s0 g1 f0
+  5 0-0 r2 k-1 e0.000 s1 g-1 f0
+  3 0-0 r1 k11 e0.000 s0 g-1 f0
+  4 5-5 r0 k10 e0.000 s0 g0 f0
+  hinweis: Runde 2: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 243
+runden 3 schalter 3 dq 7,12
+  2 1-2 r2 k-1 e1.000 s0 g9 f0
+  3 1-2 r2 k-1 e1.000 s0 g9 f0
+  13 3-3 r2 k-1 e1.500 s0 g8 f0
+  10 4-4 r2 k-1 e3.000 s0 g7 f0
+  9 5-5 r2 k-1 e4.000 s0 g6 f0
+  4 6-6 r2 k-1 e4.500 s0 g5 f0
+  6 7-8 r2 k-1 e6.000 s0 g3 f0
+  8 7-8 r2 k-1 e6.000 s0 g3 f0
+  11 9-9 r2 k-1 e9.000 s0 g2 f0
+  5 10-10 r2 k-1 e9.500 s0 g1 f0
+  1 11-11 r2 k-1 e10.000 s0 g0 f0
+  7 12-13 r1 k4 e0.000 s1 g-1 f0
+  12 12-13 r1 k9 e0.000 s1 g-1 f0
+  stichrunde 01 2,3 1-2 1
+== gesamtergebnis 244
+runden 4 schalter 8 dq 
+  1 1-1 r3 k-1 e1.000 s0 g1 f0
+  3 0-0 r3 k-1 e0.000 s0 g-1 f0
+  2 3-3 r1 k5 e0.000 s0 g0 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 3
+  stichrunde 00  0-0 0
+== gesamtergebnis 245
+runden 5 schalter 6 dq 9,4
+  3 1-1 r4 k-1 e2.500 s0 g8 f0
+  1 2-3 r4 k-1 e3.000 s0 g6 f0
+  5 2-3 r4 k-1 e3.000 s0 g6 f0
+  4 4-4 r4 k-1 e0.000 s1 g-1 f0
+  2 5-6 r3 k8 e0.000 s0 g4 f0
+  8 5-6 r3 k8 e0.000 s0 g4 f0
+  11 7-7 r3 k3 e0.000 s0 g3 f0
+  7 8-8 r3 k1 e0.000 s0 g2 f0
+  9 9-9 r3 k2 e0.000 s1 g-1 f0
+  6 10-10 r2 k2147483647 e0.000 s0 g1 f0 niedrig
+  10 11-11 r0 k9 e0.000 s0 g0 f0
+  stichrunde 00  0-0 0
+== gesamtergebnis 246
+runden 4 schalter 9 dq 2
+  3 0-0 r3 k-1 e1.000 s0 g-1 f0
+  5 0-0 r3 k-1 e1.500 s0 g-1 f0
+  4 3-3 r2 k7 e0.000 s0 g2 f0
+  1 4-4 r2 k1 e0.000 s0 g1 f0
+  20 5-5 r1 k11 e0.000 s0 g0 f0
+  2 0-0 r0 k9 e0.000 s1 g-1 f0
+  hinweis: Runde 4: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  hinweis: Startnummer 20 steht in Runde 2, aber nicht in der Runde davor (gesetzt?)
+  stichrunde 00  0-0 0
+== gesamtergebnis 247
+runden 1 schalter 9 dq 
+  4 1-1 r0 k-1 e2.500 s0 g5 f0
+  3 2-3 r0 k-1 e3.500 s0 g3 f0
+  7 2-3 r0 k-1 e3.500 s0 g3 f0
+  1 4-4 r0 k-1 e4.000 s0 g2 f0
+  6 5-5 r0 k-1 e5.000 s0 g1 f0
+  2 6-6 r0 k-1 e7.500 s0 g0 f0
+  5 0-0 r0 k-1 e0.000 s0 g-1 f0
+  hinweis: Endrunde: kein Endplatz für Startnummer 5
+  stichrunde 00  0-0 0
+== gesamtergebnis 248
+runden 2 schalter 4 dq 
+  2 1-2 r1 k-1 e4.000 s0 g6 f0
+  5 1-2 r1 k-1 e4.000 s0 g6 f0
+  4 3-3 r1 k-1 e5.500 s0 g5 f0
+  1 4-4 r1 k-1 e6.500 s0 g4 f0
+  7 5-5 r1 k-1 e7.000 s0 g3 f0
+  8 6-6 r1 k-1 e8.000 s0 g2 f0
+  3 7-8 r1 k-1 e8.500 s0 g0 f0
+  6 7-8 r1 k-1 e8.500 s0 g0 f0
+  hinweis: Runde 1: Plätze schließen an eine Runde an, deren Ergebnis fehlt; ohne Platz
+  stichrunde 00  0-0 0
+== gesamtergebnis 249
+runden 0 schalter 11 dq 
+  stichrunde 00  0-0 0

@@ -83,6 +83,37 @@ const Fassungsfelder &fassungsfelder(Verband v)
     return dtv;
 }
 
+namespace {
+
+bool schonBekannt(const Regelwerk &r, Verband v)
+{
+    return !r.pruefsumme.empty()
+           && std::any_of(katalog().begin(), katalog().end(),
+                          [&](const Regelwerk &a) { return a.pruefsumme == r.pruefsumme && passt(a, v, r.fassung); });
+}
+
+// Was gegen die Anmeldung neben den mitgelieferten Fassungen spricht; leer = nichts.
+std::string widerspruch(const Regelwerk &r, Verband v)
+{
+    for (const Regelwerk &a : katalog()) {
+        if (a.herkunft != Regelherkunft::Mitgeliefert)
+            continue;
+        if (r.herkunft == Regelherkunft::Eigen && passt(a, v, r.fassung))
+            return satz("Die Kennung „%1“ gehört zu einer mitgelieferten Fassung (%2) und darf nicht überdeckt werden.", r.fassung,
+                        a.anzeigename);
+        // Die Vorgabe aus dem Datum hängt allein an gültigAb: zwei
+        // mitgelieferte Fassungen eines Verbands dürfen nicht am selben Tag beginnen.
+        Verband av;
+        if (r.herkunft == Regelherkunft::Mitgeliefert && verbandAusKennung(a.verband, av) && av == v && a.fassung != r.fassung
+            && a.gueltigAb == r.gueltigAb)
+            return satz("Fassung „%1“ beginnt am selben Tag (%2) wie „%3“; gueltigAb muss je Verband eindeutig sein.", r.fassung,
+                        (r.gueltigAb.empty() ? satz("ohne gueltigAb") : r.gueltigAb), a.fassung);
+    }
+    return {};
+}
+
+} // namespace
+
 bool registriereRegelwerk(Regelwerk r, std::string *fehler)
 {
     const Regelkatalogaenderung aenderung;
@@ -95,34 +126,15 @@ bool registriereRegelwerk(Regelwerk r, std::string *fehler)
     }
     auto &k = katalog();
     if (r.herkunft == Regelherkunft::Eingebettet) {
-        for (const Regelwerk &a : k)
-            if (!r.pruefsumme.empty() && a.pruefsumme == r.pruefsumme && passt(a, v, r.fassung))
-                return true; // schon bekannt
-        k.push_back(std::move(r));
+        if (!schonBekannt(r, v))
+            k.push_back(std::move(r));
         return true;
     }
-    if (r.herkunft == Regelherkunft::Eigen)
-        for (const Regelwerk &a : k)
-            if (a.herkunft == Regelherkunft::Mitgeliefert && passt(a, v, r.fassung)) {
-                if (fehler)
-                    *fehler
-                        = satz("Die Kennung „%1“ gehört zu einer mitgelieferten Fassung (%2) und darf nicht überdeckt werden.",
-                               r.fassung, a.anzeigename);
-                return false;
-            }
-    if (r.herkunft == Regelherkunft::Mitgeliefert)
-        for (const Regelwerk &a : k) {
-            Verband av;
-            // Die Vorgabe aus dem Datum hängt allein an gültigAb: zwei
-            // mitgelieferte Fassungen eines Verbands dürfen nicht am selben Tag beginnen.
-            if (a.herkunft == Regelherkunft::Mitgeliefert && verbandAusKennung(a.verband, av) && av == v
-                && a.fassung != r.fassung && a.gueltigAb == r.gueltigAb) {
-                if (fehler)
-                    *fehler = satz("Fassung „%1“ beginnt am selben Tag (%2) wie „%3“; gueltigAb muss je Verband eindeutig sein.",
-                                   r.fassung, (r.gueltigAb.empty() ? satz("ohne gueltigAb") : r.gueltigAb), a.fassung);
-                return false;
-            }
-        }
+    if (std::string grund = widerspruch(r, v); !grund.empty()) {
+        if (fehler)
+            *fehler = std::move(grund);
+        return false;
+    }
     k.remove_if([&](const Regelwerk &a) { return a.herkunft == r.herkunft && passt(a, v, r.fassung); });
     if (r.herkunft == Regelherkunft::Mitgeliefert) // mitgelieferte gehen vor
         k.remove_if([&](const Regelwerk &a) { return a.herkunft == Regelherkunft::Eigen && passt(a, v, r.fassung); });

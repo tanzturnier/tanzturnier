@@ -109,6 +109,25 @@ std::string formname(const Regelwerk &rw, const Turnier &t, const std::string &k
     return kuerzel;
 }
 
+void pruefeTurnierform(const Turnier &t, const Regelwerk &rw, const std::string &gruppe, std::vector<std::string> &nein,
+                       std::vector<std::string> &luecken)
+{
+    const Equalityregeln &e = rw.regeln.equality;
+    const bool serie = !gruppe.empty() && enthaelt(e.serien, gruppe);
+    if (t.turnierform.empty()) {
+        if (!serie)
+            luecken.push_back(satz("Turnierform fehlt: Startberechtigung von Hand prüfen %1", fundstelle(rw, "turnierformen")));
+    } else if (!enthaelt(e.turnierformen, t.turnierform) && !serie && !enthaelt(e.ausgeschlosseneFormen, t.turnierform)) {
+        std::vector<std::string> namen;
+        for (const std::string &k : e.turnierformen)
+            namen.push_back(formname(rw, t, k));
+        nein.push_back(
+            satz("in der Turnierform „%1“ nicht startberechtigt – zulässig: %2 %3", formname(rw, t, t.turnierform),
+                 e.serien.empty() ? verbinde(namen, ", ") : satz("%1 und die Senioren-Turnierserien", verbinde(namen, ", ")),
+                 fundstelle(rw, serie ? "serien" : "turnierformen")));
+    }
+}
+
 // Gründe gegen die Zulassung; `luecken` = Teile, die nicht prüfbar sind.
 void pruefeTurnier(const Veranstaltung &v, const Turnier &t, const Regelwerk &rw, std::vector<std::string> &nein,
                    std::vector<std::string> &luecken, std::string &gruppe)
@@ -132,19 +151,7 @@ void pruefeTurnier(const Veranstaltung &v, const Turnier &t, const Regelwerk &rw
     else if (!enthaelt(e.startgruppen, gruppe))
         nein.push_back(satz("in der Startgruppe „%1“ nicht startberechtigt – zulässig: %2 %3", gruppe,
                             verbinde(e.startgruppen, ", "), fundstelle(rw, "startgruppen")));
-    const bool serie = !gruppe.empty() && enthaelt(e.serien, gruppe);
-    if (t.turnierform.empty()) {
-        if (!serie)
-            luecken.push_back(satz("Turnierform fehlt: Startberechtigung von Hand prüfen %1", fundstelle(rw, "turnierformen")));
-    } else if (!enthaelt(e.turnierformen, t.turnierform) && !serie && !enthaelt(e.ausgeschlosseneFormen, t.turnierform)) {
-        std::vector<std::string> namen;
-        for (const std::string &k : e.turnierformen)
-            namen.push_back(formname(rw, t, k));
-        nein.push_back(
-            satz("in der Turnierform „%1“ nicht startberechtigt – zulässig: %2 %3", formname(rw, t, t.turnierform),
-                 e.serien.empty() ? verbinde(namen, ", ") : satz("%1 und die Senioren-Turnierserien", verbinde(namen, ", ")),
-                 fundstelle(rw, serie ? "serien" : "turnierformen")));
-    }
+    pruefeTurnierform(t, rw, gruppe, nein, luecken);
 }
 
 // Altersgruppe laut Startbuch gegen die Startgruppe des Turniers: ab

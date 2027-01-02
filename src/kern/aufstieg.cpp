@@ -47,6 +47,20 @@ std::string normal(const std::string &s)
 }
 } // namespace
 
+static std::string mitZiffer(const std::string &name, const std::string &rest)
+{
+    static const char *roemisch[] = {"i", "ii", "iii", "iv", "v"};
+    static const char *ziffer[] = {"1", "2", "3", "4", "5"};
+    static const char *gross[] = {"I", "II", "III", "IV", "V"};
+    if (rest.empty())
+        return name == "Hauptgruppe" ? name : std::string();
+    const int hoechstens = name == "Hauptgruppe" || name == "Junioren" ? 2 : 5;
+    for (int i = 0; i < hoechstens; ++i)
+        if (rest == roemisch[i] || rest == ziffer[i])
+            return name + " " + gross[i];
+    return {};
+}
+
 std::string aufstiegsStartgruppe(const std::string &gruppe)
 {
     const std::string n = normal(gruppe);
@@ -69,20 +83,7 @@ std::string aufstiegsStartgruppe(const std::string &gruppe)
             return rest.empty() || rest == "i" || rest == "ii" || rest == "i/ii" || rest == "1" || rest == "2"
                        ? name
                        : std::string();
-        static const char *roemisch[] = {"i", "ii", "iii", "iv", "v"};
-        static const char *ziffer[] = {"1", "2", "3", "4", "5"};
-        static const char *gross[] = {"I", "II", "III", "IV", "V"};
-        if (rest.empty())
-            return name == "Hauptgruppe" ? name : std::string();
-        for (int i = 0; i < 5; ++i)
-            if (rest == roemisch[i] || rest == ziffer[i]) {
-                if (name == "Hauptgruppe" && i > 1)
-                    return {};
-                if (name == "Junioren" && i > 1)
-                    return {};
-                return name + " " + gross[i];
-            }
-        return {};
+        return mitZiffer(name, rest);
     }
     return {};
 }
@@ -97,6 +98,31 @@ std::string aufstiegsTurnierart(const std::string &art)
     return {};
 }
 
+namespace {
+
+// 7.1.5: geschlagen und nicht platzgleich = Platz beginnt hinter meinem Bereich.
+int geschlagenePaare(const std::vector<Aufstiegseingabe> &paare, const Aufstiegseingabe &p)
+{
+    return static_cast<int>(std::count_if(paare.begin(), paare.end(), [&](const Aufstiegseingabe &q) {
+        return !q.disqualifiziert && !q.platz.ohnePlatz() && q.platz.von > p.platz.bis;
+    }));
+}
+
+// Platzierung und Aufstieg nach der Regel der Klasse
+void rechneNachRegel(Aufstiegszeile &z, const Aufstiegseingabe &p, const Aufstiegsregel &regel)
+{
+    z.platzierung = p.platz.von <= regel.bisPlatz; // 7.1.2: besserer Platz zählt
+    if (!p.bisherigePunkte || !p.bisherigePlatzierungen) {
+        z.hinweis = satz("Startbuchstand fehlt: Aufstieg nicht berechenbar");
+        return;
+    }
+    const bool punkteOk = *p.bisherigePunkte + z.punkte >= regel.punkte;
+    const bool plaetzeOk = *p.bisherigePlatzierungen + (z.platzierung ? 1 : 0) >= regel.platzierungen;
+    z.aufstieg = punkteOk && plaetzeOk ? Dreiwert::Ja : Dreiwert::Nein;
+}
+
+} // namespace
+
 std::vector<Aufstiegszeile> berechneAufstieg(const Aufstiegsturnier &t,
                                              const std::vector<Aufstiegseingabe> &paare,
                                              const Aufstiegstabelle &tab)
@@ -108,50 +134,31 @@ std::vector<Aufstiegszeile> berechneAufstieg(const Aufstiegsturnier &t,
                             != tab.klassenOhnePunkte.end();
 
     for (const auto &p : paare) {
-        Aufstiegszeile z;
+        Aufstiegszeile &z = zeilen.emplace_back();
         z.startnummer = p.startnummer;
         z.platz = p.platz;
-        const bool gewertet = !p.disqualifiziert && !p.platz.ohnePlatz();
         if (!t.ersterOrdnung) {
             z.aufstieg = Dreiwert::Nein;
             z.hinweis = satz("Kein Turnier I. Ordnung: keine Aufstiegspunkte und -plätze (TSO F I 7.1.1)");
-            zeilen.push_back(z);
             continue;
         }
-        if (!gewertet) {
+        if (p.disqualifiziert || p.platz.ohnePlatz()) {
             z.aufstieg = Dreiwert::Nein;
             z.hinweis = p.disqualifiziert ? satz("Disqualifiziert: keine Punkte, keine Platzierung (C 19.1)")
                                           : satz("Ohne Platz");
-            zeilen.push_back(z);
             continue;
         }
-        // 7.1.5: geschlagen und nicht platzgleich = Platz beginnt hinter meinem Bereich.
-        if (!ohnePunkte) {
-            int geschlagen = 0;
-            for (const auto &q : paare)
-                if (!q.disqualifiziert && !q.platz.ohnePlatz() && q.platz.von > p.platz.bis)
-                    ++geschlagen;
-            z.punkte = std::min(geschlagen, tab.punkteHoechstens);
-        }
+        if (!ohnePunkte)
+            z.punkte = std::min(geschlagenePaare(paare, p), tab.punkteHoechstens);
         if (regel) {
-            z.platzierung = p.platz.von <= regel->bisPlatz; // 7.1.2: besserer Platz zählt
-            if (p.bisherigePunkte && p.bisherigePlatzierungen) {
-                const bool punkteOk = *p.bisherigePunkte + z.punkte >= regel->punkte;
-                const bool plaetzeOk =
-                    *p.bisherigePlatzierungen + (z.platzierung ? 1 : 0) >= regel->platzierungen;
-                z.aufstieg = punkteOk && plaetzeOk ? Dreiwert::Ja : Dreiwert::Nein;
-            } else {
-                z.hinweis = satz("Startbuchstand fehlt: Aufstieg nicht berechenbar");
-            }
+            rechneNachRegel(z, p, *regel);
+        } else if (ohnePunkte) {
+            z.hinweis = satz("Sonderklasse: keine Aufstiegspunkte (TSO F I 7.1.5)");
+            z.aufstieg = Dreiwert::Nein;
         } else {
-            z.hinweis = ohnePunkte
-                            ? satz("Sonderklasse: keine Aufstiegspunkte (TSO F I 7.1.5)")
-                            : satz("Keine Aufstiegsregel für %1 %2 %3 in der Tabelle: Platzierung/Aufstieg nicht berechenbar",
-                                   t.startgruppe, t.turnierart, t.startklasse);
-            if (ohnePunkte)
-                z.aufstieg = Dreiwert::Nein;
+            z.hinweis = satz("Keine Aufstiegsregel für %1 %2 %3 in der Tabelle: Platzierung/Aufstieg nicht berechenbar",
+                             t.startgruppe, t.turnierart, t.startklasse);
         }
-        zeilen.push_back(z);
     }
     return zeilen;
 }

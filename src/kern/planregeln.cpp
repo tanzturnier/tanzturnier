@@ -65,9 +65,11 @@ Befundzahl zaehleBefunde(const std::vector<Regelergebnis> &l)
     return z;
 }
 
-std::vector<Regelergebnis> pruefePlanregeln(const Veranstaltung &v)
+namespace {
+
+std::vector<Regelergebnis> alleRegeln()
 {
-    std::vector<Regelergebnis> l{
+    return {
         {Planregel::Reihenfolge, satz("Reihenfolge der Runden"), "", 0, {}},
         {Planregel::Rundenpause, satz("Pause zwischen den Runden"), satz("WDSF Rules E.9.1; TSO F I 6.5.1.4 und 6.5.5"), 0, {}},
         {Planregel::Umziehpause,
@@ -91,59 +93,90 @@ std::vector<Regelergebnis> pruefePlanregeln(const Veranstaltung &v)
         {Planregel::Gleichzeitig, satz("Paare und Wertungsrichter nicht gleichzeitig auf zwei Flächen"), "", 0, {}},
         {Planregel::Schachtelung, satz("Formationsturniere JMC nicht mit anderen Turnieren geschachtelt"), "TSO I 16.2", 0, {}},
     };
-    auto regel = [&](Planregel r) -> Regelergebnis & { return l[static_cast<std::size_t>(r)]; };
-    auto befund = [&](Planregel r, int position, int turnier, bool verstoss, std::string text) {
-        regel(r).befunde.push_back({position, turnier, verstoss, std::move(text)});
-    };
-    const Zeitplanrechnung e = berechneZeitplan(v);
+}
 
-    // Blöcke je Turnier in Zeitfolge; ohne Uhrzeit (Tag ohne Beginn) nicht prüfbar.
+class Planpruefung
+{
+public:
+    explicit Planpruefung(const Veranstaltung &v) : m_v(v), m_l(alleRegeln()), m_zeiten(berechneZeitplan(v)) {}
+
+    std::vector<Regelergebnis> pruefe()
+    {
+        for (const Zeitplantag &tag : m_v.zeitplan.tage)
+            for (const Zeitplanposition &p : tag.positionen)
+                nimmBlock(tag, p);
+        pruefeReihenfolge();
+        for (const Turnier &t : m_v.turniere)
+            if (verbandDesTurniers(t) == Verband::DTV && altersgruppe(t.startgruppe) != Altersgruppe::Andere)
+                pruefeTeilung(t);
+        for (const Turnier &t : m_v.turniere)
+            if (const auto it = m_bloecke.find(t.id); it != m_bloecke.end())
+                pruefeTurnier(t, it->second);
+        for (const Turnier &t : m_v.turniere)
+            if (nichtSchachteln(t))
+                for (const Zeitplantag &tag : m_v.zeitplan.tage)
+                    pruefeSchachtelung(t, tag);
+        pruefeGleichzeitig();
+        return std::move(m_l);
+    }
+
+private:
     struct Block {
         const Zeitplantag *tag;
         const Zeitplanposition *p;
         const Planzeit *z;
         long long start, ende;
     };
-    std::map<int, std::vector<Block>> bloecke;
-    for (const Zeitplantag &tag : v.zeitplan.tage)
-        for (const Zeitplanposition &p : tag.positionen) {
-            const Planzeit *z = e.zeit(p.id);
-            if (z->ohneRunde || z->start.empty())
-                continue;
-            if (p.art != Positionsart::FreierBlock)
-                bloecke[p.turnierId].push_back({&tag, &p, z, sek(z->start), sek(z->ende)});
-            const long long soll = p.nichtVor.empty() ? -1 : sek(tag.tag + "T" + p.nichtVor);
-            if (soll < 0)
-                continue;
-            ++regel(Planregel::FesteZeit).geprueft;
-            if (const long long zuSpaet = sek(z->start) - soll; zuSpaet >= 60)
-                befund(Planregel::FesteZeit, p.id, p.turnierId, false,
-                       satz("eingetragen ist %1 Uhr, nach dem Plan beginnt der Block erst um %2 Uhr (%3 min später)", p.nichtVor,
-                            uhr(z->start), zuSpaet / 60));
-        }
+    using Bloecke = std::vector<Block>;
+
+    Regelergebnis &regel(Planregel r) { return m_l[static_cast<std::size_t>(r)]; }
+    void befund(Planregel r, int position, int turnier, bool verstoss, std::string text)
+    {
+        regel(r).befunde.push_back({position, turnier, verstoss, std::move(text)});
+    }
+
+    // Sammelt die Blöcke je Turnier; ohne Uhrzeit (Tag ohne Beginn) nicht prüfbar.
+    void nimmBlock(const Zeitplantag &tag, const Zeitplanposition &p)
+    {
+        const Planzeit *z = m_zeiten.zeit(p.id);
+        if (z->ohneRunde || z->start.empty())
+            return;
+        if (p.art != Positionsart::FreierBlock)
+            m_bloecke[p.turnierId].push_back({&tag, &p, z, sek(z->start), sek(z->ende)});
+        const long long soll = p.nichtVor.empty() ? -1 : sek(tag.tag + "T" + p.nichtVor);
+        if (soll < 0)
+            return;
+        ++regel(Planregel::FesteZeit).geprueft;
+        if (const long long zuSpaet = sek(z->start) - soll; zuSpaet >= 60)
+            befund(Planregel::FesteZeit, p.id, p.turnierId, false,
+                   satz("eingetragen ist %1 Uhr, nach dem Plan beginnt der Block erst um %2 Uhr (%3 min später)", p.nichtVor,
+                        uhr(z->start), zuSpaet / 60));
+    }
 
     // Reihenfolge und Pausen: dieselbe Rechnung wie beim Ziehen.
-    std::vector<int> hart;
-    for (const Planverstoss &x : planverstoesse(v)) {
-        hart.push_back(x.positionId);
-        if (x.art == Planverstoss::Art::Reihenfolge)
-            befund(Planregel::Reihenfolge, x.positionId, x.turnierId, true, satz("beginnt, bevor die Runde davor zu Ende ist"));
-        else
-            befund(Planregel::Rundenpause, x.positionId, x.turnierId, true,
-                   satz("davor nur %1 von %2 Minuten Pflichtpause", x.istMinuten, x.sollMinuten));
+    void pruefeReihenfolge()
+    {
+        std::vector<int> hart;
+        for (const Planverstoss &x : planverstoesse(m_v)) {
+            hart.push_back(x.positionId);
+            if (x.art == Planverstoss::Art::Reihenfolge)
+                befund(Planregel::Reihenfolge, x.positionId, x.turnierId, true, satz("beginnt, bevor die Runde davor zu Ende ist"));
+            else
+                befund(Planregel::Rundenpause, x.positionId, x.turnierId, true,
+                       satz("davor nur %1 von %2 Minuten Pflichtpause", x.istMinuten, x.sollMinuten));
+        }
+        for (const Pausenwarnung &w : m_zeiten.warnungen)
+            if (std::find(hart.begin(), hart.end(), w.positionId) == hart.end())
+                befund(Planregel::Rundenpause, w.positionId, findePosition(m_v.zeitplan, w.positionId)->turnierId, false,
+                       satz("davor nur %1 von %2 empfohlenen Minuten Pause", std::max(0, w.istMinuten), w.sollMinuten));
     }
-    for (const Pausenwarnung &w : e.warnungen)
-        if (std::find(hart.begin(), hart.end(), w.positionId) == hart.end())
-            befund(Planregel::Rundenpause, w.positionId, findePosition(v.zeitplan, w.positionId)->turnierId, false,
-                   satz("davor nur %1 von %2 empfohlenen Minuten Pause", std::max(0, w.istMinuten), w.sollMinuten));
 
     // Geteilt über Tage: braucht keine Uhrzeiten.
-    for (const Turnier &t : v.turniere) {
-        if (verbandDesTurniers(t) != Verband::DTV || altersgruppe(t.startgruppe) == Altersgruppe::Andere)
-            continue;
+    void pruefeTeilung(const Turnier &t)
+    {
         std::string erster, letzter;
         int position = 0; // erster Block des späteren Tages
-        for (const Zeitplantag &tag : v.zeitplan.tage)
+        for (const Zeitplantag &tag : m_v.zeitplan.tage)
             for (const Zeitplanposition &p : tag.positionen) {
                 if (p.art == Positionsart::FreierBlock || p.turnierId != t.id)
                     continue;
@@ -155,130 +188,158 @@ std::vector<Regelergebnis> pruefePlanregeln(const Veranstaltung &v)
                 }
             }
         if (erster.empty())
-            continue;
+            return;
         ++regel(Planregel::Teilung).geprueft;
         if (erster != letzter)
             befund(Planregel::Teilung, position, t.id, true, satz("liegt an einem anderen Tag als die erste Runde"));
     }
 
-    for (const Turnier &t : v.turniere) {
-        const auto it = bloecke.find(t.id);
-        if (it == bloecke.end())
-            continue;
-        std::vector<Block> &b = it->second;
+    void pruefeTurnier(const Turnier &t, Bloecke &b)
+    {
         std::stable_sort(b.begin(), b.end(), [](const Block &x, const Block &y) { return x.start < y.start; });
-        const auto runden = planrunden(v, t);
+        const auto runden = planrunden(m_v, t);
         int belegt = 0;
         for (const Planrunde &r : runden)
             belegt += std::any_of(b.begin(), b.end(), [&](const Block &x) { return x.p->runde == r.kennung; });
         regel(Planregel::Reihenfolge).geprueft += std::max(0, belegt - 1);
         regel(Planregel::Rundenpause).geprueft += std::max(0, belegt - 1);
 
-        // Umziehpause: In einer ungeteilten Runde steckt sie in der Dauer, in
-        // einer aufgeteilten muss zwischen den Blöcken Platz sein.
-        const int umziehen = zeitvorgabenDesTurniers(v, t).umziehpause;
-        for (const Planrunde &r : runden) {
-            if (umziehen <= 0)
-                break;
-            const Block *davor = nullptr;
-            for (const Block &x : b) {
-                if (x.p->runde != r.kennung || x.p->art == Positionsart::Siegerehrung)
-                    continue;
-                if (x.p->art == Positionsart::Runde) {
-                    regel(Planregel::Umziehpause).geprueft += hatSektionswechsel(x.z->taenze);
-                    continue;
-                }
-                if (davor && istLateintanz(davor->z->taenze.front()) != istLateintanz(x.z->taenze.front())) {
-                    ++regel(Planregel::Umziehpause).geprueft;
-                    if (const long long ist = x.start - davor->ende; ist < umziehen)
-                        befund(Planregel::Umziehpause, x.p->id, t.id, false,
-                               satz("zum Umziehen bleiben nur %1 von %2 Minuten", std::max(0LL, ist / 60), umziehen / 60));
-                }
-                davor = &x;
-            }
-        }
-
-        if (const std::string bis = endzeitDesTurniers(t); !bis.empty()) {
-            const std::string finale = runden.empty() ? std::string() : runden.back().kennung;
-            for (const Block &x : b) {
-                if (x.p->art != Positionsart::Siegerehrung && x.p->runde != finale)
-                    continue;
-                ++regel(Planregel::Endzeit).geprueft;
-                // „before 21:00“: Ende genau um 21:00 gilt als eingehalten.
-                if (x.ende > sek(x.tag->tag + "T" + bis))
-                    befund(Planregel::Endzeit, x.p->id, t.id, true,
-                           satz("endet um %1 Uhr, erlaubt ist bis %2 Uhr", uhr(x.z->ende), bis));
-            }
-        }
-        if (!t.uhrzeit.empty() && t.datum == b.front().tag->tag) {
-            ++regel(Planregel::Ankuendigung).geprueft;
-            if (const long long soll = sek(t.datum + "T" + t.uhrzeit); soll >= 0 && b.front().start < soll)
-                befund(Planregel::Ankuendigung, b.front().p->id, t.id, false,
-                       satz("beginnt um %1 Uhr, angekündigt ist %2 Uhr; vorverlegen nur, wenn alle startbereit sind",
-                            uhr(b.front().z->start), t.uhrzeit));
-        }
+        if (const int umziehen = zeitvorgabenDesTurniers(m_v, t).umziehpause; umziehen > 0)
+            for (const Planrunde &r : runden)
+                pruefeUmziehpause(t, b, r.kennung, umziehen);
+        if (const std::string bis = endzeitDesTurniers(t); !bis.empty())
+            pruefeEndzeit(t, b, runden.empty() ? std::string() : runden.back().kennung, bis);
+        if (!t.uhrzeit.empty() && t.datum == b.front().tag->tag)
+            pruefeAnkuendigung(t, b.front());
         if (wdsfMeisterschaftOderCup(t))
-            for (std::size_t i = 0; i < b.size(); ++i) {
-                ++regel(Planregel::WdsfTag).geprueft;
-                const bool neuerTag = i == 0 || b[i].tag->tag != b[i - 1].tag->tag;
-                if (neuerTag && b[i].start < sek(b[i].tag->tag + "T09:00"))
-                    befund(Planregel::WdsfTag, b[i].p->id, t.id, false,
-                           satz("beginnt um %1 Uhr, empfohlen ist nicht vor 9 Uhr", uhr(b[i].z->start)));
-                if (!neuerTag && b[i].p->art != Positionsart::Siegerehrung && b[i].start - b[i - 1].ende > 4 * 3600)
-                    befund(Planregel::WdsfTag, b[i].p->id, t.id, false,
-                           satz("davor %1 Minuten Pause, empfohlen sind höchstens 240", (b[i].start - b[i - 1].ende) / 60));
+            pruefeWdsfTag(t, b);
+    }
+
+    // Umziehpause: In einer ungeteilten Runde steckt sie in der Dauer, in
+    // einer aufgeteilten muss zwischen den Blöcken Platz sein.
+    void pruefeUmziehpause(const Turnier &t, const Bloecke &b, const std::string &runde, int umziehen)
+    {
+        const Block *davor = nullptr;
+        for (const Block &x : b) {
+            if (x.p->runde != runde || x.p->art == Positionsart::Siegerehrung)
+                continue;
+            if (x.p->art == Positionsart::Runde) {
+                regel(Planregel::Umziehpause).geprueft += hatSektionswechsel(x.z->taenze);
+                continue;
             }
+            if (davor && istLateintanz(davor->z->taenze.front()) != istLateintanz(x.z->taenze.front())) {
+                ++regel(Planregel::Umziehpause).geprueft;
+                if (const long long ist = x.start - davor->ende; ist < umziehen)
+                    befund(Planregel::Umziehpause, x.p->id, t.id, false,
+                           satz("zum Umziehen bleiben nur %1 von %2 Minuten", std::max(0LL, ist / 60), umziehen / 60));
+            }
+            davor = &x;
+        }
+    }
+
+    void pruefeEndzeit(const Turnier &t, const Bloecke &b, const std::string &finale, const std::string &bis)
+    {
+        for (const Block &x : b) {
+            if (x.p->art != Positionsart::Siegerehrung && x.p->runde != finale)
+                continue;
+            ++regel(Planregel::Endzeit).geprueft;
+            // „before 21:00“: Ende genau um 21:00 gilt als eingehalten.
+            if (x.ende > sek(x.tag->tag + "T" + bis))
+                befund(Planregel::Endzeit, x.p->id, t.id, true,
+                       satz("endet um %1 Uhr, erlaubt ist bis %2 Uhr", uhr(x.z->ende), bis));
+        }
+    }
+
+    void pruefeAnkuendigung(const Turnier &t, const Block &erster)
+    {
+        ++regel(Planregel::Ankuendigung).geprueft;
+        if (const long long soll = sek(t.datum + "T" + t.uhrzeit); soll >= 0 && erster.start < soll)
+            befund(Planregel::Ankuendigung, erster.p->id, t.id, false,
+                   satz("beginnt um %1 Uhr, angekündigt ist %2 Uhr; vorverlegen nur, wenn alle startbereit sind",
+                        uhr(erster.z->start), t.uhrzeit));
+    }
+
+    void pruefeWdsfTag(const Turnier &t, const Bloecke &b)
+    {
+        for (std::size_t i = 0; i < b.size(); ++i) {
+            ++regel(Planregel::WdsfTag).geprueft;
+            const bool neuerTag = i == 0 || b[i].tag->tag != b[i - 1].tag->tag;
+            if (neuerTag && b[i].start < sek(b[i].tag->tag + "T09:00"))
+                befund(Planregel::WdsfTag, b[i].p->id, t.id, false,
+                       satz("beginnt um %1 Uhr, empfohlen ist nicht vor 9 Uhr", uhr(b[i].z->start)));
+            if (!neuerTag && b[i].p->art != Positionsart::Siegerehrung && b[i].start - b[i - 1].ende > 4 * 3600)
+                befund(Planregel::WdsfTag, b[i].p->id, t.id, false,
+                       satz("davor %1 Minuten Pause, empfohlen sind höchstens 240", (b[i].start - b[i - 1].ende) / 60));
+        }
+    }
+
+    const Turnier *turnier(int id) const
+    {
+        const auto x = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [&](const Turnier &y) { return y.id == id; });
+        return x == m_v.turniere.end() ? nullptr : &*x;
     }
 
     // Ein Hinweis je Turnier und Fläche: Eine Ausnahme kann genehmigt sein. Siegerehrungen und freie Blöcke zählen nicht.
-    for (const Turnier &t : v.turniere) {
-        if (!nichtSchachteln(t))
-            continue;
-        for (const Zeitplantag &tag : v.zeitplan.tage) {
-            const Zeitplanposition *fremd = nullptr;
-            bool begonnen = false, mehrere = false, gemeldet = false;
-            for (const Zeitplanposition &p : tag.positionen) {
-                if (p.art == Positionsart::FreierBlock || p.art == Positionsart::Siegerehrung || e.zeit(p.id)->ohneRunde)
-                    continue;
-                if (p.turnierId != t.id) {
-                    if (begonnen && !fremd)
-                        fremd = &p;
-                    continue;
-                }
-                mehrere = mehrere || begonnen;
-                begonnen = true;
-                const auto x = fremd && !gemeldet ? std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &y) { return y.id == fremd->turnierId; })
-                                                  : v.turniere.end();
-                if (x == v.turniere.end())
-                    continue;
-                gemeldet = true;
-                befund(Planregel::Schachtelung, p.id, t.id, false,
-                       satz("zwischen den Runden tanzt „%1“; Ausnahmen entscheidet der Gebietsbeauftragte, bei Bundesligaturnieren der DTV-Beauftragte JMC",
-                            x->titel));
+    void pruefeSchachtelung(const Turnier &t, const Zeitplantag &tag)
+    {
+        const Zeitplanposition *fremd = nullptr;
+        bool begonnen = false, mehrere = false, gemeldet = false;
+        for (const Zeitplanposition &p : tag.positionen) {
+            if (p.art == Positionsart::FreierBlock || p.art == Positionsart::Siegerehrung || m_zeiten.zeit(p.id)->ohneRunde)
+                continue;
+            if (p.turnierId != t.id) {
+                if (begonnen && !fremd)
+                    fremd = &p;
+                continue;
             }
-            regel(Planregel::Schachtelung).geprueft += mehrere;
+            mehrere = mehrere || begonnen;
+            begonnen = true;
+            const Turnier *x = fremd && !gemeldet ? turnier(fremd->turnierId) : nullptr;
+            if (!x)
+                continue;
+            gemeldet = true;
+            befund(Planregel::Schachtelung, p.id, t.id, false,
+                   satz("zwischen den Runden tanzt „%1“; Ausnahmen entscheidet der Gebietsbeauftragte, bei Bundesligaturnieren der DTV-Beauftragte JMC",
+                        x->titel));
+        }
+        regel(Planregel::Schachtelung).geprueft += mehrere;
+    }
+
+    static std::string werBeideBraucht(const Planueberschneidung &u)
+    {
+        const std::string paare = u.starterIds.size() == 1 ? satz("%1 Paar", 1) : satz("%1 Paare", u.starterIds.size());
+        const std::string richter = satz("%1 Wertungsrichter", u.wertungsrichterIds.size());
+        if (u.wertungsrichterIds.empty())
+            return u.starterIds.empty() ? std::string() : paare;
+        return u.starterIds.empty() ? richter : satz("%1 und %2", paare, richter);
+    }
+
+    void pruefeGleichzeitig()
+    {
+        auto &gleich = regel(Planregel::Gleichzeitig);
+        for (const Zeitplantag &tag : m_v.zeitplan.tage)
+            for (const Zeitplantag &andere : m_v.zeitplan.tage)
+                gleich.geprueft += tag.tag == andere.tag && tag.flaecheId < andere.flaecheId && !tag.positionen.empty() && !andere.positionen.empty();
+        std::map<std::pair<int, int>, bool> genannt;
+        for (const Planueberschneidung &u : pruefeUeberschneidungen(m_v)) {
+            const int a = findePosition(m_v.zeitplan, u.positionA)->turnierId, b = findePosition(m_v.zeitplan, u.positionB)->turnierId;
+            if (genannt.emplace(std::minmax(a, b), true).second) // je Turnierpaar einmal
+                befund(Planregel::Gleichzeitig, u.positionA, a, false,
+                       satz("läuft gleichzeitig mit „%1“, beide brauchen %2", turnier(b)->titel, werBeideBraucht(u)));
         }
     }
 
-    auto &gleich = regel(Planregel::Gleichzeitig);
-    for (const Zeitplantag &tag : v.zeitplan.tage)
-        for (const Zeitplantag &andere : v.zeitplan.tage)
-            gleich.geprueft += tag.tag == andere.tag && tag.flaecheId < andere.flaecheId && !tag.positionen.empty() && !andere.positionen.empty();
-    std::map<std::pair<int, int>, bool> genannt;
-    for (const Planueberschneidung &u : pruefeUeberschneidungen(v)) {
-        const int a = findePosition(v.zeitplan, u.positionA)->turnierId, b = findePosition(v.zeitplan, u.positionB)->turnierId;
-        if (!genannt.emplace(std::minmax(a, b), true).second)
-            continue; // je Turnierpaar einmal
-        const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) { return x.id == b; });
-        const std::string paare = u.starterIds.size() == 1 ? satz("%1 Paar", 1) : satz("%1 Paare", u.starterIds.size());
-        const std::string richter = satz("%1 Wertungsrichter", u.wertungsrichterIds.size());
-        const std::string wer = u.wertungsrichterIds.empty() ? u.starterIds.empty() ? std::string() : paare
-                                : u.starterIds.empty()       ? richter
-                                                             : satz("%1 und %2", paare, richter);
-        befund(Planregel::Gleichzeitig, u.positionA, a, false,
-               satz("läuft gleichzeitig mit „%1“, beide brauchen %2", t->titel, wer));
-    }
-    return l;
+    const Veranstaltung &m_v;
+    std::vector<Regelergebnis> m_l;
+    const Zeitplanrechnung m_zeiten;
+    std::map<int, Bloecke> m_bloecke; // je Turnier, ab pruefeTurnier in Zeitfolge
+};
+
+} // namespace
+
+std::vector<Regelergebnis> pruefePlanregeln(const Veranstaltung &v)
+{
+    return Planpruefung(v).pruefe();
 }
 
 } // namespace tz

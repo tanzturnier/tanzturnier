@@ -29,6 +29,13 @@ bool wdsfMeldung(const Veranstaltung &v, const Turnier &t, const Meldung &m)
 
 } // namespace
 
+// Vermerke mit einer Startnummer, die neu statt alt tragen sollen.
+template <typename T> static void ersetzeNummer(std::vector<T> &l, int alt, int neu)
+{
+    for (T &x : l)
+        x.startnummer = x.startnummer == alt ? neu : x.startnummer;
+}
+
 void ersetzeInRunden(Turnier &t, int alt, int neu)
 {
     if (alt == neu)
@@ -40,33 +47,21 @@ void ersetzeInRunden(Turnier &t, int alt, int neu)
         for (auto &tanz : r.auslosung.gruppen)
             for (auto &gruppe : tanz)
                 std::replace(gruppe.begin(), gruppe.end(), alt, neu);
-        for (auto &a : r.ausfaelle)
-            a.startnummer = a.startnummer == alt ? neu : a.startnummer;
-        for (auto &l : r.lifts)
-            l.startnummer = l.startnummer == alt ? neu : l.startnummer;
-        for (auto &z : r.zettelsummen)
-            z.startnummer = z.startnummer == alt ? neu : z.startnummer;
-        for (auto &s : r.schrittvermerke)
-            s.startnummer = s.startnummer == alt ? neu : s.startnummer;
-        for (auto &x : r.trickvermerke)
-            x.startnummer = x.startnummer == alt ? neu : x.startnummer;
-        for (auto &w : r.ajs.wertungen)
-            w.startnummer = w.startnummer == alt ? neu : w.startnummer;
-        for (auto &a : r.ajs.abzuege)
-            a.startnummer = a.startnummer == alt ? neu : a.startnummer;
-    }
-    for (Runde &r : t.runden) {
-        for (auto &x : r.verwarnungen)
-            x.startnummer = x.startnummer == alt ? neu : x.startnummer;
-        for (auto &x : r.nachgerueckt) {
-            x.startnummer = x.startnummer == alt ? neu : x.startnummer;
+        ersetzeNummer(r.ausfaelle, alt, neu);
+        ersetzeNummer(r.lifts, alt, neu);
+        ersetzeNummer(r.zettelsummen, alt, neu);
+        ersetzeNummer(r.schrittvermerke, alt, neu);
+        ersetzeNummer(r.trickvermerke, alt, neu);
+        ersetzeNummer(r.ajs.wertungen, alt, neu);
+        ersetzeNummer(r.ajs.abzuege, alt, neu);
+        ersetzeNummer(r.verwarnungen, alt, neu);
+        ersetzeNummer(r.nachgerueckt, alt, neu);
+        for (auto &x : r.nachgerueckt)
             x.fuer = x.fuer == alt ? neu : x.fuer;
-        }
     }
     for (Stichrunde &s : t.stichrunden) {
         std::replace(s.startnummern.begin(), s.startnummern.end(), alt, neu);
-        for (Rundenausfall &a : s.ausfaelle)
-            a.startnummer = a.startnummer == alt ? neu : a.startnummer;
+        ersetzeNummer(s.ausfaelle, alt, neu);
     }
 }
 
@@ -256,32 +251,44 @@ bool brauchtNeueNummer(const Veranstaltung &v, const Turnier &t, int starterId)
     });
 }
 
+namespace {
+
+// Die Nummer, die der Starter im selben Nummernkreis schon trägt; 0 = keine, die hier frei ist.
+int getrageneNummer(const Veranstaltung &v, const Turnier &t, const Starter *starter, int starterId)
+{
+    if (starter && v.startnummernModus == StartnummernModus::Einheitlich && starter->globaleNummer > 0
+        && startnummerFrei(v, t, starter->globaleNummer, starterId))
+        return starter->globaleNummer;
+    if (v.startnummernModus == StartnummernModus::JeTurnier)
+        return 0;
+    for (const Turnier &x : v.turniere)
+        if (const Meldung *m = gleicherNummernkreis(v, x, t) ? meldungVon(x, starterId) : nullptr;
+            m && m->startnummer > 0 && startnummerFrei(v, t, m->startnummer, starterId))
+            return m->startnummer;
+    return 0;
+}
+
+} // namespace
+
 int naechsteStartnummer(const Veranstaltung &v, const Turnier &t, int starterId)
 {
     if (const Meldung *m = meldungVon(t, starterId); m && m->startnummer > 0)
         return m->startnummer;
-    const bool einheitlich = v.startnummernModus == StartnummernModus::Einheitlich;
-    const bool jeTurnier = v.startnummernModus == StartnummernModus::JeTurnier;
     const Starter *starter = findeStarter(v, starterId);
-    if (starter && einheitlich && starter->globaleNummer > 0 && startnummerFrei(v, t, starter->globaleNummer, starterId))
-        return starter->globaleNummer;
-    if (!jeTurnier)
-        for (const Turnier &x : v.turniere)
-            if (const Meldung *m = gleicherNummernkreis(v, x, t) ? meldungVon(x, starterId) : nullptr;
-                m && m->startnummer > 0 && startnummerFrei(v, t, m->startnummer, starterId))
-                return m->startnummer;
+    if (const int n = getrageneNummer(v, t, starter, starterId))
+        return n;
 
     const StarterArt art = starter ? starter->art : StarterArt::Paar;
     const bool wdsf = verbandDesTurniers(t) == Verband::WDSF || tanztWdsfTurnier(v, t, starterId);
     // Umgemeldet: die gemerkte Nummer (meldeAb), sie ist vielleicht schon gedruckt.
-    if (const int alt = starter && !einheitlich && !jeTurnier ? starter->globaleNummer : 0;
+    if (const int alt = starter && v.startnummernModus == StartnummernModus::JeTag ? starter->globaleNummer : 0;
         alt > 0 && (!wdsf || imWdsfBereich(alt)) && startnummerFrei(v, t, alt, starterId))
         return alt;
     const std::set<int> vergeben = vergebeneNummern(v, t, art);
     if (wdsf)
         if (const int n = freieWdsfNummer(v, t, starterId, vergeben))
             return n;
-    const bool getrennt = v.startnummernWdsfZuerst && !jeTurnier;
+    const bool getrennt = v.startnummernWdsfZuerst && v.startnummernModus != StartnummernModus::JeTurnier;
     const bool abUebrige = getrennt && kreisHatWdsf(v, t, art);
     if (v.startnummernDreistellig && !abUebrige)
         if (const int n = freiIn(v, t, starterId, vergeben, kDreistelligVon, kDreistelligBis))
@@ -520,52 +527,78 @@ std::string wdsfNummernHinweis(const Veranstaltung &v, const Turnier &t)
     return text + " " + (frei > 0 ? satz("Nächste freie Nummer: %1.", frei) : satz("Dort ist keine Nummer mehr frei."));
 }
 
+namespace {
+
+// Nummern dieses Turniers gegen die der anderen im selben Nummernkreis.
+class Nummernabgleich
+{
+public:
+    Nummernabgleich(const Veranstaltung &v, const Turnier &t) : m_v(v)
+    {
+        for (const Starter &s : v.starter)
+            m_arten.emplace(s.id, s.art);
+        for (const Meldung &m : t.meldungen)
+            if (m.startnummer > 0) {
+                m_nummerVon.emplace(m.starterId, m.startnummer);
+                m_starterMit.emplace(std::pair(artVon(m.starterId), m.startnummer), m.starterId);
+            }
+        for (const Turnier &x : v.turniere)
+            if (&x != &t && gleicherNummernkreis(v, x, t))
+                for (const Meldung &m : x.meldungen)
+                    vergleiche(m);
+    }
+
+    std::vector<std::string> konflikte() const
+    {
+        std::vector<std::string> liste;
+        for (const auto &[id, nummern] : m_mehrere) {
+            std::vector<std::string> l;
+            for (int n : nummern)
+                l.push_back(std::to_string(n));
+            liste.push_back(satz("%1 hat die Nummern %2", nameVon(m_v, id), aufzaehlung(l, 4, ", ")));
+        }
+        for (const auto &[schluessel, starter] : m_geteilt) {
+            std::vector<std::string> l;
+            for (int id : starter)
+                l.push_back(nameVon(m_v, id));
+            liste.push_back(satz("Nr. %1 tragen %2", schluessel.first, aufzaehlung(l, 4, "; ")));
+        }
+        return liste;
+    }
+
+private:
+    StarterArt artVon(int id) const
+    {
+        const auto a = m_arten.find(id);
+        return a == m_arten.end() ? StarterArt::Paar : a->second;
+    }
+
+    void vergleiche(const Meldung &m)
+    {
+        if (m.startnummer <= 0)
+            return;
+        if (const auto n = m_nummerVon.find(m.starterId); n != m_nummerVon.end() && n->second != m.startnummer)
+            m_mehrere[m.starterId].insert({n->second, m.startnummer});
+        const StarterArt art = artVon(m.starterId);
+        if (const auto s = m_starterMit.find(std::pair(art, m.startnummer)); s != m_starterMit.end() && s->second != m.starterId)
+            m_geteilt[{m.startnummer, art}].insert({s->second, m.starterId});
+    }
+
+    const Veranstaltung &m_v;
+    std::map<int, StarterArt> m_arten;
+    std::map<int, int> m_nummerVon; // Starter dieses Turniers → Nummer
+    std::map<std::pair<StarterArt, int>, int> m_starterMit;
+    std::map<int, std::set<int>> m_mehrere;                        // Starter → seine Nummern
+    std::map<std::pair<int, StarterArt>, std::set<int>> m_geteilt; // Nummer, Art → Starter
+};
+
+} // namespace
+
 std::string nummernkonfliktHinweis(const Veranstaltung &v, const Turnier &t)
 {
     if (v.startnummernModus == StartnummernModus::JeTurnier)
         return {};
-    std::map<int, int> nummerVon; // Starter dieses Turniers → Nummer
-    std::map<std::pair<StarterArt, int>, int> starterMit;
-    std::map<int, StarterArt> arten;
-    for (const Starter &s : v.starter)
-        arten.emplace(s.id, s.art);
-    const auto artVon = [&](int id) {
-        const auto a = arten.find(id);
-        return a == arten.end() ? StarterArt::Paar : a->second;
-    };
-    for (const Meldung &m : t.meldungen)
-        if (m.startnummer > 0) {
-            nummerVon.emplace(m.starterId, m.startnummer);
-            starterMit.emplace(std::pair(artVon(m.starterId), m.startnummer), m.starterId);
-        }
-    std::map<int, std::set<int>> mehrere;   // Starter → seine Nummern
-    std::map<std::pair<int, StarterArt>, std::set<int>> geteilt; // Nummer, Art → Starter
-    for (const Turnier &x : v.turniere) {
-        if (&x == &t || !gleicherNummernkreis(v, x, t))
-            continue;
-        for (const Meldung &m : x.meldungen) {
-            if (m.startnummer <= 0)
-                continue;
-            if (const auto n = nummerVon.find(m.starterId); n != nummerVon.end() && n->second != m.startnummer)
-                mehrere[m.starterId].insert({n->second, m.startnummer});
-            const StarterArt art = artVon(m.starterId);
-            if (const auto s = starterMit.find(std::pair(art, m.startnummer)); s != starterMit.end() && s->second != m.starterId)
-                geteilt[{m.startnummer, art}].insert({s->second, m.starterId});
-        }
-    }
-    std::vector<std::string> liste;
-    for (const auto &[id, nummern] : mehrere) {
-        std::vector<std::string> l;
-        for (int n : nummern)
-            l.push_back(std::to_string(n));
-        liste.push_back(satz("%1 hat die Nummern %2", nameVon(v, id), aufzaehlung(l, 4, ", ")));
-    }
-    for (const auto &[schluessel, starter] : geteilt) {
-        std::vector<std::string> l;
-        for (int id : starter)
-            l.push_back(nameVon(v, id));
-        liste.push_back(satz("Nr. %1 tragen %2", schluessel.first, aufzaehlung(l, 4, "; ")));
-    }
+    const std::vector<std::string> liste = Nummernabgleich(v, t).konflikte();
     if (liste.empty())
         return {};
     const std::string text = aufzaehlung(liste, 4, " · ");
@@ -586,63 +619,91 @@ bool nummerStehtFest(const Veranstaltung &v, const Turnier &t, int starterId)
     });
 }
 
-Nummernvergabe vergebeStartnummern(Veranstaltung &v)
-{
-    Nummernvergabe e;
-    const bool einheitlich = v.startnummernModus == StartnummernModus::Einheitlich;
-    const bool jeTurnier = v.startnummernModus == StartnummernModus::JeTurnier;
+namespace {
 
-    // Turniere gemeinsamer Reichweite, in der Reihenfolge des Programms.
-    std::vector<std::pair<std::string, std::vector<int>>> gruppen;
+struct Teilnahme {
+    std::vector<int> turniere;
+    bool wdsf = false;
+    std::set<int> feste; // Nummern, die bleiben; mehr als eine ist ein Widerspruch
+    int fest() const { return feste.empty() ? 0 : *feste.begin(); }
+};
+
+// Turniere gemeinsamer Reichweite, in der Reihenfolge des Programms.
+using Nummerngruppen = std::vector<std::pair<std::string, std::vector<int>>>;
+
+Nummerngruppen nummerngruppen(const Veranstaltung &v)
+{
+    Nummerngruppen gruppen;
     for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
-        const std::string schluessel = einheitlich ? std::string()
-                                       : jeTurnier ? std::to_string(i)
-                                                   : nummerntag(v, v.turniere[static_cast<size_t>(i)]);
+        const std::string schluessel = v.startnummernModus == StartnummernModus::Einheitlich ? std::string()
+                                       : v.startnummernModus == StartnummernModus::JeTurnier ? std::to_string(i)
+                                                                                             : nummerntag(v, v.turniere[static_cast<size_t>(i)]);
         const auto g = std::find_if(gruppen.begin(), gruppen.end(), [&](const auto &x) { return x.first == schluessel; });
         if (g == gruppen.end())
             gruppen.push_back({schluessel, {i}});
         else
             g->second.push_back(i);
     }
+    return gruppen;
+}
 
-    std::map<std::pair<int, int>, int> neu; // Turnier, Starter → Nummer
-    std::map<int, int> global;
-    for (const auto &[schluessel, indizes] : gruppen) {
-        struct Teilnahme {
-            std::vector<int> turniere;
-            bool wdsf = false;
-            std::set<int> feste; // Nummern, die bleiben; mehr als eine ist ein Widerspruch
-            int fest() const { return feste.empty() ? 0 : *feste.begin(); }
-        };
-        std::map<int, Teilnahme> teilnahmen;
+// Vergibt die Nummern einer Gruppe. Ein Fehlertext heißt: Nichts davon gilt.
+class Gruppenvergabe
+{
+public:
+    Gruppenvergabe(const Veranstaltung &v, const std::string &schluessel, const std::vector<int> &indizes)
+        : m_v(v), m_einheitlich(v.startnummernModus == StartnummernModus::Einheitlich), m_jeTurnier(v.startnummernModus == StartnummernModus::JeTurnier),
+          m_schluessel(schluessel), m_indizes(indizes)
+    {
         for (int i : indizes) {
             const Turnier &t = v.turniere[static_cast<size_t>(i)];
             for (const Meldung &m : t.meldungen) {
-                Teilnahme &x = teilnahmen[m.starterId];
+                Teilnahme &x = m_teilnahmen[m.starterId];
                 x.turniere.push_back(i);
                 x.wdsf = x.wdsf || wdsfMeldung(v, t, m);
                 if (stehtFest(t, m))
                     x.feste.insert(m.startnummer);
             }
         }
-        std::map<StarterArt, std::set<int>> belegt;
-        std::map<int, std::set<int>> belegtImTurnier;
-        const auto trageEin = [&](const Starter &s, const Teilnahme &x, int nummer) {
-            belegt[s.art].insert(nummer);
-            for (int i : x.turniere) {
-                belegtImTurnier[i].insert(nummer);
-                neu[{i, s.id}] = nummer;
-            }
-            if (einheitlich)
-                global[s.id] = nummer;
-        };
-        // Erst alles, was bleibt, damit keine neue Nummer darauf fällt.
+    }
+
+    std::string vergib()
+    {
+        if (const std::vector<std::string> widerspruch = uebernimmFeste(); !widerspruch.empty())
+            return satz("Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: %1. Bitte diese "
+                        "Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.",
+                        aufzaehlung(widerspruch, 5, "; "));
+        std::vector<StarterArt> arten{StarterArt::Paar, StarterArt::Einzel, StarterArt::Team};
+        if (m_jeTurnier)
+            arten.resize(1); // ein Kreis für alle
+        for (const StarterArt art : arten)
+            if (std::string fehler = vergibKreis(art); !fehler.empty())
+                return fehler;
+        return {};
+    }
+
+    std::vector<Nummernkreisergebnis> kreise;
+    std::map<std::pair<int, int>, int> neu; // Turnier, Starter → Nummer
+
+private:
+    using Liste = std::vector<std::pair<const Starter *, const Teilnahme *>>;
+
+    void trageEin(const Starter &s, const Teilnahme &x, int nummer)
+    {
+        m_belegt[s.art].insert(nummer);
+        for (int i : x.turniere) {
+            m_belegtImTurnier[i].insert(nummer);
+            neu[{i, s.id}] = nummer;
+        }
+    }
+
+    // Erst alles, was bleibt, damit keine neue Nummer darauf fällt.
+    std::vector<std::string> uebernimmFeste()
+    {
         std::vector<std::string> widerspruch;
-        std::map<std::pair<int, int>, int> besitzer; // Turnier, Nummer → Starter
-        std::map<std::pair<StarterArt, int>, int> besitzerJeArt;
-        for (const Starter &s : v.starter) {
-            const auto x = teilnahmen.find(s.id);
-            if (x == teilnahmen.end() || x->second.feste.empty())
+        for (const Starter &s : m_v.starter) {
+            const auto x = m_teilnahmen.find(s.id);
+            if (x == m_teilnahmen.end() || x->second.feste.empty())
                 continue;
             if (x->second.feste.size() > 1) {
                 std::vector<std::string> nummern;
@@ -652,101 +713,135 @@ Nummernvergabe vergebeStartnummern(Veranstaltung &v)
                 continue;
             }
             const int nummer = x->second.fest();
-            int anderer = jeTurnier ? 0 : besitzerJeArt.emplace(std::pair(s.art, nummer), s.id).first->second;
-            for (int i : x->second.turniere)
-                if (const int b = besitzer.emplace(std::pair(i, nummer), s.id).first->second; b != s.id)
-                    anderer = b;
+            const int anderer = andererBesitzer(s, x->second, nummer);
             if (anderer != 0 && anderer != s.id) {
-                widerspruch.push_back(satz("Nr. %1 tragen %2 und %3", nummer, nameVon(v, anderer), anzeigename(s)));
+                widerspruch.push_back(satz("Nr. %1 tragen %2 und %3", nummer, nameVon(m_v, anderer), anzeigename(s)));
                 continue;
             }
             trageEin(s, x->second, nummer);
         }
-        if (!widerspruch.empty()) {
+        return widerspruch;
+    }
+
+    int andererBesitzer(const Starter &s, const Teilnahme &x, int nummer)
+    {
+        int anderer = m_jeTurnier ? 0 : m_besitzerJeArt.emplace(std::pair(s.art, nummer), s.id).first->second;
+        for (int i : x.turniere)
+            if (const int b = m_besitzer.emplace(std::pair(i, nummer), s.id).first->second; b != s.id)
+                anderer = b;
+        return anderer;
+    }
+
+    std::string vergibKreis(StarterArt art)
+    {
+        Nummernkreisergebnis k;
+        k.art = art;
+        if (m_jeTurnier)
+            k.turnier = m_indizes.front();
+        else if (!m_einheitlich)
+            k.tag = m_schluessel;
+        Liste wdsf, uebrige, alle;
+        for (const Starter &s : m_v.starter) {
+            const auto x = m_teilnahmen.find(s.id);
+            if (x == m_teilnahmen.end() || (!m_jeTurnier && s.art != art))
+                continue;
+            (x->second.wdsf ? wdsf : uebrige).emplace_back(&s, &x->second);
+            alle.emplace_back(&s, &x->second);
+        }
+        if (alle.empty())
+            return {};
+        if (m_v.startnummernWdsfZuerst && !m_jeTurnier && !wdsf.empty()) {
+            if (const int offen = vergibListe(k, wdsf, beginn(art, wdsf, kWdsfStartnummerVon), kWdsfStartnummerBis); offen > 0)
+                return satz("%1 Starter tanzen WDSF-Turniere, das sind %2 mehr, als Nummern von %3 bis %4 frei sind.",
+                            static_cast<int>(wdsf.size()), offen, kWdsfStartnummerVon, kWdsfStartnummerBis)
+                       + " "
+                       + (m_einheitlich ? satz("Abhilfe: unter „Veranstaltung“ die Nummern je Turniertag oder je Turnier vergeben.")
+                                        : satz("Abhilfe: unter „Veranstaltung“ die Nummern je Turnier vergeben."));
+            vergibListe(k, uebrige, std::max(1, m_v.startnummernUebrigeAb), kStartnummerMax);
+        } else {
+            vergibListe(k, alle, beginn(art, alle, wdsf.empty() ? 1 : kWdsfStartnummerVon), kStartnummerMax);
+        }
+        kreise.push_back(k);
+        return {};
+    }
+
+    bool frei(const Starter &s, const Teilnahme &x, int nummer)
+    {
+        return !m_belegt[s.art].count(nummer)
+               && std::none_of(x.turniere.begin(), x.turniere.end(), [&](int i) { return m_belegtImTurnier[i].count(nummer) > 0; });
+    }
+
+    // Rückgabe: wie viele keine Nummer bekommen haben.
+    int vergibListe(Nummernkreisergebnis &k, const Liste &liste, int ab, int bis)
+    {
+        int n = ab, offen = 0;
+        for (const auto &[s, x] : liste) {
+            int nummer = x->fest();
+            const bool bleibt = nummer > 0;
+            if (bleibt) {
+                ++k.behalten;
+            } else {
+                while (n <= bis && !frei(*s, *x, n))
+                    ++n;
+                if (n > bis) {
+                    ++offen;
+                    continue;
+                }
+                nummer = n++;
+                trageEin(*s, *x, nummer);
+            }
+            nimmAuf(x->wdsf ? k.wdsf : k.uebrige, nummer, !bleibt);
+        }
+        return offen;
+    }
+
+    // Auf Wunsch ab 100, sofern alle ohne feste Nummer bis 999 Platz haben; sonst ab `sonst`.
+    int beginn(StarterArt art, const Liste &liste, int sonst)
+    {
+        if (!m_v.startnummernDreistellig)
+            return sonst;
+        std::set<int> besetzt = m_belegt[art];
+        int gesucht = 0;
+        for (const auto &[s, x] : liste) {
+            gesucht += x->fest() > 0 ? 0 : 1;
+            for (int i : x->turniere)
+                besetzt.insert(m_belegtImTurnier[i].begin(), m_belegtImTurnier[i].end());
+        }
+        const auto belegte = std::distance(besetzt.lower_bound(kDreistelligVon), besetzt.upper_bound(kDreistelligBis));
+        return gesucht <= kDreistelligBis - kDreistelligVon + 1 - belegte ? kDreistelligVon : sonst;
+    }
+
+    const Veranstaltung &m_v;
+    const bool m_einheitlich, m_jeTurnier;
+    const std::string &m_schluessel;
+    const std::vector<int> &m_indizes;
+    std::map<int, Teilnahme> m_teilnahmen;
+    std::map<StarterArt, std::set<int>> m_belegt;
+    std::map<int, std::set<int>> m_belegtImTurnier;
+    std::map<std::pair<int, int>, int> m_besitzer; // Turnier, Nummer → Starter
+    std::map<std::pair<StarterArt, int>, int> m_besitzerJeArt;
+};
+
+} // namespace
+
+Nummernvergabe vergebeStartnummern(Veranstaltung &v)
+{
+    Nummernvergabe e;
+    std::map<std::pair<int, int>, int> neu; // Turnier, Starter → Nummer
+    std::map<int, int> global;
+    for (const auto &[schluessel, indizes] : nummerngruppen(v)) {
+        Gruppenvergabe g(v, schluessel, indizes);
+        if (std::string fehler = g.vergib(); !fehler.empty()) {
             e.kreise.clear();
-            e.fehler = satz("Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: %1. Bitte diese "
-                            "Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.",
-                            aufzaehlung(widerspruch, 5, "; "));
+            e.fehler = std::move(fehler);
             return e;
         }
-
-        std::vector<StarterArt> arten{StarterArt::Paar, StarterArt::Einzel, StarterArt::Team};
-        if (jeTurnier)
-            arten.resize(1); // ein Kreis für alle
-        for (const StarterArt art : arten) {
-            Nummernkreisergebnis k;
-            k.art = art;
-            if (jeTurnier)
-                k.turnier = indizes.front();
-            else if (!einheitlich)
-                k.tag = schluessel;
-            std::vector<std::pair<const Starter *, const Teilnahme *>> wdsf, uebrige, alle;
-            for (const Starter &s : v.starter) {
-                const auto x = teilnahmen.find(s.id);
-                if (x == teilnahmen.end() || (!jeTurnier && s.art != art))
-                    continue;
-                (x->second.wdsf ? wdsf : uebrige).emplace_back(&s, &x->second);
-                alle.emplace_back(&s, &x->second);
-            }
-            if (alle.empty())
-                continue;
-            const auto vergib = [&](const auto &liste, int ab, int bis) {
-                int n = ab, offen = 0;
-                for (const auto &[s, x] : liste) {
-                    int nummer = x->fest();
-                    const bool bleibt = nummer > 0;
-                    if (bleibt) {
-                        ++k.behalten;
-                    } else {
-                        const auto frei = [&](int z) {
-                            return !belegt[s->art].count(z) && std::none_of(x->turniere.begin(), x->turniere.end(), [&](int i) {
-                                return belegtImTurnier[i].count(z) > 0;
-                            });
-                        };
-                        while (n <= bis && !frei(n))
-                            ++n;
-                        if (n > bis) {
-                            ++offen;
-                            continue;
-                        }
-                        nummer = n++;
-                        trageEin(*s, *x, nummer);
-                    }
-                    nimmAuf(x->wdsf ? k.wdsf : k.uebrige, nummer, !bleibt);
-                }
-                return offen;
-            };
-            // Auf Wunsch ab 100, sofern alle ohne feste Nummer bis 999 Platz haben; sonst ab `sonst`.
-            const auto beginn = [&](const auto &liste, int sonst) {
-                if (!v.startnummernDreistellig)
-                    return sonst;
-                std::set<int> besetzt = belegt[art];
-                int gesucht = 0;
-                for (const auto &[s, x] : liste) {
-                    gesucht += x->fest() > 0 ? 0 : 1;
-                    for (int i : x->turniere)
-                        besetzt.insert(belegtImTurnier[i].begin(), belegtImTurnier[i].end());
-                }
-                const auto belegte = std::distance(besetzt.lower_bound(kDreistelligVon), besetzt.upper_bound(kDreistelligBis));
-                return gesucht <= kDreistelligBis - kDreistelligVon + 1 - belegte ? kDreistelligVon : sonst;
-            };
-            if (v.startnummernWdsfZuerst && !jeTurnier && !wdsf.empty()) {
-                if (const int offen = vergib(wdsf, beginn(wdsf, kWdsfStartnummerVon), kWdsfStartnummerBis); offen > 0) {
-                    e.kreise.clear();
-                    e.fehler = satz("%1 Starter tanzen WDSF-Turniere, das sind %2 mehr, als Nummern von %3 bis %4 frei sind.",
-                                    static_cast<int>(wdsf.size()), offen, kWdsfStartnummerVon, kWdsfStartnummerBis)
-                               + " "
-                               + (einheitlich ? satz("Abhilfe: unter „Veranstaltung“ die Nummern je Turniertag oder je Turnier vergeben.")
-                                              : satz("Abhilfe: unter „Veranstaltung“ die Nummern je Turnier vergeben."));
-                    return e;
-                }
-                vergib(uebrige, std::max(1, v.startnummernUebrigeAb), kStartnummerMax);
-            } else {
-                vergib(alle, beginn(alle, wdsf.empty() ? 1 : kWdsfStartnummerVon), kStartnummerMax);
-            }
-            e.kreise.push_back(k);
-        }
+        e.kreise.insert(e.kreise.end(), g.kreise.begin(), g.kreise.end());
+        neu.insert(g.neu.begin(), g.neu.end());
     }
+    if (v.startnummernModus == StartnummernModus::Einheitlich)
+        for (const auto &[schluessel, nummer] : neu)
+            global[schluessel.second] = nummer;
 
     for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i)
         for (Meldung &m : v.turniere[static_cast<size_t>(i)].meldungen)

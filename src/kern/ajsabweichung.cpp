@@ -81,93 +81,128 @@ std::string ajsDifferenzText(int h)
     return (h > 0 ? "+" : h < 0 ? "−" : "") + ajsWertText(std::abs(h));
 }
 
-AjsAbweichungen ajsAbweichungen(const Veranstaltung &v, const Turnier &t, const AjsAbweichungsschwellen &schwellen)
+namespace {
+
+class Ajsvergleich
 {
-    AjsAbweichungen e;
-    std::vector<AjsAuswertung> auswertungen;
-    for (std::size_t ri = 0; ri < t.runden.size(); ++ri) {
-        if (!istAjsRunde(t.runden[ri]))
-            continue;
-        AjsAuswertung a = werteAjsRunde(t, t.runden[ri]);
-        if (a.auswertbar) {
-            e.runden.push_back(static_cast<int>(ri));
-            auswertungen.push_back(std::move(a));
-        } else {
-            e.offen.push_back(static_cast<int>(ri));
+public:
+    Ajsvergleich(const Veranstaltung &v, const Turnier &t, const AjsAbweichungsschwellen &schwellen) : m_v(v), m_t(t), m_schwellen(schwellen) {}
+
+    AjsAbweichungen rechne()
+    {
+        sammleRunden();
+        if (m_e.runden.empty())
+            return std::move(m_e);
+        sammlePaare();
+        for (int id : wertungsrichter())
+            m_e.richter.push_back(vergleicheRichter(id));
+        sortiereNachKennung();
+        return std::move(m_e);
+    }
+
+private:
+    using Summen = std::vector<std::vector<Summe>>; // [Paar][Runde]
+
+    const AjsRunde &ajs(int ri) const { return m_t.runden[static_cast<std::size_t>(ri)].ajs; }
+
+    void sammleRunden()
+    {
+        for (std::size_t ri = 0; ri < m_t.runden.size(); ++ri) {
+            if (!istAjsRunde(m_t.runden[ri]))
+                continue;
+            AjsAuswertung a = werteAjsRunde(m_t, m_t.runden[ri]);
+            if (a.auswertbar) {
+                m_e.runden.push_back(static_cast<int>(ri));
+                m_auswertungen.push_back(std::move(a));
+            } else {
+                m_e.offen.push_back(static_cast<int>(ri));
+            }
         }
     }
-    if (e.runden.empty())
-        return e;
 
     // Paare in Reihenfolge des Turniers; ohne Platz (Disqualifikation) am Ende.
-    std::map<int, Platzbereich> plaetze;
-    for (const Ergebniszeile &z : gesamtergebnisImTurnier(t, regelnDesTurniers(v, t)).zeilen)
-        plaetze[z.startnummer] = z.platz;
-    std::vector<int> nummern;
-    for (const AjsAuswertung &a : auswertungen)
-        for (const AjsPaarergebnis &p : a.paare)
-            if (std::find(nummern.begin(), nummern.end(), p.startnummer) == nummern.end() && !nieGestartet(t, p.startnummer))
-                nummern.push_back(p.startnummer);
-    std::sort(nummern.begin(), nummern.end(), [&](int x, int y) {
-        const Platzbereich &a = plaetze[x], &b = plaetze[y];
-        if (a.ohnePlatz() != b.ohnePlatz())
-            return b.ohnePlatz();
-        return a.von != b.von ? a.von < b.von : x < y;
-    });
+    void sammlePaare()
+    {
+        for (const Ergebniszeile &z : gesamtergebnisImTurnier(m_t, regelnDesTurniers(m_v, m_t)).zeilen)
+            m_plaetze[z.startnummer] = z.platz;
+        for (const AjsAuswertung &a : m_auswertungen)
+            for (const AjsPaarergebnis &p : a.paare)
+                if (std::find(m_nummern.begin(), m_nummern.end(), p.startnummer) == m_nummern.end() && !nieGestartet(m_t, p.startnummer))
+                    m_nummern.push_back(p.startnummer);
+        std::sort(m_nummern.begin(), m_nummern.end(), [&](int x, int y) {
+            const Platzbereich &a = m_plaetze[x], &b = m_plaetze[y];
+            if (a.ohnePlatz() != b.ohnePlatz())
+                return b.ohnePlatz();
+            return a.von != b.von ? a.von < b.von : x < y;
+        });
+    }
 
-    std::set<int> ids;
-    for (int ri : e.runden)
-        for (const auto &g : t.runden[static_cast<std::size_t>(ri)].ajs.gruppen)
-            for (int id : g)
-                if (!ajsAusgefallen(t.runden[static_cast<std::size_t>(ri)].ajs, id))
-                    ids.insert(id);
+    std::set<int> wertungsrichter() const
+    {
+        std::set<int> ids;
+        for (int ri : m_e.runden)
+            for (const auto &g : ajs(ri).gruppen)
+                for (int id : g)
+                    if (!ajsAusgefallen(ajs(ri), id))
+                        ids.insert(id);
+        return ids;
+    }
 
-    for (int id : ids) {
+    AjsAbweichungsrichter vergleicheRichter(int id)
+    {
         AjsAbweichungsrichter r;
         r.wertungsrichterId = id;
-        if (const Wertungsrichter *w = findeWertungsrichter(v, id))
+        if (const Wertungsrichter *w = findeWertungsrichter(m_v, id))
             r.nation = w->verein.nation;
         const std::string land = nationsschluessel(r.nation);
-        e.nationFehlt = e.nationFehlt || land.empty();
-        for (int ri : e.runden) {
-            const AjsRunde &a = t.runden[static_cast<std::size_t>(ri)].ajs;
-            const int g = ajsAusgefallen(a, id) ? -1 : ajsGruppeVon(a, id);
-            r.gruppen.push_back(g < 0 ? std::string() : a.regeln.gruppen[static_cast<std::size_t>(g)]);
+        m_e.nationFehlt = m_e.nationFehlt || land.empty();
+        for (int ri : m_e.runden) {
+            const int g = ajsAusgefallen(ajs(ri), id) ? -1 : ajsGruppeVon(ajs(ri), id);
+            r.gruppen.push_back(g < 0 ? std::string() : ajs(ri).regeln.gruppen[static_cast<std::size_t>(g)]);
         }
-
-        // summen[Paar][Runde]
-        std::vector<std::vector<Summe>> summen(nummern.size(), std::vector<Summe>(e.runden.size()));
-        for (std::size_t pi = 0; pi < nummern.size(); ++pi) {
+        Summen summen(m_nummern.size(), std::vector<Summe>(m_e.runden.size()));
+        for (std::size_t pi = 0; pi < m_nummern.size(); ++pi) {
             AjsAbweichungspaar p;
-            p.startnummer = nummern[pi];
-            p.platz = plaetze[p.startnummer];
-            if (const Starter *s = starterMitNummer(v, t, p.startnummer))
+            p.startnummer = m_nummern[pi];
+            p.platz = m_plaetze[p.startnummer];
+            if (const Starter *s = starterMitNummer(m_v, m_t, p.startnummer))
                 p.nation = s->verein.nation;
-            e.nationFehlt = e.nationFehlt || nationsschluessel(p.nation).empty();
+            m_e.nationFehlt = m_e.nationFehlt || nationsschluessel(p.nation).empty();
             p.eigeneNation = !land.empty() && nationsschluessel(p.nation) == land;
-            for (std::size_t k = 0; k < e.runden.size(); ++k)
-                for (const AjsPaarergebnis &x : auswertungen[k].paare) {
-                    if (x.startnummer != p.startnummer)
-                        continue;
-                    for (std::size_t ti = 0; ti < x.taenze.size(); ++ti) {
-                        AjsAbweichungstanz tanz{e.runden[k], static_cast<int>(ti), werteIn(x.taenze[ti], id, ajsMitSkating(t.runden[static_cast<std::size_t>(e.runden[k])].ajs.regeln))};
-                        for (const AjsAbweichungswert &w : tanz.werte) {
-                            ++r.wertungen;
-                            r.gestrichen += w.gestrichen;
-                            if (w.vergleichbar)
-                                summen[pi][k] += {static_cast<long long>(w.gewicht) * (2 * w.wert - w.vergleich2),
-                                                  static_cast<long long>(w.gewicht) * w.wert,
-                                                  static_cast<long long>(w.gewicht) * w.vergleich2, w.gewicht};
-                        }
-                        p.taenze.push_back(std::move(tanz));
-                    }
-                }
+            for (std::size_t k = 0; k < m_e.runden.size(); ++k)
+                sammleWerte(r, p, summen[pi][k], k);
             r.paare.push_back(std::move(p));
         }
+        bereinige(r, summen);
+        return r;
+    }
 
-        // Niveau je Runde: Median der Paardifferenzen.
-        std::vector<long long> niveau(e.runden.size(), 0);
-        for (std::size_t k = 0; k < e.runden.size(); ++k) {
+    void sammleWerte(AjsAbweichungsrichter &r, AjsAbweichungspaar &p, Summe &summe, std::size_t k) const
+    {
+        const bool skating = ajsMitSkating(ajs(m_e.runden[k]).regeln);
+        for (const AjsPaarergebnis &x : m_auswertungen[k].paare) {
+            if (x.startnummer != p.startnummer)
+                continue;
+            for (std::size_t ti = 0; ti < x.taenze.size(); ++ti) {
+                AjsAbweichungstanz tanz{m_e.runden[k], static_cast<int>(ti), werteIn(x.taenze[ti], r.wertungsrichterId, skating)};
+                for (const AjsAbweichungswert &w : tanz.werte) {
+                    ++r.wertungen;
+                    r.gestrichen += w.gestrichen;
+                    if (w.vergleichbar)
+                        summe += {static_cast<long long>(w.gewicht) * (2 * w.wert - w.vergleich2),
+                                  static_cast<long long>(w.gewicht) * w.wert,
+                                  static_cast<long long>(w.gewicht) * w.vergleich2, w.gewicht};
+                }
+                p.taenze.push_back(std::move(tanz));
+            }
+        }
+    }
+
+    // Niveau je Runde: Median der Paardifferenzen.
+    std::vector<long long> niveauJeRunde(const Summen &summen) const
+    {
+        std::vector<long long> niveau(m_e.runden.size(), 0);
+        for (std::size_t k = 0; k < niveau.size(); ++k) {
             std::vector<long long> d;
             for (const auto &s : summen)
                 if (s[k].n > 0)
@@ -175,13 +210,18 @@ AjsAbweichungen ajsAbweichungen(const Veranstaltung &v, const Turnier &t, const 
             if (static_cast<int>(d.size()) >= kAjsNiveauMindestensPaare)
                 niveau[k] = rundeHalbWeg(median2(d), 2);
         }
+        return niveau;
+    }
 
+    void bereinige(AjsAbweichungsrichter &r, const Summen &summen) const
+    {
+        const std::vector<long long> niveau = niveauJeRunde(summen);
         long long niveauSumme = 0, anzahl = 0, eigeneSumme = 0;
-        for (std::size_t pi = 0; pi < nummern.size(); ++pi) {
+        for (std::size_t pi = 0; pi < m_nummern.size(); ++pi) {
             AjsAbweichungspaar &p = r.paare[pi];
             Summe s;
             long long abzug = 0;
-            for (std::size_t k = 0; k < e.runden.size(); ++k) {
+            for (std::size_t k = 0; k < niveau.size(); ++k) {
                 s += summen[pi][k];
                 abzug += niveau[k] * summen[pi][k].n;
             }
@@ -195,7 +235,7 @@ AjsAbweichungen ajsAbweichungen(const Veranstaltung &v, const Turnier &t, const 
             p.differenz = hundertstel(rundeHalbWeg(s.diff2 * kFein, 2 * s.n));
             const long long rest = rundeHalbWeg(s.diff2 * kFein - 2 * abzug, 2 * s.n);
             p.bereinigt = hundertstel(rest);
-            p.stufe = ajsAbweichungsstufe(p.bereinigt, schwellen);
+            p.stufe = ajsAbweichungsstufe(p.bereinigt, m_schwellen);
             r.auffaellig += p.stufe > 0;
             if (r.groesste < 0 || std::abs(p.bereinigt) > std::abs(r.paare[static_cast<std::size_t>(r.groesste)].bereinigt))
                 r.groesste = static_cast<int>(pi);
@@ -208,17 +248,34 @@ AjsAbweichungen ajsAbweichungen(const Veranstaltung &v, const Turnier &t, const 
             r.niveau = hundertstel(rundeHalbWeg(niveauSumme, anzahl));
         if (r.eigenePaare > 0)
             r.eigeneDifferenz = hundertstel(rundeHalbWeg(eigeneSumme, r.eigenePaare));
-        e.richter.push_back(std::move(r));
     }
-    auto kennung = [&](int id) {
-        const Wertungsrichter *w = findeWertungsrichter(v, id);
-        return w ? w->kennung : std::string();
-    };
-    std::stable_sort(e.richter.begin(), e.richter.end(), [&](const auto &x, const auto &y) {
-        const std::string a = kennung(x.wertungsrichterId), b = kennung(y.wertungsrichterId);
-        return a.size() != b.size() ? a.size() < b.size() : a < b; // "Z" vor "AA"
-    });
-    return e;
+
+    void sortiereNachKennung()
+    {
+        const auto kennung = [&](int id) {
+            const Wertungsrichter *w = findeWertungsrichter(m_v, id);
+            return w ? w->kennung : std::string();
+        };
+        std::stable_sort(m_e.richter.begin(), m_e.richter.end(), [&](const auto &x, const auto &y) {
+            const std::string a = kennung(x.wertungsrichterId), b = kennung(y.wertungsrichterId);
+            return a.size() != b.size() ? a.size() < b.size() : a < b; // "Z" vor "AA"
+        });
+    }
+
+    const Veranstaltung &m_v;
+    const Turnier &m_t;
+    const AjsAbweichungsschwellen &m_schwellen;
+    AjsAbweichungen m_e;
+    std::vector<AjsAuswertung> m_auswertungen; // je Runde aus `runden`
+    std::map<int, Platzbereich> m_plaetze;
+    std::vector<int> m_nummern;
+};
+
+} // namespace
+
+AjsAbweichungen ajsAbweichungen(const Veranstaltung &v, const Turnier &t, const AjsAbweichungsschwellen &schwellen)
+{
+    return Ajsvergleich(v, t, schwellen).rechne();
 }
 
 } // namespace tz

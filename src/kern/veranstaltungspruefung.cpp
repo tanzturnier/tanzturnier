@@ -69,6 +69,11 @@ std::vector<const Person *> personen(const Starter &s)
     return l;
 }
 
+bool nameFehlt(const Starter &s)
+{
+    return s.art == StarterArt::Team ? s.teamname.empty() : personen(s).size() < (s.art == StarterArt::Paar ? 2U : 1U);
+}
+
 // Sicher dieselbe: an der Nummer erkannt, nicht nur am Namen.
 bool nummerGleich(const Person &a, const Person &b)
 {
@@ -190,15 +195,15 @@ private:
             melde(Schwere::Hinweis, satz("Fläche fehlt."));
     }
 
+    struct Gemeldet {
+        const Starter *s;
+        int nummer;
+    };
+
+    void meldeStarter(const Turnier &t, Schwere s, std::string text, Stelle wo = Stelle::Startliste) { dazu(t.id, Bereich::Starter, s, wo, std::move(text)); }
+
     void starter(const Turnier &t)
     {
-        const auto melde = [&](Schwere s, std::string text, Stelle wo = Stelle::Startliste, int id = 0) {
-            dazu(t.id, Bereich::Starter, s, wo, std::move(text), id);
-        };
-        struct Gemeldet {
-            const Starter *s;
-            int nummer;
-        };
         std::vector<Gemeldet> da;
         std::map<int, int> jeNummer, jeStarter;
         std::vector<int> unvollstaendig;
@@ -213,12 +218,28 @@ private:
                 ++jeNummer[m.startnummer];
             else
                 ++ohneNummer;
-            const std::size_t namen = personen(*s).size();
-            if (s->art == StarterArt::Team ? s->teamname.empty() : namen < (s->art == StarterArt::Paar ? 2U : 1U))
+            if (nameFehlt(*s))
                 unvollstaendig.push_back(m.startnummer);
         }
         umfang(Bereich::Starter).geprueft += static_cast<int>(da.size());
+        starterarten(t, da);
+        if (!unvollstaendig.empty())
+            meldeStarter(t, Schwere::Hinweis, satz("Name fehlt oder ist unvollständig: Nr. %1.", nummern(unvollstaendig)));
+        if (ohneNummer > 0)
+            meldeStarter(t, Schwere::Fehler,
+                         ohneNummer == 1 ? satz("Bei einem Starter fehlt die Startnummer.") : satz("Bei %1 Startern fehlt die Startnummer.", ohneNummer));
+        for (const auto &[nr, zahl] : jeNummer)
+            if (zahl > 1)
+                meldeStarter(t, Schwere::Fehler, satz("Startnummer %1 ist %2-mal vergeben.", nr, zahl));
+        for (const auto &[id, zahl] : jeStarter)
+            if (zahl > 1)
+                meldeStarter(t, Schwere::Fehler, satz("%1 steht %2-mal in der Startliste.", anzeigename(*findeStarter(m_v, id)), zahl));
+        for (const auto &[a, b] : mitGleicherPerson(da))
+            vergleicheMeldungen(t, da[a], da[b]);
+    }
 
+    void starterarten(const Turnier &t, const std::vector<Gemeldet> &da)
+    {
         // Solo, Paar oder Team? Das Regelwerk sagt es je Wettbewerbsart. Kennt es die Art nicht, gilt
         // ihr Name, wenn er Solo oder Team nennt; sonst wird nicht geraten, sondern gesagt, was offen ist.
         const Regelwerk &regeln = regelnDesTurniers(m_v, t);
@@ -233,46 +254,43 @@ private:
             if (const std::string x = turnierformHinweis(regeln, *w, t.turnierform); !x.empty())
                 dazu(t.id, Bereich::Regelwerk, Schwere::Hinweis, Stelle::Turnierdaten, x);
         const Schwere falsch = bekannt ? Schwere::Fehler : Schwere::Hinweis; // nur am Namen: kein sicherer Widerspruch
-        if (ableitbar) {
-            std::map<StarterArt, std::vector<int>> andere;
-            for (const Gemeldet &g : da)
-                if (g.s->art != soll)
-                    andere[g.s->art].push_back(g.nummer);
-            for (const auto &[art, l] : andere) {
-                if (l.size() == da.size()) { // alle: dann ist eher das Turnier falsch angelegt
-                    melde(falsch,
-                          soll == StarterArt::Paar     ? (art == StarterArt::Einzel ? satz("Paarturnier, aber alle Meldungen sind als Solo eingetragen. Wettbewerbsart prüfen.")
-                                                                                    : satz("Paarturnier, aber alle Meldungen sind als Team eingetragen. Wettbewerbsart prüfen."))
-                          : soll == StarterArt::Einzel ? (art == StarterArt::Paar ? satz("Soloturnier, aber alle Meldungen sind als Paar eingetragen. Wettbewerbsart prüfen.")
-                                                                                  : satz("Soloturnier, aber alle Meldungen sind als Team eingetragen. Wettbewerbsart prüfen."))
-                                                       : (art == StarterArt::Paar ? satz("Teamwettbewerb, aber alle Meldungen sind als Paar eingetragen. Wettbewerbsart prüfen.")
-                                                                                  : satz("Teamwettbewerb, aber alle Meldungen sind als Solo eingetragen. Wettbewerbsart prüfen.")),
-                          Stelle::Turnierdaten);
-                    continue;
-                }
-                const std::string nr = nummern(l);
-                melde(falsch,
-                      soll == StarterArt::Paar     ? (art == StarterArt::Einzel ? satz("Paarturnier, aber als Solo eingetragen: Nr. %1.", nr)
-                                                                                : satz("Paarturnier, aber als Team eingetragen: Nr. %1.", nr))
-                      : soll == StarterArt::Einzel ? (art == StarterArt::Paar ? satz("Soloturnier, aber als Paar eingetragen: Nr. %1.", nr)
-                                                                              : satz("Soloturnier, aber als Team eingetragen: Nr. %1.", nr))
-                                                   : (art == StarterArt::Paar ? satz("Teamwettbewerb, aber als Paar eingetragen: Nr. %1.", nr)
-                                                                              : satz("Teamwettbewerb, aber als Solo eingetragen: Nr. %1.", nr)));
-            }
-        }
-        if (!unvollstaendig.empty())
-            melde(Schwere::Hinweis, satz("Name fehlt oder ist unvollständig: Nr. %1.", nummern(unvollstaendig)));
-        if (ohneNummer > 0)
-            melde(Schwere::Fehler, ohneNummer == 1 ? satz("Bei einem Starter fehlt die Startnummer.") : satz("Bei %1 Startern fehlt die Startnummer.", ohneNummer));
-        for (const auto &[nr, zahl] : jeNummer)
-            if (zahl > 1)
-                melde(Schwere::Fehler, satz("Startnummer %1 ist %2-mal vergeben.", nr, zahl));
-        for (const auto &[id, zahl] : jeStarter)
-            if (zahl > 1)
-                melde(Schwere::Fehler, satz("%1 steht %2-mal in der Startliste.", anzeigename(*findeStarter(m_v, id)), zahl));
+        if (!ableitbar)
+            return;
+        std::map<StarterArt, std::vector<int>> andere;
+        for (const Gemeldet &g : da)
+            if (g.s->art != soll)
+                andere[g.s->art].push_back(g.nummer);
+        for (const auto &[art, l] : andere)
+            if (l.size() == da.size()) // alle: dann ist eher das Turnier falsch angelegt
+                meldeStarter(t, falsch, alleAnders(soll, art), Stelle::Turnierdaten);
+            else
+                meldeStarter(t, falsch, einigeAnders(soll, art, nummern(l)));
+    }
 
-        // Dieselbe Person in zwei Meldungen. Kandidaten über Nummer oder Name, sonst wäre es bei
-        // großen Feldern jeder gegen jeden.
+    static std::string alleAnders(StarterArt soll, StarterArt art)
+    {
+        return soll == StarterArt::Paar     ? (art == StarterArt::Einzel ? satz("Paarturnier, aber alle Meldungen sind als Solo eingetragen. Wettbewerbsart prüfen.")
+                                                                         : satz("Paarturnier, aber alle Meldungen sind als Team eingetragen. Wettbewerbsart prüfen."))
+               : soll == StarterArt::Einzel ? (art == StarterArt::Paar ? satz("Soloturnier, aber alle Meldungen sind als Paar eingetragen. Wettbewerbsart prüfen.")
+                                                                       : satz("Soloturnier, aber alle Meldungen sind als Team eingetragen. Wettbewerbsart prüfen."))
+                                            : (art == StarterArt::Paar ? satz("Teamwettbewerb, aber alle Meldungen sind als Paar eingetragen. Wettbewerbsart prüfen.")
+                                                                       : satz("Teamwettbewerb, aber alle Meldungen sind als Solo eingetragen. Wettbewerbsart prüfen."));
+    }
+
+    static std::string einigeAnders(StarterArt soll, StarterArt art, const std::string &nr)
+    {
+        return soll == StarterArt::Paar     ? (art == StarterArt::Einzel ? satz("Paarturnier, aber als Solo eingetragen: Nr. %1.", nr)
+                                                                         : satz("Paarturnier, aber als Team eingetragen: Nr. %1.", nr))
+               : soll == StarterArt::Einzel ? (art == StarterArt::Paar ? satz("Soloturnier, aber als Paar eingetragen: Nr. %1.", nr)
+                                                                       : satz("Soloturnier, aber als Team eingetragen: Nr. %1.", nr))
+                                            : (art == StarterArt::Paar ? satz("Teamwettbewerb, aber als Paar eingetragen: Nr. %1.", nr)
+                                                                       : satz("Teamwettbewerb, aber als Solo eingetragen: Nr. %1.", nr));
+    }
+
+    // Dieselbe Person in zwei Meldungen. Kandidaten über Nummer oder Name, sonst wäre es bei
+    // großen Feldern jeder gegen jeden.
+    static std::set<std::pair<std::size_t, std::size_t>> mitGleicherPerson(const std::vector<Gemeldet> &da)
+    {
         std::map<std::string, std::vector<std::size_t>> schluessel;
         for (std::size_t i = 0; i < da.size(); ++i)
             for (const Person *p : personen(*da[i].s)) {
@@ -290,25 +308,44 @@ private:
                 for (std::size_t b = a + 1; b < l.size(); ++b)
                     if (da[l[a]].s->id != da[l[b]].s->id)
                         paare.insert(std::minmax(l[a], l[b]));
-        for (const auto &[a, b] : paare) {
-            const auto pa = personen(*da[a].s), pb = personen(*da[b].s);
-            std::size_t gleich = 0, sicher = 0;
-            std::string name;
-            for (const Person *x : pa)
-                for (const Person *y : pb)
-                    if (gleichePerson(*x, *y)) {
-                        ++gleich;
-                        sicher += nummerGleich(*x, *y);
-                        name = x->vorname + " " + x->nachname;
-                    }
-            if (gleich == 0)
-                continue;
-            const std::string nr = nummern({da[a].nummer, da[b].nummer});
-            if (pa.size() == pb.size() && gleich == pa.size() && (gleich > 1 || sicher > 0))
-                melde(sicher == gleich ? Schwere::Fehler : Schwere::Hinweis, satz("%1 ist doppelt gemeldet: Nr. %2.", anzeigename(*da[a].s), nr));
-            else if (sicher > 0 || da[a].s->verein.name == da[b].s->verein.name) // nur am Namen: gleicher Verein
-                melde(Schwere::Hinweis, satz("%1 ist in zwei Meldungen eingetragen: Nr. %2.", name, nr));
+        return paare;
+    }
+
+    void vergleicheMeldungen(const Turnier &t, const Gemeldet &a, const Gemeldet &b)
+    {
+        const auto pa = personen(*a.s), pb = personen(*b.s);
+        std::size_t gleich = 0, sicher = 0;
+        std::string name;
+        for (const Person *x : pa)
+            for (const Person *y : pb)
+                if (gleichePerson(*x, *y)) {
+                    ++gleich;
+                    sicher += nummerGleich(*x, *y);
+                    name = x->vorname + " " + x->nachname;
+                }
+        if (gleich == 0)
+            return;
+        const std::string nr = nummern({a.nummer, b.nummer});
+        if (pa.size() == pb.size() && gleich == pa.size() && (gleich > 1 || sicher > 0))
+            meldeStarter(t, sicher == gleich ? Schwere::Fehler : Schwere::Hinweis, satz("%1 ist doppelt gemeldet: Nr. %2.", anzeigename(*a.s), nr));
+        else if (sicher > 0 || a.s->verein.name == b.s->verein.name) // nur am Namen: gleicher Verein
+            meldeStarter(t, Schwere::Hinweis, satz("%1 ist in zwei Meldungen eingetragen: Nr. %2.", name, nr));
+    }
+
+    static std::pair<Bereich, Stelle> wo(Startthema x)
+    {
+        switch (x) {
+        case Startthema::Turnierdaten:
+        case Startthema::Taenze: return {Bereich::Regelwerk, Stelle::Turnierdaten};
+        case Startthema::Meldungen: return {Bereich::Zulassung, Stelle::Startliste};
+        case Startthema::Startnummern: return {Bereich::Starter, Stelle::Startliste};
+        case Startthema::Anwesenheit:
+        case Startthema::Wertungsgericht: return {Bereich::Gericht, Stelle::Wertungsrichter};
+        case Startthema::Genehmigung: return {Bereich::Gericht, Stelle::Turnierfenster};
+        case Startthema::Turnierleitung: return {Bereich::Gericht, Stelle::Turnierleitung};
+        case Startthema::Kombination: return {Bereich::Regelwerk, Stelle::Turnierfenster};
         }
+        return {Bereich::Regelwerk, Stelle::Turnierdaten};
     }
 
     // Prüfung vor dem Start: dieselben Hindernisse und Hinweise wie im Turnierfenster.
@@ -319,21 +356,13 @@ private:
         Ablaufkontext k;
         k.wettbewerbsart = regelnDesTurniers(m_v, t).wettbewerbsart(t.wettbewerbsart.empty() ? "Einzel" : t.wettbewerbsart);
         k.sollWertungsrichter = besetzungssoll(m_v, t);
-        const auto wo = [](Startthema x) -> std::pair<Bereich, Stelle> {
-            switch (x) {
-            case Startthema::Turnierdaten:
-            case Startthema::Taenze: return {Bereich::Regelwerk, Stelle::Turnierdaten};
-            case Startthema::Meldungen: return {Bereich::Zulassung, Stelle::Startliste};
-            case Startthema::Startnummern: return {Bereich::Starter, Stelle::Startliste};
-            case Startthema::Anwesenheit:
-            case Startthema::Wertungsgericht: return {Bereich::Gericht, Stelle::Wertungsrichter};
-            case Startthema::Genehmigung: return {Bereich::Gericht, Stelle::Turnierfenster};
-            case Startthema::Turnierleitung: return {Bereich::Gericht, Stelle::Turnierleitung};
-            case Startthema::Kombination: return {Bereich::Regelwerk, Stelle::Turnierfenster};
-            }
-            return {Bereich::Regelwerk, Stelle::Turnierdaten};
-        };
         const bool zuWenige = t.wertungsrichterIds.size() < static_cast<std::size_t>(kMindestWertungsrichter);
+        hindernisse(t, k, zuWenige);
+        hinweise(t, k, zuWenige);
+    }
+
+    void hindernisse(const Turnier &t, const Ablaufkontext &k, bool zuWenige)
+    {
         const auto gemeldet = std::count_if(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) { return startet(m); });
         for (const Starthindernis &x : starthindernisse(m_v, t, k)) {
             // Fehlen nur die Startnummern, steht das schon da.
@@ -345,6 +374,10 @@ private:
                     .push_back(m_e.befunde.size());
             dazu(t.id, x.thema == Startthema::Meldungen ? Bereich::Starter : bereich, Schwere::Fehler, stelle, x.text);
         }
+    }
+
+    void hinweise(const Turnier &t, const Ablaufkontext &k, bool zuWenige)
+    {
         // Das Turnierfenster nennt auch das Urteil „zulässig“; hier ist es kein Befund.
         std::set<std::string> inOrdnung, verboten;
         for (const Turnier *p : partnerturniere(m_v, t)) {
@@ -412,89 +445,124 @@ private:
                 dazu(t.id, Bereich::Zulassung, Schwere::Hinweis, Stelle::Startliste, x);
     }
 
-    void einsaetze(const Turnier &t)
-    {
-        using Art = Eignungsbefund::Art;
-        using Grund = Eignungsbefund::Grund;
-        using Stufe = Eignungsstufe;
-        const auto gericht = wertungsgerichtslage(m_v, t, 0);
-        const bool breitensport = istBreitensportwettbewerb(t);
-        // Gleicher Befund für mehrere Personen: eine Zeile.
+    // Gleicher Befund für mehrere Personen: eine Zeile.
+    struct Einsatzzeilen {
+        int turnierId;
         std::vector<std::pair<Veranstaltungsbefund, std::vector<std::string>>> zeilen;
-        const auto zeile = [&](Schwere s, Stelle wo, const std::string &text, const std::string &name) {
+
+        void dazu(Schwere s, Stelle wo, const std::string &text, const std::string &name)
+        {
             for (auto &[b, namen] : zeilen)
                 if (b.schwere == s && b.stelle == wo && b.text == text) {
                     if (std::find(namen.begin(), namen.end(), name) == namen.end())
                         namen.push_back(name);
                     return;
                 }
-            zeilen.push_back({{t.id, Bereich::Einsaetze, s, {}, text, wo, 0}, {name}});
-        };
+            zeilen.push_back({{turnierId, Bereich::Einsaetze, s, {}, text, wo, 0}, {name}});
+        }
+    };
+
+    // Eine Person in einer Rolle dieses Turniers.
+    struct Einsatz {
+        const Turnier &t;
+        Planrolle rolle;
+        std::string name;
+        bool richter = false, leitung = false;
+        bool breitensport = false;
+        Stelle stelle() const { return richter ? Stelle::Wertungsrichter : Stelle::Turnierleitung; }
+    };
+
+    void einsaetze(const Turnier &t)
+    {
+        const auto gericht = wertungsgerichtslage(m_v, t, 0);
+        Einsatzzeilen zeilen{t.id, {}};
         for (const Planrolle r : {Planrolle::Wertungsrichter, Planrolle::Turnierleiter, Planrolle::Beisitzer, Planrolle::Chairperson, Planrolle::Protokoll,
                                   Planrolle::Musik}) {
             const bool richter = r == Planrolle::Wertungsrichter;
             const bool leitung = !richter && r != Planrolle::Protokoll && r != Planrolle::Musik;
-            const Stelle wo = richter ? Stelle::Wertungsrichter : Stelle::Turnierleitung;
             for (int id : eingeteilte(t, r)) {
-                std::string name;
-                if (richter) {
-                    if (const Wertungsrichter *w = findeWertungsrichter(m_v, id))
-                        name = w->name;
-                } else if (const Funktionaer *f = findeFunktionaer(m_v, id)) {
-                    name = f->name;
-                }
-                if (name.empty())
+                const Einsatz e{t, r, nameInRolle(richter, id), richter, leitung, istBreitensportwettbewerb(t)};
+                if (e.name.empty())
                     continue;
                 ++umfang(Bereich::Einsaetze).geprueft;
-                bool unklar = false, zeitUnklar = false;
-                for (const Eignungsbefund &b : m_plan.pruefe(t, r, id).befunde) {
-                    const bool nein = b.stufe == Stufe::Nein;
-                    if (b.stufe == Stufe::Passt)
-                        continue;
-                    if (b.art == Art::Lizenz) {
-                        // Für die Chairperson nennt die TSO eine eigene Lizenz (J 1.1), deren Code wir nicht kennen.
-                        const bool offen = breitensport || (r == Planrolle::Chairperson && verbandDesTurniers(t) == Verband::DTV);
-                        if (nein || breitensport)
-                            zeile(offen ? Schwere::Hinweis : Schwere::Fehler, wo, b.text, name);
-                        unklar = unklar || (!nein && !breitensport);
-                    } else if (b.grund == Grund::Gleichzeitig) {
-                        if (!richter && !leitung)
-                            continue; // Protokoll und Musik betreuen oft mehrere Turniere
-                        // Geschätzt nur bei zwei verschiedenen Flächen: Auf derselben wechseln sich Turniere oft ab.
-                        const auto x = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [&](const Turnier &y) { return y.id == b.andererTurnierId; });
-                        if (!nein && (x == m_v.turniere.end() || !t.flaecheId || !x->flaecheId || t.flaecheId == x->flaecheId))
-                            continue;
-                        // Wer in einem der beiden wertet, fehlt dort; die Schwere hängt nicht an der Reihenfolge.
-                        const bool wertet = richter || (x != m_v.turniere.end() && std::any_of(x->wertungsrichterIds.begin(), x->wertungsrichterIds.end(), [&](int i) {
-                                                const Wertungsrichter *w = findeWertungsrichter(m_v, i);
-                                                return w && w->name == name;
-                                            }));
-                        const auto [von, bis] = std::minmax(t.id, b.andererTurnierId);
-                        if (m_gleichzeitig.insert({name, von, bis}).second)
-                            zeile(nein && wertet ? Schwere::Fehler : Schwere::Hinweis, wo, b.text, name);
-                    } else if (b.art == Art::Zeit) {
-                        if (nein)
-                            zeile(Schwere::Fehler, wo, b.text, name);
-                        zeitUnklar = zeitUnklar || (!nein && (richter || leitung));
-                    } else if (richter && (nein || breitensport)) {
-                        // Vereine (D 8.3.3) und selbst Tanzende (D 11.10) prüft schon die Prüfung vor dem Start,
-                        // die Tanzenden aber nur am Namen.
-                        const auto &aktiv = gericht.personenAktivAmTag;
-                        const bool schonGenannt = b.grund == Grund::Verein
-                                                  || (b.grund == Grund::TanztSelbst && std::find(aktiv.begin(), aktiv.end(), name) != aktiv.end());
-                        if (!schonGenannt)
-                            zeile(!nein ? Schwere::Hinweis : Schwere::Fehler, wo, b.text, name);
-                    }
-                }
-                if (unklar)
-                    m_lizenzUnklar.insert(name);
-                m_zeitUnklar += zeitUnklar;
+                einsatz(e, m_plan.pruefe(t, r, id).befunde, gericht.personenAktivAmTag, zeilen);
             }
         }
-        for (auto &[b, namen] : zeilen) {
+        for (auto &[b, namen] : zeilen.zeilen) {
             b.wer = liste(namen);
             m_e.befunde.push_back(std::move(b));
         }
+    }
+
+    std::string nameInRolle(bool richter, int id) const
+    {
+        if (richter) {
+            const Wertungsrichter *w = findeWertungsrichter(m_v, id);
+            return w ? w->name : std::string();
+        }
+        const Funktionaer *f = findeFunktionaer(m_v, id);
+        return f ? f->name : std::string();
+    }
+
+    void einsatz(const Einsatz &e, const std::vector<Eignungsbefund> &befunde, const std::vector<std::string> &aktiv, Einsatzzeilen &zeilen)
+    {
+        using Art = Eignungsbefund::Art;
+        bool unklar = false, zeitUnklar = false;
+        for (const Eignungsbefund &b : befunde) {
+            const bool nein = b.stufe == Eignungsstufe::Nein;
+            if (b.stufe == Eignungsstufe::Passt)
+                continue;
+            if (b.art == Art::Lizenz) {
+                lizenz(e, b, zeilen);
+                unklar = unklar || (!nein && !e.breitensport);
+            } else if (b.grund == Eignungsbefund::Grund::Gleichzeitig) {
+                gleichzeitigEingeteilt(e, b, zeilen);
+            } else if (b.art == Art::Zeit) {
+                if (nein)
+                    zeilen.dazu(Schwere::Fehler, e.stelle(), b.text, e.name);
+                zeitUnklar = zeitUnklar || (!nein && (e.richter || e.leitung));
+            } else if (e.richter && (nein || e.breitensport) && !schonGenannt(e, b, aktiv)) {
+                zeilen.dazu(!nein ? Schwere::Hinweis : Schwere::Fehler, e.stelle(), b.text, e.name);
+            }
+        }
+        if (unklar)
+            m_lizenzUnklar.insert(e.name);
+        m_zeitUnklar += zeitUnklar;
+    }
+
+    static void lizenz(const Einsatz &e, const Eignungsbefund &b, Einsatzzeilen &zeilen)
+    {
+        // Für die Chairperson nennt die TSO eine eigene Lizenz (J 1.1), deren Code wir nicht kennen.
+        const bool offen = e.breitensport || (e.rolle == Planrolle::Chairperson && verbandDesTurniers(e.t) == Verband::DTV);
+        if (b.stufe == Eignungsstufe::Nein || e.breitensport)
+            zeilen.dazu(offen ? Schwere::Hinweis : Schwere::Fehler, e.stelle(), b.text, e.name);
+    }
+
+    // Vereine (D 8.3.3) und selbst Tanzende (D 11.10) prüft schon die Prüfung vor dem Start,
+    // die Tanzenden aber nur am Namen.
+    static bool schonGenannt(const Einsatz &e, const Eignungsbefund &b, const std::vector<std::string> &aktiv)
+    {
+        using Grund = Eignungsbefund::Grund;
+        return b.grund == Grund::Verein || (b.grund == Grund::TanztSelbst && std::find(aktiv.begin(), aktiv.end(), e.name) != aktiv.end());
+    }
+
+    void gleichzeitigEingeteilt(const Einsatz &e, const Eignungsbefund &b, Einsatzzeilen &zeilen)
+    {
+        if (!e.richter && !e.leitung)
+            return; // Protokoll und Musik betreuen oft mehrere Turniere
+        const bool nein = b.stufe == Eignungsstufe::Nein;
+        // Geschätzt nur bei zwei verschiedenen Flächen: Auf derselben wechseln sich Turniere oft ab.
+        const auto x = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [&](const Turnier &y) { return y.id == b.andererTurnierId; });
+        if (!nein && (x == m_v.turniere.end() || !e.t.flaecheId || !x->flaecheId || e.t.flaecheId == x->flaecheId))
+            return;
+        // Wer in einem der beiden wertet, fehlt dort; die Schwere hängt nicht an der Reihenfolge.
+        const bool wertet = e.richter || (x != m_v.turniere.end() && std::any_of(x->wertungsrichterIds.begin(), x->wertungsrichterIds.end(), [&](int i) {
+                                const Wertungsrichter *w = findeWertungsrichter(m_v, i);
+                                return w && w->name == e.name;
+                            }));
+        const auto [von, bis] = std::minmax(e.t.id, b.andererTurnierId);
+        if (m_gleichzeitig.insert({e.name, von, bis}).second)
+            zeilen.dazu(nein && wertet ? Schwere::Fehler : Schwere::Hinweis, e.stelle(), b.text, e.name);
     }
 
     // Dasselbe Paar zweimal in der Starterliste und beide gemeldet: zwei Startnummern, und der
@@ -536,13 +604,7 @@ private:
         for (std::size_t i = 0; i < m_offen.size(); ++i)
             for (std::size_t k = i + 1; k < m_offen.size(); ++k) {
                 const Turnier &a = *m_offen[i], &b = *m_offen[k];
-                const Einsatzzeit *za = m_plan.zeit(a.id), *zb = m_plan.zeit(b.id);
-                if (!za || !zb || (!za->geschaetzt && !zb->geschaetzt) || !a.flaecheId || !b.flaecheId || a.flaecheId == b.flaecheId || partnerturniereSind(a, b))
-                    continue;
-                const bool trifft = std::any_of(za->runden.begin(), za->runden.end(), [&](const auto &x) {
-                    return std::any_of(zb->runden.begin(), zb->runden.end(), [&](const auto &y) { return x.von < y.bis && y.von < x.bis; });
-                });
-                if (!trifft)
+                if (!vermutlichGleichzeitig(a, b))
                     continue;
                 std::vector<int> nr;
                 for (const Meldung &m : a.meldungen)
@@ -554,61 +616,100 @@ private:
             }
     }
 
+    bool vermutlichGleichzeitig(const Turnier &a, const Turnier &b) const
+    {
+        const Einsatzzeit *za = m_plan.zeit(a.id), *zb = m_plan.zeit(b.id);
+        if (!za || !zb || (!za->geschaetzt && !zb->geschaetzt) || !a.flaecheId || !b.flaecheId || a.flaecheId == b.flaecheId || partnerturniereSind(a, b))
+            return false;
+        return std::any_of(za->runden.begin(), za->runden.end(), [&](const auto &x) {
+            return std::any_of(zb->runden.begin(), zb->runden.end(), [&](const auto &y) { return x.von < y.bis && y.von < x.bis; });
+        });
+    }
+
     bool partnerturniereSind(const Turnier &a, const Turnier &b) const
     {
         const auto l = partnerturniere(m_v, a);
         return std::any_of(l.begin(), l.end(), [&](const Turnier *t) { return t->id == b.id; });
     }
 
-    void zeitplan()
-    {
-        Bereichsumfang &u = umfang(Bereich::Zeitplan);
+    // Was vom Zeitplan zu welchem Turnier gehört.
+    struct Planstand {
         std::set<int> imPlan;
         std::set<std::string> planTage;
         std::map<int, std::set<std::string>> tageJe;
         std::map<int, int> ersteStelle;
         bool ohneBeginn = false;
+    };
+
+    void meldePlan(int turnierId, Schwere s, std::string text, int position, std::string wer = {})
+    {
+        dazu(turnierId, Bereich::Zeitplan, s, Stelle::Zeitplan, std::move(text), position, std::move(wer));
+    }
+
+    const Turnier *offenesTurnier(int id) const
+    {
+        const auto i = std::find_if(m_offen.begin(), m_offen.end(), [&](const Turnier *t) { return t->id == id; });
+        return i == m_offen.end() ? nullptr : *i;
+    }
+
+    Planstand planstand()
+    {
+        Planstand l;
         for (const Zeitplantag &tag : m_v.zeitplan.tage)
             for (const Zeitplanposition &p : tag.positionen) {
-                ohneBeginn = ohneBeginn || tag.beginn.empty();
+                l.ohneBeginn = l.ohneBeginn || tag.beginn.empty();
                 if (p.turnierId == 0)
                     continue;
-                ++u.geprueft;
-                imPlan.insert(p.turnierId);
-                planTage.insert(tag.tag);
-                tageJe[p.turnierId].insert(tag.tag);
-                ersteStelle.try_emplace(p.turnierId, p.id);
+                ++umfang(Bereich::Zeitplan).geprueft;
+                l.imPlan.insert(p.turnierId);
+                l.planTage.insert(tag.tag);
+                l.tageJe[p.turnierId].insert(tag.tag);
+                l.ersteStelle.try_emplace(p.turnierId, p.id);
             }
-        if (imPlan.empty()) {
+        return l;
+    }
+
+    void zeitplan()
+    {
+        Bereichsumfang &u = umfang(Bereich::Zeitplan);
+        Planstand p = planstand();
+        if (p.imPlan.empty()) {
             u.nichtGeprueft = satz("Kein Zeitplan angelegt.");
             return;
         }
-        if (ohneBeginn)
+        if (p.ohneBeginn)
             u.nichtGeprueft = satz("Tage ohne Beginn haben keine Uhrzeiten; dort sind Pausen und Überschneidungen nicht geprüft.");
-        const auto melde = [&](int turnierId, Schwere s, std::string text, int position, std::string wer = {}) {
-            dazu(turnierId, Bereich::Zeitplan, s, Stelle::Zeitplan, std::move(text), position, std::move(wer));
-        };
+        planregelbefunde();
+        gleichzeitigeStarter();
+        planabweichungen(p);
+        plantage(p);
+    }
+
+    void planregelbefunde()
+    {
         const auto rundeVon = [&](int positionId, const Turnier *t) -> std::string {
             const Zeitplanposition *p = findePosition(m_v.zeitplan, positionId);
             return p && t && !p->runde.empty() ? planrundenName(m_v, *t, p->runde) : std::string();
         };
-        const auto turnierMit = [&](int id) -> const Turnier * {
-            const auto i = std::find_if(m_offen.begin(), m_offen.end(), [&](const Turnier *t) { return t->id == id; });
-            return i == m_offen.end() ? nullptr : *i;
-        };
+        for (const Regelergebnis &r : pruefePlanregeln(m_v)) {
+            if (r.regel == Planregel::Gleichzeitig) // Wertungsrichter unter Einsätze, Starter unten zusammengefasst
+                continue;
+            for (const Planbefund &b : r.befunde)
+                if (const Turnier *t = offenesTurnier(b.turnierId))
+                    meldePlan(b.turnierId, b.verstoss ? Schwere::Fehler : Schwere::Hinweis, b.text, b.positionId, rundeVon(b.positionId, t));
+        }
+    }
 
-        for (const Regelergebnis &r : pruefePlanregeln(m_v))
-            if (r.regel != Planregel::Gleichzeitig) // Wertungsrichter unter Einsätze, Starter unten zusammengefasst
-                for (const Planbefund &b : r.befunde)
-                    if (const Turnier *t = turnierMit(b.turnierId))
-                        melde(b.turnierId, b.verstoss ? Schwere::Fehler : Schwere::Hinweis, b.text, b.positionId, rundeVon(b.positionId, t));
+    // Starter auf zwei Flächen zugleich, je Turnierpaar eine Zeile.
+    struct Treffen {
+        int position = 0;
+        std::set<int> starter;
+    };
+    using Treffenliste = std::map<std::pair<int, int>, Treffen>;
 
-        // Starter auf zwei Flächen zugleich, je Turnierpaar eine Zeile.
-        struct Treffen {
-            int position = 0;
-            std::set<int> starter;
-        };
-        std::map<std::pair<int, int>, Treffen> treffen;
+    Treffenliste treffenDerStarter() const
+    {
+        Treffenliste treffen;
         for (const Planueberschneidung &x : pruefeUeberschneidungen(m_v)) {
             const Zeitplanposition *a = findePosition(m_v.zeitplan, x.positionA), *b = findePosition(m_v.zeitplan, x.positionB);
             if (x.starterIds.empty() || !a || !b || !offen(a->turnierId) || !offen(b->turnierId))
@@ -617,11 +718,17 @@ private:
             z.position = z.position ? z.position : x.positionA;
             z.starter.insert(x.starterIds.begin(), x.starterIds.end());
         }
+        return treffen;
+    }
+
+    void gleichzeitigeStarter()
+    {
+        const Treffenliste treffen = treffenDerStarter();
         std::set<std::pair<int, int>> genannt;
         for (const auto &[paar, z] : treffen) {
             if (!genannt.insert(std::minmax(paar.first, paar.second)).second)
                 continue;
-            const Turnier *t = turnierMit(paar.first), *anderes = turnierMit(paar.second);
+            const Turnier *t = offenesTurnier(paar.first), *anderes = offenesTurnier(paar.second);
             std::set<int> ids = z.starter;
             if (const auto g = treffen.find({paar.second, paar.first}); g != treffen.end())
                 ids.insert(g->second.starter.begin(), g->second.starter.end());
@@ -629,37 +736,51 @@ private:
             for (int id : ids)
                 if (const Meldung *m = meldungVon(*t, id))
                     nr.push_back(m->startnummer);
-            melde(t->id, Schwere::Hinweis, satz("Läuft teilweise gleichzeitig mit „%1“; in beiden gemeldet: Nr. %2.", titelOderArt(*anderes), nummern(nr)), z.position);
+            meldePlan(t->id, Schwere::Hinweis, satz("Läuft teilweise gleichzeitig mit „%1“; in beiden gemeldet: Nr. %2.", titelOderArt(*anderes), nummern(nr)), z.position);
         }
+    }
 
+    void planabweichungen(Planstand &p)
+    {
         std::map<int, std::pair<int, int>> abweichung; // Turnier → fehlende, entfallene Blöcke
         for (const Planabweichung &x : pruefeZeitplan(m_v))
             ++(x.art == Planabweichung::Art::Fehlt ? abweichung[x.turnierId].first : abweichung[x.turnierId].second);
         for (const auto &[id, zahl] : abweichung)
             // Ohne Meldungen ist jeder Plan eine Schätzung; dass sie fehlen, steht schon da.
-            if (const Turnier *t = turnierMit(id);
+            if (const Turnier *t = offenesTurnier(id);
                 t && std::count_if(t->meldungen.begin(), t->meldungen.end(), [](const Meldung &m) { return startet(m); }) >= 2) {
                 if (zahl.first > 0)
-                    melde(id, Schwere::Hinweis, satz("Im Zeitplan fehlen Runden oder die Siegerehrung (%1), gerechnet mit den Meldungen von heute.", zahl.first), ersteStelle[id]);
+                    meldePlan(id, Schwere::Hinweis, satz("Im Zeitplan fehlen Runden oder die Siegerehrung (%1), gerechnet mit den Meldungen von heute.", zahl.first), p.ersteStelle[id]);
                 if (zahl.second > 0)
-                    melde(id, Schwere::Hinweis, satz("Im Zeitplan stehen Blöcke, die es nach den Meldungen von heute nicht gibt (%1).", zahl.second), ersteStelle[id]);
+                    meldePlan(id, Schwere::Hinweis, satz("Im Zeitplan stehen Blöcke, die es nach den Meldungen von heute nicht gibt (%1).", zahl.second), p.ersteStelle[id]);
             }
+    }
 
+    void plantage(Planstand &p)
+    {
         for (const Turnier *t : m_offen) {
             const std::string tag = tagVon(t->datum);
             if (fuehrendesTurnier(m_v, *t))
                 continue;
-            if (!imPlan.count(t->id)) {
+            if (!p.imPlan.count(t->id)) {
                 // Nur wenn der Tag überhaupt geplant ist: Mancher plant nur den großen Tag.
-                if (planTage.count(tag))
-                    melde(t->id, Schwere::Hinweis, satz("Steht nicht im Zeitplan, andere Turniere dieses Tages schon."), 0);
-            } else if (!tag.empty() && !tageJe[t->id].count(tag)) {
-                melde(t->id, Schwere::Hinweis, satz("Im Zeitplan am %1, im Turnier steht der %2.", anzeigetag(*tageJe[t->id].begin()), anzeigetag(tag)), ersteStelle[t->id]);
+                if (p.planTage.count(tag))
+                    meldePlan(t->id, Schwere::Hinweis, satz("Steht nicht im Zeitplan, andere Turniere dieses Tages schon."), 0);
+            } else if (!tag.empty() && !p.tageJe[t->id].count(tag)) {
+                meldePlan(t->id, Schwere::Hinweis, satz("Im Zeitplan am %1, im Turnier steht der %2.", anzeigetag(*p.tageJe[t->id].begin()), anzeigetag(tag)), p.ersteStelle[t->id]);
             }
         }
     }
 
     void startgeld()
+    {
+        startgeldgrenzen();
+        ohneStartgeld(startgeldluecken());
+        if (umfang(Bereich::Startgeld).geprueft == 0)
+            umfang(Bereich::Startgeld).nichtGeprueft = satz("In keinem Turnier ist ein Startgeld eingetragen.");
+    }
+
+    void startgeldgrenzen()
     {
         std::map<std::string, std::map<int, Cent>> jeTag; // Tag → Starter → Summe der Turniere mit Tagesgrenze (TSO C 14.1)
         std::map<std::string, const Turnier *> erstes;
@@ -681,7 +802,11 @@ private:
                  satz("Am %1 zusammen mehr als %2 Startgeld je Turniertag (%3), Zahl der Betroffenen: %4.", anzeigetag(tag), betragText(g.jeTag), g.fundstelle,
                       static_cast<int>(std::count_if(summen.begin(), summen.end(), [&g](const auto &x) { return x.second > g.jeTag; }))));
         }
-        // Gemeinsam getanzt zählt schon ein einziges ohne Startgeld: Seine Paare schulden nichts.
+    }
+
+    // Gemeinsam getanzt zählt schon ein einziges ohne Startgeld: Seine Paare schulden nichts.
+    std::set<int> startgeldluecken()
+    {
         std::set<int> luecken;
         for (const Turnier &t : m_v.turniere) {
             const auto gemeinsam = gemeinsamGetanzt(m_v, t);
@@ -697,7 +822,12 @@ private:
             if (stelle)
                 dazu(stelle->id, Bereich::Startgeld, Schwere::Hinweis, Stelle::Startgeld, std::move(x));
         }
-        // Je Verband: WDSF-Turniere rechnet mancher Ausrichter anderswo ab.
+        return luecken;
+    }
+
+    // Je Verband: WDSF-Turniere rechnet mancher Ausrichter anderswo ab.
+    void ohneStartgeld(const std::set<int> &luecken)
+    {
         for (const Verband verband : kVerbaende) {
             std::vector<const Turnier *> ohne;
             std::size_t alle = 0;
@@ -716,8 +846,6 @@ private:
                     if (!luecken.count(t->id))
                         dazu(t->id, Bereich::Startgeld, Schwere::Hinweis, Stelle::Startgeld, satz("Kein Startgeld eingetragen, bei den meisten anderen Turnieren schon."));
         }
-        if (umfang(Bereich::Startgeld).geprueft == 0)
-            umfang(Bereich::Startgeld).nichtGeprueft = satz("In keinem Turnier ist ein Startgeld eingetragen.");
     }
 
     // Zweimal dieselbe Turniernummer: Das Ergebnis ginge an das falsche Turnier.

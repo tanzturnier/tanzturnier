@@ -71,12 +71,41 @@ std::vector<int> punktsummen(const Punktmatrix &p, int starter)
     return summen;
 }
 
+namespace {
+
+struct Punktzeile { int nr, summe, wert; };
+
+// Schlechterer Platz trotz mehr Punkten
+void vergleichePlaetze(std::vector<Punktzeile> l, std::vector<std::string> &befunde)
+{
+    std::erase_if(l, [](const Punktzeile &z) { return z.wert <= 0; });
+    std::stable_sort(l.begin(), l.end(), [](const Punktzeile &a, const Punktzeile &b) { return a.wert < b.wert; });
+    for (std::size_t i = 1; i < l.size(); ++i)
+        if (l[i].summe > l[i - 1].summe && l[i].wert > l[i - 1].wert)
+            befunde.push_back(satz("Nr. %1 hat %2 Punkte und Platz %3, Nr. %4 hat %5 Punkte und Platz %6.", l[i - 1].nr,
+                                   l[i - 1].summe, l[i - 1].wert, l[i].nr, l[i].summe, l[i].wert));
+}
+
+// Ein Kreuz trotz weniger Punkten als das beste Paar ohne Kreuz
+void vergleicheKreuze(const std::vector<Punktzeile> &l, std::vector<std::string> &befunde)
+{
+    const Punktzeile *beste = nullptr; // höchste Summe ohne Kreuz
+    for (const Punktzeile &z : l)
+        if (!z.wert && (!beste || z.summe > beste->summe))
+            beste = &z;
+    for (const Punktzeile &z : l)
+        if (z.wert && beste && z.summe < beste->summe)
+            befunde.push_back(satz("Nr. %1 hat %2 Punkte und ein Kreuz, Nr. %3 hat %4 Punkte und keines.", z.nr, z.summe, beste->nr,
+                                   beste->summe));
+}
+
+} // namespace
+
 std::vector<std::string> pruefePunktzettel(const std::vector<int> &nummern, const std::set<int> &aus, const Punktmatrix &punkte,
                                            const std::vector<int> &werte, bool plaetze)
 {
-    struct Zeile { int nr, summe, wert; };
     const std::vector<int> summen = punktsummen(punkte, static_cast<int>(nummern.size()));
-    std::vector<Zeile> l;
+    std::vector<Punktzeile> l;
     std::string offen;
     for (std::size_t s = 0; s < nummern.size() && s < werte.size(); ++s) {
         if (aus.count(nummern[s]))
@@ -89,23 +118,10 @@ std::vector<std::string> pruefePunktzettel(const std::vector<int> &nummern, cons
     std::vector<std::string> befunde;
     if (!offen.empty())
         befunde.push_back(satz("Punkte je Wertungsgebiet fehlen bei Nr. %1.", offen));
-    if (plaetze) {
-        std::erase_if(l, [](const Zeile &z) { return z.wert <= 0; });
-        std::stable_sort(l.begin(), l.end(), [](const Zeile &a, const Zeile &b) { return a.wert < b.wert; });
-        for (std::size_t i = 1; i < l.size(); ++i)
-            if (l[i].summe > l[i - 1].summe && l[i].wert > l[i - 1].wert)
-                befunde.push_back(satz("Nr. %1 hat %2 Punkte und Platz %3, Nr. %4 hat %5 Punkte und Platz %6.", l[i - 1].nr,
-                                       l[i - 1].summe, l[i - 1].wert, l[i].nr, l[i].summe, l[i].wert));
-        return befunde;
-    }
-    const Zeile *beste = nullptr; // höchste Summe ohne Kreuz
-    for (const Zeile &z : l)
-        if (!z.wert && (!beste || z.summe > beste->summe))
-            beste = &z;
-    for (const Zeile &z : l)
-        if (z.wert && beste && z.summe < beste->summe)
-            befunde.push_back(satz("Nr. %1 hat %2 Punkte und ein Kreuz, Nr. %3 hat %4 Punkte und keines.", z.nr, z.summe, beste->nr,
-                                   beste->summe));
+    if (plaetze)
+        vergleichePlaetze(std::move(l), befunde);
+    else
+        vergleicheKreuze(l, befunde);
     return befunde;
 }
 

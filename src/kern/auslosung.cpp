@@ -202,6 +202,40 @@ bool auslosungPasst(const Turnier &t, const Runde &r)
     return aktiv.size() < r.startnummern.size() && pruefeAuslosung(gruppen, aktiv, taenze).empty();
 }
 
+namespace {
+
+bool steht(const std::vector<int> &l, int nr) { return std::find(l.begin(), l.end(), nr) != l.end(); }
+
+// Gruppen eines Tanzes auf das Feld bringen: Fehlende und Doppelte heraus, Neue in die kleinste Gruppe.
+void passeTanzAn(std::vector<std::vector<int>> &tanz, const std::vector<int> &startnummern)
+{
+    std::vector<int> gesehen;
+    for (auto &gruppe : tanz) {
+        std::vector<int> bleibt;
+        for (int nr : gruppe)
+            if (steht(startnummern, nr) && !steht(gesehen, nr)) {
+                bleibt.push_back(nr);
+                gesehen.push_back(nr);
+            }
+        gruppe = std::move(bleibt);
+    }
+    tanz.erase(std::remove_if(tanz.begin(), tanz.end(), [](const auto &g) { return g.empty(); }), tanz.end());
+    for (int nr : startnummern) {
+        if (steht(gesehen, nr))
+            continue;
+        if (tanz.empty())
+            tanz.push_back({});
+        std::size_t kleinste = tanz.size() - 1;
+        for (std::size_t g = tanz.size(); g-- > 0;)
+            if (tanz[g].size() < tanz[kleinste].size())
+                kleinste = g;
+        tanz[kleinste].push_back(nr);
+        gesehen.push_back(nr);
+    }
+}
+
+} // namespace
+
 Auslosung passeAuslosungAn(const Auslosung &alt, const std::vector<int> &startnummern, int taenze)
 {
     Auslosung a = alt;
@@ -212,34 +246,26 @@ Auslosung passeAuslosungAn(const Auslosung &alt, const std::vector<int> &startnu
     while (static_cast<int>(a.size()) < taenze)
         a.push_back(a.front());
     a.resize(static_cast<std::size_t>(taenze));
-    for (auto &tanz : a) {
-        std::vector<int> gesehen;
-        for (auto &gruppe : tanz) {
-            std::vector<int> bleibt;
-            for (int nr : gruppe)
-                if (std::find(startnummern.begin(), startnummern.end(), nr) != startnummern.end()
-                    && std::find(gesehen.begin(), gesehen.end(), nr) == gesehen.end()) {
-                    bleibt.push_back(nr);
-                    gesehen.push_back(nr);
-                }
-            gruppe = std::move(bleibt);
-        }
-        tanz.erase(std::remove_if(tanz.begin(), tanz.end(), [](const auto &g) { return g.empty(); }), tanz.end());
-        for (int nr : startnummern) {
-            if (std::find(gesehen.begin(), gesehen.end(), nr) != gesehen.end())
-                continue;
-            if (tanz.empty())
-                tanz.push_back({});
-            std::size_t kleinste = tanz.size() - 1;
-            for (std::size_t g = tanz.size(); g-- > 0;)
-                if (tanz[g].size() < tanz[kleinste].size())
-                    kleinste = g;
-            tanz[kleinste].push_back(nr);
-            gesehen.push_back(nr);
-        }
-    }
+    for (auto &tanz : a)
+        passeTanzAn(tanz, startnummern);
     sortiereGruppen(a);
     return a;
+}
+
+static bool istStartnummer(const std::string &wort)
+{
+    return wort.size() <= 6 && std::all_of(wort.begin(), wort.end(), [](char c) { return c >= '0' && c <= '9'; }) && std::stoi(wort) > 0;
+}
+
+static std::vector<std::string> woerter(const std::string &zeile)
+{
+    std::vector<std::string> l;
+    for (std::size_t i = 0; (i = zeile.find_first_not_of(" ,;\t\r", i)) != std::string::npos;) {
+        const std::size_t ende = std::min(zeile.find_first_of(" ,;\t\r", i), zeile.size());
+        l.push_back(zeile.substr(i, ende - i));
+        i = ende;
+    }
+    return l;
 }
 
 std::vector<std::vector<int>> leseGruppenZeilen(const std::vector<std::string> &zeilen,
@@ -248,28 +274,12 @@ std::vector<std::vector<int>> leseGruppenZeilen(const std::vector<std::string> &
     std::vector<std::vector<int>> gruppen;
     for (std::size_t z = 0; z < zeilen.size(); ++z) {
         std::vector<int> gruppe;
-        std::string wort;
-        auto nimm = [&] {
-            if (wort.empty())
-                return;
-            bool ziffern = wort.size() <= 6;
-            for (char c : wort)
-                ziffern = ziffern && c >= '0' && c <= '9';
-            if (!ziffern || std::stoi(wort) <= 0) {
-                if (fehler)
-                    fehler->push_back(satz("Zeile %1: „%2“ ist keine Startnummer.", z + 1, wort));
-            } else {
+        for (const std::string &wort : woerter(zeilen[z])) {
+            if (istStartnummer(wort))
                 gruppe.push_back(std::stoi(wort));
-            }
-            wort.clear();
-        };
-        for (char c : zeilen[z]) {
-            if (c == ' ' || c == ',' || c == ';' || c == '\t' || c == '\r')
-                nimm();
-            else
-                wort += c;
+            else if (fehler)
+                fehler->push_back(satz("Zeile %1: „%2“ ist keine Startnummer.", z + 1, wort));
         }
-        nimm();
         if (!gruppe.empty())
             gruppen.push_back(std::move(gruppe));
     }
