@@ -16,7 +16,6 @@
 #include <QNetworkProxy>
 #include <QCryptographicHash>
 #include <QDateTime>
-#include <QCryptographicHash>
 #include <QDir>
 #include <QFileInfo>
 #include <QJsonArray>
@@ -40,6 +39,7 @@ using namespace netzteile;
 
 namespace {
 const QString kMerkeTeams = QStringLiteral("teams"); // Merkliste der bestätigten Aufstellungen
+const QString kMerkeCheckins = QStringLiteral("checkin");
 
 const char *const kBereich = "veranstaltung";
 const char *const kBereichKopf = "stand:kopf";
@@ -390,7 +390,7 @@ void Netzbetrieb::sperreAntwort(const QString &bereich, bool erteilt, const QStr
             m_nachpruefen.remove(t);
             m_checkinEingetragen.remove(t);
             // Schon früher hier bearbeitet: Ab jetzt zählt der eben übernommene Stand.
-            if (m_modus == Modus::Arbeitsplatz && m_bestaetigtGeprueft == bereitstellungJetzt() && m_teile.contains(t) && QFile::exists(bestaetigtPfad(t)))
+            if (m_modus == Modus::Arbeitsplatz && m_bestaetigtGeprueft == bereitstellungJetzt() && m_teile.contains(t) && QFile::exists(ablage().bestaetigt(t)))
                 m_bestaetigt.insert(t, {m_teile.value(t), bereitstellungJetzt()});
             nimmLaufendAuf(t, true); // vor dem Fenster: Es zeigt dann gleich den eigenen Stand
             emit sperreErgebnis(t, true, name);
@@ -535,11 +535,7 @@ void Netzbetrieb::merkeTurniersperren()
 // Verbinden damit wieder auf (gleiches Format wie die Prüfliste, dazu „bekannt“:
 // Prüfsummen der Stände am Hauptrechner, auf denen es aufsetzt).
 
-QString Netzbetrieb::laufendPfad(int turnierId) const
-{
-    const QByteArray k = QCryptographicHash::hash(m_kennung.toUtf8(), QCryptographicHash::Sha256).toHex().left(16);
-    return QDir(m_e.datenOrdner).filePath(QStringLiteral("laufend/%1-%2.json").arg(QString::fromLatin1(k)).arg(turnierId));
-}
+Netzablage Netzbetrieb::ablage() const { return {m_e.datenOrdner, m_kennung}; }
 
 bool Netzbetrieb::schreibeLaufend(int turnierId, const QJsonObject &teil, const QJsonArray &starter, bool bestaetigt)
 {
@@ -547,24 +543,18 @@ bool Netzbetrieb::schreibeLaufend(int turnierId, const QJsonObject &teil, const 
     if (m_laufendStand.value(turnierId) == j)
         return true;
     // bestaetigt: von diesem Hauptrechner in dieser Amtszeit
-    if (!schreibeStand(laufendPfad(turnierId), turnierId, teil, starter, bestaetigt ? bereitstellung(m_angewandt.amtszeit, m_angewandt.ordner) : QString(),
+    if (!schreibeStand(ablage().laufend(turnierId), turnierId, teil, starter, bestaetigt ? bereitstellung(m_angewandt.amtszeit, m_angewandt.ordner) : QString(),
                       bestaetigt ? m_bestaetigt.value(turnierId).auftrag : 0))
         return false;
     m_laufendStand.insert(turnierId, j);
     return true;
 }
 
-QString Netzbetrieb::kopfLaufendPfad(const QString &bereich) const
-{
-    const QFileInfo laufend(laufendPfad(0));
-    return laufend.dir().filePath(laufend.fileName().chopped(6) + QStringLiteral("kopf-%1.json").arg(bereich));
-}
-
 void Netzbetrieb::schreibeKopfLaufend(const QString &bereich, const QByteArray &teil)
 {
     if (m_kopfLaufendStand.value(bereich) == teil)
         return;
-    const QString pfad = kopfLaufendPfad(bereich);
+    const QString pfad = ablage().kopfLaufend(bereich);
     // Von vor einem Absturz und noch nicht geprüft: nicht überschreiben.
     if (!m_kopfLaufendStand.contains(bereich) && QFileInfo::exists(pfad)
         && !kopfLaufendInPruefliste(bereich, tr("Programm beendet, bevor der Hauptrechner bestätigt hat")).isEmpty())
@@ -579,9 +569,8 @@ void Netzbetrieb::schreibeKopfLaufend(const QString &bereich, const QByteArray &
                         {QStringLiteral("rechnerKennung"), m_e.rechnerKennung},
                         {QStringLiteral("hauptrechner"), hauptrechnerName()},
                         {QStringLiteral("stand"), QJsonDocument::fromJson(teil).object()}};
-    QSaveFile f(pfad);
-    if (!f.open(QIODevice::WriteOnly) || !f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner) || f.write(kompakt(o)) < 0 || !f.commit()) {
-        protokolliere(QStringLiteral("FEHLER %1: Stand nicht auf diesem Rechner gesichert: %2").arg(bereich, f.errorString()));
+    if (QString fehler; !schreibeGeschuetzt(pfad, kompakt(o), &fehler)) {
+        protokolliere(QStringLiteral("FEHLER %1: Stand nicht auf diesem Rechner gesichert: %2").arg(bereich, fehler));
         return;
     }
     m_kopfLaufendStand.insert(bereich, teil);
@@ -590,15 +579,13 @@ void Netzbetrieb::schreibeKopfLaufend(const QString &bereich, const QByteArray &
 void Netzbetrieb::loescheKopfLaufend(const QString &bereich)
 {
     if (m_kopfLaufendStand.remove(bereich))
-        QFile::remove(kopfLaufendPfad(bereich));
+        QFile::remove(ablage().kopfLaufend(bereich));
 }
 
 QString Netzbetrieb::kopfLaufendInPruefliste(const QString &bereich, const QString &grund)
 {
-    const QString quelle = kopfLaufendPfad(bereich);
-    QFile f(quelle);
-    const QJsonObject teil = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("stand")).toObject() : QJsonObject();
-    f.close();
+    const QString quelle = ablage().kopfLaufend(bereich);
+    const QJsonObject teil = liesObjekt(quelle).value(QStringLiteral("stand")).toObject();
     if (!teil.isEmpty()) {
         const QString pfad = sichereDatei(bereich, bereich, QJsonObject{{QStringLiteral("bereich"), bereich}}, teil, grund);
         if (!pfad.isEmpty())
@@ -617,7 +604,7 @@ void Netzbetrieb::pruefeKopfLaufende()
 {
     QStringList gesichert;
     for (const QString &b : {kSperreVeranstaltung, kSperreFlaechen, kSperreTurniere}) {
-        QFile f(kopfLaufendPfad(b));
+        QFile f(ablage().kopfLaufend(b));
         if (m_kopfLaufendStand.contains(b) || !f.open(QIODevice::ReadOnly)) // von jetzt oder keine da
             continue;
         const QJsonObject teil = QJsonDocument::fromJson(f.readAll()).object().value(QStringLiteral("stand")).toObject();
@@ -640,32 +627,26 @@ void Netzbetrieb::pruefeKopfLaufende()
 // Dieser Rechner wird selbst Hauptrechner: Was er als Arbeitsplatz nicht mehr übertragen hat, nimmt ihm niemand mehr ab.
 void Netzbetrieb::laufendeInPruefliste(const QString &grund)
 {
-    const QFileInfo muster(laufendPfad(0));
-    const QString anfang = muster.fileName().chopped(6);
     int anzahl = 0;
-    for (const QFileInfo &fi : muster.dir().entryInfoList({anfang + QStringLiteral("*.json")}, QDir::Files)) {
-        const QString rest = fi.completeBaseName().mid(anfang.size());
-        if (rest.startsWith(QLatin1String("kopf-"))) {
-            anzahl += !kopfLaufendInPruefliste(rest.mid(5), grund).isEmpty();
+    for (const Netzablage::Datei &d : ablage().laufende()) {
+        if (!d.bereich.isEmpty()) {
+            anzahl += !kopfLaufendInPruefliste(d.bereich, grund).isEmpty();
             continue;
         }
-        QFile f(fi.filePath());
-        const QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
-        f.close();
-        const QJsonObject teil = o.value(QStringLiteral("stand")).toObject();
-        const int id = rest.toInt();
+        const int id = d.turnier;
+        const QJsonObject o = liesObjekt(d.pfad), teil = o.value(QStringLiteral("stand")).toObject();
         if (id <= 0 || teil.isEmpty())
             continue;
         const Veranstaltung *v = m_quelle ? m_quelle() : nullptr;
         if (v && std::any_of(v->turniere.begin(), v->turniere.end(), [&](const Turnier &t) { return t.id == id && pruefsumme(turnierTeil(t)) == pruefsumme(teil); })) {
-            QFile::remove(fi.filePath());
+            QFile::remove(d.pfad);
             continue;
         }
         const QString b = netz::turnierSperrbereich(id);
         if (!sichereDatei(b, QStringLiteral("turnier%1").arg(id),
                           QJsonObject{{QStringLiteral("turnier"), id}, {QStringLiteral("bereich"), b}, {QStringLiteral("starter"), o.value(QStringLiteral("starter"))}},
                           teil, grund).isEmpty()) {
-            QFile::remove(fi.filePath());
+            QFile::remove(d.pfad);
             ++anzahl;
         }
     }
@@ -728,10 +709,8 @@ bool Netzbetrieb::schreibeStand(const QString &pfad, int turnierId, const QJsonO
         if (nurTeamGeaendert(turnierId, teil, starter)) // gilt nur gegenüber derselben Bereitstellung, eine andere kann das Turnier älter haben
             o.insert(QStringLiteral("nurTeam"), bereitstellung(m_angewandt.amtszeit, m_angewandt.ordner));
     }
-    QSaveFile f(pfad);
-    if (!f.open(QIODevice::WriteOnly) || !f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
-        || f.write(QJsonDocument(o).toJson(QJsonDocument::Compact)) < 0 || !f.commit()) {
-        protokolliere(QStringLiteral("FEHLER Turnier %1: Stand nicht auf diesem Rechner gesichert: %2").arg(turnierId).arg(f.errorString()));
+    if (QString fehler; !schreibeGeschuetzt(pfad, kompakt(o), &fehler)) {
+        protokolliere(QStringLiteral("FEHLER Turnier %1: Stand nicht auf diesem Rechner gesichert: %2").arg(turnierId).arg(fehler));
         return false;
     }
     return true;
@@ -741,7 +720,7 @@ void Netzbetrieb::loescheLaufend(int turnierId)
 {
     m_laufendStand.remove(turnierId);
     m_laufend.remove(turnierId); // m_gestellt bleibt: Bei offenem Dialog hinkt m_teile dem Hauptrechner nach
-    QFile::remove(laufendPfad(turnierId));
+    QFile::remove(ablage().laufend(turnierId));
 }
 
 // --- Bestätigte Stände geschlossener Turniere --------------------------------
@@ -749,12 +728,6 @@ void Netzbetrieb::loescheLaufend(int turnierId)
 // bereitgestellt, fehlt es dort. Für Turniere, die dieser Rechner gerade hält, sorgen verliereTurnier() und
 // nimmLaufendAuf(); für die schon geschlossenen bleibt der letzte Stand einige Tage hier liegen und wird mit dem
 // Netzstand jeder neuen Bereitstellung verglichen.
-
-QString Netzbetrieb::bestaetigtPfad(int turnierId) const
-{
-    const QFileInfo laufend(laufendPfad(turnierId));
-    return QDir(m_e.datenOrdner).filePath(QStringLiteral("bestaetigt/") + laufend.fileName());
-}
 
 void Netzbetrieb::hebeBestaetigtAuf(int turnierId)
 {
@@ -773,7 +746,7 @@ void Netzbetrieb::hebeBestaetigtAuf(int turnierId)
                 nurStarter.starter.push_back(s);
         starter = nachJson(nurStarter).value(QStringLiteral("starter")).toArray();
     }
-    schreibeStand(bestaetigtPfad(turnierId), turnierId, b.teil, starter, b.bei, b.auftrag);
+    schreibeStand(ablage().bestaetigt(turnierId), turnierId, b.teil, starter, b.bei, b.auftrag);
 }
 
 bool Netzbetrieb::hauptrechnerHatte(int turnierId, const QJsonObject &teil, quint64 auftrag) const
@@ -810,22 +783,15 @@ void Netzbetrieb::pruefeBestaetigte()
 
 void Netzbetrieb::pruefeBestaetigtes(const QString &jetzt)
 {
-    const QFileInfo muster(bestaetigtPfad(0));
-    const QString anfang = muster.fileName().chopped(6);
+    const Netzablage dateien = ablage();
+    dateien.raeumeBestaetigteAuf();
     QList<int> fehlt;
-    for (const QFileInfo &fi : muster.dir().entryInfoList({QStringLiteral("*.json")}, QDir::Files)) {
-        if (fi.lastModified().daysTo(QDateTime::currentDateTime()) > 7) { // auch die anderer Veranstaltungen
-            QFile::remove(fi.filePath());
-            continue;
-        }
-        bool ok = false;
-        const int id = fi.completeBaseName().mid(anfang.size()).toInt(&ok);
+    for (const Netzablage::Datei &d : dateien.bestaetigte()) {
+        const int id = d.turnier;
         // Nur angefragt (Fenster während des Ausfalls geöffnet) schützt nicht: Mit der Sperre käme der alte Stand ins Fenster.
-        if (!fi.fileName().startsWith(anfang) || !ok || m_halte.value(id, Halt::Angefragt) == Halt::Gehalten || m_laufend.contains(id))
+        if (!d.bereich.isEmpty() || m_halte.value(id, Halt::Angefragt) == Halt::Gehalten || m_laufend.contains(id))
             continue;
-        QFile f(fi.filePath());
-        const QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
-        f.close();
+        const QJsonObject o = liesObjekt(d.pfad);
         const QJsonObject teil = o.value(QStringLiteral("stand")).toObject();
         if (teil.isEmpty() || o.value(QStringLiteral("bestaetigt")).toString() == jetzt || hauptrechnerHatte(id, teil, o.value(QStringLiteral("auftrag")).toString().toULongLong()))
             continue;
@@ -835,7 +801,7 @@ void Netzbetrieb::pruefeBestaetigtes(const QString &jetzt)
                                           teil, tr("War bestätigt, fehlt aber am Hauptrechner: Dort ist eine ältere Fassung geöffnet"));
         if (pfad.isEmpty())
             continue; // bleibt liegen
-        QFile::remove(fi.filePath());
+        QFile::remove(d.pfad);
         fehlt.append(id);
     }
     if (!fehlt.isEmpty())
@@ -968,12 +934,6 @@ void Netzbetrieb::vergissVerlauf()
 
 // Stammdaten und Flächen: Anders als bei einem Turnier sagt der Inhalt nicht, welcher Stand weiter ist. Älter ist, was dieser
 // Rechner schon einmal hatte und was danach ersetzt wurde. Steht auch auf der Platte und übersteht so einen Neustart.
-QString Netzbetrieb::kopfverlaufPfad() const
-{
-    const QFileInfo muster(bestaetigtPfad(0));
-    return muster.dir().filePath(muster.fileName().chopped(6) + QStringLiteral("kopf.json"));
-}
-
 void Netzbetrieb::ladeKopfverlauf()
 {
     if (m_kopfverlaufVeranstaltung == m_kennung)
@@ -981,7 +941,7 @@ void Netzbetrieb::ladeKopfverlauf()
     m_kopfverlaufVeranstaltung = m_kennung;
     m_kopfverlauf.clear();
     m_kopfverlaufBei.clear();
-    QFile f(kopfverlaufPfad());
+    QFile f(ablage().kopfverlauf());
     if (QFileInfo(f).lastModified().daysTo(QDateTime::currentDateTime()) > 7 || !f.open(QIODevice::ReadOnly))
         return;
     const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object(), bereiche = o.value(QStringLiteral("bereiche")).toObject();
@@ -1001,14 +961,13 @@ void Netzbetrieb::schreibeKopfverlauf()
         if (!it->verlauf.isEmpty())
             bereiche.insert(it.key(), QJsonObject{{QStringLiteral("stand"), it->teil}, {QStringLiteral("verlauf"), QJsonArray::fromStringList(it->verlauf)}});
     if (bereiche.isEmpty()) { // noch nie geändert: nichts zu vergleichen
-        QFile::remove(kopfverlaufPfad());
+        QFile::remove(ablage().kopfverlauf());
         return;
     }
-    QDir().mkpath(QFileInfo(kopfverlaufPfad()).path());
-    QSaveFile f(kopfverlaufPfad());
-    if (!f.open(QIODevice::WriteOnly) || !f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner)
-        || f.write(kompakt(QJsonObject{{QStringLiteral("bereitstellung"), m_kopfverlaufBei}, {QStringLiteral("bereiche"), bereiche}})) < 0 || !f.commit())
-        protokolliere(QStringLiteral("FEHLER Verlauf der Stammdaten nicht auf diesem Rechner gemerkt: %1").arg(f.errorString()));
+    const QString pfad = ablage().kopfverlauf();
+    QDir().mkpath(QFileInfo(pfad).path());
+    if (QString fehler; !schreibeGeschuetzt(pfad, kompakt(QJsonObject{{QStringLiteral("bereitstellung"), m_kopfverlaufBei}, {QStringLiteral("bereiche"), bereiche}}), &fehler))
+        protokolliere(QStringLiteral("FEHLER Verlauf der Stammdaten nicht auf diesem Rechner gemerkt: %1").arg(fehler));
 }
 
 void Netzbetrieb::merkeKopfteil(const QString &bereich, const QJsonObject &teil)
@@ -1092,10 +1051,6 @@ void Netzbetrieb::pruefeEigenenStand()
 
 void Netzbetrieb::sichereAeltere(const QList<Aelter> &l)
 {
-    const auto lies = [](const QString &pfad) {
-        QFile f(pfad);
-        return f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
-    };
     // Ein fehlendes Turnier lässt sich nur über die Turnierliste wieder anlegen, und nur, wenn es seine Starter dort gibt.
     const auto starterDa = [this](const QJsonArray &starter) {
         QHash<int, QJsonObject> da;
@@ -1114,7 +1069,7 @@ void Netzbetrieb::sichereAeltere(const QList<Aelter> &l)
     QJsonObject neu;
     for (const Aelter &a : l) {
         // Hat dieser Rechner den letzten Stand selbst eingegeben, meldet ihn pruefeBestaetigte().
-        const QJsonObject eigener = lies(bestaetigtPfad(a.turnier)).value(QStringLiteral("stand")).toObject();
+        const QJsonObject eigener = liesObjekt(ablage().bestaetigt(a.turnier)).value(QStringLiteral("stand")).toObject();
         const QString eigeneSumme = eigener.isEmpty() ? QString() : vergleichssumme(eigener);
         if (!eigener.isEmpty() && eigeneSumme == a.frueher.last() && m_kopf.contains(QLatin1String(kNetzstand)))
             continue;
@@ -1135,7 +1090,7 @@ void Netzbetrieb::sichereAeltere(const QList<Aelter> &l)
                 .isEmpty())
             continue;
         if (a.frueher.contains(eigeneSumme)) // überholt, der gesicherte ist neuer
-            QFile::remove(bestaetigtPfad(a.turnier));
+            QFile::remove(ablage().bestaetigt(a.turnier));
         titel << name;
     }
     if (!neu.isEmpty()
@@ -1151,51 +1106,19 @@ void Netzbetrieb::sichereAeltere(const QList<Aelter> &l)
 
 // Bestätigte Zahlungen und am Arbeitsplatz angelegte Turniere, eine Zeile je Eintrag wie bei den Check-ins.
 // Alte Dateien räumt pruefeBestaetigteCheckins ab.
-QString Netzbetrieb::merklistePfad(const QString &art) const
-{
-    const QFileInfo muster(bestaetigtPfad(0));
-    return muster.dir().filePath(muster.fileName().chopped(6) + art + QStringLiteral(".jsonl"));
-}
-
 void Netzbetrieb::merke(const QString &art, const QJsonObject &eintrag)
 {
     QJsonObject o = eintrag;
     o.insert(QStringLiteral("bereitstellung"), bereitstellungJetzt());
     o.insert(QStringLiteral("zeit"), QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
-    const QString pfad = merklistePfad(art);
-    QDir().mkpath(QFileInfo(pfad).path());
-    QFile f(pfad);
-    const bool neu = !f.exists();
-    if (!f.open(QIODevice::WriteOnly | QIODevice::Append) || (neu && !f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner))
-        || f.write(kompakt(o) + '\n') < 0 || !f.flush())
-        protokolliere(QStringLiteral("FEHLER Bestätigtes (%1) nicht auf diesem Rechner gemerkt: %2").arg(art, f.errorString()));
+    if (QString fehler; !ablage().merkliste(art).haengeAn(o, &fehler))
+        protokolliere(QStringLiteral("FEHLER Bestätigtes (%1) nicht auf diesem Rechner gemerkt: %2").arg(art, fehler));
 }
 
-QList<QJsonObject> Netzbetrieb::gemerkte(const QString &art) const
+void Netzbetrieb::schreibeMerkliste(const QString &art, const QList<QJsonObject> &eintraege)
 {
-    QList<QJsonObject> l;
-    QFile f(merklistePfad(art));
-    if (!f.open(QIODevice::ReadOnly))
-        return l;
-    const QDateTime grenze = QDateTime::currentDateTimeUtc().addDays(-7);
-    while (!f.atEnd()) {
-        const QJsonObject o = QJsonDocument::fromJson(f.readLine()).object();
-        if (!o.isEmpty() && QDateTime::fromString(o.value(QStringLiteral("zeit")).toString(), Qt::ISODate) >= grenze)
-            l << o;
-    }
-    return l;
-}
-
-bool Netzbetrieb::schreibeMerkliste(const QString &art, const QList<QJsonObject> &eintraege)
-{
-    QSaveFile f(merklistePfad(art));
-    QByteArray zeilen;
-    for (const QJsonObject &o : eintraege)
-        zeilen += kompakt(o) + '\n';
-    const bool ok = f.open(QIODevice::WriteOnly) && f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner) && f.write(zeilen) >= 0 && f.commit();
-    if (!ok)
-        protokolliere(QStringLiteral("FEHLER Liste des Bestätigten (%1) nicht geschrieben: %2").arg(art, f.errorString()));
-    return ok;
+    if (QString fehler; !ablage().merkliste(art).schreibe(eintraege, &fehler))
+        protokolliere(QStringLiteral("FEHLER Liste des Bestätigten (%1) nicht geschrieben: %2").arg(art, fehler));
 }
 
 QJsonArray Netzbetrieb::starterFuerMerkliste(int starterId) const
@@ -1245,7 +1168,7 @@ void Netzbetrieb::pruefeBestaetigteTeams()
         QList<QJsonObject> herkunft;
     };
     QMap<int, Offen> offen;
-    for (const QJsonObject &o : gemerkte(kMerkeTeams)) {
+    for (const QJsonObject &o : ablage().merkliste(kMerkeTeams).lies().value_or(QList<QJsonObject>())) {
         const QList<Teameingabe> l = teamsAus(QJsonArray{o.value(QStringLiteral("starter"))});
         if (l.isEmpty())
             continue;
@@ -1331,7 +1254,7 @@ void Netzbetrieb::pruefeBestaetigteZahlungen()
         else if (eigene)
             bleiben << o;
     };
-    for (const QJsonObject &o : gemerkte(kPruefStartgeld))
+    for (const QJsonObject &o : ablage().merkliste(kPruefStartgeld).lies().value_or(QList<QJsonObject>()))
         pruefe(o, true);
     for (const QJsonObject &o : std::as_const(m_zahlungenVermisst))
         pruefe(o, false);
@@ -1394,7 +1317,7 @@ void Netzbetrieb::pruefeBestaetigteTurnierliste()
     QJsonObject neu;
     QJsonArray ids;
     QStringList titel;
-    for (const QJsonObject &o : gemerkte(kSperreTurniere)) {
+    for (const QJsonObject &o : ablage().merkliste(kSperreTurniere).lies().value_or(QList<QJsonObject>())) {
         const QJsonObject t = o.value(QStringLiteral("turnier")).toObject();
         const QString id = QString::number(t.value(QStringLiteral("id")).toInt());
         const auto da = std::find_if(m_empfangen->turniere.begin(), m_empfangen->turniere.end(), [&](const Turnier &x) { return QString::number(x.id) == id; });
@@ -1428,14 +1351,6 @@ void Netzbetrieb::pruefeBestaetigteTurnierliste()
     emit angelegteTurniereFehlen(titel);
 }
 
-// Bestätigte Check-ins dieses Rechners, eine Zeile je Buchung. Anhängen genügt: So kostet eine Buchung auch nach
-// Hunderten nichts, und eine beim Absturz halb geschriebene Zeile stört die übrigen nicht.
-QString Netzbetrieb::checkinPfad() const
-{
-    const QFileInfo muster(bestaetigtPfad(0));
-    return muster.dir().filePath(muster.fileName().chopped(6) + QStringLiteral("checkin.jsonl"));
-}
-
 void Netzbetrieb::merkeCheckin(const Checkinbuchung &b, quint64 auftragNr)
 {
     const auto *vb = m_knoten ? m_knoten->verbindung() : nullptr;
@@ -1451,27 +1366,22 @@ void Netzbetrieb::merkeCheckin(const Checkinbuchung &b, quint64 auftragNr)
         nur.starter.push_back(*s);
         o.insert(QStringLiteral("starter"), nachJson(nur).value(QStringLiteral("starter")).toArray().first());
     }
-    const QString pfad = checkinPfad();
-    QDir().mkpath(QFileInfo(pfad).path());
-    QFile f(pfad);
-    const bool neu = !f.exists();
-    if (!f.open(QIODevice::WriteOnly | QIODevice::Append) || (neu && !f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner))
-        || f.write(kompakt(o) + '\n') < 0 || !f.flush())
-        protokolliere(QStringLiteral("FEHLER bestätigter Check-in nicht auf diesem Rechner gemerkt: %1").arg(f.errorString()));
+    if (QString fehler; !ablage().merkliste(kMerkeCheckins).haengeAn(o, &fehler))
+        protokolliere(QStringLiteral("FEHLER bestätigter Check-in nicht auf diesem Rechner gemerkt: %1").arg(fehler));
 }
 
 // Wie pruefeBestaetigte, für Check-ins. Was schonEnthalten() nicht kennt, fehlt, außer der Stand enthält es trotzdem.
 void Netzbetrieb::pruefeBestaetigteCheckins()
 {
-    const QString pfad = checkinPfad();
-    for (const QFileInfo &fi : QFileInfo(pfad).dir().entryInfoList({QStringLiteral("*.jsonl")}, QDir::Files))
-        if (fi.lastModified().daysTo(QDateTime::currentDateTime()) > 7) // auch die anderer Veranstaltungen
-            QFile::remove(fi.filePath());
+    const Netzablage dateien = ablage();
+    dateien.raeumeMerklistenAuf();
     const QJsonObject n = m_kopf.value(QLatin1String(kNetzstand)).toObject();
     const quint64 jetzt = amtszeitJetzt();
-    QFile f(pfad);
-    if (!m_empfangen || !n.contains(QLatin1String(kNetzCheckins)) || n.value(QStringLiteral("amtszeit")).toString().toULongLong() != jetzt
-        || !f.open(QIODevice::ReadOnly))
+    if (!m_empfangen || !n.contains(QLatin1String(kNetzCheckins)) || n.value(QStringLiteral("amtszeit")).toString().toULongLong() != jetzt)
+        return;
+    const Merkliste liste = dateien.merkliste(kMerkeCheckins);
+    const auto gemerkt = liste.lies();
+    if (!gemerkt)
         return;
     struct Gemerkt {
         QJsonObject o;
@@ -1479,16 +1389,13 @@ void Netzbetrieb::pruefeBestaetigteCheckins()
         bool enthalten = false;
     };
     std::vector<Gemerkt> alle;
-    const QDateTime grenze = QDateTime::currentDateTimeUtc().addDays(-7);
-    while (!f.atEnd()) {
-        Gemerkt g{QJsonDocument::fromJson(f.readLine()).object(), {}, false};
-        if (!checkinbuchungAusJson(g.o.value(QStringLiteral("buchung")).toObject(), g.b)
-            || QDateTime::fromString(g.o.value(QStringLiteral("zeit")).toString(), Qt::ISODate) < grenze)
+    for (const QJsonObject &o : *gemerkt) {
+        Gemerkt g{o, {}, false};
+        if (!checkinbuchungAusJson(g.o.value(QStringLiteral("buchung")).toObject(), g.b))
             continue;
         g.enthalten = g.o.value(QStringLiteral("amtszeit")).toString().toULongLong() == jetzt || schonEnthalten(g.o, kNetzCheckins);
         alle.push_back(std::move(g));
     }
-    f.close();
     // Nur die letzte Buchung eines Starters je Turnier gilt; eine Nachmeldung bleibt daneben nötig. Nachmeldung und Rücknahme
     // überholen einander, und mit der Rücknahme ist auch der Check-in davor hinfällig.
     QHash<QString, std::size_t> letzte;
@@ -1567,12 +1474,8 @@ void Netzbetrieb::pruefeBestaetigteCheckins()
                         QJsonObject{{QStringLiteral("buchungen"), buchungen}}, tr("War bestätigt, fehlt aber am Hauptrechner: Dort ist eine ältere Fassung geöffnet"))
                .isEmpty())
         return; // Liste bleibt, das nächste Verbinden versucht es wieder
-    QSaveFile neu(pfad);
-    QByteArray zeilen;
-    for (const QJsonObject &o : std::as_const(bleiben))
-        zeilen += kompakt(o) + '\n';
-    if (!neu.open(QIODevice::WriteOnly) || !neu.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner) || neu.write(zeilen) < 0 || !neu.commit())
-        protokolliere(QStringLiteral("FEHLER Liste der bestätigten Check-ins nicht geschrieben: %1").arg(neu.errorString()));
+    if (QString fehler; !liste.schreibe(bleiben, &fehler))
+        protokolliere(QStringLiteral("FEHLER Liste der bestätigten Check-ins nicht geschrieben: %1").arg(fehler));
     if (!buchungen.isEmpty()) {
         protokolliere(QStringLiteral("%1 bestätigte Check-ins fehlen am Hauptrechner, liegen in der Prüfliste").arg(buchungen.size()));
         emit checkinsFehlen(static_cast<int>(buchungen.size()));
@@ -1599,13 +1502,10 @@ bool Netzbetrieb::sichereGehaltene(const QString &grund)
 void Netzbetrieb::fordereLaufende()
 {
     m_laufend.clear();
-    const QFileInfo muster(laufendPfad(0));
-    const QString anfang = muster.fileName().chopped(6); // ohne „0.json“
-    for (const QFileInfo &fi : muster.dir().entryInfoList({anfang + QStringLiteral("*.json")}, QDir::Files)) {
-        bool ok = false;
-        const int id = fi.completeBaseName().mid(anfang.size()).toInt(&ok);
-        if (!ok || !m_knoten->verbindung())
+    for (const Netzablage::Datei &d : ablage().laufende()) {
+        if (!d.bereich.isEmpty() || !m_knoten->verbindung())
             continue;
+        const int id = d.turnier;
         const QString b = netz::turnierSperrbereich(id);
         m_laufend.insert(id);
         m_halter[b].insert(QStringLiteral("wiederaufnahme"));
@@ -1639,9 +1539,7 @@ void Netzbetrieb::nimmLaufendAuf(int turnierId, bool erteilt)
 {
     if (!m_laufend.contains(turnierId))
         return;
-    QFile f(laufendPfad(turnierId));
-    const QJsonObject o = f.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(f.readAll()).object() : QJsonObject();
-    f.close();
+    const QJsonObject o = liesObjekt(ablage().laufend(turnierId));
     const QJsonObject teil = o.value(QStringLiteral("stand")).toObject();
     const QJsonArray starter = o.value(QStringLiteral("starter")).toArray();
     auto t = turnierAus(teil);
@@ -1652,10 +1550,10 @@ void Netzbetrieb::nimmLaufendAuf(int turnierId, bool erteilt)
     const QString bestaetigt = o.value(QStringLiteral("bestaetigt")).toString();
     const bool ueberholt = !bestaetigt.isEmpty() && (bestaetigt == bereitstellungJetzt() || hauptrechnerHatte(turnierId, teil, o.value(QStringLiteral("auftrag")).toString().toULongLong()));
     QString pfad;
-    if (!t && QFile::exists(laufendPfad(turnierId))) { // nicht lesbar: aufheben, die Prüfliste zeigt sie an
+    if (!t && QFile::exists(ablage().laufend(turnierId))) { // nicht lesbar: aufheben, die Prüfliste zeigt sie an
         QDir().mkpath(nichtUebertragenOrdner());
         pfad = QDir(nichtUebertragenOrdner()).filePath(QStringLiteral("%1-turnier%2.json").arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss-zzz"))).arg(turnierId));
-        const bool ok = QFile::rename(laufendPfad(turnierId), pfad);
+        const bool ok = QFile::rename(ablage().laufend(turnierId), pfad);
         protokolliere(QStringLiteral("FEHLER Turnier %1: laufender Stand nicht lesbar, %2: %3").arg(turnierId).arg(ok ? QStringLiteral("aufgehoben unter") : QStringLiteral("nicht verschoben nach"), QDir::toNativeSeparators(pfad)));
         if (ok) {
             loescheLaufend(turnierId);

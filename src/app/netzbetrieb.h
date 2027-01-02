@@ -65,6 +65,7 @@
 // Hauptfenster) werden gezählt; frei wird erst, wenn keiner mehr hält.
 #pragma once
 
+#include "netzablage.h"
 #include "netzeinstellungen.h"
 #include "netzteile.h" // sperrbereichName, kopfteil, wendeKopfteilAn, kSperre…
 
@@ -533,11 +534,10 @@ private:
     QJsonArray neueStarter(int turnierId, const QJsonObject &kopf, const QJsonObject &teil) const;
     QJsonArray starterImAuftrag(int turnierId, const QJsonObject &kopf, const QJsonObject &teil) const; // dazu geänderte Teams
     // Stand eines gehaltenen Turniers, solange er nicht bestätigt ist (`<datenOrdner>/laufend/`).
-    QString laufendPfad(int turnierId) const;
+    Netzablage ablage() const;
     bool nurTeamGeaendert(int turnierId, const QJsonObject &teil, const QJsonArray &starter) const;
     bool schreibeLaufend(int turnierId, const QJsonObject &teil, const QJsonArray &starter, bool bestaetigt = false);
     // Dasselbe für die Kopf-Ausschnitte. Sie werden nie von selbst eingetragen, nur in die Prüfliste gelegt.
-    QString kopfLaufendPfad(const QString &bereich) const;
     void schreibeKopfLaufend(const QString &bereich, const QByteArray &teil);
     void loescheKopfLaufend(const QString &bereich);
     void pruefeKopfLaufende();
@@ -548,7 +548,6 @@ private:
     void nenneBasis(QJsonObject &o, int turnierId) const;
     bool schreibeStand(const QString &pfad, int turnierId, const QJsonObject &teil, const QJsonArray &starter, const QString &bestaetigtBei, quint64 auftrag = 0);
     // Letzter bestätigter Stand eines hier bearbeiteten, inzwischen geschlossenen Turniers (`<datenOrdner>/bestaetigt/`).
-    QString bestaetigtPfad(int turnierId) const;
     void hebeBestaetigtAuf(int turnierId);
     void pruefeBestaetigte();
     void pruefeBestaetigtes(const QString &jetzt);
@@ -566,7 +565,6 @@ private:
     QList<Aelter> merkeEmpfangene(const netz::Position &pos, const QList<int> &geaendert, bool voll);
     void sichereAeltere(const QList<Aelter> &l);
     // Ebenso für Stammdaten und Flächen, auf der Platte unter `<datenOrdner>/bestaetigt/…-kopf.json`.
-    QString kopfverlaufPfad() const;
     void ladeKopfverlauf();
     void schreibeKopfverlauf();
     void merkeKopfteil(const QString &bereich, const QJsonObject &teil);
@@ -575,14 +573,11 @@ private:
     void pruefeBestaetigteZahlungen();
     void pruefeBestaetigteTeams();
     void pruefeBestaetigteTurnierliste();
-    QString merklistePfad(const QString &art) const;
     bool hierBestaetigt(const QJsonObject &gemerkt) const;
     bool schonEnthalten(const QJsonObject &gemerkt, const char *liste) const;
     void merke(const QString &art, const QJsonObject &eintrag);
-    QList<QJsonObject> gemerkte(const QString &art) const;
-    bool schreibeMerkliste(const QString &art, const QList<QJsonObject> &eintraege);
+    void schreibeMerkliste(const QString &art, const QList<QJsonObject> &eintraege);
     QJsonArray starterFuerMerkliste(int starterId) const;
-    QString checkinPfad() const;
     void merkeCheckin(const Checkinbuchung &b, quint64 auftragNr);
     bool zahlungBeantwortet(const QString &kennung, bool gebucht, const QString &grund); // true = gehörte zur Prüfliste
     void checkinBeantwortet(const QString &kennung, bool gebucht, const QString &grund);
