@@ -28,8 +28,21 @@ public:
     const QStringList &hinweise() const { return m_hinweise; }
 
 private:
+    bool frage(const QString &text);
+    void melde(const QString &text, bool warnung);
+    void behandle(Veranstaltung &v, const Regelstandabweichung &a);
+    void frageGespeicherterStand(Veranstaltung &v, const Regelstandabweichung &a);
+    void frageUnlesbarerStand(Veranstaltung &v, const Regelstandabweichung &a);
+    void meldeAuffaelligkeiten(const Veranstaltung &v, const QSet<Verband> &behandelt);
+    void meldeNichtAngetretene(const Veranstaltung &v);
+    void vermerkeEntscheidung(Veranstaltung &v, const Regelstandabweichung &a, bool bleiben, const QString &zusatz);
+    void wechsle(Veranstaltung &v, Verband verband);
+    QString warnungGewertet() const;
+
     Haken m_haken;
     QStringList m_hinweise;
+    bool m_begonnen = false; // es sind schon Runden gewertet
+    bool m_geaendert = false;
 };
 
 } // namespace tz

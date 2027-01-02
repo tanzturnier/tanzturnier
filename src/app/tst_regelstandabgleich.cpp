@@ -281,6 +281,15 @@ private slots:
         QVERIFY(Lauf(v, true).still());
     }
 
+    // Ergebnis und Hinweise gelten immer nur dem letzten Aufruf.
+    void zweimalDasselbeObjekt()
+    {
+        Regelstandabgleich a({.frage = [](const QString &) { return false; }, .melde = [](const QString &, bool) {}});
+        Veranstaltung v = mitGespeichertem(andererRechenwert(dtv2027()));
+        QVERIFY(a.pruefe(v) && a.hinweise().size() == 1);
+        QVERIFY(!a.pruefe(v) && a.hinweise().isEmpty());
+    }
+
     // Frage in der Sprache der Oberfläche, Vermerk immer deutsch.
     void englisch()
     {
