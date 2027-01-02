@@ -112,29 +112,35 @@ private:
         return QFontMetricsF(f, &geraet).horizontalAdvance(s);
     }
 
+    // Teilt ein Wort, das allein nicht in die Zeile passt; liefert den Rest.
+    QString teileWort(const QFont &f, QString wort, double platz, QStringList &zeilen) const
+    {
+        while (wort.size() > 1 && textBreite(f, wort) > platz) {
+            qsizetype n = wort.size() - 1;
+            while (n > 1 && textBreite(f, wort.left(n)) > platz)
+                --n;
+            if (n > 1 && wort[n - 1].isHighSurrogate())
+                --n;
+            zeilen << wort.left(n);
+            wort.remove(0, n);
+        }
+        return wort;
+    }
+
     // Bricht an Zeilenwechseln und Leerzeichen um, ein Wort nur, wenn es allein nicht in die Zeile passt.
     QStringList umbrechen(const QFont &f, const QString &s, double platz) const
     {
         QStringList zeilen;
         for (const QString &absatz : s.split(u'\n')) {
             QString aktuell;
-            for (QString wort : absatz.simplified().split(u' ', Qt::SkipEmptyParts)) {
+            for (const QString &wort : absatz.simplified().split(u' ', Qt::SkipEmptyParts)) {
                 if (const QString probe = aktuell + u' ' + wort; !aktuell.isEmpty() && textBreite(f, probe) <= platz) {
                     aktuell = probe;
                     continue;
                 }
                 if (!aktuell.isEmpty())
                     zeilen << aktuell;
-                while (wort.size() > 1 && textBreite(f, wort) > platz) {
-                    qsizetype n = wort.size() - 1;
-                    while (n > 1 && textBreite(f, wort.left(n)) > platz)
-                        --n;
-                    if (n > 1 && wort[n - 1].isHighSurrogate())
-                        --n;
-                    zeilen << wort.left(n);
-                    wort.remove(0, n);
-                }
-                aktuell = wort;
+                aktuell = teileWort(f, wort, platz, zeilen);
             }
             if (!aktuell.isEmpty())
                 zeilen << aktuell;
@@ -371,6 +377,21 @@ private:
         return a.hoechstBreiteMm > 0 ? std::min(breite, a.hoechstBreiteMm * mm) : breite;
     }
 
+    QList<double> mindestbreiten(const Abschnitt &a) const
+    {
+        const double pad = 2.6 * mm;
+        QList<double> minimum;
+        for (int i = 0; i < a.spalten.size(); ++i) {
+            double b = textBreite(spaltenSchrift, a.spalten[i].titel) + pad;
+            if (zahlenspalte(a.spalten[i]))
+                for (const Zeile &z : a.zeilen)
+                    if (!z.trenner && i < z.zellen.size())
+                        b = std::max(b, textBreite(fettSchrift, z.zellen[i]) + pad + 0.4 * mm);
+            minimum << b;
+        }
+        return minimum;
+    }
+
     // Zahlenspalten werden nie gekürzt: ihre Mindestbreite ist der breiteste
     // tatsächliche Inhalt (Kopf und alle Zellen, fett gemessen). Textspalten
     // (Paar, Verein) teilen sich den Rest und werden notfalls mit „…“ gekürzt.
@@ -379,16 +400,9 @@ private:
         if (const auto it = m_breiten.find(&a); it != m_breiten.end())
             return it.value();
         const int n = static_cast<int>(a.spalten.size());
-        QList<double> minimum(n), b(n);
+        const QList<double> minimum = mindestbreiten(a);
+        QList<double> b(n);
         QList<bool> fest(n, false);
-        const double pad = 2.6 * mm;
-        for (int i = 0; i < n; ++i) {
-            minimum[i] = textBreite(spaltenSchrift, a.spalten[i].titel) + pad;
-            if (zahlenspalte(a.spalten[i]))
-                for (const Zeile &z : a.zeilen)
-                    if (!z.trenner && i < z.zellen.size())
-                        minimum[i] = std::max(minimum[i], textBreite(fettSchrift, z.zellen[i]) + pad + 0.4 * mm);
-        }
         for (bool geaendert = true; geaendert;) {
             geaendert = false;
             double frei = tabBreite(a), gewicht = 0;
@@ -505,21 +519,48 @@ private:
             spaltenLinien(a, y - kopfZeilenHoehe, kopfZeilenHoehe);
     }
 
+    // Zwischenzeile über die ganze Breite.
+    void trennzeile(const Abschnitt &a, const Zeile &z, double h)
+    {
+        if (painter)
+            painter->fillRect(QRectF(0, y, tabBreite(a), h), QColor(235, 235, 235));
+        gitterLinien(a, h);
+        if (painter && a.gitter) {
+            // Zwischenzeile über die ganze Breite: senkrechte Linien überdecken
+            painter->fillRect(QRectF(0.2 * mm, y + 0.2 * mm, tabBreite(a) - 0.4 * mm, h - 0.4 * mm),
+                              QColor(235, 235, 235));
+        }
+        text(fettSchrift, QRectF(1.2 * mm, y, tabBreite(a) - 2.4 * mm, h), Qt::AlignLeft,
+             z.zellen.value(0));
+        y += h;
+    }
+
+    // Zelle in Spalte `i` ab `x`, Breite `b`, Zeilenhöhe `h`.
+    void zelle(const Abschnitt &a, const Zeile &z, int i, double x, double b, double h)
+    {
+        const double pad = 1.2 * mm;
+        const QStringList l = zellZeilen(a, z, i);
+        const double lh = umbruchHoehe(), erste = zeilenHoehe * a.zeilenFaktor;
+        const double oben = y + (obenbuendig ? erste - lh : h - static_cast<double>(l.size()) * lh) / 2;
+        zahlenZelle = zahlenspalte(a.spalten[i]);
+        const Zellstil stil = z.stile.value(i);
+        if (painter && stil.ton > 0)
+            painter->fillRect(QRectF(x, y, b, h), stil.ton == 1 ? QColor(214, 214, 214) : stil.ton == 2 ? QColor(160, 160, 160) : Qt::black);
+        QFont f = z.hervorheben || stil.fett ? fettSchrift : zellSchrift;
+        f.setStrikeOut(stil.durchgestrichen);
+        for (int k = 0; k < l.size(); ++k)
+            text(f,
+                 l.size() == 1 ? QRectF(x + pad, y, b - 2 * pad, obenbuendig ? erste : h)
+                               : QRectF(x + pad, oben + k * lh, b - 2 * pad, lh),
+                 ausrichtung(a.spalten[i]), l[k], stil.ton >= 3 ? Qt::white : Qt::black);
+        zahlenZelle = false;
+    }
+
     void zeile(const Abschnitt &a, const Zeile &z, int nr)
     {
         const double h = zeilenH(a, z);
         if (z.trenner) {
-            if (painter)
-                painter->fillRect(QRectF(0, y, tabBreite(a), h), QColor(235, 235, 235));
-            gitterLinien(a, h);
-            if (painter && a.gitter) {
-                // Zwischenzeile über die ganze Breite: senkrechte Linien überdecken
-                painter->fillRect(QRectF(0.2 * mm, y + 0.2 * mm, tabBreite(a) - 0.4 * mm, h - 0.4 * mm),
-                                  QColor(235, 235, 235));
-            }
-            text(fettSchrift, QRectF(1.2 * mm, y, tabBreite(a) - 2.4 * mm, h), Qt::AlignLeft,
-                 z.zellen.value(0));
-            y += h;
+            trennzeile(a, z, h);
             return;
         }
         const auto b = spaltenBreiten(a);
@@ -531,23 +572,8 @@ private:
         if (z.linieDavor)
             strich({0, y}, {tabBreite(a), y}, 0.25, QColor(120, 120, 120));
         double x = 0;
-        const double pad = 1.2 * mm;
         for (int i = 0; i < a.spalten.size(); ++i) {
-            const QStringList l = zellZeilen(a, z, i);
-            const double lh = umbruchHoehe(), erste = zeilenHoehe * a.zeilenFaktor;
-            const double oben = y + (obenbuendig ? erste - lh : h - static_cast<double>(l.size()) * lh) / 2;
-            zahlenZelle = zahlenspalte(a.spalten[i]);
-            const Zellstil stil = z.stile.value(i);
-            if (painter && stil.ton > 0)
-                painter->fillRect(QRectF(x, y, b[i], h), stil.ton == 1 ? QColor(214, 214, 214) : stil.ton == 2 ? QColor(160, 160, 160) : Qt::black);
-            QFont f = z.hervorheben || stil.fett ? fettSchrift : zellSchrift;
-            f.setStrikeOut(stil.durchgestrichen);
-            for (int k = 0; k < l.size(); ++k)
-                text(f,
-                     l.size() == 1 ? QRectF(x + pad, y, b[i] - 2 * pad, obenbuendig ? erste : h)
-                                   : QRectF(x + pad, oben + k * lh, b[i] - 2 * pad, lh),
-                     ausrichtung(a.spalten[i]), l[k], stil.ton >= 3 ? Qt::white : Qt::black);
-            zahlenZelle = false;
+            zelle(a, z, i, x, b[i], h);
             x += b[i];
         }
         y += h;
