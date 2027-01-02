@@ -10,6 +10,20 @@ namespace tz {
 
 using namespace druckintern;
 
+// Gleichstände mit Rechenweg.
+static Abschnitt gleichstaende(const Ligatabelle &e)
+{
+    Abschnitt g;
+    g.ueberschrift = txk("Liga", "Gleichstände (Skating, die Ligaturniere als Tänze)");
+    for (const Ligagleichstand &x : e.gleichstaende) {
+        g.hinweise << kernsatz(q(x.titel));
+        for (const std::string &s : x.schritte)
+            g.hinweise << QStringLiteral("   ") + kernsatz(q(s));
+    }
+    g.hinweise << txk("Liga", "Gezählt sind die Platzziffern (Regel 10) bzw. Wertungen (Regel 11), in Klammern steht ihre Summe.");
+    return g;
+}
+
 Dokument ligatabelle(const Ligazusammenstellung &z, DruckSprache spracheWahl)
 {
     const Sprachrahmen sprachrahmen(spracheWahl);
@@ -48,17 +62,8 @@ Dokument ligatabelle(const Ligazusammenstellung &z, DruckSprache spracheWahl)
     t.hinweise << l("n = nicht angetreten, D = disqualifiziert, A = abgebrochen, – = Platzziffer fehlt, ? = Reihenfolge offen");
     d.abschnitte << t;
 
-    if (!e.gleichstaende.empty()) {
-        Abschnitt g;
-        g.ueberschrift = l("Gleichstände (Skating, die Ligaturniere als Tänze)");
-        for (const Ligagleichstand &x : e.gleichstaende) {
-            g.hinweise << kernsatz(q(x.titel));
-            for (const std::string &s : x.schritte)
-                g.hinweise << QStringLiteral("   ") + kernsatz(q(s));
-        }
-        g.hinweise << l("Gezählt sind die Platzziffern (Regel 10) bzw. Wertungen (Regel 11), in Klammern steht ihre Summe.");
-        d.abschnitte << g;
-    }
+    if (!e.gleichstaende.empty())
+        d.abschnitte << gleichstaende(e);
     if (!e.hinweise.empty()) {
         Abschnitt h;
         h.ueberschrift = tx("Hinweise");

@@ -169,6 +169,46 @@ QHash<QString, QString> beispielWerte(LayoutArt art, DruckSprache sprache)
     return w;
 }
 
+// Inhalt des Felds aus dem Objekt des Layouts; false = nichts zu setzen.
+static bool setzeInhalt(FreiesFeld &f, const LayoutObjekt &o, const std::vector<LayoutBild> &bilder, const QHash<QString, QString> &werte)
+{
+    switch (o.art) {
+    case LayoutObjektArt::Text: {
+        f.text = ersetze(q(o.text), werte, o.uebersetzbar ? std::function<QString(const QString &)>(uebersetzeLiteral)
+                                                          : nullptr);
+        if (f.text.isEmpty())
+            return false; // leeres Feld (z. B. ohne Verein) wird nicht gesetzt
+        f.punkt = o.punkt;
+        f.fett = o.fett;
+        f.kursiv = o.kursiv;
+        f.ausrichtung = o.ausrichtung;
+        if (o.schrift != "Helvetica")
+            f.schrift = q(o.schrift);
+        break;
+    }
+    case LayoutObjektArt::Bild: {
+        const LayoutBild *b = findeLayoutBild(bilder, o.bild);
+        if (!b)
+            return false;
+        f.bild = QByteArray::fromBase64(QByteArray::fromStdString(b->daten));
+        break;
+    }
+    case LayoutObjektArt::Linie:
+        if (std::abs(o.h) < 1e-9) { // waagrecht: wie die feste Ausgabe (Linie an der Unterkante)
+            f.y = o.y - 1;
+            f.h = 1;
+            f.linie = true;
+        } else {
+            f.strecke = true;
+        }
+        break;
+    case LayoutObjektArt::Rahmen:
+        f.rahmen = true;
+        break;
+    }
+    return true;
+}
+
 FreieSeite layoutSeite(const Layout &l, const std::vector<LayoutBild> &bilder, const QHash<QString, QString> &werte,
                        DruckSprache sprache, bool mitHintergrund)
 {
@@ -187,40 +227,8 @@ FreieSeite layoutSeite(const Layout &l, const std::vector<LayoutBild> &bilder, c
         if (!farbe.isEmpty() && farbe.compare(QLatin1String("#000000"), Qt::CaseInsensitive) != 0)
             f.farbe = farbe;
         f.strichMm = o.strichMm;
-        switch (o.art) {
-        case LayoutObjektArt::Text: {
-            f.text = ersetze(q(o.text), werte, o.uebersetzbar ? std::function<QString(const QString &)>(uebersetzeLiteral)
-                                                              : nullptr);
-            if (f.text.isEmpty())
-                continue; // leeres Feld (z. B. ohne Verein) wird nicht gesetzt
-            f.punkt = o.punkt;
-            f.fett = o.fett;
-            f.kursiv = o.kursiv;
-            f.ausrichtung = o.ausrichtung;
-            if (o.schrift != "Helvetica")
-                f.schrift = q(o.schrift);
-            break;
-        }
-        case LayoutObjektArt::Bild: {
-            const LayoutBild *b = findeLayoutBild(bilder, o.bild);
-            if (!b)
-                continue;
-            f.bild = QByteArray::fromBase64(QByteArray::fromStdString(b->daten));
-            break;
-        }
-        case LayoutObjektArt::Linie:
-            if (std::abs(o.h) < 1e-9) { // waagrecht: wie die feste Ausgabe (Linie an der Unterkante)
-                f.y = o.y - 1;
-                f.h = 1;
-                f.linie = true;
-            } else {
-                f.strecke = true;
-            }
-            break;
-        case LayoutObjektArt::Rahmen:
-            f.rahmen = true;
-            break;
-        }
+        if (!setzeInhalt(f, o, bilder, werte))
+            continue;
         s.felder << f;
     }
     return s;

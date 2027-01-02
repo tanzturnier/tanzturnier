@@ -486,6 +486,13 @@ private slots:
                                  QStringLiteral("2. – Sören Größler / Anne Jäger – {platz}")}));
         a.jePaar = 1;
         QCOMPARE(alleTexte(urkunden(v, a)).first(), QStringLiteral("1. – Jürgen Müller / Käthe Böhm – TSC Grün-Weiß"));
+        // Wer allein startet, bekommt auch bei zwei Urkunden je Paar nur eine.
+        Veranstaltung solo = v;
+        for (Starter &s : solo.starter)
+            s.art = StarterArt::Einzel;
+        a.jePaar = 2;
+        QCOMPARE(alleTexte(urkunden(solo, a)).size(), 2);
+        a.jePaar = 1;
         // Layout der falschen Art: feste Ausgabe.
         v.layouts.front().art = LayoutArt::Startnummer;
         QVERIFY(alleTexte(urkunden(v, a)).contains(QStringLiteral("Urkunde")));

@@ -624,6 +624,28 @@ private slots:
         QCOMPARE(nachJson(Veranstaltung{})["format"].toInt(), kFormatVersion);
     }
 
+    // Felder einer Runde, die der Ablauf nie so schreibt: Die Datei wird abgelehnt und das Feld genannt.
+    void unmoeglicheRundenfelderAbgelehnt()
+    {
+        Turnier t;
+        t.id = 1;
+        t.runden = {kreuzrunde(Rundenart::Endrunde, {1, 2}, 0), kreuzrunde(Rundenart::Endrunde, {3, 4}, 0)};
+        Veranstaltung v;
+        v.turniere = {t};
+        const auto meldung = [&](int runde, const char *feld, const QJsonValue &wert) {
+            const QJsonObject o = mitRunde(nachJson(v), runde, [&](QJsonObject &r) { r[QLatin1String(feld)] = wert; });
+            Veranstaltung w;
+            QString fehler;
+            return ausJson(o, w, &fehler) ? QStringLiteral("angenommen") : fehler;
+        };
+        for (const int zahl : {0, -2})
+            QVERIFY2(meldung(0, "zielzahl", zahl).contains(QStringLiteral("zielzahl")), qPrintable(QString::number(zahl)));
+        for (const int zahl : {-1, 1, 6})
+            QCOMPARE(meldung(0, "zielzahl", zahl), QStringLiteral("angenommen"));
+        QVERIFY(meldung(0, "siegerWeiter", true).contains(QStringLiteral("siegerWeiter"))); // vor der ersten Runde gibt es keine
+        QCOMPARE(meldung(1, "siegerWeiter", true), QStringLiteral("angenommen"));
+    }
+
     // Format 6 nur mit Sperre oder Duell-Finale; ein älterer Stand lehnt die Datei dann ab, statt die Felder zu verlieren.
     void formatNurMitSperreOderDuell()
     {

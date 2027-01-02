@@ -225,6 +225,39 @@ QString feedOrdnerBelegt(const QString &ordner, const QString &veranstaltung, co
     return {};
 }
 
+// Schreibt eine Datei des Feeds in den Zielordner; sonst steht der Grund in erg.fehler.
+static bool schreibeDatei(const FeedPlan &plan, const QString &name, const QByteArray &inhalt, FeedErgebnis &erg)
+{
+    const QString pfad = QDir(plan.zielordner).filePath(name);
+    QSaveFile f(pfad);
+    // Fremde Dateien gleichen Namens bleiben; geprüft wird beim ersten Schreiben in den Ordner.
+    if (plan.aufraeumen && istDokumentdatei(name) && QFileInfo(pfad).size() > 0 && !gehoertZu(pfad, plan.veranstaltung)) {
+        erg.fehler = QSATZ("Im Ordner liegt schon eine fremde Datei %1. Bitte einen eigenen Ordner wählen.").arg(name);
+        return false;
+    }
+    // Ein Verweis führte aus dem Ordner hinaus und überschriebe dort etwas.
+    if (!QFileInfo(pfad).isSymLink() && f.open(QIODevice::WriteOnly) && f.write(inhalt) == inhalt.size() && f.commit()) {
+        erg.dateien << name;
+        return true;
+    }
+    erg.fehler = QSATZ("Die Datei lässt sich nicht schreiben: %1").arg(QDir::toNativeSeparators(pfad));
+    return false;
+}
+
+static bool raeumeVeralteteAuf(const FeedPlan &plan, FeedErgebnis &erg)
+{
+    const QDir ziel(plan.zielordner);
+    for (const QString &name : ziel.entryList(kDokumentmuster, QDir::Files)) {
+        if (plan.behalten.contains(name) || !istDokumentdatei(name) || !gehoertZu(ziel.filePath(name), plan.veranstaltung))
+            continue;
+        if (!QFile::remove(ziel.filePath(name))) {
+            erg.fehler = QSATZ("Eine veraltete Datei lässt sich nicht löschen: %1").arg(QDir::toNativeSeparators(ziel.filePath(name)));
+            return false;
+        }
+    }
+    return true;
+}
+
 FeedErgebnis schreibeFeed(const FeedPlan &plan)
 {
     FeedErgebnis erg;
@@ -236,46 +269,20 @@ FeedErgebnis schreibeFeed(const FeedPlan &plan)
     erg.fehler = feedOrdnerBelegt(plan.zielordner, plan.veranstaltung, plan.zugang, plan.aufraeumen);
     if (!erg.fehler.isEmpty())
         return erg;
-    const auto schreibe = [&](const QString &name, const QByteArray &inhalt) {
-        QSaveFile f(ziel.filePath(name));
-        // Fremde Dateien gleichen Namens bleiben; geprüft wird beim ersten Schreiben in den Ordner.
-        if (plan.aufraeumen && istDokumentdatei(name) && QFileInfo(ziel.filePath(name)).size() > 0 && !gehoertZu(ziel.filePath(name), plan.veranstaltung)) {
-            erg.fehler = QSATZ("Im Ordner liegt schon eine fremde Datei %1. Bitte einen eigenen Ordner wählen.").arg(name);
-            return false;
-        }
-        // Ein Verweis führte aus dem Ordner hinaus und überschriebe dort etwas.
-        if (!QFileInfo(ziel.filePath(name)).isSymLink() && f.open(QIODevice::WriteOnly) && f.write(inhalt) == inhalt.size() && f.commit()) {
-            erg.dateien << name;
-            return true;
-        }
-        erg.fehler = QSATZ("Die Datei lässt sich nicht schreiben: %1").arg(QDir::toNativeSeparators(ziel.filePath(name)));
-        return false;
-    };
     // Ein leeres Verzeichnis vorweg: Bricht das erste Schreiben ab, ist der Ordner trotzdem als öffentlich oder vorab zu erkennen.
     if (!plan.index.isEmpty() && !QFile::exists(ziel.filePath(QLatin1String(kFeedIndex)))) {
         QJsonObject leer = QJsonDocument::fromJson(plan.index).object();
         leer["documents"] = QJsonArray();
-        if (!schreibe(QLatin1String(kFeedIndex), QJsonDocument(leer).toJson()))
+        if (!schreibeDatei(plan, QLatin1String(kFeedIndex), QJsonDocument(leer).toJson(), erg))
             return erg;
         erg.dateien.clear();
     }
     for (const auto &[name, inhalt] : plan.dateien)
-        if (!schreibe(name, inhalt))
+        if (!schreibeDatei(plan, name, inhalt, erg))
             return erg;
-    if (!plan.index.isEmpty() && !schreibe(QLatin1String(kFeedIndex), plan.index))
+    if (!plan.index.isEmpty() && !schreibeDatei(plan, QLatin1String(kFeedIndex), plan.index, erg))
         return erg;
-    if (plan.aufraeumen) {
-        for (const QString &name : ziel.entryList(kDokumentmuster, QDir::Files)) {
-            if (plan.behalten.contains(name) || !istDokumentdatei(name)
-                || !gehoertZu(ziel.filePath(name), plan.veranstaltung))
-                continue;
-            if (!QFile::remove(ziel.filePath(name))) {
-                erg.fehler = QSATZ("Eine veraltete Datei lässt sich nicht löschen: %1").arg(QDir::toNativeSeparators(ziel.filePath(name)));
-                return erg;
-            }
-        }
-    }
-    erg.ok = true;
+    erg.ok = !plan.aufraeumen || raeumeVeralteteAuf(plan, erg);
     return erg;
 }
 

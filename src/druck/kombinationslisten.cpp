@@ -41,6 +41,24 @@ QString nummern(int standard, int latein)
 
 QString platz(const Platzbereich &p) { return platzAusgabe(platzText(p)); }
 
+// Wie gerechnet ist und wer warum keinen Platz hat.
+void setzeRechenhinweise(Abschnitt &a, const Veranstaltung &v, const Kombinationsergebnis &e)
+{
+    a.hinweise << tx("Errechnet nach %1: gewertet sind nur Paare, die in beiden Turnieren gestartet sind. Std. und Lat. = Platz im "
+                     "Turnier, bereinigt = Reihenfolge nur dieser Paare. Die bereinigten Plätze werden addiert, die kleinste "
+                     "Summe gewinnt; gleiche Summe = geteilter Platz (kein Skating).").arg(q(e.fundstelle));
+    if (e.mitMittelwert)
+        a.hinweise << tx("Geteilte bereinigte Plätze gehen mit ihrem Mittelwert in die Summe ein.");
+    for (const KombinationOhnePlatz &o : e.ohnePlatz) {
+        const Starter *s = findeStarter(v, o.starterId);
+        QStringList gruende;
+        for (const std::string &g : o.gruende)
+            gruende << kernsatz(q(g));
+        a.hinweise << tx("Nicht gewertet: Nr. %1 %2 (%3).")
+                          .arg(nummern(o.nummerStandard, o.nummerLatein), s ? paar(*s) : QString(), gruende.join(QStringLiteral("; ")));
+    }
+}
+
 Abschnitt abschnitt(const Veranstaltung &v, const ErrechneteKombination &k, const Kombinationsergebnis &e, bool siegerehrung)
 {
     Abschnitt a;
@@ -83,19 +101,7 @@ Abschnitt abschnitt(const Veranstaltung &v, const ErrechneteKombination &k, cons
     if (siegerehrung) {
         a.hinweise << tx("Siegerehrung vom letzten Platz zu Platz 1.");
     } else {
-        a.hinweise << tx("Errechnet nach %1: gewertet sind nur Paare, die in beiden Turnieren gestartet sind. Std. und Lat. = Platz im "
-                         "Turnier, bereinigt = Reihenfolge nur dieser Paare. Die bereinigten Plätze werden addiert, die kleinste "
-                         "Summe gewinnt; gleiche Summe = geteilter Platz (kein Skating).").arg(q(e.fundstelle));
-        if (e.mitMittelwert)
-            a.hinweise << tx("Geteilte bereinigte Plätze gehen mit ihrem Mittelwert in die Summe ein.");
-        for (const KombinationOhnePlatz &o : e.ohnePlatz) {
-            const Starter *s = findeStarter(v, o.starterId);
-            QStringList gruende;
-            for (const std::string &g : o.gruende)
-                gruende << kernsatz(q(g));
-            a.hinweise << tx("Nicht gewertet: Nr. %1 %2 (%3).")
-                              .arg(nummern(o.nummerStandard, o.nummerLatein), s ? paar(*s) : QString(), gruende.join(QStringLiteral("; ")));
-        }
+        setzeRechenhinweise(a, v, e);
     }
     return a;
 }

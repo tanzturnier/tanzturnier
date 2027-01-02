@@ -217,31 +217,37 @@ Dokument tlEinsatzplan(const Veranstaltung &v)
     return d;
 }
 
-Dokument gesamteStartliste(const Veranstaltung &v)
-{
-    Dokument d = kopf(v, -1, Liste::GesamteStartliste);
-    struct Eintrag {
-        const Starter *s;
-        int nummer;
-        QStringList turniere;
-    };
-    // Eine Nummer kann als Paar und als Solist vergeben sein, bei Nummern je Turniertag auch an
-    // jedem Tag anders: je Tag und Starterart ein eigener Abschnitt, damit keine Nummer doppelt steht.
-    const bool jeTag = v.startnummernModus == StartnummernModus::JeTag;
-    std::map<std::tuple<std::string, StarterArt, int>, Eintrag> nachStarter;
+namespace {
+
+struct Startlisteneintrag {
+    const Starter *s;
+    int nummer;
+    QStringList turniere;
+};
+
+// Eine Nummer kann als Paar und als Solist vergeben sein, bei Nummern je Turniertag auch an
+// jedem Tag anders: je Tag und Starterart eine Gruppe, damit keine Nummer doppelt steht.
+struct Gesamtmeldungen {
+    std::map<std::pair<std::string, StarterArt>, std::vector<Startlisteneintrag>> gruppen; // je Gruppe nach Nummer
     std::set<int> starter;
     std::set<StarterArt> arten;
+};
+
+Gesamtmeldungen gesamtmeldungen(const Veranstaltung &v)
+{
+    Gesamtmeldungen g;
+    std::map<std::tuple<std::string, StarterArt, int>, Startlisteneintrag> nachStarter;
     for (std::size_t ti = 0; ti < v.turniere.size(); ++ti)
         for (const auto &m : v.turniere[ti].meldungen) {
             const Starter *s = findeStarter(v, m.starterId);
             if (!s)
                 continue;
-            starter.insert(s->id);
-            arten.insert(s->art);
-            const std::string tag = jeTag ? nummerntag(v, v.turniere[ti]) : std::string();
+            g.starter.insert(s->id);
+            g.arten.insert(s->art);
+            const std::string tag = v.startnummernModus == StartnummernModus::JeTag ? nummerntag(v, v.turniere[ti]) : std::string();
             const int nummer = v.startnummernModus == StartnummernModus::Einheitlich && s->globaleNummer > 0 ? s->globaleNummer
                                                                                                             : m.startnummer;
-            auto &e = nachStarter.try_emplace(std::tuple(tag, s->art, s->id), Eintrag{s, nummer, {}}).first->second;
+            auto &e = nachStarter.try_emplace(std::tuple(tag, s->art, s->id), Startlisteneintrag{s, nummer, {}}).first->second;
             QString t = QString::number(ti + 1);
             if (m.startnummer != e.nummer)
                 t += tx(" (Nr. %1)").arg(m.startnummer);
@@ -249,27 +255,36 @@ Dokument gesamteStartliste(const Veranstaltung &v)
                 t += tx(" abgem.");
             e.turniere << t;
         }
-    if (nachStarter.empty()) {
+    for (const auto &[schluessel, e] : nachStarter)
+        g.gruppen[{std::get<0>(schluessel), std::get<1>(schluessel)}].push_back(e);
+    for (auto &[schluessel, liste] : g.gruppen)
+        std::stable_sort(liste.begin(), liste.end(), [](const Startlisteneintrag &a, const Startlisteneintrag &b) { return a.nummer < b.nummer; });
+    return g;
+}
+
+} // namespace
+
+Dokument gesamteStartliste(const Veranstaltung &v)
+{
+    Dokument d = kopf(v, -1, Liste::GesamteStartliste);
+    const Gesamtmeldungen g = gesamtmeldungen(v);
+    if (g.gruppen.empty()) {
         d.fehler = QSATZ("Zu keinem Turnier ist ein Paar gemeldet.");
         return d;
     }
-    std::map<std::pair<std::string, StarterArt>, std::vector<Eintrag>> gruppen;
-    for (const auto &[schluessel, e] : nachStarter)
-        gruppen[{std::get<0>(schluessel), std::get<1>(schluessel)}].push_back(e);
-    for (auto &[schluessel, liste] : gruppen) {
+    const Landspalten land = landspalten(v);
+    for (const auto &[schluessel, liste] : g.gruppen) {
         const auto &[tag, art] = schluessel;
-        std::stable_sort(liste.begin(), liste.end(), [](const Eintrag &a, const Eintrag &b) { return a.nummer < b.nummer; });
         Abschnitt a;
         QStringList titel;
-        if (jeTag)
+        if (v.startnummernModus == StartnummernModus::JeTag)
             titel << datum(tag);
-        if (arten.size() > 1)
+        if (g.arten.size() > 1)
             titel << (art == StarterArt::Paar ? tx("Paare") : art == StarterArt::Einzel ? tx("Einzelstarter") : tx("Teams"));
         a.ueberschrift = titel.join(QStringLiteral(" – "));
         a.spalten = {{tx("Nr."), 0.7, true},
-                     {arten.size() < 2 || art == StarterArt::Paar ? tx("Paar") : art == StarterArt::Einzel ? tx("Name") : tx("Team"), 5},
+                     {g.arten.size() < 2 || art == StarterArt::Paar ? tx("Paar") : art == StarterArt::Einzel ? tx("Name") : tx("Team"), 5},
                      {tx("Verein"), 3.6}};
-        const Landspalten land = landspalten(v);
         setzeLandspalten(a, land);
         a.spalten.append({tx("Turniere"), 2.4});
         for (const auto &e : liste)
@@ -277,7 +292,7 @@ Dokument gesamteStartliste(const Veranstaltung &v)
                              + QStringList{e.turniere.join(QStringLiteral(", "))}});
         d.abschnitte << a;
     }
-    d.abschnitte.last().hinweise << tx("%1 Starter.").arg(starter.size());
+    d.abschnitte.last().hinweise << tx("%1 Starter.").arg(g.starter.size());
     d.abschnitte.last().hinweise << tx("Turniere: ") + turnierLegende(v).join(QStringLiteral("; "));
     return d;
 }
@@ -320,6 +335,88 @@ Dokument programm(const Veranstaltung &v)
     return d;
 }
 
+namespace {
+
+// „Stand: …“ über jedem Tag.
+QString zeitplanstand(const Veranstaltung &v)
+{
+    const auto am = [](const std::string &iso) { return zeitpunkt(QDateTime::fromString(q(iso), Qt::ISODate), sprache()); };
+    const std::string &um = v.zeitplan.veroeffentlichtUm;
+    if (um.empty())
+        return tx("Stand: Entwurf");
+    return abweichendVomVeroeffentlichten(v) ? tx("Stand: Entwurf, geändert seit der Veröffentlichung am %1").arg(am(um))
+                                             : tx("Stand: veröffentlicht am %1").arg(am(um));
+}
+
+// Tage mit Programm, nach Datum und Reihenfolge der Flächen.
+std::vector<const Zeitplantag *> tageMitProgramm(const Veranstaltung &v)
+{
+    std::vector<const Zeitplantag *> tage;
+    for (const Zeitplantag &t : v.zeitplan.tage)
+        if (!t.positionen.empty())
+            tage.push_back(&t);
+    const auto rang = [&](const Zeitplantag *t) {
+        return std::find_if(v.flaechen.begin(), v.flaechen.end(), [&](const Flaeche &f) { return f.id == t->flaecheId; }) - v.flaechen.begin();
+    };
+    std::stable_sort(tage.begin(), tage.end(), [&](const Zeitplantag *a, const Zeitplantag *b) {
+        return a->tag != b->tag ? a->tag < b->tag : rang(a) < rang(b);
+    });
+    return tage;
+}
+
+// Geplante Runden je Turnier, erst bei Bedarf berechnet.
+class Planrunden {
+public:
+    explicit Planrunden(const Veranstaltung &v) : v_(v) {}
+    // Für „Semi-final“ in der englischen Ausgabe.
+    bool letzteVorEndrunde(const Zeitplanposition &p)
+    {
+        auto [it, neu] = runden_.try_emplace(p.turnierId);
+        if (neu)
+            for (const Turnier &t : v_.turniere)
+                if (t.id == p.turnierId)
+                    it->second = planrunden(v_, t);
+        for (std::size_t i = 0; i + 1 < it->second.size(); ++i)
+            if (it->second[i].kennung == p.runde)
+                return it->second[i + 1].kennung == "endrunde";
+        return false;
+    }
+
+private:
+    const Veranstaltung &v_;
+    std::map<int, std::vector<Planrunde>> runden_;
+};
+
+// Spalte „Programmpunkt“.
+QString programmpunkt(const Veranstaltung &v, const Zeitplanposition &p, const Planzeit &z, Planrunden &runden)
+{
+    if (p.art == Positionsart::FreierBlock)
+        return p.titel == "Pause" ? tx("Pause") : q(p.titel);
+    const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [&](const Turnier &x) { return x.id == p.turnierId; });
+    QString name = kurzTitel(*t, static_cast<int>(t - v.turniere.begin())) + QStringLiteral(" – ");
+    name += p.art == Positionsart::Siegerehrung ? tx("Siegerehrung")
+                                                : rundeText(planrundenName(v, *t, p.runde, z.generalLook), runden.letzteVorEndrunde(p));
+    if (p.art == Positionsart::Tanz)
+        name += QStringLiteral(", ") + tanzName(z.taenze.front());
+    return name;
+}
+
+Zeile planzeile(const Veranstaltung &v, const Zeitplanposition &p, const Planzeit &z, Planrunden &runden)
+{
+    const auto uhr = [](const std::string &iso) { return iso.size() >= 16 ? q(iso.substr(11, 5)) : QString(); };
+    Zeile zeile;
+    zeile.zellen << uhr(z.start) << uhr(z.ende) << programmpunkt(v, p, z, runden);
+    if (p.art != Positionsart::Runde && p.art != Positionsart::Tanz) {
+        zeile.zellen << QString() << QString() << QString();
+        return zeile;
+    }
+    zeile.zellen << (z.vorlaeufig ? QStringLiteral("–") : (z.erwartet ? tx("etwa %1") : QStringLiteral("%1")).arg(z.paare))
+                 << QString::number(z.gruppen) << QString::number(z.taenze.size());
+    return zeile;
+}
+
+} // namespace
+
 // Zeitplan je Tag und Fläche mit den geplanten Zeiten (nicht der Prognose).
 Dokument zeitplan(const Veranstaltung &v)
 {
@@ -329,38 +426,9 @@ Dokument zeitplan(const Veranstaltung &v)
         d.fehler = QSATZ("Der Zeitplan ist noch leer.");
         return d;
     }
-    const auto am = [](const std::string &iso) { return zeitpunkt(QDateTime::fromString(q(iso), Qt::ISODate), sprache()); };
-    const std::string &um = v.zeitplan.veroeffentlichtUm;
-    const QString stand = um.empty() ? tx("Stand: Entwurf")
-                          : abweichendVomVeroeffentlichten(v)
-                              ? tx("Stand: Entwurf, geändert seit der Veröffentlichung am %1").arg(am(um))
-                              : tx("Stand: veröffentlicht am %1").arg(am(um));
-    std::map<int, std::vector<Planrunde>> runden; // für „Semi-final“ in der englischen Ausgabe
-    const auto letzteVorEndrunde = [&](const Zeitplanposition &p) {
-        auto [it, neu] = runden.try_emplace(p.turnierId);
-        if (neu)
-            for (const Turnier &t : v.turniere)
-                if (t.id == p.turnierId)
-                    it->second = planrunden(v, t);
-        for (std::size_t i = 0; i + 1 < it->second.size(); ++i)
-            if (it->second[i].kennung == p.runde)
-                return it->second[i + 1].kennung == "endrunde";
-        return false;
-    };
-    std::vector<const Zeitplantag *> tage;
-    for (const Zeitplantag &t : v.zeitplan.tage)
-        if (!t.positionen.empty())
-            tage.push_back(&t);
-    std::stable_sort(tage.begin(), tage.end(), [&](const Zeitplantag *a, const Zeitplantag *b) {
-        const auto rang = [&](const Zeitplantag *t) {
-            for (std::size_t i = 0; i < v.flaechen.size(); ++i)
-                if (v.flaechen[i].id == t->flaecheId)
-                    return i;
-            return v.flaechen.size();
-        };
-        return a->tag != b->tag ? a->tag < b->tag : rang(a) < rang(b);
-    });
-    for (const Zeitplantag *tag : tage) {
+    const QString stand = zeitplanstand(v);
+    Planrunden runden(v);
+    for (const Zeitplantag *tag : tageMitProgramm(v)) {
         Abschnitt a;
         const QDate dt = QDate::fromString(q(tag->tag), Qt::ISODate);
         a.ueberschrift = englisch() ? QLocale(QLocale::English).toString(dt, QStringLiteral("dddd, d MMMM yyyy"))
@@ -370,28 +438,9 @@ Dokument zeitplan(const Veranstaltung &v)
         a.kopfzeilen << stand;
         a.spalten = {{tx("Beginn"), 0.8}, {tx("Ende"), 0.8},           {tx("Programmpunkt"), 6},
                      {tx("Paare"), 0.8, true}, {tx("Gruppen"), 0.9, true}, {tx("Tänze"), 0.8, true}};
-        for (const Zeitplanposition &p : tag->positionen) {
-            const Planzeit &z = *e.zeit(p.id);
-            if (z.ohneRunde)
-                continue; // kommt nach dem heutigen Stand nicht mehr vor
-            const auto uhr = [](const std::string &iso) { return iso.size() >= 16 ? q(iso.substr(11, 5)) : QString(); };
-            QString name;
-            if (p.art == Positionsart::FreierBlock) {
-                name = p.titel == "Pause" ? tx("Pause") : q(p.titel);
-            } else {
-                const auto t = std::find_if(v.turniere.begin(), v.turniere.end(),
-                                            [&](const Turnier &x) { return x.id == p.turnierId; });
-                name = kurzTitel(*t, static_cast<int>(t - v.turniere.begin())) + QStringLiteral(" – ");
-                name += p.art == Positionsart::Siegerehrung ? tx("Siegerehrung")
-                                                            : rundeText(planrundenName(v, *t, p.runde, z.generalLook), letzteVorEndrunde(p));
-                if (p.art == Positionsart::Tanz)
-                    name += QStringLiteral(", ") + tanzName(z.taenze.front());
-            }
-            const bool runde = p.art == Positionsart::Runde || p.art == Positionsart::Tanz;
-            a.zeilen.append({{uhr(z.start), uhr(z.ende), name, !runde ? QString() : z.vorlaeufig ? QStringLiteral("–") : (z.erwartet ? tx("etwa %1") : QStringLiteral("%1")).arg(z.paare),
-                              runde ? QString::number(z.gruppen) : QString(),
-                              runde ? QString::number(z.taenze.size()) : QString()}});
-        }
+        for (const Zeitplanposition &p : tag->positionen)
+            if (const Planzeit &z = *e.zeit(p.id); !z.ohneRunde) // sonst: kommt nach dem heutigen Stand nicht mehr vor
+                a.zeilen << planzeile(v, p, z, runden);
         d.abschnitte << a;
     }
     return d;
