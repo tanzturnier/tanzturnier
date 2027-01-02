@@ -2,6 +2,7 @@
 #include "digiauftrag.h"
 #include "digibogen.h"
 #include "digieingabe.h"
+#include "digifreigabe.h"
 #include "digifilm.h"
 #include "digihilfen.h"
 #include "digiregeln.h"
@@ -356,157 +357,26 @@ QString DigiDienst::gibTanzFrei(int turnierId, int rundenIndex, int tanz, QStrin
             *fehler = grund;
         return {};
     }
-    const Turnier *t = nullptr;
-    const Runde *r = findeRunde(m_stand.veranstaltung, turnierId, rundenIndex, &t);
-    const bool ajs = istAjsRunde(*r);
-
-    DigiFreigabe neu;
-    neu.turnierId = turnierId;
-    neu.rundenIndex = rundenIndex;
-    neu.startnummern = r->startnummern;
-    neu.taenze = effektiveTaenze(*t, *r);
-    neu.wertungsrichterIds = effektiveWertungsrichter(*t, *r);
-    neu.tanz = tanz;
-    neu.ajsAbdruck = digiAjsAbdruck(*r);
-    neu.bausteinAbdruck = schnappschussText(r->schnappschuss);
-    // Schon passend freigegeben: bisherige ID. Nicht mehr passende Freigaben
-    // der Runde (Runde geändert, anderes Verfahren) werden ersetzt.
-    std::set<int> verwerfeTaenze; // AJS-Tänze mit geänderter Festlegung
-    for (int i = 0; i < m_stand.freigaben.size();) {
-        const DigiFreigabe &f = m_stand.freigaben[i];
-        if (f.turnierId != turnierId || f.rundenIndex != rundenIndex) {
-            ++i;
-            continue;
-        }
-        const bool passend = f.passt && passtNoch(m_stand.veranstaltung, f);
-        if (passend && f.tanz == tanz)
-            return f.id;
-        if (passend && (f.tanz < 0) == (tanz < 0)) {
-            ++i; // anderer Tanz derselben AJS-Runde
-            continue;
-        }
-        if (f.tanz >= 0 && f.ajsAbdruck != neu.ajsAbdruck)
-            verwerfeTaenze.insert(f.tanz);
-        protokolliere(QStringLiteral("freigabe_ersetzt"),
-                      QSATZ("%1: Freigabe %2 ersetzt, die Runde wurde geändert").arg(rundenText(turnierId, rundenIndex), f.id),
-                      rundenDaten(turnierId, rundenIndex, f.id));
-        m_stand.freigaben.removeAt(i);
-    }
+    DigiFreigabe neu = neueFreigabe(m_stand.veranstaltung, turnierId, rundenIndex, tanz);
+    const Abloesung bisher = loeseAb(m_stand, neu);
+    protokolliere(bisher.eintraege);
+    if (!bisher.schonFrei.isEmpty())
+        return bisher.schonFrei;
     neu.id = zufallsToken(8);
-    // Bögen derselben Runde (bei AJS desselben Tanzes) behalten, solange sie
-    // zum Fingerabdruck passen.
-    for (auto it = m_stand.boegen.begin(); it != m_stand.boegen.end();) {
-        DigiBogen &b = it->second;
-        // Nur Paare dazugekommen (z. B. eins, das auf dem Bogen fehlte): Der offene Bogen wächst mit,
-        // die bisherigen Wertungen bleiben, zu bestätigen ist neu.
-        if (b.turnierId == turnierId && b.rundenIndex == rundenIndex && tanz < 0 && b.tanz < 0 && !b.abgesendet && b.taenze == neu.taenze
-            && b.startnummern.size() < neu.startnummern.size()
-            && std::all_of(b.startnummern.begin(), b.startnummern.end(), [&](int nr) { return spalte(neu.startnummern, nr) >= 0; })) {
-            const auto erweitere = [&](std::vector<std::vector<int>> &zeilen, int leer) {
-                for (auto &z : zeilen) {
-                    std::vector<int> n(neu.startnummern.size(), leer);
-                    for (std::size_t s = 0; s < z.size() && s < b.startnummern.size(); ++s)
-                        n[static_cast<std::size_t>(spalte(neu.startnummern, b.startnummern[s]))] = z[s];
-                    z = std::move(n);
-                }
-            };
-            erweitere(b.werte, 0);
-            erweitere(b.punkte, -1);
-            b.startnummern = neu.startnummern;
-            b.fest.clear();
-            b.unterschrift.clear();
-            ++b.revision;
-            QJsonObject d = rundenDaten(turnierId, rundenIndex, neu.id);
-            d["wertungsrichterId"] = b.wertungsrichterId;
-            d["werte"] = alsJson(b.werte);
-            protokolliere(QStringLiteral("bogen_angepasst"),
-                          QSATZ("%1, %2: Bogen an die geänderte Paarliste angepasst").arg(rundenText(turnierId, rundenIndex), wrText(b.wertungsrichterId)), d);
-        }
-        // Ein Tanz fällt weg oder kommt wieder dazu (WDSF): Was für die übrigen Tänze gewertet ist, bleibt; zu bestätigen ist neu.
-        // Punkte je Gebiet und Lifts hängen an der Stelle des Tanzes und gibt es dort nicht.
-        else if (b.turnierId == turnierId && b.rundenIndex == rundenIndex && tanz < 0 && b.tanz < 0 && !b.abgesendet && b.taenze != neu.taenze
-                 && b.startnummern == neu.startnummern && b.werte.size() == b.taenze.size() && b.punkte.empty() && b.lifts.empty()
-                 && std::any_of(neu.taenze.begin(), neu.taenze.end(), [&](const std::string &x) { return std::find(b.taenze.begin(), b.taenze.end(), x) != b.taenze.end(); })) {
-            std::vector<std::vector<int>> werte;
-            for (const std::string &x : neu.taenze) {
-                const auto alt = std::find(b.taenze.begin(), b.taenze.end(), x);
-                werte.push_back(alt == b.taenze.end() ? std::vector<int>(neu.startnummern.size(), 0) : b.werte[static_cast<std::size_t>(alt - b.taenze.begin())]);
-            }
-            b.werte = std::move(werte);
-            b.taenze = neu.taenze;
-            b.fest.clear();
-            b.unterschrift.clear();
-            ++b.revision;
-            QJsonObject d = rundenDaten(turnierId, rundenIndex, neu.id);
-            d["wertungsrichterId"] = b.wertungsrichterId;
-            d["werte"] = alsJson(b.werte);
-            protokolliere(QStringLiteral("bogen_angepasst"),
-                          QSATZ("%1, %2: Bogen an die geänderten Tänze angepasst").arg(rundenText(turnierId, rundenIndex), wrText(b.wertungsrichterId)), d);
-        }
-        if (b.turnierId == turnierId && b.rundenIndex == rundenIndex
-            && (b.tanz == tanz || (b.tanz < 0) != (tanz < 0) || verwerfeTaenze.count(b.tanz))) {
-            const bool behalten = b.tanz == tanz && b.startnummern == neu.startnummern && b.taenze == neu.taenze
-                                  && b.ajsAbdruck == neu.ajsAbdruck
-                                  && !verwerfeTaenze.count(b.tanz);
-            if (behalten) {
-                b.freigabeId = neu.id;
-            } else {
-                QJsonObject d = rundenDaten(turnierId, rundenIndex, b.freigabeId);
-                d["wertungsrichterId"] = b.wertungsrichterId;
-                d["startnummern"] = alsJson(b.startnummern);
-                d["werte"] = alsJson(b.werte);
-                if (b.tanz >= 0) {
-                    d["tanz"] = b.tanz;
-                    d["werte2"] = alsJson(b.werte2);
-                }
-                d["revision"] = b.revision;
-                d["abgesendet"] = b.abgesendet;
-                protokolliere(QStringLiteral("bogen_verworfen"),
-                              starterSatz(m_stand.veranstaltung, t,
-                                          QSATZ("%1, %2: Bogen (Rev. %3) verworfen, Paare, Tänze oder Wertungsverfahren der "
-                                             "Runde geändert"))
-                                  .arg(rundenText(turnierId, rundenIndex), wrText(b.wertungsrichterId))
-                                  .arg(b.revision),
-                              d);
-                it = m_stand.boegen.erase(it);
-                continue;
-            }
-        }
-        ++it;
-    }
+    protokolliere(uebernimmBoegen(m_stand, neu, bisher.geaendert));
     m_stand.freigaben.append(neu);
     m_stand.pinTurniere.insert(turnierId); // wer werten soll, muss sich anmelden können
-    QJsonObject d = rundenDaten(turnierId, rundenIndex, neu.id);
-    d["startnummern"] = alsJson(neu.startnummern);
-    QJsonArray taenze;
-    for (const auto &tz : neu.taenze)
-        taenze.append(q(tz));
-    d["taenze"] = taenze;
-    d["wertungsrichter"] = alsJson(neu.wertungsrichterIds);
-    if (ajs) {
-        d["tanz"] = tanz;
-        d["verfahren"] = q(r->ajs.regeln.verfahren);
-        d["fassung"] = q(r->ajs.regeln.fassung);
-        protokolliere(QStringLiteral("freigabe"),
-                      starterSatz(m_stand.veranstaltung, t, QSATZ("%1: %2 freigegeben (AJS %3, %4 Paare, %5 Wertungsrichter)"))
-                          .arg(rundenText(turnierId, rundenIndex), q(neu.taenze[static_cast<std::size_t>(tanz)]),
-                               q(r->ajs.regeln.fassung))
-                          .arg(neu.startnummern.size())
-                          .arg(neu.wertungsrichterIds.size()),
-                      d);
-    } else {
-        protokolliere(QStringLiteral("freigabe"),
-                      starterSatz(m_stand.veranstaltung, t, QSATZ("%1 freigegeben (%2 Paare, %3 Tänze, %4 Wertungsrichter)"))
-                                                      .arg(rundenText(turnierId, rundenIndex))
-                                                      .arg(neu.startnummern.size())
-                                                      .arg(neu.taenze.size())
-                                                      .arg(neu.wertungsrichterIds.size()),
-                      d);
-    }
+    protokolliere({freigabeEintrag(m_stand.veranstaltung, neu)});
     geaendert(true);
     emit statusGeaendert();
     emit rundeFreigegeben(turnierId, rundenIndex, tanz);
     return neu.id;
+}
+
+void DigiDienst::protokolliere(const QList<Protokolleintrag> &eintraege)
+{
+    for (const Protokolleintrag &e : eintraege)
+        protokolliere(e.art, e.text, e.daten);
 }
 
 void DigiDienst::sperre(int turnierId, int rundenIndex)

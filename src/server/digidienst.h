@@ -70,6 +70,7 @@ QString zufallsKennung(int zeichen);
 
 namespace digi {
 struct DigiEingabe;
+struct Protokolleintrag;
 }
 
 class DigiDienst : public QObject {
@@ -359,6 +360,7 @@ private:
     QJsonObject zustandAlsJson() const;
     bool ladeZustand(const QJsonObject &o, QStringList *verworfen);
     void protokolliere(const QString &art, const QString &text, QJsonObject daten);
+    void protokolliere(const QList<digi::Protokolleintrag> &eintraege);
     QString wrText(int wertungsrichterId) const { return digi::wrText(m_stand.veranstaltung, wertungsrichterId); }
     QString rundenText(int turnierId, int rundenIndex) const { return digi::rundenText(m_stand.veranstaltung, turnierId, rundenIndex); }
     QJsonObject rundenDaten(int turnierId, int rundenIndex, const QString &freigabeId) const
