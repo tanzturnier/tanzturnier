@@ -1244,55 +1244,162 @@ QStringList ajsVermerkZeilen(const Veranstaltung &v, const Turnier &t, const Run
     return l;
 }
 
+using Positionsspalten = std::map<qsizetype, std::vector<int>>; // Spalte → Startfolge des Solotanzes
+
+// Je Startnummer eine Zeile zum Ausfüllen, in den Positionsspalten der Platz in der Startfolge.
+void setzeNummernzeilen(Abschnitt &ab, const std::vector<int> &nummern, const Positionsspalten &positionen)
+{
+    for (int nr : nummern) {
+        QStringList z{QString::number(nr)};
+        for (int c = 1; c < ab.spalten.size(); ++c) {
+            const auto p = positionen.find(c);
+            const auto it = p == positionen.end() ? std::vector<int>::const_iterator{} : std::find(p->second.begin(), p->second.end(), nr);
+            z << (p == positionen.end() || it == p->second.end() ? QString() : QString::number(it - p->second.begin() + 1));
+        }
+        ab.zeilen.append({z});
+    }
+}
+
+// Spalte für die Startposition, wenn die Folge des Solotanzes gelost ist.
+void ergaenzePositionsspalte(Abschnitt &ab, Positionsspalten &positionen, const std::string &tanz, const std::vector<int> &folge)
+{
+    if (folge.empty())
+        return;
+    positionen[ab.spalten.size()] = folge;
+    ab.spalten.append({tanzKuerzel(tanz) + tx(" Pos."), 0.7, true});
+}
+
+QString erlaubteWerte(const AjsRegeln &g)
+{
+    return tx("Erlaubte Werte: %1 bis %2 in Schritten von %3.")
+        .arg(dezimal(ajsWertText(g.wertMin, g)), dezimal(ajsWertText(g.wertMax, g)), dezimal(ajsWertText(g.schritt, g)));
+}
+
+// Formular eines Wertungsrichters, noch ohne Spalten.
+Abschnitt ajsFormular(const Dokument &d, const Veranstaltung &v, int id, const QString &name)
+{
+    Abschnitt ab;
+    ab.ueberschrift = tx("Wertungsrichter %1%2").arg(ajsWrKennung(v, id), name);
+    ab.neueSeite = !d.abschnitte.isEmpty();
+    ab.gitter = true;
+    ab.zeilenFaktor = 1.6;
+    return ab;
+}
+
 // AJS 24: je Tanz ein bis vier Felder. Mehr als 16 Felder (zehn Tänze) gehen auf eine zweite Seite.
 void ajsZettelMitSkating(Dokument &d, const Veranstaltung &v, const Turnier &t, const Runde &r, const Wertungsrichter &w, const std::vector<int> &nummern)
 {
     const AjsRegeln &g = r.ajs.regeln;
     const auto &taenze = effektiveTaenze(t, r);
-    const bool finale = istPlatzierungsrunde(r);
     std::size_t ti = 0;
     while (ti < taenze.size()) {
-        Abschnitt ab;
-        ab.ueberschrift = tx("Wertungsrichter %1%2").arg(ajsWrKennung(v, w.id), w.name.empty() ? QString() : QStringLiteral(" – ") + q(w.name));
-        ab.neueSeite = !d.abschnitte.isEmpty();
-        ab.gitter = true;
-        ab.zeilenFaktor = 1.6;
-        ab.kopfzeilen << tx("Erlaubte Werte: %1 bis %2 in Schritten von %3.")
-                             .arg(dezimal(ajsWertText(g.wertMin, g)), dezimal(ajsWertText(g.wertMax, g)), dezimal(ajsWertText(g.schritt, g)))
-                      << (finale ? tx("Finale: In jeder Spalte bekommt jedes Paar einen eigenen Wert, kein Wert doppelt.")
-                                 : tx("%1 Kreuze je Spalte für die höchsten Werte. Gleiche Werte sind erlaubt, nicht aber an der Grenze zwischen Kreuz und keinem Kreuz.")
-                                       .arg(r.zuQualifizieren));
+        Abschnitt ab = ajsFormular(d, v, w.id, w.name.empty() ? QString() : QStringLiteral(" – ") + q(w.name));
+        ab.kopfzeilen << erlaubteWerte(g)
+                      << (istPlatzierungsrunde(r)
+                              ? tx("Finale: In jeder Spalte bekommt jedes Paar einen eigenen Wert, kein Wert doppelt.")
+                              : tx("%1 Kreuze je Spalte für die höchsten Werte. Gleiche Werte sind erlaubt, nicht aber an der Grenze zwischen Kreuz und keinem Kreuz.")
+                                    .arg(r.zuQualifizieren));
         ab.spalten = {{tx("Nr."), 0.7, true}};
-        std::map<qsizetype, std::vector<int>> positionen; // Spalte → Startfolge des Solotanzes
+        Positionsspalten positionen;
         for (; ti < taenze.size(); ++ti) {
             const std::vector<AjsSpalte> s = ajsSpalten(r.ajs, static_cast<int>(ti));
             const std::vector<int> folge = solofolge(t, r, static_cast<int>(ti));
             if (ab.spalten.size() > 1 && ab.spalten.size() + static_cast<qsizetype>(s.size()) + !folge.empty() > 17)
                 break;
-            if (!folge.empty()) {
-                positionen[ab.spalten.size()] = folge;
-                ab.spalten.append({tanzKuerzel(taenze[ti]) + tx(" Pos."), 0.7, true});
-            }
+            ergaenzePositionsspalte(ab, positionen, taenze[ti], folge);
             for (const AjsSpalte &x : s)
                 ab.spalten.append({tanzKuerzel(taenze[ti]) + (istAjsSolotanz(r, static_cast<int>(ti)) ? tx(" Solo ") : QStringLiteral(" "))
                                        + (s.size() > 1 ? q(x.kuerzel) : QString()),
                                    1, false, true});
         }
-        for (int nr : nummern) {
-            QStringList z{QString::number(nr)};
-            for (int c = 1; c < ab.spalten.size(); ++c) {
-                const auto p = positionen.find(c);
-                const auto it = p == positionen.end() ? std::vector<int>::const_iterator{} : std::find(p->second.begin(), p->second.end(), nr);
-                z << (p == positionen.end() || it == p->second.end() ? QString() : QString::number(it - p->second.begin() + 1));
-            }
-            ab.zeilen.append({z});
-        }
+        setzeNummernzeilen(ab, nummern, positionen);
         if (!positionen.empty())
             ab.hinweise << tx("Pos. = Startposition des Paares im Solotanz.");
         ab.hinweise << duellZeilen(t, r) << ajsVermerkZeilen(v, t, r).mid(0, 1);
         ab.unterschriften << tx("Unterschrift Wertungsrichter");
         d.abschnitte << ab;
     }
+}
+
+// Team Match: eine Zeile je Auftritt, eine Spalte je Mannschaft.
+void setzeTeamMatchFelder(Abschnitt &ab, const Turnier &t, const Runde &r, const std::vector<int> &nummern)
+{
+    const AjsRegeln &g = r.ajs.regeln;
+    ab.zeilenFaktor = 1.2;
+    ab.kopfzeilen << tx("Je Auftritt eine Note, die beste ist %1. Erlaubte Werte: %1 bis %2 in Schritten von %3.")
+                         .arg(dezimal(ajsWertText(g.wertMin, g)), dezimal(ajsWertText(g.wertMax, g)), dezimal(ajsWertText(g.schritt, g)));
+    ab.spalten = {{tx("Auftritt"), 3}};
+    for (int nr : nummern)
+        ab.spalten.append({QString::number(nr), 1, false, true});
+    for (const std::string &tanz : effektiveTaenze(t, r)) {
+        QStringList z{tanzName(tanz)};
+        for (std::size_t i = 0; i < nummern.size(); ++i)
+            z << QString();
+        ab.zeilen.append({z});
+    }
+}
+
+// Was je Komponente einzutragen ist: eine Klasse oder Punkte bis zum Höchstwert.
+QStringList einstufungsangaben(const AjsRegeln &g)
+{
+    QStringList namen, punkte;
+    bool nurKlassen = true;
+    for (const auto &k : g.komponenten) {
+        nurKlassen = nurKlassen && !k.stufen.empty();
+        for (const auto &[name, wert] : k.stufen)
+            if (wert > 0)
+                namen << q(name);
+        punkte << tx("%1: %2 bis %3 Punkte").arg(tx(k.name.c_str()), dezimal(ajsWertText(g.wertMin, g)), dezimal(ajsWertText(k.hoechstens > 0 ? k.hoechstens : g.wertMax, g)));
+    }
+    return nurKlassen ? QStringList{tx("Bitte je Starter genau eine Klasse eintragen: %1.").arg(namen.join(QStringLiteral(", ")))} : punkte;
+}
+
+// Punkte und Buchstaben bzw. Klasse (TAF).
+void setzeBuchstabenfelder(Abschnitt &ab, const AjsRegeln &g, const std::vector<int> &nummern)
+{
+    if (ajsBuchstaben(g))
+        ab.kopfzeilen << tx("Punkte von %1 bis %2, dazu für die Besten einen Buchstaben: je %3-mal A, B, C und D, den übrigen X.")
+                             .arg(dezimal(ajsWertText(g.wertMin, g)), dezimal(ajsWertText(g.wertMax, g))).arg(ajsBuchstabenJeWr(g, static_cast<int>(nummern.size())));
+    else
+        ab.kopfzeilen << einstufungsangaben(g);
+    ab.spalten = {{tx("Nr."), 0.7, true}};
+    for (const auto &k : g.komponenten)
+        ab.spalten.append({q(k.kuerzel), 1, false, true});
+    setzeNummernzeilen(ab, nummern, {});
+}
+
+// Je Tanz die Felder der Wertungsrichtergruppe `gruppe`: Gruppentanz eins, Solotanz je Komponente eins.
+void setzeKomponentenfelder(Abschnitt &ab, const Turnier &t, const Runde &r, int gruppe, const std::vector<int> &nummern)
+{
+    const AjsRegeln &g = r.ajs.regeln;
+    const auto &taenze = effektiveTaenze(t, r);
+    ab.kopfzeilen << tx("Gruppe %1: Sie werten %2.")
+                         .arg(q(g.gruppen[static_cast<std::size_t>(gruppe)]),
+                              q(ajsKomponentenDerGruppe(g, gruppe, AjsTanzart::Solo)))
+                  << (g.immerZweiWerte
+                          ? tx("Je Vortrag und Komponente ein Wert.")
+                          : tx("Gruppentanz: ein Wert je Paar (zählt für beide Komponenten). Solotanz: je Komponente ein Wert."))
+                  << tx("Erlaubte Werte: %1 bis %2 in Schritten von %3.")
+                         .arg(dezimal(ajsWertText(g.wertMin)), dezimal(ajsWertText(g.wertMax)), dezimal(ajsWertText(g.schritt)));
+    ab.spalten = {{tx("Nr."), 0.7, true}};
+    Positionsspalten positionen;
+    for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
+        if (ajsTanzart(r, static_cast<int>(ti)) != AjsTanzart::Solo) {
+            ab.spalten.append({tanzKuerzel(taenze[ti]), 1.2, false, true});
+            continue;
+        }
+        ergaenzePositionsspalte(ab, positionen, taenze[ti], solofolge(t, r, static_cast<int>(ti)));
+        const QString vorsatz = !g.immerZweiWerte ? tanzKuerzel(taenze[ti]) + tx(" Solo ")
+                                : taenze.size() > 1 ? tanzKuerzel(taenze[ti]) + QLatin1Char(' ') : QString();
+        for (int wi = 0; wi < kAjsWerteHoechstens; ++wi)
+            for (const auto &k : g.komponenten)
+                if (k.gruppe == gruppe && k.wert == wi)
+                    ab.spalten.append({vorsatz + q(k.kuerzel), 1, false, true});
+    }
+    ab.hinweise << duellZeilen(t, r);
+    setzeNummernzeilen(ab, nummern, positionen);
+    if (!positionen.empty())
+        ab.hinweise << tx("Pos. = Startposition des Paares im Solotanz.");
 }
 
 // Wertungsrichterzettel: je WR eine Seite, Zeilen = Paare, je Tanz ein Feld
@@ -1307,7 +1414,6 @@ Dokument ajsZettel(const Veranstaltung &v, const Druckauftrag &a)
     if (!r)
         return d;
     const AjsRunde &aj = r->ajs;
-    const auto &taenze = effektiveTaenze(t, *r);
     // Einzelvorträge (Formation): in Auftrittsfolge, sobald sie gelost ist (WDSF CR F.7.6).
     std::vector<int> nummern = r->einzelvortrag ? startfolge(t, *r) : std::vector<int>{};
     if (nummern.empty())
@@ -1325,97 +1431,13 @@ Dokument ajsZettel(const Veranstaltung &v, const Druckauftrag &a)
             ajsZettelMitSkating(d, v, t, *r, wer, nummern);
             continue;
         }
-        Abschnitt ab;
-        ab.ueberschrift = tx("Wertungsrichter %1%2").arg(ajsWrKennung(v, id), w ? QStringLiteral(" – ") + q(w->name) : QString());
-        ab.neueSeite = !d.abschnitte.isEmpty();
-        ab.gitter = true;
-        ab.zeilenFaktor = 1.6;
-        if (ajsNotensumme(aj.regeln)) { // Team Match: eine Zeile je Auftritt, eine Spalte je Mannschaft
-            ab.zeilenFaktor = 1.2;
-            ab.kopfzeilen << tx("Je Auftritt eine Note, die beste ist %1. Erlaubte Werte: %1 bis %2 in Schritten von %3.")
-                                 .arg(dezimal(ajsWertText(aj.regeln.wertMin, aj.regeln)), dezimal(ajsWertText(aj.regeln.wertMax, aj.regeln)), dezimal(ajsWertText(aj.regeln.schritt, aj.regeln)));
-            ab.spalten = {{tx("Auftritt"), 3}};
-            for (int nr : nummern)
-                ab.spalten.append({QString::number(nr), 1, false, true});
-            for (const std::string &tanz : taenze) {
-                QStringList z{tanzName(tanz)};
-                for (std::size_t i = 0; i < nummern.size(); ++i)
-                    z << QString();
-                ab.zeilen.append({z});
-            }
-            ab.hinweise << ajsVermerkZeilen(v, t, *r).mid(0, 1);
-            ab.unterschriften << tx("Unterschrift Wertungsrichter");
-            d.abschnitte << ab;
-            continue;
-        }
-        if (ajsBuchstaben(aj.regeln) || ajsEinstufung(aj.regeln)) { // Punkte und Buchstaben bzw. Klasse (TAF)
-            QStringList namen;
-            int zahlen = 0;
-            for (const auto &k : aj.regeln.komponenten) {
-                zahlen += k.stufen.empty();
-                for (const auto &[name, wert] : k.stufen)
-                    if (wert > 0)
-                        namen << q(name);
-            }
-            if (ajsBuchstaben(aj.regeln))
-                ab.kopfzeilen << tx("Punkte von %1 bis %2, dazu für die Besten einen Buchstaben: je %3-mal A, B, C und D, den übrigen X.")
-                                     .arg(dezimal(ajsWertText(aj.regeln.wertMin, aj.regeln)), dezimal(ajsWertText(aj.regeln.wertMax, aj.regeln))).arg(ajsBuchstabenJeWr(aj.regeln, static_cast<int>(nummern.size())));
-            else if (zahlen == 0)
-                ab.kopfzeilen << tx("Bitte je Starter genau eine Klasse eintragen: %1.").arg(namen.join(QStringLiteral(", ")));
-            else
-                for (const auto &k : aj.regeln.komponenten)
-                    ab.kopfzeilen << tx("%1: %2 bis %3 Punkte").arg(tx(k.name.c_str()), dezimal(ajsWertText(aj.regeln.wertMin, aj.regeln)), dezimal(ajsWertText(k.hoechstens > 0 ? k.hoechstens : aj.regeln.wertMax, aj.regeln)));
-            ab.spalten = {{tx("Nr."), 0.7, true}};
-            for (const auto &k : aj.regeln.komponenten)
-                ab.spalten.append({q(k.kuerzel), 1, false, true});
-            for (int nr : nummern) {
-                QStringList z{QString::number(nr)};
-                for (std::size_t i = 0; i < aj.regeln.komponenten.size(); ++i)
-                    z << QString();
-                ab.zeilen.append({z});
-            }
-            ab.hinweise << ajsVermerkZeilen(v, t, *r).mid(0, 1);
-            ab.unterschriften << tx("Unterschrift Wertungsrichter");
-            d.abschnitte << ab;
-            continue;
-        }
-        ab.kopfzeilen << tx("Gruppe %1: Sie werten %2.")
-                             .arg(q(aj.regeln.gruppen[static_cast<std::size_t>(g)]),
-                                  q(ajsKomponentenDerGruppe(aj.regeln, g, AjsTanzart::Solo)))
-                      << (aj.regeln.immerZweiWerte
-                              ? tx("Je Vortrag und Komponente ein Wert.")
-                              : tx("Gruppentanz: ein Wert je Paar (zählt für beide Komponenten). Solotanz: je Komponente ein Wert."))
-                      << tx("Erlaubte Werte: %1 bis %2 in Schritten von %3.")
-                             .arg(dezimal(ajsWertText(aj.regeln.wertMin)), dezimal(ajsWertText(aj.regeln.wertMax)), dezimal(ajsWertText(aj.regeln.schritt)));
-        ab.spalten = {{tx("Nr."), 0.7, true}};
-        std::map<qsizetype, std::vector<int>> positionen; // Spalte → Startfolge des Solotanzes
-        for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
-            if (ajsTanzart(*r, static_cast<int>(ti)) == AjsTanzart::Solo) {
-                if (const std::vector<int> folge = solofolge(t, *r, static_cast<int>(ti)); !folge.empty()) {
-                    positionen[ab.spalten.size()] = folge;
-                    ab.spalten.append({tanzKuerzel(taenze[ti]) + tx(" Pos."), 0.7, true});
-                }
-                for (int wi = 0; wi < kAjsWerteHoechstens; ++wi)
-                    for (const auto &k : aj.regeln.komponenten)
-                        if (k.gruppe == g && k.wert == wi)
-                            ab.spalten.append({aj.regeln.immerZweiWerte ? (taenze.size() > 1 ? tanzKuerzel(taenze[ti]) + QLatin1Char(' ') : QString()) + q(k.kuerzel)
-                                                                         : tanzKuerzel(taenze[ti]) + tx(" Solo ") + q(k.kuerzel), 1, false, true});
-            } else {
-                ab.spalten.append({tanzKuerzel(taenze[ti]), 1.2, false, true});
-            }
-        }
-        ab.hinweise << duellZeilen(t, *r);
-        for (int nr : nummern) {
-            QStringList z{QString::number(nr)};
-            for (int c = 1; c < ab.spalten.size(); ++c) {
-                const auto p = positionen.find(c);
-                const auto it = p == positionen.end() ? std::vector<int>::const_iterator{} : std::find(p->second.begin(), p->second.end(), nr);
-                z << (p == positionen.end() || it == p->second.end() ? QString() : QString::number(it - p->second.begin() + 1));
-            }
-            ab.zeilen.append({z});
-        }
-        if (!positionen.empty())
-            ab.hinweise << tx("Pos. = Startposition des Paares im Solotanz.");
+        Abschnitt ab = ajsFormular(d, v, id, w ? QStringLiteral(" – ") + q(w->name) : QString());
+        if (ajsNotensumme(aj.regeln))
+            setzeTeamMatchFelder(ab, t, *r, nummern);
+        else if (ajsBuchstaben(aj.regeln) || ajsEinstufung(aj.regeln))
+            setzeBuchstabenfelder(ab, aj.regeln, nummern);
+        else
+            setzeKomponentenfelder(ab, t, *r, g, nummern);
         ab.hinweise << ajsVermerkZeilen(v, t, *r).mid(0, 1);
         ab.unterschriften << tx("Unterschrift Wertungsrichter");
         d.abschnitte << ab;
