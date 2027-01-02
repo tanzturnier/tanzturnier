@@ -1110,36 +1110,68 @@ bool wertungsrichterHatGewertet(const Veranstaltung &v, int id)
     return false;
 }
 
+namespace {
+
+std::string vereinOderOhne(const Wertungsrichter &w)
+{
+    std::string s = w.verein.name;
+    for (const std::string &x : {w.verein.ltv, w.verein.nation})
+        if (!x.empty())
+            s += (s.empty() ? "" : ", ") + x;
+    return s.empty() ? satz("ohne Angabe") : s;
+}
+
+std::vector<std::string> geaenderteAngaben(const Wertungsrichter &alt, const Wertungsrichter &neu)
+{
+    const auto oderOhne = [](const std::string &x) { return x.empty() ? satz("ohne Angabe") : x; };
+    const std::string &name = alt.name.empty() ? neu.name : alt.name;
+    std::vector<std::string> texte;
+    if (alt.kennung != neu.kennung)
+        texte.push_back(satz("Kennung des Wertungsrichters %1 geändert: %2 → %3", name.empty() ? satz("ohne Namen") : name,
+                             oderOhne(alt.kennung), oderOhne(neu.kennung)));
+    if (alt.name != neu.name)
+        texte.push_back(satz("Name des Wertungsrichters %1 geändert: %2 → %3", neu.kennung, oderOhne(alt.name), oderOhne(neu.name)));
+    if (const std::string a = vereinOderOhne(alt), n = vereinOderOhne(neu); a != n)
+        texte.push_back(satz("Verein des Wertungsrichters %1 geändert: %2 → %3", neu.kennung + " " + name, a, n));
+    return texte;
+}
+
+bool wertetOderWertete(const Turnier &t, int id)
+{
+    const auto drin = [id](const std::vector<int> &ids) { return std::find(ids.begin(), ids.end(), id) != ids.end(); };
+    return drin(t.wertungsrichterIds) || drin(ehemaligeWertungsrichter(t));
+}
+
+std::string turniertitel(const Turnier &t)
+{
+    std::string titel = t.titel;
+    if (titel.empty())
+        for (const std::string &x : {artzusatz(t), t.startgruppe, t.startklasse, artImNamen(t)})
+            if (!x.empty())
+                titel += (titel.empty() ? "" : " ") + x;
+    return titel.empty() ? satz("Turnier %1", t.id) : titel;
+}
+
+// Gehört der Wertungsrichter zu einem Wechsel, der sich noch zurücknehmen lässt?
+bool imGemerktenWechsel(const Turnier &t, int id, bool imGericht)
+{
+    if (!letzterGerichtswechsel(t))
+        return false;
+    const auto drin = [id](const std::vector<int> &ids) { return std::find(ids.begin(), ids.end(), id) != ids.end(); };
+    return std::any_of(t.ablauf.gerichtswechsel.begin(), t.ablauf.gerichtswechsel.end(), [&](const Gerichtswechsel &x) {
+        return x.altId == id || x.neuId == id || (!imGericht && (drin(x.vorher) || drin(x.nachher)));
+    });
+}
+
+} // namespace
+
 void vermerkeWertungsrichterangaben(Veranstaltung &v, const Wertungsrichter &alt, const Wertungsrichter &neu, const std::string &jetzt)
 {
-    auto verein = [](const Wertungsrichter &w) {
-        std::string s = w.verein.name;
-        for (const std::string &x : {w.verein.ltv, w.verein.nation})
-            if (!x.empty())
-                s += (s.empty() ? "" : ", ") + x;
-        return s.empty() ? satz("ohne Angabe") : s;
-    };
-    const std::string wer = neu.kennung + " " + (alt.name.empty() ? neu.name : alt.name);
-    std::vector<std::string> texte;
-    if (alt.kennung != neu.kennung) {
-        const std::string &name = alt.name.empty() ? neu.name : alt.name;
-        texte.push_back(satz("Kennung des Wertungsrichters %1 geändert: %2 → %3", name.empty() ? satz("ohne Namen") : name,
-                             alt.kennung.empty() ? satz("ohne Angabe") : alt.kennung, neu.kennung.empty() ? satz("ohne Angabe") : neu.kennung));
-    }
-    if (alt.name != neu.name)
-        texte.push_back(satz("Name des Wertungsrichters %1 geändert: %2 → %3", neu.kennung,
-                             alt.name.empty() ? satz("ohne Angabe") : alt.name, neu.name.empty() ? satz("ohne Angabe") : neu.name));
-    if (verein(alt) != verein(neu))
-        texte.push_back(satz("Verein des Wertungsrichters %1 geändert: %2 → %3", wer, verein(alt), verein(neu)));
-    for (Turnier &t : v.turniere) {
-        const std::vector<int> frueher = ehemaligeWertungsrichter(t);
-        if (!turnierHatBegonnen(t)
-            || (std::find(t.wertungsrichterIds.begin(), t.wertungsrichterIds.end(), neu.id) == t.wertungsrichterIds.end()
-                && std::find(frueher.begin(), frueher.end(), neu.id) == frueher.end()))
-            continue;
-        for (const std::string &x : texte)
-            t.ablauf.vermerke.push_back({jetzt, "Wertungsgericht", x});
-    }
+    const std::vector<std::string> texte = geaenderteAngaben(alt, neu);
+    for (Turnier &t : v.turniere)
+        if (turnierHatBegonnen(t) && wertetOderWertete(t, neu.id))
+            for (const std::string &x : texte)
+                t.ablauf.vermerke.push_back({jetzt, "Wertungsgericht", x});
 }
 
 std::string wertungsrichterEntfernenGesperrt(const Veranstaltung &v, int id)
@@ -1148,33 +1180,19 @@ std::string wertungsrichterEntfernenGesperrt(const Veranstaltung &v, int id)
     const std::string name = w ? (w->name.empty() ? w->kennung : w->name) : std::to_string(id);
     if (wertungsrichterHatGewertet(v, id))
         return satz("„%1“ gehört zum Wertungsgericht einer Runde, in der schon Wertungen erfasst sind, und bleibt deshalb in der Liste.", name);
-    const auto drin = [id](const std::vector<int> &ids) { return std::find(ids.begin(), ids.end(), id) != ids.end(); };
     for (const Turnier &t : v.turniere) {
         if (t.ablauf.zustand == Ablaufzustand::Abgeschlossen || t.ablauf.zustand == Ablaufzustand::Ausgefallen)
             continue;
-        std::string titel = t.titel;
-        if (titel.empty())
-            for (const std::string &x : {artzusatz(t), t.startgruppe, t.startklasse, artImNamen(t)})
-                if (!x.empty())
-                    titel += (titel.empty() ? "" : " ") + x;
-        if (titel.empty())
-            titel = satz("Turnier %1", t.id);
         // Der Wechsel zuerst: Wer als Ersatz eingesetzt ist, geht über die Rücknahme wieder heraus.
-        bool getauscht = false, betroffen = false;
-        if (letzterGerichtswechsel(t))
-            for (const Gerichtswechsel &x : t.ablauf.gerichtswechsel) {
-                getauscht |= x.altId == id || x.neuId == id;
-                betroffen |= drin(x.vorher) || drin(x.nachher);
-            }
-        const bool imGericht = turnierHatBegonnen(t) && (drin(t.wertungsrichterIds) || drin(ehemaligeWertungsrichter(t)));
-        if (getauscht || (betroffen && !imGericht))
+        const bool imGericht = turnierHatBegonnen(t) && wertetOderWertete(t, id);
+        if (imGemerktenWechsel(t, id, imGericht))
             return satz("„%1“ ist im Turnier „%2“ Teil eines gemerkten Wechsels im Wertungsgericht und bleibt deshalb in der Liste. "
                         "Zum Entfernen zuerst im Ablauf unter „Wertungsrichter: Ausfall / Tausch …“ den Wechsel zurücknehmen.",
-                        name, titel);
+                        name, turniertitel(t));
         if (imGericht)
             return satz("„%1“ gehört zum Wertungsgericht des laufenden Turniers „%2“ und bleibt deshalb in der Liste. Einen Ausfall oder Tausch im "
                         "Ablauf unter „Wertungsrichter: Ausfall / Tausch …“ eintragen.",
-                        name, titel);
+                        name, turniertitel(t));
     }
     return {};
 }
