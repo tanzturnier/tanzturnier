@@ -6,6 +6,8 @@
 // damit der Selbsttest ersetzen kann.
 #pragma once
 
+#include "ajszettel.h"
+
 #include "kern/modell.h"
 
 #include <QDialog>
@@ -26,7 +28,10 @@ class QTableWidgetItem;
 
 namespace tz {
 
+struct AjsRegeln;
 struct Regelwerk;
+class AjsFestlegung;
+class AjsFolgerunde;
 enum class AjsDialogSeite { Festlegung, Erfassung, Ergebnis };
 
 class EingabeTabelle;
@@ -95,8 +100,19 @@ public:
 private:
     Runde &runde() { return m_t.runden[static_cast<std::size_t>(m_ri)]; }
     const Runde &runde() const { return m_t.runden[static_cast<std::size_t>(m_ri)]; }
+    QWidget *baueFestlegung();
+    QWidget *baueErfassung();
+    QWidget *baueErgebnis();
     void fuelleFestlegung();
+    void fuelleVerfahren(const AjsFestlegung &f);
+    void fuelleKriterien(const AjsFestlegung &f);
+    void fuelleGruppen(const AjsRegeln &regeln);
+    void fuelleZettelwahl();
+    void zettelGewechselt();
     void fuelleErfassung();
+    QStringList zettelkopf();
+    void fuelleZettelzeile(int zeile);
+    AjsZettel zettel();                     // der gewählte
     void fuelleErgebnis();
     void feldFertig(int zeile, int spalte); // Eingabetaste: nächstes Feld, am Zettelende der nächste offene Zettel
     bool naechsterOffenerZettel();          // wie gedruckt: alle Tänze eines Wertungsrichters; false: keiner offen
@@ -109,10 +125,22 @@ private:
     bool zettelUnklar();                    // Gleichstand an der Grenze offen: Auswahl zeigen
     void fuelleGrenzwahl();
     void wertGeaendert(QTableWidgetItem *i);
+    void pruefeRoteFelder(int ausserZeile, int spalte);
+    std::string abzugsgrund(int zeile) const;
+    void grundGeaendert(int zeile);
     void frageAusfall();
+    int fragePaar();
+    int frageVorfall();
+    int frageTanz();
+    std::string frageBegruendung(bool disqualifikationBleibt);
+    bool ersetzeVermerk(const Rundenausfall &bisher);
+    bool folgerundeAngelegt(int anzahl, int alle);
+    std::optional<int> weiterkommende(const AjsFolgerunde &folge, int anzahl, int alle);
+    std::optional<int> wiegeAb(const AjsFolgerunde &folge, bool automatisch);
+    int frageGleichstand(const AjsFolgerunde &folge);
+    bool redanceGeklaert(int weiter, bool automatisch);
     void redance();            // Gleichstand in der Setzliste (buchstaben@1)
     std::optional<std::string> frageRedanceverzicht(const QString &text);
-    int redanceGrenze(int weiter) const; // so viele der Setzliste tanzen weiter
     void vermerke(const std::string &text);
     QString wrName(int id) const;
 

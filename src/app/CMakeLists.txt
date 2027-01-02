@@ -370,6 +370,8 @@ target_sources(ablauflogik PRIVATE ergebniszeilen.h ergebniszeilen.cpp endrunden
 target_sources(ablauflogik PRIVATE checkintexte.h checkintexte.cpp paarcheckin.h paarcheckin.cpp)
 # Anteil der Seiten „Starter“ und „Wertungsrichter“
 target_sources(ablauflogik PRIVATE starterauskunft.h starterauskunft.cpp zweabgleich.h zweabgleich.cpp)
+# Anteil der absoluten Wertung (AJS)
+target_sources(ablauflogik PRIVATE ajstexte.h ajstexte.cpp ajszettel.h ajszettel.cpp ajsfolgerunde.h ajsfolgerunde.cpp)
 
 # Liste der Unterlagen: eigene Bibliothek, weil sie bei den Ausdrucken nachfragt (druck braucht Qt6::PrintSupport).
 add_library(unterlagen STATIC druckauswahl.h druckauswahl.cpp unterlagenliste.h unterlagenliste.cpp)
@@ -442,7 +444,7 @@ if(BUILD_TESTING)
     add_test(NAME tst_ablaufdialoge COMMAND tst_ablaufdialoge)
     set_tests_properties(tst_ablaufdialoge PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Was Zeitplan und Turnierseiten zeigen und ablegen, ohne Oberfläche.
-    foreach(t tst_zeitplanseite tst_turnierseiten tst_checkinseiten tst_stammseiten)
+    foreach(t tst_zeitplanseite tst_turnierseiten tst_checkinseiten tst_stammseiten tst_ajslogik)
         add_executable(${t} ${t}.cpp)
         target_include_directories(${t} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
         target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)
@@ -515,7 +517,7 @@ if(BUILD_TESTING)
     # AJS-Erfassungsmaske: Tippfolge, die früher abstürzte (Item nach Neuaufbau benutzt).
     add_executable(tst_ajsdialog tst_ajsdialog.cpp ajsdialog.h ajsdialog.cpp eingabetabelle.h eingabetabelle.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
     target_include_directories(tst_ajsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(tst_ajsdialog PRIVATE kern daten sprache systemfarben Qt6::Widgets Qt6::Test)
+    target_link_libraries(tst_ajsdialog PRIVATE ablauflogik kern daten sprache systemfarben Qt6::Widgets Qt6::Test)
     target_compile_definitions(tst_ajsdialog PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_ajsdialog COMMAND tst_ajsdialog)
     set_tests_properties(tst_ajsdialog PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
