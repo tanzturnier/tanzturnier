@@ -63,6 +63,7 @@ struct Sicherungsergebnis;
 class Ausgaben;
 class Checkinbetrieb;
 class Digianbindung;
+class Turnierfensterliste;
 class Seitenleiste;
 struct Veranstaltungsbefund;
 struct Teamaenderung;
@@ -101,11 +102,7 @@ public:
     AssistentAnbindung *assistent() const { return m_assistent; }
     // Nur für „Übernehmen“ und „Rückgängig“ eines Vorschlags; danach meldeBearbeitet().
     Veranstaltung &bearbeitbareVeranstaltung() { return m_veranstaltung; }
-    void meldeBearbeitet()
-    {
-        m_kontext.geaendert();
-        m_abgleichQuellen.clear(); // kommt von außen: auch ein eben bedientes Turnierfenster zieht nach
-    }
+    void meldeBearbeitet(); // kommt von außen: auch ein eben bedientes Turnierfenster zieht nach
     void meldeTurnierliste() { m_kontext.turnierliste(); } // Turniere, Flächen oder Zeitplan kamen dazu oder fielen weg
     // Im Netz nur, solange niemand Turnierliste oder Flächen bearbeitet; Grund oder leer. Danach vorbereitungLoslassen().
     QString vorbereitungHalten();
@@ -299,14 +296,11 @@ private:
     bool verlasseVeranstaltung();
     void zeigeArbeitsbereich();
     void wechsleSprache();
-    void aenderungAusFenster(TurnierFenster *f);
     void fuelleOffeneListe();
     void aktualisiereNavigationsfarben();
     // Nativer Rahmen (nativ/nativrahmen.h): Die Qt-Bäume bleiben das Modell der
     // Navigation, der Rahmen zeigt sie an und meldet Klicks zurück.
     void verbindeRahmen();
-    void baueBearbeitenMenue();
-    void baueFensterMenue();
     int gewaehltesTurnier() const;
     QString druckOrdner() const;
     void neuesTurnier();
@@ -364,12 +358,6 @@ private:
     QList<QAction *> m_arbeitsAktionen;
     QList<QAction *> m_offenAktionen;    // brauchen nur eine geöffnete Veranstaltung (Check-in, Startgeld)
     QList<QAction *> m_designerAktionen; // ändern die Veranstaltung: nicht am Arbeitsplatz „nur Ansicht“
-    QList<QPointer<TurnierFenster>> m_fenster;
-    QPointer<TurnierFenster> m_aktivesFenster;
-    QTimer *m_abgleichTakt = nullptr;
-    QSet<TurnierFenster *> m_abgleichQuellen; // Fenster, aus denen Änderungen kamen
-    bool m_abgleichAusHaupt = false;
-    TurnierFenster *m_quelleJetzt = nullptr;
     bool m_ausNetz = false; // bearbeitet() für ein Turnier vom Arbeitsplatz: nur dessen Fenster nachladen
     VeranstaltungSeite *m_veranstaltungSeite = nullptr;
     WertungsrichterSeite *m_wertungsrichter = nullptr;
@@ -411,6 +399,7 @@ private:
     Verbandsaktionen *m_verband = nullptr;
     Druckwege *m_druck = nullptr;
     Ausgaben *m_ausgaben = nullptr;
+    Turnierfensterliste *m_turnierfenster = nullptr;
     Digianbindung *m_digis = nullptr;
     Checkinbetrieb *m_checkin = nullptr;
     std::unique_ptr<Netzuebernahme> m_netzuebernahme;
@@ -435,8 +424,6 @@ private:
     void baueZentral(QWidget *seitenRahmen);
     void baueNativeStatuszeile(QVBoxLayout *seitenLayout, QVBoxLayout *zentralLayout);
     void baueStatusanzeigen();
-    void baueSicherungsstatus();
-    void zeigeSicherung(QLabel *status, const Sicherungsergebnis &r, Sicherungsanlass a);
     void baueTakte();
     void baueDateimenue();
     void zeigeSicherungen();
