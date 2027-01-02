@@ -671,38 +671,47 @@ Sicherungsmerkmale sicherungsmerkmale(const Veranstaltung &v)
     return m;
 }
 
+namespace {
+
+struct Rundenanlaesse {
+    bool los = false, zettel = false, ende = false;
+};
+
+// Was in den Runden eines Turniers seit dem letzten Stand dazukam; `alt`: nullptr = Turnier war noch nicht da.
+void merkeRundenanlaesse(const std::vector<Sicherungsmerkmale::RundeM> *alt, const std::vector<Sicherungsmerkmale::RundeM> &neu, Rundenanlaesse &an)
+{
+    for (std::size_t i = 0; i < neu.size(); ++i) {
+        const Sicherungsmerkmale::RundeM a = alt && i < alt->size() ? (*alt)[i] : Sicherungsmerkmale::RundeM{};
+        an.los |= !neu[i].los.empty() && a.los != neu[i].los;
+        an.zettel |= neu[i].zettel > a.zettel;
+        an.ende |= neu[i].beendet && !a.beendet;
+    }
+}
+
+} // namespace
+
 std::vector<Sicherungsanlass> erkenneAnlaesse(const Sicherungsmerkmale &vorher, const Sicherungsmerkmale &nachher)
 {
-    bool los = false, zettel = false, ende = false, abschluss = false;
+    Rundenanlaesse an;
     for (const auto &[id, rs] : nachher.runden) {
         const auto alt = vorher.runden.find(id);
-        for (std::size_t i = 0; i < rs.size(); ++i) {
-            const Sicherungsmerkmale::RundeM *a =
-                alt != vorher.runden.end() && i < alt->second.size() ? &alt->second[i] : nullptr;
-            if (!rs[i].los.empty() && (!a || a->los != rs[i].los))
-                los = true;
-            if (rs[i].zettel > (a ? a->zettel : 0))
-                zettel = true;
-            if (rs[i].beendet && (!a || !a->beendet))
-                ende = true;
-        }
+        merkeRundenanlaesse(alt == vorher.runden.end() ? nullptr : &alt->second, rs, an);
     }
-    for (const auto &[id, ab] : nachher.abgeschlossen) {
-        const auto alt = vorher.abgeschlossen.find(id);
-        if (ab && (alt == vorher.abgeschlossen.end() || !alt->second))
-            abschluss = true;
-    }
+    const bool abschluss = std::any_of(nachher.abgeschlossen.begin(), nachher.abgeschlossen.end(), [&](const auto &x) {
+        const auto alt = vorher.abgeschlossen.find(x.first);
+        return x.second && (alt == vorher.abgeschlossen.end() || !alt->second);
+    });
     std::vector<Sicherungsanlass> r;
     if (vorher.tso != nachher.tso && !vorher.tso.empty())
         r.push_back(Sicherungsanlass::VorFassungswechsel);
     // Eine Sicherung des neuen Stands genügt; der gewichtigste Anlass gibt den Namen.
     if (abschluss)
         r.push_back(Sicherungsanlass::Turnierabschluss);
-    else if (ende)
+    else if (an.ende)
         r.push_back(Sicherungsanlass::Rundenende);
-    else if (zettel)
+    else if (an.zettel)
         r.push_back(Sicherungsanlass::Wertungszettel);
-    else if (los)
+    else if (an.los)
         r.push_back(Sicherungsanlass::Auslosung);
     return r;
 }
