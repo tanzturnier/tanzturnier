@@ -8,6 +8,7 @@
 #include "kern/kombiniert.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
+#include "kern/startgeld.h"
 #include "kern/startnummern.h"
 #include "kern/zeitplan.h"
 
@@ -215,6 +216,36 @@ bool istKopfAuftrag(const QString &auftragsbereich)
 {
     return auftragsbereich.startsWith(QLatin1String(kKopfAuftrag)) && istKopfSperre(auftragsbereich.mid(5));
 }
+static constexpr const char *kBereichStartgeld = "startgeld:";
+static constexpr const char *kBereichCheckin = "checkin:";
+
+QString turnierBereich(int id) { return QStringLiteral("turnier:%1").arg(id); }
+
+QString startgeldBereich(int starterId) { return QLatin1String(kBereichStartgeld) + QString::number(starterId); }
+
+bool istStartgeldBereich(const QString &b) { return b.startsWith(QLatin1String(kBereichStartgeld)); }
+
+QString checkinBereich(const Checkinbuchung &b)
+{
+    return QLatin1String(kBereichCheckin)
+           + (b.wertungsrichterId > 0 ? QStringLiteral("w%1").arg(b.wertungsrichterId) : QStringLiteral("s%1").arg(b.starterId));
+}
+
+bool istCheckinBereich(const QString &b) { return b.startsWith(QLatin1String(kBereichCheckin)); }
+
+QString zahlungKurz(const Zahlung &z)
+{
+    return QStringLiteral("%1 Starter %2, %3 Cent, %4%5")
+        .arg(QString::fromStdString(z.kennung))
+        .arg(z.starterId)
+        .arg(z.betrag)
+        .arg(QString::fromStdString(zahlartText(z.art)))
+        .arg(z.ruecknahmeVon.empty() ? QString()
+                                     : QStringLiteral(", Rücknahme von %1").arg(QString::fromStdString(z.ruecknahmeVon)));
+}
+
+QString teilSchluessel(int id) { return QStringLiteral("t:%1").arg(id); }
+
 } // namespace netzteile
 
 using namespace netzteile;

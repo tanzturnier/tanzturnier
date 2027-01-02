@@ -61,6 +61,19 @@ inline constexpr const char *kNetzTeams = "teams";
 inline constexpr const char *kNetzstand = "netz"; // Schlüssel in nachJson
 inline constexpr const char *kKopfAuftrag = "kopf:";
 
+// Bereiche im Änderungsprotokoll: ganzer Stand, Kopf, ein Turnier.
+inline constexpr const char *kBereich = "veranstaltung";
+inline constexpr const char *kBereichKopf = "stand:kopf";
+QString turnierBereich(int id);
+// Startgeld-Buchungen (2026-12-20): eigener Bereich je Starter, keine Sperre.
+QString startgeldBereich(int starterId);
+bool istStartgeldBereich(const QString &b);
+// Check-in-Buchungen (2026-12-28): ebenso, je Starter bzw. Wertungsrichter.
+QString checkinBereich(const Checkinbuchung &b);
+bool istCheckinBereich(const QString &b);
+QString zahlungKurz(const Zahlung &z); // für das Protokoll
+QString teilSchluessel(int id);        // verteilte Teile am Hauptrechner
+
 QByteArray kompakt(const QJsonObject &o);
 QJsonObject objektAus(const QByteArray &gepackt);
 

@@ -41,31 +41,10 @@ namespace {
 const QString kMerkeTeams = QStringLiteral("teams"); // Merkliste der bestätigten Aufstellungen
 const QString kMerkeCheckins = QStringLiteral("checkin");
 
-const char *const kBereich = "veranstaltung";
-const char *const kBereichKopf = "stand:kopf";
 // Amtszeiten sind Epochensekunden: so weit auseinander gelten zwei Hauptrechner als gleichzeitig gestartet.
 constexpr quint64 kGleichzeitigSekunden = 60;
 
-QString turnierBereich(int id) { return QStringLiteral("turnier:%1").arg(id); }
-// Startgeld-Buchungen (2026-12-20): eigener Bereich je Starter, keine Sperre.
-const char *const kBereichStartgeld = "startgeld:";
-QString startgeldBereich(int starterId) { return QLatin1String(kBereichStartgeld) + QString::number(starterId); }
-bool istStartgeldBereich(const QString &b) { return b.startsWith(QLatin1String(kBereichStartgeld)); }
-// Check-in-Buchungen (2026-12-28): ebenso, je Starter bzw. Wertungsrichter.
-const char *const kBereichCheckin = "checkin:";
-bool istCheckinBereich(const QString &b) { return b.startsWith(QLatin1String(kBereichCheckin)); }
-QString zahlungKurz(const Zahlung &z)
-{
-    return QStringLiteral("%1 Starter %2, %3 Cent, %4%5")
-        .arg(QString::fromStdString(z.kennung))
-        .arg(z.starterId)
-        .arg(z.betrag)
-        .arg(QString::fromStdString(zahlartText(z.art)))
-        .arg(z.ruecknahmeVon.empty() ? QString()
-                                     : QStringLiteral(", Rücknahme von %1").arg(QString::fromStdString(z.ruecknahmeVon)));
-}
 const char *const kHalterFenster = "fenster"; // eigener Halter neben den Seiten (bereichAnfordern)
-QString teilSchluessel(int id) { return QStringLiteral("t:%1").arg(id); }
 
 QString kurz(const QString &fp)
 {
@@ -3625,12 +3604,6 @@ bool Netzbetrieb::zahlungStellen(const Zahlung &z, QString *grund)
     protokolliere(QStringLiteral("Zahlung gestellt: Auftrag %1, %2").arg(nr).arg(zahlungKurz(z)));
     emit uebertragungGeaendert();
     return true;
-}
-
-static QString checkinBereich(const Checkinbuchung &b)
-{
-    return QLatin1String(kBereichCheckin)
-           + (b.wertungsrichterId > 0 ? QStringLiteral("w%1").arg(b.wertungsrichterId) : QStringLiteral("s%1").arg(b.starterId));
 }
 
 // Hauptrechner: Bevor ein Arbeitsplatz einen Bereich bekommt, geht alles hinaus, was hier noch wartet. Sonst begänne er mit
