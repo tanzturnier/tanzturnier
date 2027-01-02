@@ -2,6 +2,7 @@
 
 #include "diagnose/flugschreiber.h"
 
+#include "netzstatus.h"
 #include "netzteile.h"
 #include "pruefliste.h"
 
@@ -4350,45 +4351,55 @@ netz::Rolle Netzbetrieb::rolle() const
     return m_knoten ? m_knoten->rolle() : netz::Rolle::Getrennt;
 }
 
+Netzlage Netzbetrieb::lage() const
+{
+    Netzlage l;
+    l.modus = m_modus;
+    l.veranstaltung = veranstaltungName();
+    l.eigeneKennung = m_e.rechnerKennung;
+    l.eigenerName = m_e.rechnerName;
+    l.eigenesProgramm = m_programm;
+    l.hauptrechnerName = hauptrechnerName();
+    l.ziel = m_ziel;
+    l.programmHauptrechner = m_programmHR;
+    l.sperreVerfaelltAbMs = m_zeiten.sperreVerfaelltAbMs;
+    if (!m_knoten)
+        return l;
+    l.nimmtTeil = m_knoten->nimmtTeil();
+    l.rolle = m_knoten->rolle();
+    l.ampel = m_knoten->ampel();
+    for (const netz::GefundeneVeranstaltung &g : m_knoten->uebersicht().veranstaltungen())
+        if (g.kennung == m_kennung)
+            l.imNetz += g.hauptrechner;
+    if (const netz::Rollenautomat *a = m_knoten->automat()) {
+        l.automat = true;
+        if (const auto h = a->gefolgterHauptrechner())
+            l.gefolgt = h->rechner;
+        l.andere = a->andereHauptrechner();
+        l.eigeneAmtszeit = a->eigeneAmtszeit();
+        l.hoechsteAmtszeit = a->hoechsteAmtszeit();
+    }
+    if (const auto *dienst = m_knoten->dienst()) {
+        l.arbeitsplaetze.emplace();
+        for (const QString &r : dienst->arbeitsplaetze())
+            l.arbeitsplaetze->append({r, m_apNamen.value(r, r), dienst->programmVon(r)});
+    }
+    return l;
+}
+
 netz::Ampelfarbe Netzbetrieb::ampel() const
 {
-    if (!m_knoten || m_modus == Modus::Aus)
-        return netz::Ampelfarbe::Rot;
-    const netz::Ampelfarbe a = m_knoten->ampel();
-    // Es wird weitergearbeitet, aber an zwei Stellen: nicht grün.
-    return a == netz::Ampelfarbe::Gruen && (!weitereHauptrechner().isEmpty() || !abgeloesteHauptrechner().isEmpty()) ? netz::Ampelfarbe::Gelb : a;
+    return ampelVon(lage());
 }
 
 QList<netz::HauptrechnerInfo> Netzbetrieb::weitereHauptrechner() const
 {
-    QList<netz::HauptrechnerInfo> l;
-    if (!m_knoten || !m_knoten->nimmtTeil() || m_knoten->rolle() == netz::Rolle::Konflikt)
-        return l;
-    QString gefolgt = m_modus == Modus::Arbeitsplatz ? m_ziel.hauptrechner : QString();
-    if (m_knoten->automat())
-        if (const auto h = m_knoten->automat()->gefolgterHauptrechner())
-            gefolgt = h->rechner;
-    if (m_modus == Modus::Arbeitsplatz && gefolgt.isEmpty())
-        return l; // Adresse von Hand: noch unbekannt, welcher der eigene ist
-    for (const netz::GefundeneVeranstaltung &g : m_knoten->uebersicht().veranstaltungen())
-        if (g.kennung == m_kennung)
-            for (const netz::HauptrechnerInfo &h : g.hauptrechner)
-                if (h.nimmtAn && h.rechner != m_e.rechnerKennung && h.rechner != gefolgt)
-                    l.append(h);
-    return l;
+    return tz::weitereHauptrechner(lage());
 }
 
 QList<netz::HauptrechnerInfo> Netzbetrieb::abgeloesteHauptrechner() const
 {
-    QList<netz::HauptrechnerInfo> l;
-    if (m_modus != Modus::Hauptrechner || !m_knoten || !m_knoten->nimmtTeil() || m_knoten->rolle() != netz::Rolle::Hauptrechner || !m_knoten->automat())
-        return l;
-    for (const netz::GefundeneVeranstaltung &g : m_knoten->uebersicht().veranstaltungen())
-        if (g.kennung == m_kennung)
-            for (const netz::HauptrechnerInfo &h : g.hauptrechner)
-                if (!h.nimmtAn && h.rechner != m_e.rechnerKennung && h.amtszeit < m_knoten->automat()->eigeneAmtszeit())
-                    l.append(h);
-    return l;
+    return tz::abgeloesteHauptrechner(lage());
 }
 
 bool Netzbetrieb::abgeloest() const
@@ -4398,15 +4409,7 @@ bool Netzbetrieb::abgeloest() const
 
 QString Netzbetrieb::abloesungText() const
 {
-    QStringList andere;
-    for (const netz::HauptrechnerInfo &h : abgeloesteHauptrechner())
-        andere << QStringLiteral("„%1“ (%2)").arg(h.name, h.adresse);
-    if (andere.isEmpty())
-        return {};
-    return tr("Dieser Rechner hat %1 als Hauptrechner für „%2“ abgelöst, weil die Veranstaltung hier später bereitgestellt wurde. Die Arbeitsplätze "
-              "folgen jetzt diesem Rechner.\n\nWurde hier eine ältere Kopie geöffnet, fehlen die neueren Eingaben: Dann hier die Bereitstellung beenden "
-              "und am anderen Rechner neu bereitstellen. Ist der Stand hier der richtige, am anderen Rechner die Bereitstellung beenden.")
-        .arg(andere.join(QStringLiteral(", ")), veranstaltungName());
+    return tz::abloesungText(lage());
 }
 
 QString Netzbetrieb::veranstaltungName() const
@@ -4429,160 +4432,28 @@ QString Netzbetrieb::hauptrechnerName() const
 
 QString Netzbetrieb::statusText() const
 {
-    QStringList weitere;
-    for (const netz::HauptrechnerInfo &h : weitereHauptrechner())
-        weitere << h.name;
-    switch (m_modus) {
-    case Modus::Aus:
-        return tr("Netz: aus");
-    case Modus::Hauptrechner:
-        if (rolle() == netz::Rolle::Konflikt)
-            return tr("Hauptrechner · %1 · KONFLIKT: zweiter Hauptrechner").arg(veranstaltungName());
-        if (!weitere.isEmpty())
-            return tr("Hauptrechner · %1 · KONFLIKT: auch „%2“ ist Hauptrechner").arg(veranstaltungName(), weitere.join(QStringLiteral("“, „")));
-        if (const auto alte = abgeloesteHauptrechner(); !alte.isEmpty()) {
-            QStringList namen;
-            for (const netz::HauptrechnerInfo &h : alte)
-                namen << h.name;
-            return tr("Hauptrechner · %1 · ACHTUNG: hat „%2“ abgelöst, Stand prüfen").arg(veranstaltungName(), namen.join(QStringLiteral("“, „")));
-        }
-    {
-        int fremd = 0, fremdKopf = 0;
-        for (const netz::Sperre &sp : sperren())
-            if (sp.inhaber != m_e.rechnerKennung)
-                ++(sp.turnier > 0 ? fremd : fremdKopf);
-        QString t = tr("Hauptrechner · %1 · %n Arbeitsplatz/-plätze", nullptr, arbeitsplatzAnzahl()).arg(veranstaltungName());
-        if (fremd > 0)
-            t += tr(" · %n Turnier(e) an Arbeitsplätzen in Bearbeitung", nullptr, fremd);
-        if (fremdKopf > 0)
-            t += tr(" · %n Stammdatenbereich(e) an Arbeitsplätzen in Bearbeitung", nullptr, fremdKopf);
-        return t;
-    }
-    case Modus::Arbeitsplatz: {
-        const int offen = nichtUebertragen();
-        const QString rest = offen > 0 ? tr(" · %n Eingabe(n) nicht übertragen", nullptr, offen) : QString();
-        if (rolle() == netz::Rolle::Konflikt)
-            return tr("Arbeitsplatz · %1 · KONFLIKT: zwei Hauptrechner").arg(veranstaltungName()) + rest;
-        if (ampel() == netz::Ampelfarbe::Rot)
-            return tr("Arbeitsplatz · %1 · warten auf Verbindung …").arg(veranstaltungName()) + rest;
-        if (!weitere.isEmpty())
-            return tr("Arbeitsplatz · %1 · Hauptrechner „%2“ · KONFLIKT: auch „%3“ ist Hauptrechner")
-                       .arg(veranstaltungName(), hauptrechnerName(), weitere.join(QStringLiteral("“, „")))
-                   + rest;
-        return tr("Arbeitsplatz · %1 · Hauptrechner „%2“").arg(veranstaltungName(), hauptrechnerName()) + rest;
-    }
-    }
-    return {};
+    Netzlage l = lage();
+    l.sperren = sperren();
+    l.nichtUebertragen = nichtUebertragen();
+    return tz::statusText(l);
 }
 
 QString Netzbetrieb::konfliktText() const
 {
-    if (!m_knoten || !m_knoten->nimmtTeil())
-        return {};
-    QStringList andere;
-    if (m_knoten->rolle() == netz::Rolle::Konflikt && m_knoten->automat()) {
-        for (const netz::HauptrechnerInfo &h : m_knoten->automat()->andereHauptrechner())
-            andere << QStringLiteral("„%1“ (%2)").arg(h.name, h.adresse);
-        // Später bereitgestellt gewinnt: Der andere arbeitet weiter, nur dieser Rechner ist überholt.
-        if (m_modus == Modus::Hauptrechner && m_knoten->automat()->hoechsteAmtszeit() > m_knoten->automat()->eigeneAmtszeit())
-            return tr("„%1“ wurde inzwischen an einem anderen Rechner bereitgestellt: %2. Dort geht es weiter, dieser Rechner nimmt keine Änderungen mehr an.\n\n"
-                      "Hier die Bereitstellung beenden. Soll doch dieser Rechner Hauptrechner sein: dort beenden, dann hier neu bereitstellen.")
-                .arg(veranstaltungName(), andere.isEmpty() ? tr("ein weiterer Rechner") : andere.join(QStringLiteral(", ")));
-        return tr("Für „%1“ sind zwei Hauptrechner aktiv: %2%3. Solange das so ist, nimmt niemand Änderungen an.\n\n"
-                  "Auflösen von Hand: an einem der beiden Rechner die Bereitstellung beenden.")
-            .arg(veranstaltungName(), andere.isEmpty() ? tr("ein weiterer Rechner") : andere.join(QStringLiteral(", ")),
-                 m_modus == Modus::Hauptrechner ? tr(" und dieser Rechner") : QString());
-    }
-    QString gefolgt;
-    if (m_knoten->automat())
-        if (const auto h = m_knoten->automat()->gefolgterHauptrechner())
-            gefolgt = h->rechner;
-    for (const netz::GefundeneVeranstaltung &g : m_knoten->uebersicht().veranstaltungen()) {
-        if (g.kennung != m_kennung)
-            continue;
-        for (const netz::HauptrechnerInfo &h : g.hauptrechner)
-            if (h.rechner != m_e.rechnerKennung && h.rechner != gefolgt
-                && !(m_modus == Modus::Arbeitsplatz && h.rechner == m_ziel.hauptrechner))
-                andere << QStringLiteral("„%1“ (%2)").arg(h.name, h.adresse);
-    }
-    if (const QString text = abloesungText(); !text.isEmpty())
-        return text;
-    if (andere.isEmpty())
-        return {};
-    return tr("Auch %1 kündigt „%2“ als Hauptrechner an. Vermutlich wurde die "
-              "Veranstaltungsdatei kopiert und dort ebenfalls bereitgestellt. Zwei Hauptrechner derselben "
-              "Veranstaltung dürfen nicht nebeneinander laufen: an dem Rechner die Bereitstellung beenden, der nicht mehr gebraucht wird.")
-        .arg(andere.join(QStringLiteral(", ")), veranstaltungName());
+    return tz::konfliktText(lage());
 }
 
 QList<Netzbetrieb::Rechnerzeile> Netzbetrieb::rechnerliste() const
 {
-    QList<Rechnerzeile> l;
-    if (!m_knoten || m_modus == Modus::Aus)
-        return l;
-    const quint64 eigenerStand = m_knoten->protokoll() ? m_knoten->protokoll()->position().nummer : 0;
-    const QList<netz::HauptrechnerInfo> weitere = weitereHauptrechner();
-    const bool konflikt = rolle() == netz::Rolle::Konflikt || !weitere.isEmpty();
-    Rechnerzeile ich{m_e.rechnerName + tr(" (dieser Rechner)"),
-                     m_modus == Modus::Hauptrechner ? tr("Hauptrechner") : tr("Arbeitsplatz"),
-                     weitere.isEmpty() ? netz::ampelText(ampel()) : tr("zweiter Hauptrechner im Netz"), QString::number(eigenerStand), konflikt, m_programm,
-                     m_modus == Modus::Arbeitsplatz && !m_programmHR.isEmpty() && m_programmHR != m_programm};
-    l.append(ich);
-    if (m_modus == Modus::Hauptrechner && m_knoten->dienst()) {
-        const QList<netz::Sperre> sp = sperren();
-        const Veranstaltung *v = m_quelle ? m_quelle() : nullptr;
-        auto titel = [v](const netz::Sperre &s) {
-            if (s.turnier <= 0) // Kopf-Ausschnitt (2026-12-21)
-                return v ? sperrbereichName(*v, s.bereich) : s.bereich;
-            if (v)
-                for (const Turnier &t : v->turniere)
-                    if (t.id == s.turnier)
-                        return QString::fromStdString(t.titel);
-            return QStringLiteral("Turnier %1").arg(s.turnier);
-        };
-        QStringList eigene;
-        for (const netz::Sperre &s : sp)
-            if (s.inhaber == m_e.rechnerKennung)
-                eigene << titel(s);
-        if (!eigene.isEmpty())
-            l.first().zustand += tr(" · bearbeitet: %1").arg(eigene.join(QStringLiteral(", ")));
-        QSet<QString> verbunden;
-        for (const QString &r : m_knoten->dienst()->arbeitsplaetze()) {
-            verbunden.insert(r);
-            QStringList h;
-            for (const netz::Sperre &s : sp)
-                if (s.inhaber == r)
-                    h << titel(s) + (s.haengend ? tr(" (hängt)") : QString());
-            // Stand je Arbeitsplatz gibt das Netzmodul nicht heraus.
-            const QString programm = m_knoten->dienst()->programmVon(r);
-            l.append({m_apNamen.value(r, r), tr("Arbeitsplatz"),
-                      h.isEmpty() ? tr("verbunden") : tr("verbunden · bearbeitet: %1").arg(h.join(QStringLiteral(", "))),
-                      tr("–"), false, programm, !programm.isEmpty() && programm != m_programm});
-        }
-        for (const netz::Sperre &s : sp) // Sperre eines getrennten Arbeitsplatzes
-            if (s.inhaber != m_e.rechnerKennung && !verbunden.contains(s.inhaber))
-                l.append({s.inhaberName, tr("Arbeitsplatz"),
-                          s.turnier > 0 ? tr("nicht verbunden · führt weiter: %1").arg(titel(s)) :
-                          tr("nicht verbunden · hält: %1 (verfällt nach %2 s)")
-                              .arg(titel(s))
-                              .arg(m_zeiten.sperreVerfaelltAbMs / 1000),
-                          tr("–"), false});
+    Netzlage l = lage();
+    l.sperren = sperren();
+    if (m_knoten && m_knoten->protokoll())
+        l.eigenerStand = m_knoten->protokoll()->position().nummer;
+    if (const auto *vb = m_knoten ? m_knoten->verbindung() : nullptr) {
+        l.angemeldet = vb->angemeldet();
+        l.standHauptrechner = vb->standHauptrechner();
     }
-    if (m_modus == Modus::Arbeitsplatz) {
-        Rechnerzeile hr{hauptrechnerName().isEmpty() ? m_ziel.adresse : hauptrechnerName(), tr("Hauptrechner"),
-                        m_knoten->verbindung() && m_knoten->verbindung()->angemeldet() ? tr("verbunden")
-                                                                                         : tr("nicht verbunden"),
-                        m_knoten->verbindung() ? QString::number(m_knoten->verbindung()->standHauptrechner()) : tr("–"),
-                        konflikt, m_programmHR};
-        l.append(hr);
-    }
-    if (m_knoten->automat())
-        for (const netz::HauptrechnerInfo &h : m_knoten->automat()->andereHauptrechner())
-            l.append({h.name, tr("weiterer Hauptrechner"), h.adresse, QString::number(h.stand), true});
-    for (const netz::HauptrechnerInfo &h : weitere)
-        if (std::none_of(l.cbegin(), l.cend(), [&](const Rechnerzeile &z) { return z.name == h.name && z.zustand == h.adresse; }))
-            l.append({h.name, tr("weiterer Hauptrechner"), h.adresse, QString::number(h.stand), true});
-    return l;
+    return tz::rechnerliste(l, m_quelle ? m_quelle() : nullptr);
 }
 
 void Netzbetrieb::pruefen()

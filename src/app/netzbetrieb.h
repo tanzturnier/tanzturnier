@@ -112,6 +112,8 @@ struct Netzziel {
     bool nurAnzeige() const { return !vereinbar() && programm.isEmpty(); }
 };
 
+struct Netzlage; // netzstatus.h
+
 class Netzbetrieb final : public QObject {
     Q_OBJECT
 public:
@@ -507,6 +509,7 @@ signals:
 
 private:
     void protokolliere(const QString &text);
+    Netzlage lage() const; // Momentaufnahme für Ampel und Texte, ohne Sperren und Übertragungsstand
     static QString nichtsBereitgestellt(const QString &adresse, quint16 port, const QString &grund);
     void pruefen();
     void anwenden();
