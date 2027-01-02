@@ -1329,6 +1329,212 @@ QString Wertungenseite::ausgeschieden(const Sicht &x, std::size_t i) const
            + QStringLiteral("</td></tr>\n");
 }
 
+// --- Endrundenseite ---
+
+// Wertungstabelle einer Endrunde mit dem Rechenweg des Skatingsystems.
+class Endrundenseite : private Seitenbau
+{
+public:
+    Endrundenseite(const Seitenbau &bau, const Turnier &t, const Lage &l, int ri);
+    QString html() const;
+
+private:
+    const Turnier &t_;
+    const Lage &l_;
+    const int ri_;
+    const Runde &r_;
+    Endrundenauswertung e_;
+    int wr_ = 0; // Zahl der Wertungsrichter
+    QStringList kennung_, namen_;
+    std::vector<std::size_t> nachPlatz_; // Anzeigefolge der Gesamttabelle
+    std::vector<Platzbereich> bereiche_; // Platz in der Endrunde je Paar
+
+    std::vector<int> nachNummer() const;
+    QString tanztabelle(std::size_t tanz, const std::vector<int> &paare) const;
+    QString gesamttabelle() const;
+    QString regeltext(const Endplatz &p, const Ergebniszeile *imGesamt) const;
+    QString gleicheSummen() const;
+    QString gleicheSumme(double summe, const std::vector<std::size_t> &gleich) const;
+    QString erklaerungen() const;
+};
+
+Endrundenseite::Endrundenseite(const Seitenbau &bau, const Turnier &t, const Lage &l, int ri)
+    : Seitenbau(bau), t_(t), l_(l), ri_(ri), r_(t.runden[static_cast<std::size_t>(ri)]), e_(werteEndrundeImTurnier(t, r_))
+{
+    const auto &w = e_.wertungen; // effektiv: Ausfälle und Lift eingetragen
+    wr_ = !r_.startnummern.empty() && !w.empty() && !w[0].empty() ? static_cast<int>(w[0][0].size()) : 0;
+    kennung_ = wrKennungen(t, r_, wr_, &namen_);
+    // Disqualifizierte hinter den platzierten Paaren (C 19.1), Plätze unverändert.
+    nachPlatz_ = endrundenAnzeigefolge(t, r_, e_.ergebnis.plaetze);
+    std::vector<double> endplaetze;
+    for (std::size_t i : nachPlatz_)
+        endplaetze.push_back(e_.ergebnis.plaetze[i].platz);
+    bereiche_.resize(r_.startnummern.size());
+    const auto plaetze = plaetzeAusEndrunde(endplaetze);
+    for (std::size_t k = 0; k < plaetze.size(); ++k)
+        bereiche_[nachPlatz_[k]] = plaetze[k];
+}
+
+QString Endrundenseite::html() const
+{
+    const QString titel = endrundenTitel(t_, ri_);
+    const QString seitentitel = turnierName(t_) + QStringLiteral(" – ") + titel;
+    QString s = QStringLiteral("<h1>%1 – %2</h1>\n").arg(h(turnierName(t_)), h(titel));
+    s += unterzeile(t_) + unterseitenNav(t_, l_, endrundeDatei(t_, ri_));
+    if (feldZurueckgehalten(t_, ri_, regelnDesTurniers(v_, t_))) // OP-1
+        return seite(seitentitel, brot(&t_, titel), s + hinweis(T("Das Ergebnis wird geprüft.", "The result is being checked.")), endrundeDatei(t_, ri_));
+    const auto &taenze = effektiveTaenze(t_, r_);
+    const std::vector<int> paare = nachNummer();
+    for (std::size_t ti = 0; ti < e_.wertungen.size() && ti < taenze.size(); ++ti)
+        s += tanztabelle(ti, paare);
+    s += gesamttabelle() + tanzLegende(taenze) + gleicheSummen() + stichrundenHinweise(t_, ri_)
+         + wertungsrichterzeile(kennung_, namen_, QStringLiteral(" ")) + erklaerungen();
+    if (!r_.ausfaelle.empty() || !r_.lifts.empty())
+        s += hinweis(T("Ausfall oder Lift: Ab dem betroffenen Tanz gilt von jedem Wertungsrichter die schlechteste Wertung.",
+                       "Drop-out or lift: the couple receives the lowest mark from every adjudicator from the affected dance on."));
+    return seite(seitentitel, brot(&t_, titel), s, endrundeDatei(t_, ri_));
+}
+
+// Paare nach Startnummer, ohne die, die nie auf der Fläche standen.
+std::vector<int> Endrundenseite::nachNummer() const
+{
+    std::vector<int> paare;
+    for (std::size_t i = 0; i < r_.startnummern.size(); ++i)
+        if (!nieGestartet(t_, r_.startnummern[i]))
+            paare.push_back(static_cast<int>(i));
+    std::sort(paare.begin(), paare.end(), [&](int a, int b) { return r_.startnummern[static_cast<std::size_t>(a)] < r_.startnummern[static_cast<std::size_t>(b)]; });
+    return paare;
+}
+
+// Wertungen eines Tanzes und der Rechenweg, gezeigt genau bis zur
+// entscheidenden Spalte (Regeln 5 bis 8).
+QString Endrundenseite::tanztabelle(std::size_t tanz, const std::vector<int> &paare) const
+{
+    const auto &wt = e_.wertungen[tanz];
+    const Skatingweg weg = skatingweg(wt, paare, wr_);
+    const std::size_t feld = paare.size();
+    // Der Platz gleich hinter den Wertungen, der Rechenweg danach.
+    QString kopf = QStringLiteral("<tr>") + th(T("Nr.", "No."), QStringLiteral("f1 nr")) + wertungsrichterspalten(kennung_, namen_)
+                   + th(T("Platz", "Place"), QStringLiteral("zahl platz"));
+    for (std::size_t c = 1; c <= feld; ++c)
+        kopf += th(c == 1 ? QStringLiteral("1") : QStringLiteral("1–%1").arg(c), QStringLiteral("mitte skat"));
+    QString rumpf;
+    for (int paar : paare) {
+        const auto i = static_cast<std::size_t>(paar);
+        const int nr = r_.startnummern[i];
+        rumpf += QStringLiteral("<tr id=\"t%1-d%2-%3\">").arg(t_.id).arg(tanz + 1).arg(nr) + nummerMitName(t_, nr);
+        for (int x = 0; x < wr_; ++x)
+            rumpf += td(QString::number(wt[i][static_cast<std::size_t>(x)]), QStringLiteral("mitte"));
+        rumpf += td(h(zahl(e_.ergebnis.tanzplaetze[tanz][i])), QStringLiteral("zahl platz"));
+        for (std::size_t c = 0; c < feld; ++c) {
+            if (static_cast<int>(c) >= weg.bis[i]) {
+                rumpf += td(QStringLiteral("·"), QStringLiteral("mitte skat fertig"));
+                continue;
+            }
+            const int a = weg.anzahl[i][c];
+            rumpf += td(weg.mitSumme[i][c] ? QStringLiteral("%1 (%2)").arg(a).arg(weg.summe[i][c]) : a == 0 ? QStringLiteral("–") : QString::number(a),
+                        QStringLiteral("mitte skat"));
+        }
+        rumpf += QStringLiteral("</tr>\n");
+    }
+    return tabelle(begriff(effektiveTaenze(t_, r_)[tanz]), kopf + QStringLiteral("</tr>\n"), rumpf, QStringLiteral("eng"));
+}
+
+// Gesamt: Summe der Tanzplätze, Platz, entscheidende Regel.
+QString Endrundenseite::gesamttabelle() const
+{
+    const QString kopf = QStringLiteral("<tr>") + th(T("Nr.", "No."), QStringLiteral("f1 nr")) + th(T("Platz", "Place"), QStringLiteral("zahl platz"))
+                         + th(T("Summe", "Total"), QStringLiteral("zahl")) + tanzspalten(effektiveTaenze(t_, r_), QStringLiteral("zahl"))
+                         + th(T("Regel", "Rule")) + QStringLiteral("</tr>\n");
+    // Platz wie in der Rangliste (Disqualifikation: ohne Platz, Aufrücken nach
+    // den Annahmen des Kerns); nur ohne Eintrag dort der Platz der Endrunde.
+    const Gesamtergebnis gesamt = gesamtergebnisImTurnier(t_, regelnDesTurniers(v_, t_));
+    QString rumpf;
+    for (std::size_t i : nachPlatz_) {
+        const Endplatz &p = e_.ergebnis.plaetze[i];
+        const int nr = r_.startnummern[i];
+        const auto it = std::find_if(gesamt.zeilen.begin(), gesamt.zeilen.end(), [&](const Ergebniszeile &z) { return z.startnummer == nr && z.letzteRunde == ri_; });
+        const Ergebniszeile *imGesamt = it == gesamt.zeilen.end() ? nullptr : &*it;
+        rumpf += QStringLiteral("<tr id=\"t%1-g-%2\">").arg(t_.id).arg(nr) + nummerMitName(t_, nr)
+                 + td(h(imGesamt ? platzZelle(*imGesamt) : platz(bereiche_[i])), QStringLiteral("zahl platz")) + td(h(zahl(p.summe)), QStringLiteral("zahl"));
+        for (const auto &tp : e_.ergebnis.tanzplaetze)
+            rumpf += td(h(zahl(tp[i])), QStringLiteral("zahl"));
+        rumpf += td(h(regeltext(p, imGesamt))) + QStringLiteral("</tr>\n");
+    }
+    return tabelle(T("Gesamt", "Overall"), kopf, rumpf, QStringLiteral("eng"));
+}
+
+QString Endrundenseite::regeltext(const Endplatz &p, const Ergebniszeile *imGesamt) const
+{
+    if (imGesamt && imGesamt->status == Ergebnisstatus::Disqualifiziert)
+        return T("disqualifiziert", "disqualified");
+    const QString regel = p.regel == 9 ? QString() : QStringLiteral("R%1").arg(p.regel);
+    if (!p.geteilt)
+        return regel;
+    if (imGesamt && imGesamt->platz.von == imGesamt->platz.bis && !t_.stichrunden.empty())
+        return regel + (regel.isEmpty() ? QString() : QStringLiteral(", ")) + T("Stichrunde", "dance-off");
+    return regel + (regel.isEmpty() ? QString() : QStringLiteral(" ")) + T("geteilt", "shared");
+}
+
+// Gleiche Summe: mit den Zahlen von Regel 10 zeigen, wer warum vorn liegt.
+QString Endrundenseite::gleicheSummen() const
+{
+    std::map<double, std::vector<std::size_t>> nachSumme;
+    for (std::size_t i : nachPlatz_)
+        if (e_.ergebnis.plaetze[i].regel >= 10)
+            nachSumme[e_.ergebnis.plaetze[i].summe].push_back(i);
+    QString s;
+    for (const auto &[summe, gleich] : nachSumme)
+        if (gleich.size() >= 2)
+            s += gleicheSumme(summe, gleich);
+    return s;
+}
+
+QString Endrundenseite::gleicheSumme(double summe, const std::vector<std::size_t> &gleich) const
+{
+    int platz = static_cast<int>(r_.startnummern.size());
+    for (std::size_t i : gleich)
+        platz = std::min(platz, bereiche_[i].von);
+    QStringList teile;
+    bool r11 = false;
+    for (std::size_t i : gleich) {
+        int anzahl = 0;
+        double sum = 0;
+        for (const auto &tp : e_.ergebnis.tanzplaetze)
+            if (tp[i] <= platz) {
+                ++anzahl;
+                sum += tp[i];
+            }
+        teile << T("Nr. %1: %2-mal (Summe %3)", "No. %1: %2 times (total %3)").arg(r_.startnummern[i]).arg(anzahl).arg(zahl(sum));
+        r11 |= e_.ergebnis.plaetze[i].regel == 11;
+    }
+    QString x = T("Gleiche Summe %1, Regel 10 zählt die Tanzplätze %2 und besser – %3.",
+                  "Equal total %1, rule 10 counts dance places %2 and better – %3.")
+                    .arg(zahl(summe), QString::number(platz), teile.join(QStringLiteral(", ")));
+    if (r11)
+        x += u' ' + T("Wo auch das gleich ist, entscheiden alle Wertungen aller Tänze zusammen (Regel 11).",
+                      "Where this is equal too, all marks of all dances together decide (rule 11).");
+    return hinweis(h(x));
+}
+
+QString Endrundenseite::erklaerungen() const
+{
+    return erklaerung(
+        {istBattle(t_) ? erklaerungBattle() : erklaerungEndrunde(),
+         T("Die Spalten 1, 1–2, 1–3 zeigen den Rechenweg: wie viele Wertungsrichter diesen oder einen besseren Platz vergeben "
+           "haben. Wer zuerst die Mehrheit (%1) erreicht, bekommt den Platz. In Klammern steht bei gleicher Mehrheit die "
+           "Summe dieser Plätze: die kleinere gewinnt. Ist auch sie gleich, entscheidet die nächste Spalte. Ein Strich heißt: kein "
+           "Wertungsrichter, ein Punkt: schon entschieden.",
+           "The columns 1, 1–2, 1–3 show the calculation: how many adjudicators placed the couple there or better. The first couple "
+           "to reach the majority (%1) gets the place. For equal majorities the sum of those places is given in brackets: the lower "
+           "one wins. If it is equal too, the next column decides. A dash means no adjudicator, a dot: already decided.")
+             .arg(wr_ / 2 + 1),
+         T("R10 und R11: Bei gleicher Summe entscheidet zuerst, wer mehr der umstrittenen oder besseren Tanzplätze hat (Skating-Regel "
+           "10), danach zählen alle Wertungen zusammen (Regel 11). „Geteilt“: auch Regel 11 trennt die Paare nicht.",
+           "R10 and R11: for equal totals the couple with more dance places at or above the contested place wins (skating rule 10), "
+           "then all marks count together (rule 11). “Shared”: rule 11 does not separate the couples either.")});
+}
+
 class Exporter : private Seitenbau
 {
 public:
@@ -1358,7 +1564,6 @@ private:
     // sind und ihr Ergebnis gezeigt wird. Wird eines wieder geöffnet, entfällt die Seite.
     bool kombinationZeigen(const ErrechneteKombination &k, const std::map<int, Lage> &lagen) const;
     QString kombinationsseite(const ErrechneteKombination &k) const;
-    QString endrundenseite(const Turnier &t, const Lage &l, int ri) const;
     QString paareseite(const std::map<int, Lage> &lagen, bool nachVereinen) const;
     QString startlistenseite(const Turnier &t, const Lage &l) const;
     QString stil() const;
@@ -1773,214 +1978,6 @@ QString Exporter::startlistenseite(const Turnier &t, const Lage &l) const
     return seite(turnierName(t) + QStringLiteral(" – ") + titel, brot(&t, titel), s, startlisteDatei(t), l.phase < 2);
 }
 
-QString Exporter::endrundenseite(const Turnier &t, const Lage &l, int ri) const
-{
-    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
-    const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
-    const QString titel = endrundenTitel(t, ri);
-    QString s = QStringLiteral("<h1>%1 – %2</h1>\n").arg(h(turnierName(t)), h(titel));
-    s += unterzeile(t) + unterseitenNav(t, l, endrundeDatei(t, ri));
-    if (feldZurueckgehalten(t, ri, regelnDesTurniers(v_, t))) // OP-1
-        return seite(turnierName(t) + QStringLiteral(" – ") + titel, brot(&t, titel),
-                     s + hinweis(T("Das Ergebnis wird geprüft.", "The result is being checked.")), endrundeDatei(t, ri));
-    const auto &taenze = effektiveTaenze(t, r);
-    const auto &w = e.wertungen; // effektiv: Ausfälle und Lift eingetragen
-    const int n = static_cast<int>(r.startnummern.size());
-    const int wr = n && !w.empty() && !w[0].empty() ? static_cast<int>(w[0][0].size()) : 0;
-    const int mehrheit = wr / 2 + 1;
-    QStringList namen;
-    const QStringList kennung = wrKennungen(t, r, wr, &namen);
-    std::vector<int> nachNr; // ohne Paare, die nie auf der Fläche standen
-    for (int i = 0; i < n; ++i)
-        if (!nieGestartet(t, r.startnummern[static_cast<std::size_t>(i)]))
-            nachNr.push_back(i);
-    std::sort(nachNr.begin(), nachNr.end(), [&](int a, int b) { return r.startnummern[static_cast<std::size_t>(a)] < r.startnummern[static_cast<std::size_t>(b)]; });
-
-    const int feld = static_cast<int>(nachNr.size());
-    for (std::size_t ti = 0; ti < w.size() && ti < taenze.size(); ++ti) {
-        const auto &wt = w[ti];
-        const auto &plaetze = e.ergebnis.tanzplaetze[ti];
-        // Skating-Zwischenwerte: Anzahl der Wertungsrichter, die das Paar auf
-        // Platz c oder besser gesetzt haben, und die Summe dieser Plätze.
-        // Gezeigt genau bis zur entscheidenden Spalte (Regeln 5 bis 8).
-        std::vector<std::vector<int>> anzahl(static_cast<std::size_t>(n), std::vector<int>(static_cast<std::size_t>(n), 0)), summe = anzahl;
-        for (int i : nachNr)
-            for (int c = 1; c <= feld; ++c)
-                for (int k = 0; k < wr; ++k)
-                    if (wt[i][k] <= c) {
-                        ++anzahl[i][c - 1];
-                        summe[i][c - 1] += wt[i][k];
-                    }
-        std::vector<int> bis(static_cast<std::size_t>(n), feld);
-        std::vector<std::vector<bool>> mitSumme(static_cast<std::size_t>(n), std::vector<bool>(static_cast<std::size_t>(n), false));
-        // Paare mit Mehrheit in Spalte c trennen: mehr Wertungen, dann kleinere
-        // Summe; wer auch dann gleichauf ist, geht zusammen in die nächste Spalte.
-        std::function<void(const std::vector<int> &, int)> trenne = [&](const std::vector<int> &gruppe, int c) {
-            std::map<std::pair<int, int>, std::vector<int>> gleiche;
-            std::map<int, int> jeAnzahl;
-            for (int i : gruppe) {
-                bis[i] = c;
-                gleiche[{-anzahl[i][c - 1], summe[i][c - 1]}].push_back(i);
-                ++jeAnzahl[anzahl[i][c - 1]];
-            }
-            for (int i : gruppe)
-                mitSumme[i][c - 1] = jeAnzahl[anzahl[i][c - 1]] > 1;
-            for (const auto &[wert, g] : gleiche)
-                if (g.size() > 1 && c < feld)
-                    trenne(g, c + 1);
-        };
-        std::vector<int> uebrig(nachNr);
-        for (int c = 1; c <= feld && !uebrig.empty(); ++c) {
-            std::vector<int> gruppe, rest;
-            for (int i : uebrig)
-                (anzahl[i][c - 1] >= mehrheit ? gruppe : rest).push_back(i);
-            if (!gruppe.empty())
-                trenne(gruppe, c);
-            uebrig = rest;
-        }
-        QString k = QStringLiteral("<tr>") + th(T("Nr.", "No."), QStringLiteral("f1 nr"));
-        for (int x = 0; x < wr; ++x)
-            k += QStringLiteral("<th scope=\"col\" class=\"mitte\"><abbr title=\"%1\">%2</abbr></th>")
-                     .arg(h(namen[x].isEmpty() ? kennung[x] : namen[x]), h(kennung[x]));
-        // Der Platz gleich hinter den Wertungen, der Rechenweg danach.
-        k += th(T("Platz", "Place"), QStringLiteral("zahl platz"));
-        for (int c = 1; c <= feld; ++c)
-            k += th(c == 1 ? QStringLiteral("1") : QStringLiteral("1–%1").arg(c), QStringLiteral("mitte skat"));
-        k += QStringLiteral("</tr>\n");
-        QString b;
-        for (int i : nachNr) {
-            const int nr = r.startnummern[static_cast<std::size_t>(i)];
-            QString z = QStringLiteral("<tr id=\"t%1-d%2-%3\">").arg(t.id).arg(ti + 1).arg(nr) + nummerMitName(t, nr);
-            for (int x = 0; x < wr; ++x)
-                z += td(QString::number(wt[i][x]), QStringLiteral("mitte"));
-            z += td(h(zahl(plaetze[i])), QStringLiteral("zahl platz"));
-            for (int c = 1; c <= feld; ++c) {
-                if (c > bis[i]) {
-                    z += td(QStringLiteral("·"), QStringLiteral("mitte skat fertig"));
-                    continue;
-                }
-                const int a = anzahl[i][c - 1];
-                z += td(mitSumme[i][c - 1] ? QStringLiteral("%1 (%2)").arg(a).arg(summe[i][c - 1]) : a == 0 ? QStringLiteral("–") : QString::number(a),
-                        QStringLiteral("mitte skat"));
-            }
-            b += z + QStringLiteral("</tr>\n");
-        }
-        s += tabelle(begriff(taenze[ti]), k, b, QStringLiteral("eng"));
-    }
-
-    // Gesamt: Summe der Tanzplätze, Platz, entscheidende Regel.
-    QString k = QStringLiteral("<tr>") + th(T("Nr.", "No."), QStringLiteral("f1 nr")) + th(T("Platz", "Place"), QStringLiteral("zahl platz"))
-                + th(T("Summe", "Total"), QStringLiteral("zahl"));
-    for (const auto &d : taenze)
-        k += QStringLiteral("<th scope=\"col\" class=\"zahl\"><abbr title=\"%1\">%2</abbr></th>").arg(h(begriff(d)), h(tanzKuerzel(d)));
-    k += th(T("Regel", "Rule")) + QStringLiteral("</tr>\n");
-    // Disqualifizierte hinter den platzierten Paaren (C 19.1), Plätze unverändert.
-    std::vector<int> nachPlatz;
-    for (std::size_t i : endrundenAnzeigefolge(t, r, e.ergebnis.plaetze))
-        nachPlatz.push_back(static_cast<int>(i));
-    std::vector<double> endplaetze;
-    for (int i : nachPlatz)
-        endplaetze.push_back(e.ergebnis.plaetze[static_cast<std::size_t>(i)].platz);
-    std::vector<Platzbereich> bereiche(static_cast<std::size_t>(n));
-    {
-        const auto l = plaetzeAusEndrunde(endplaetze);
-        for (std::size_t k = 0; k < l.size(); ++k)
-            bereiche[static_cast<std::size_t>(nachPlatz[k])] = l[k];
-    }
-    // Platz wie in der Rangliste (Disqualifikation: ohne Platz, Aufrücken nach
-    // den Annahmen des Kerns); nur ohne Eintrag dort der Platz der Endrunde.
-    const Gesamtergebnis gesamt = gesamtergebnisImTurnier(t, regelnDesTurniers(v_, t));
-    auto platzImGesamt = [&](int nr, const Platzbereich &ersatz) {
-        for (const Ergebniszeile &z : gesamt.zeilen)
-            if (z.startnummer == nr && z.letzteRunde == ri)
-                return platzZelle(z);
-        return platz(ersatz);
-    };
-    QString b;
-    for (int i : nachPlatz) {
-        const auto ui = static_cast<std::size_t>(i);
-        const Endplatz &p = e.ergebnis.plaetze[ui];
-        const int nr = r.startnummern[ui];
-        QString z = QStringLiteral("<tr id=\"t%1-g-%2\">").arg(t.id).arg(nr) + nummerMitName(t, nr);
-        z += td(h(platzImGesamt(nr, bereiche[ui])), QStringLiteral("zahl platz")) + td(h(zahl(p.summe)), QStringLiteral("zahl"));
-        for (const auto &tp : e.ergebnis.tanzplaetze)
-            z += td(h(zahl(tp[ui])), QStringLiteral("zahl"));
-        QString regel = p.regel == 9 ? QString() : QStringLiteral("R%1").arg(p.regel);
-        const Ergebniszeile *g = nullptr;
-        for (const Ergebniszeile &x : gesamt.zeilen)
-            if (x.startnummer == nr && x.letzteRunde == ri)
-                g = &x;
-        if (g && g->status == Ergebnisstatus::Disqualifiziert)
-            regel = T("disqualifiziert", "disqualified");
-        else if (p.geteilt && g && g->platz.von == g->platz.bis && !t.stichrunden.empty())
-            regel += (regel.isEmpty() ? QString() : QStringLiteral(", ")) + T("Stichrunde", "dance-off");
-        else if (p.geteilt)
-            regel += (regel.isEmpty() ? QString() : QStringLiteral(" ")) + T("geteilt", "shared");
-        z += td(h(regel));
-        b += z + QStringLiteral("</tr>\n");
-    }
-    s += tabelle(T("Gesamt", "Overall"), k, b, QStringLiteral("eng"));
-    s += tanzLegende(taenze);
-    // Gleiche Summe: mit den Zahlen von Regel 10 zeigen, wer warum vorn liegt.
-    std::map<double, std::vector<std::size_t>> nachSumme;
-    for (int i : nachPlatz)
-        if (e.ergebnis.plaetze[static_cast<std::size_t>(i)].regel >= 10)
-            nachSumme[e.ergebnis.plaetze[static_cast<std::size_t>(i)].summe].push_back(static_cast<std::size_t>(i));
-    for (const auto &[summe, gleich] : nachSumme) {
-        if (gleich.size() < 2)
-            continue;
-        int platz = n;
-        for (std::size_t i : gleich)
-            platz = std::min(platz, bereiche[i].von);
-        QStringList teile;
-        bool r11 = false;
-        for (std::size_t i : gleich) {
-            int anzahl = 0;
-            double sum = 0;
-            for (const auto &tp : e.ergebnis.tanzplaetze)
-                if (tp[i] <= platz) {
-                    ++anzahl;
-                    sum += tp[i];
-                }
-            teile << T("Nr. %1: %2-mal (Summe %3)", "No. %1: %2 times (total %3)").arg(r.startnummern[i]).arg(anzahl).arg(zahl(sum));
-            r11 |= e.ergebnis.plaetze[i].regel == 11;
-        }
-        QString x = T("Gleiche Summe %1, Regel 10 zählt die Tanzplätze %2 und besser – %3.",
-                      "Equal total %1, rule 10 counts dance places %2 and better – %3.")
-                        .arg(zahl(summe), QString::number(platz), teile.join(QStringLiteral(", ")));
-        if (r11)
-            x += u' ' + T("Wo auch das gleich ist, entscheiden alle Wertungen aller Tänze zusammen (Regel 11).",
-                          "Where this is equal too, all marks of all dances together decide (rule 11).");
-        s += hinweis(h(x));
-    }
-    for (const Stichrunde &st : t.stichrunden)
-        if (const QString x = zurRunde(t, st, ri) ? stichrundenVermerk(t, st) : QString(); !x.isEmpty())
-            s += hinweis(h(x));
-    QStringList liste;
-    for (int x = 0; x < wr; ++x)
-        liste << (namen[x].isEmpty() ? kennung[x] : kennung[x] + u' ' + namen[x]);
-    s += QStringLiteral("<p class=\"hinweis\">%1 %2</p>\n").arg(T("Wertungsrichter:", "Adjudicators:"), h(liste.join(QStringLiteral("; "))));
-    s += erklaerung(
-        {istBattle(t) ? erklaerungBattle() : erklaerungEndrunde(),
-         T("Die Spalten 1, 1–2, 1–3 zeigen den Rechenweg: wie viele Wertungsrichter diesen oder einen besseren Platz vergeben "
-           "haben. Wer zuerst die Mehrheit (%1) erreicht, bekommt den Platz. In Klammern steht bei gleicher Mehrheit die "
-           "Summe dieser Plätze: die kleinere gewinnt. Ist auch sie gleich, entscheidet die nächste Spalte. Ein Strich heißt: kein "
-           "Wertungsrichter, ein Punkt: schon entschieden.",
-           "The columns 1, 1–2, 1–3 show the calculation: how many adjudicators placed the couple there or better. The first couple "
-           "to reach the majority (%1) gets the place. For equal majorities the sum of those places is given in brackets: the lower "
-           "one wins. If it is equal too, the next column decides. A dash means no adjudicator, a dot: already decided.")
-             .arg(mehrheit),
-         T("R10 und R11: Bei gleicher Summe entscheidet zuerst, wer mehr der umstrittenen oder besseren Tanzplätze hat (Skating-Regel "
-           "10), danach zählen alle Wertungen zusammen (Regel 11). „Geteilt“: auch Regel 11 trennt die Paare nicht.",
-           "R10 and R11: for equal totals the couple with more dance places at or above the contested place wins (skating rule 10), "
-           "then all marks count together (rule 11). “Shared”: rule 11 does not separate the couples either.")});
-    if (!r.ausfaelle.empty() || !r.lifts.empty())
-        s += QStringLiteral("<p class=\"hinweis\">%1</p>\n")
-                 .arg(T("Ausfall oder Lift: Ab dem betroffenen Tanz gilt von jedem Wertungsrichter die schlechteste Wertung.",
-                        "Drop-out or lift: the couple receives the lowest mark from every adjudicator from the affected dance on."));
-    return seite(turnierName(t) + QStringLiteral(" – ") + titel, brot(&t, titel), s, endrundeDatei(t, ri));
-}
-
 QString Exporter::stil() const
 {
     static const QRegularExpression hex(QStringLiteral("^#[0-9a-fA-F]{6}$"));
@@ -2319,7 +2316,7 @@ std::map<QString, QByteArray> Exporter::erzeuge(HtmlExportErgebnis &erg)
                         if (zeigt(l, o_.phasen.runden))
                             legeAb(seiten, rundeDatei(t, ri), Kreuzrundenseite(*this, t, l, ri).html());
                     } else if (endrundentabelleZeigen(t, l, r)) {
-                        legeAb(seiten, endrundeDatei(t, ri), endrundenseite(t, l, ri));
+                        legeAb(seiten, endrundeDatei(t, ri), Endrundenseite(*this, t, l, ri).html());
                     }
                 }
             }
