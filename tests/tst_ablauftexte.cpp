@@ -900,6 +900,20 @@ rest: 6 Punkte vor dem Abschluss offen, davon 1 Fehler (nicht mehr korrigierbar)
 
 // --- Hinweise je Schritt ------------------------------------------------------------
 
+// Sechs Paare in der Endrunde, fünf Wertungsrichter mit unterscheidbaren Plätzen.
+Runde &verschiedenePlaetze(Veranstaltung &v, Turnier &t)
+{
+    t.taenze = {"Tango"};
+    Runde &r = legeAn(v, t, Ablaufschritt::Wertung);
+    for (auto &tanz : r.wertungen)
+        for (std::size_t s = 0; s < tanz.size(); ++s)
+            for (std::size_t w = 0; w < tanz[s].size(); ++w)
+                tanz[s][w] = static_cast<int>((s + w) % tanz.size()) + 1;
+    r.erfassteZettel = t.wertungsrichterIds;
+    r.zettelstandBekannt = true;
+    return r;
+}
+
 const std::vector<Fall> &hinweisfaelle()
 {
     using S = Ablaufschritt;
@@ -919,6 +933,7 @@ Kein Beisitzer benannt.)"},
         }, R"(Nr. 1 startet hier als Aufsteiger und steht noch im Turnier der niedrigeren Klasse A (Nr. 1): dort aus dem Turnier nehmen (TSO F I 6.6).
 Nr. 2 startet hier als mittanzender Sieger und steht noch im Turnier der niedrigeren Klasse A (Nr. 2): dort aus dem Turnier nehmen (TSO F I 6.6).
 Beginn vor der angesetzten Zeit (14:00 Uhr): Entscheidung des Turnierleiters, bitte vermerken.)"},
+        {"Wertung: vorläufig gesperrt", [](Veranstaltung &v, Turnier &t) { verschiedenePlaetze(v, t); v.starter[2].gesperrt = true; }, R"(Nr. 3 ist vorläufig gesperrt: öffentlich nicht zu sehen, tanzt nicht weiter.)"},
         {"Check-in: Aufsteiger, aber kein Hinweis nötig", [](Veranstaltung &v, Turnier &t) {
             stelle(t, S::Checkin);
             t.ablauf.zustand = Ablaufzustand::NichtBegonnen;
@@ -1092,6 +1107,19 @@ Die Chairperson entscheidet über den Finalschnitt und vermerkt ihre Begründung
         }, R"(Stichrunde wegen Gleichstand über einen Meisterschaftsplatz ist Pflicht (F I 6.5.6.1).)"},
         {"Ergebnis: Platz eins geteilt, noch offen", [](Veranstaltung &v, Turnier &t) { endrundeMitZweiSiegern(v, t); }, R"()"},
         {"Ergebnis: Platz eins bleibt geteilt", [](Veranstaltung &v, Turnier &t) { endrundeMitZweiSiegern(v, t); t.ablauf.platzGeteilt = {1, 2}; }, R"(Platz 1 bleibt geteilt.)"},
+        {"Ergebnis: Platz eins auch nach der Stichrunde geteilt", [](Veranstaltung &v, auto &) {
+            v = dtv(6, 4);
+            Turnier &t = v.turniere[0];
+            endrundeMitZweiSiegern(v, t);
+            Stichrunde s;
+            s.zweck = Stichrundenzweck::PlatzEins;
+            s.startnummern = {1, 2};
+            s.freiePlaetze = 1;
+            s.platzVon = 1;
+            s.platzBis = 2;
+            s.wertungen = {{{1, 1, 2, 2}, {2, 2, 1, 1}}, {{1, 1, 2, 2}, {2, 2, 1, 1}}};
+            t.stichrunden.push_back(s);
+        }, R"(Platz 1 bleibt auch nach der Stichrunde geteilt.)"},
         {"Ergebnis: Platz eins durch Stichrunde entschieden", [](Veranstaltung &v, Turnier &t) {
             endrundeMitZweiSiegern(v, t);
             Stichrunde s;
@@ -1424,20 +1452,6 @@ Runde &tanzrunde(Veranstaltung &v, bool jeTanz)
             g[static_cast<std::size_t>(jeTanz ? (nr + static_cast<int>(d) * (nr > 10)) % 2 : nr % 2)].push_back(nr);
         r.auslosung.gruppen.push_back(g);
     }
-    return r;
-}
-
-// Sechs Paare in der Endrunde, fünf Wertungsrichter mit unterscheidbaren Plätzen.
-Runde &verschiedenePlaetze(Veranstaltung &v, Turnier &t)
-{
-    t.taenze = {"Tango"};
-    Runde &r = legeAn(v, t, Ablaufschritt::Wertung);
-    for (auto &tanz : r.wertungen)
-        for (std::size_t s = 0; s < tanz.size(); ++s)
-            for (std::size_t w = 0; w < tanz[s].size(); ++w)
-                tanz[s][w] = static_cast<int>((s + w) % tanz.size()) + 1;
-    r.erfassteZettel = t.wertungsrichterIds;
-    r.zettelstandBekannt = true;
     return r;
 }
 
@@ -1927,6 +1941,22 @@ const std::vector<Korrekturfall> &korrekturfaelle()
     return l;
 }
 
+Ziel ziel(const std::string &phase, const std::string &feld)
+{
+    Ziel z;
+    z.ziel = phase;
+    z.feld = feld;
+    return z;
+}
+
+Uebergang sonstZu(const std::vector<Ziel> &ziele)
+{
+    Uebergang u;
+    u.wenn.sonst = true;
+    u.ziele = ziele;
+    return u;
+}
+
 } // namespace
 
 class TstAblauftexte : public QObject
@@ -2032,6 +2062,147 @@ private slots:
         QVERIFY(!legeNaechsteRundeNachEntscheidungAn(t, 0, t.runden[0].zuQualifizieren, "endrunde", "weil", "2027-03-06T15:05:00", regelnDesTurniers(v, t), &fehler));
         QCOMPARE(fehler, std::string("Nach dieser Runde ist keine Entscheidung der Turnierleitung vorgesehen."));
         QCOMPARE(t.runden.size(), std::size_t(1));
+    }
+
+    // --- Warnungen und Vermerke zum Wertungsgericht ---
+
+    void warnungenVorDemStart()
+    {
+        const auto warnungen = [](const Veranstaltung &v) {
+            std::vector<std::string> l;
+            for (const Startwarnung &w : startwarnungen(v, v.turniere[0], kontext(v, v.turniere[0])))
+                l.push_back(w.text);
+            return zeilenweise(l);
+        };
+        vergleiche(warnungen(dtv(6)), R"(Noch kein Wertungsrichter als anwesend eingecheckt.)");
+        vergleiche(warnungen(wdsf("Einzel", "WDSF Open", 20, 9)), R"(Noch kein Wertungsrichter als anwesend eingecheckt.
+Die Chairperson hat noch kein Kennwort gesetzt (Menü „Turnier“). Ohne Kennwort lassen sich abgegebene Wertungen nicht mehr ändern.)");
+    }
+
+    void vermerkeDerErstenRunde()
+    {
+        const auto vermerkt = [](const std::string &form, int wr, bool genehmigt) {
+            Veranstaltung v = dtv(14, wr);
+            Turnier &t = v.turniere[0];
+            t.turnierform = form;
+            if (genehmigt)
+                bestaetigeGenehmigungWrZahl(t, kUm15, "Kim", regelnDesTurniers(v, t));
+            gewerteteVorrunde(v, t, Ablaufschritt::Qualifikation);
+            const Ablaufkontext k = kontext(v, t);
+            vermerkeAbweichendeWrZahl(v, t, k, kUm15);
+            vermerkeAbweichendeWrZahl(v, t, k, kUm15); // nicht doppelt
+            std::vector<std::string> l;
+            for (const Vermerk &x : t.ablauf.vermerke)
+                l.push_back(x.art + ": " + x.text);
+            return zeilenweise(l);
+        };
+        vergleiche(vermerkt("OT", 5, false), R"()");
+        vergleiche(vermerkt("OT", 4, false), R"(Wertungsgericht: Erste Runde mit abweichender Zahl gewertet. Gerade Zahl von Wertungsrichtern (4); vorgesehen sind nur ungerade Zahlen (TSO D 8.1.1 bis 8.1.5, 8.1.8))");
+        vergleiche(vermerkt("OT", 7, true), R"(Wertungsgericht: Abweichende Zahl von 7 Wertungsrichtern genehmigt (TSO D 8.1.8): Kim
+Wertungsgericht: Erste Runde mit abweichender Zahl gewertet. Mehr Wertungsrichter (7) als vorgesehen (5); zulässig nur nach D 8.1.7 oder mit Genehmigung D 8.1.8)");
+        vergleiche(vermerkt("DM", 5, false), R"(Wertungsgericht: Ohne Genehmigung mit abweichender Zahl gewertet. 5 Wertungsrichter (Deutsche Meisterschaft): vorgesehen sind 9 (TSO D 8.1). Eine Genehmigung für weniger gibt es bei dieser Turnierform nicht.)");
+    }
+
+    // --- Seltene Abläufe ---
+
+    // Abläufe, die keine mitgelieferte Regeldatei enthält: abgelehnt, bevor sich etwas ändert.
+    void seltenerBeginn()
+    {
+        const Veranstaltung v = dtv(14);
+        const auto versuche = [&v](const std::function<void(Regelwerk &, Ablaufdefinition &)> &aendere) {
+            Turnier t = v.turniere[0];
+            Regelwerk r = regelnDesTurniers(v, t);
+            for (Ablaufdefinition &a : r.ablaeufe.ablaeufe)
+                if (a.name == "einzel")
+                    aendere(r, a);
+            const QJsonObject vorher = turnierNachJson(t);
+            std::string fehler;
+            const bool ok = legeErsteRundeAn(t, false, r, &fehler);
+            return ergebnis(ok ? "" : fehler) + (turnierNachJson(t) == vorher ? "" : " (geändert)");
+        };
+        vergleiche(versuche([](Regelwerk &r, auto &) { r.fehlt = true; }), R"(abgelehnt: Regelwerk „2027“ ist nicht geladen; ohne Regelwerk legt das Programm keine Runden an.)");
+        vergleiche(versuche([](auto &, Ablaufdefinition &a) { a.start = {sonstZu({ziel("vorrunde", "alle"), ziel("zwischenrunde", "alle")})}; }),
+                   R"(abgelehnt: Der Ablauf beginnt mit mehreren Phasen zugleich; das kann der geführte Ablauf noch nicht.)");
+    }
+
+    // Zwei Auswahlphasen nebeneinander lehnt schon die Prüfung des Ablaufs ab.
+    void paralleleAuswahlphasen()
+    {
+        Veranstaltung v = dtv(14);
+        Turnier &t = v.turniere[0];
+        const int q = gewerteteVorrunde(v, t, Ablaufschritt::Qualifikation).zuQualifizieren;
+        Regelwerk r = regelnDesTurniers(v, t);
+        for (Ablaufdefinition &a : r.ablaeufe.ablaeufe)
+            if (a.name == "einzel")
+                a.phasen[0].weiter = {sonstZu({ziel("zwischenrunde", "gewaehlte"), ziel("zwischenrunde", "uebrige")})};
+        const QJsonObject vorher = turnierNachJson(t);
+        std::string fehler;
+        QVERIFY(!legeNaechsteRundeAn(t, 0, q, Rundenart::Zwischenrunde, r, &fehler));
+        vergleiche(fehler, R"(Ablauf „einzel“ nach TSO 2027 kann nicht beginnen (für dieses Regelwerk noch nicht umgesetzt): ablaeufe.einzel.phasen[0].weiter[0].ziele: parallele Zielphasen, die nicht alle Platzierungen sind, kann die Engine in diesem Programmstand nicht ausführen.)");
+        QVERIFY(turnierNachJson(t) == vorher);
+    }
+
+    // JMC: Mit sieben Weiterkommenden entscheidet die Turnierleitung zwischen Endrunde und Zwischenrunde.
+    void entscheidungMitOptionen()
+    {
+        Veranstaltung v = dtv(8);
+        Turnier &t = v.turniere[0];
+        t.wettbewerbsart = "Solo";
+        t.turnierart = "JMC";
+        t.startklasse = "A";
+        t.taenze = {"Vortrag"};
+        Regelwerk r = regelnDesTurniers(v, t);
+        for (Ablaufdefinition &a : r.ablaeufe.ablaeufe)
+            if (a.name == "jmc-einzel")
+                for (Uebergang &u : a.phasen[0].weiter)
+                    for (Ziel &z : u.ziele)
+                        z.begruendungPflicht = true;
+        legeAn(v, t, Ablaufschritt::Qualifikation);
+        kreuze(t, t.runden[0], 7, 5);
+        const QJsonObject vorher = turnierNachJson(t);
+        std::string fehler;
+        QVERIFY(!legeNaechsteRundeAn(t, 0, 7, Rundenart::Endrunde, r, &fehler));
+        vergleiche(fehler, R"(Nach dieser Runde verlangt der Ablauf eine Entscheidung der Turnierleitung (turnierleiter) zwischen 2 Möglichkeiten.)");
+        const auto entscheide = [&](const std::string &option, const std::string &begruendung) {
+            fehler.clear();
+            return ergebnis(legeNaechsteRundeNachEntscheidungAn(t, 0, 7, option, begruendung, kUm15, r, &fehler) ? "" : fehler);
+        };
+        vergleiche(entscheide("hoffnungsrunde", "weil"), R"(abgelehnt: Die gewählte Option steht bei dieser Entscheidung nicht zur Wahl.)");
+        vergleiche(entscheide("endrunde", " \n"), R"(abgelehnt: Diese Entscheidung braucht eine Begründung.)");
+        QVERIFY(turnierNachJson(t) == vorher);
+        vergleiche(entscheide("endrunde", "Fläche groß genug"), "ja");
+        vergleiche(t.ablauf.vermerke.back().text, R"(Nach Vorrunde (7 weiter): Endrunde gewählt (zuständig: turnierleiter). Begründung: Fläche groß genug)");
+        QCOMPARE(t.runden[1].phase, std::string("endrunde"));
+    }
+
+    // Battle: Sind beide Verlierer des Halbfinales ausgefallen, entfällt nur das Battle um Platz 3.
+    void battleOhnePlatzDrei()
+    {
+        const auto nachHalbfinale = [](const std::vector<int> &ausgefallen) {
+            Veranstaltung v = taf("Breaking Solo Girl", 5, 5);
+            Turnier &t = v.turniere[0];
+            Runde h;
+            h.art = Rundenart::Zwischenrunde;
+            h.phase = "halbfinale";
+            h.phasentyp = Phasentyp::Auswahl;
+            h.begegnungen = true;
+            h.zuQualifizieren = 2;
+            h.startnummern = {1, 2, 3, 4};
+            h.taenze = t.taenze;
+            h.auslosung = {.herkunft = Losherkunft::Ausgelost, .gruppen = {{{1, 4}, {2, 3}}}};
+            h.wertungen = {{{1, 1, 1, 1, 1}, {1, 1, 1, 0, 0}, {0, 0, 0, 1, 1}, {0, 0, 0, 0, 0}}};
+            for (const int nr : ausgefallen)
+                h.ausfaelle.push_back({nr, 0, Ausfallart::NichtAngetreten, false, "", {}});
+            t.runden.push_back(h);
+            std::string fehler;
+            std::string s = ergebnis(legeNaechsteRundeAn(t, 0, 2, Rundenart::Endrunde, regelnDesTurniers(v, t), &fehler) ? "" : fehler);
+            for (std::size_t i = 1; i < t.runden.size(); ++i)
+                s += ", " + t.runden[i].phase + " " + nummern(t.runden[i].startnummern);
+            return s;
+        };
+        vergleiche(nachHalbfinale({}), "ja, platz-drei 3 4, endrunde 1 2");
+        vergleiche(nachHalbfinale({3, 4}), "ja, endrunde 1 2");
+        vergleiche(nachHalbfinale({1, 2, 3, 4}), "abgelehnt: 2 Paare sind kein möglicher Schnitt (Kreuzgleichheit).");
     }
 
     // Was beim Anlegen in der Runde steht.
