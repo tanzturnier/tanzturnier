@@ -57,7 +57,7 @@ tests_zu() {
         src/druck/*) printf '%s\n' tst_druck tst_vergleichslauf ;;
         src/esv/*) printf '%s\n' tst_vergleichslauf tst_esvwartebalken ;;
         src/server/*) printf '%s\n' tst_digiverbindungen tst_digiablage tst_vergleichslauf ;;
-        src/netz/*|src/app/netz*) printf '%s\n' tst_netzverbindung tst_netzbetrieb ;;
+        src/netz/*|src/app/netz*) printf '%s\n' tst_netzverbindung tst_netzbetrieb tst_netzteile ;;
         src/wdsf/*) echo tst_wdsf ;;
         src/http/*) echo tst_http ;;
         src/assistent/*|src/app/assistent*) printf '%s\n' tst_assistent assistent_werkzeuge ;;
