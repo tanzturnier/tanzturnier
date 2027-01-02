@@ -5,16 +5,17 @@ Geprüft wurde `470c2c4c` (`origin/main` vom 2.1.2027, GitHub-Lauf 53268491807 g
 | | P0 | P1 | P2 | P3 | Summe |
 |---|---|---|---|---|---|
 | von den Prüfern gemeldet, Doppelte einmal (Statistik) | 1 | 9 | 62 | 83 | 155 |
-| nach Gegenprüfung und Abgleich (Stufen in diesem Bericht) | 0 | 5 | 55 | 91 | 151 |
+| nach der Gegenprüfung, vier widerlegte weniger | 0 | 5 | 55 | 91 | 151 |
+| **davon Befunde, ohne fünf bewusst so gewollte Punkte** | **0** | **5** | **52** | **89** | **146** |
 
 Gemeldet wurden 159 Befunde, vier davon doppelt: R5-DZ-1 = R5-BC-2, R5-DZ-4 = R5-ES-2, R5-DZ-7 = R5-BC-10, R5-MT-4 = R5-MP-2. Vier sind widerlegt (Abschnitt 3).
 
 | Einordnung nach dem Abgleich | P1 | P2 | P3 | Summe |
 |---|---|---|---|---|
 | neu | 4 | 28 | 59 | 91 |
-| bekannt und offen | 1 | 21 | 29 | 51 |
-| bewusst so | 0 | 4 | 2 | 6 |
+| bekannt und offen | 1 | 22 | 29 | 52 |
 | angeblich erledigt und wieder da | 0 | 2 | 1 | 3 |
+| bewusst so, kein Befund (Abschnitt 4) | 0 | 3 | 2 | 5 |
 
 Von den 91 neuen stammen 34 aus einer früheren Korrektur (Folge oder Lücke), 51 nicht, bei 6 ist es unklar.
 
@@ -30,7 +31,7 @@ Fünf P1, alle bestätigt:
 - **R5-WS-1, Platz fehlt bei der WDSF:** Wer in der ersten Runde ab dem ersten Tanz aufgibt oder sich verletzt, geht als „Withdrawn“ ohne Platz zur WDSF, obwohl das Programm einen Platz vergibt. Lücke der Änderung `9f91dad2`.
 - **R5-TL-1, Neulosen nach der Wertung:** Im Ablauf lässt sich eine gewertete Runde nach „Zurück“ neu auslosen. Bei Formationen werden dabei auch die Gruppen der Wertungsrichter neu gelost; bei 3 zu 3 Stimmen tauschten zwei Teams die Plätze 6 und 7, ohne Hinweis und Vermerk. Lücke der Korrektur UX3-3, die nur den Reiter „Runden“ sperrt.
 
-**Angeblich erledigt und wieder da:**
+**Angeblich erledigt und wieder da** (nicht gegengeprüft; R5-FL-1 ist ein Ermessensfall, er galt als „trifft nicht zu“):
 
 - **R5-FL-1 (P2):** Auf der Seite „Zeitplan“ wird die Statusmeldung neben der Überschrift zu einer schmalen Spalte gequetscht und bei großer Schrift abgeschnitten. Dort erledigt geführt: „trifft nicht zu: schon vorhanden: m_stand bricht seit 28223153 um“ (nicht wörtlich „behoben“, Ermessensfall). Der Test (ablauffensterselbsttest.cpp:540) prüft nur die Mindestbreite; der Standtext quetscht bei großer Schrift weiter den Zeitplan. (R2-FL-5 (p2-liste.md:115); bfced00c)
 - **R5-MT-7 (P2):** Ohne Verbindung öffnet das Tablet keinen anderen Reiter, und das Tippen bleibt ohne Antwort. Als behoben geführt: „Bei gestörter Verbindung reagieren die Reiter des Tablets nicht“. 4081421b ergänzte nur Zeitgrenze (8 s) und Standzeit, der Reiterklick blieb unverändert; das Alter steht jetzt da. (R2-MT-13 (p2-liste.md:158, 4081421b))
@@ -123,12 +124,11 @@ Widerlegt:
 
 - **R5-KW-1 (gemeldet als P0) und R5-KW-2:** „Löschen …“ lehnt ein Paar mit Startgeld-Buchungen ab (`src/app/stammseiten.cpp:2048`). Der Prüfer hatte die Kernfunktion direkt aufgerufen. Es bleibt eine Lücke von Sekunden: Bucht eine andere Kasse, während die Rückfrage offen ist, wird trotzdem gelöscht. Für sich wäre das ein P3.
 - **R5-VL-2:** Die eigene Videovorlage fehlt nach dem Neustart nur in der Probe `--video-bedienen`, nicht im normalen Betrieb.
-- **R5-KW-3:** Erst beim Abgleich aufgefallen und am Quelltext bestätigt. Die Rückfrage nennt das bezahlte Startgeld (`src/app/einstellungsseiten.cpp:328-331`, seit R2-KW-6).
+- **R5-KW-3:** Erst beim Abgleich aufgefallen und am Quelltext bestätigt. Die Rückfrage nennt das bezahlte Startgeld (`src/app/einstellungsseiten.cpp:328-331`, seit R2-KW-6); `src/app/ablauffensterselbsttest.cpp:288` prüft das.
 
 ## 4. Kein Befund, bewusst so
 
 - **R5-BC-3 (P2):** WDSF World Open mit drei Wertungsrichtern: nur ein grauer Hinweis, der die Regel nicht nennt, und keine Spur im Bericht. „Die 8 der Regeldatei ist keine genannte Mindestzahl, sondern das kleinste Gericht der absoluten Wertung: einfacher Hinweis.“ Ebenso docs/wdsf-regeln-abgleich.md (Zeile C.3.1). (src/kern/ablaufhinweise.cpp:142-143)
-- **R5-BC-4 (P2):** Neun Wertungsrichter aus demselben Land bei einer WDSF-Weltmeisterschaft: weder Warnung noch Vermerk. Unter „Nicht geprüft“: „Länder der Wertungsrichter bei WDSF-Turnieren (C.3.6): Die Fassungen der Regeln widersprechen sich“. Der Abgleich führt die Regel zugleich als „fehlt“. (docs/veranstaltung-pruefen.md:76)
 - **R5-DS-2 (P2):** Vorgabebetrieb „ohne Kopplungscode“ gibt jedem WLAN-Gerät die vollen Personendaten frei. „den kopplungscode brauchen wir aktuell nicht“ (Nutzervorgabe); P1-5 nennt schon das aus der Kennung abgeleitete Ersatzgeheimnis: „durch Entscheidung erledigt“ (pruefung-unabhaengig-2026-12-30.md:68-74). arc42 R21. (docs/architektur/mehrplatz.md:530; P1-5)
 - **R5-DZ-2 (P2):** Von 97 bis 113 Paaren plant das Programm eine andere Kreuzvorgabe als die TSO-Tabelle. „annahme“: true, „Gedruckt ist 60. Rückmeldung ... richtig ist 97, 80, 48, 24, 12, 6“. (regelwerk/dtv-tso-2027.json:46; docs/tso-2027-abgleich.md, Punkt 5)
 - **R5-NP-5 (P3):** Der Hauptrechner bleibt grün, wenn er alle Arbeitsplätze verloren hat. „Der Hauptrechner selbst ist grün, solange kein Konflikt besteht“. (docs/architektur/mehrplatz.md:227; src/netz/ampel.cpp:21)
@@ -171,6 +171,8 @@ Lokal nachgeholt: Großturnier 45 bestanden, 3 übersprungen; Zertifizierung 249
 
 ## 8. Alle Befunde
 
+Die fünf bewusst so gewollten Punkte stehen der Vollständigkeit halber mit in der Liste.
+
 Die Einordnung stammt aus dem Abgleich mit allen früheren Berichten, `p2-liste.md` und `offene-punkte.md`. Selbst nachgesehen sind „wieder da“, „bewusst so“ und die Widerlegungen; die übrigen Einordnungen sind nicht zweitgeprüft.
 
 | Kennung | Stufe | Befund | Fundstelle | Einordnung | Bezug | Gegenprüfung |
@@ -184,7 +186,7 @@ Die Einordnung stammt aus dem Abgleich mit allen früheren Berichten, `p2-liste.
 | R5-AA-2 | P2 | Ein gesperrtes Paar, das die Vorrunde überstanden hat, macht auf Webseiten, Feed und TV-Export das ganze Turnier zu „Ergebnis wird geprüft“, während Saalmonitor, Web-Schnittstelle und Video das Ergebnis zeigen | `src/html/seitenbau.cpp:454`, `src/feed/feed.cpp:143` | neu, aus Korrektur | R4-MP-1/OP-1 (seitenbau.cpp:452 „R4-MP-1 (OP-1)“; feed.cpp:143) | bestätigt, von P1 auf P2 |
 | R5-BC-2 | P2 | Vier Wertungsrichter beim offenen Turnier oder bei der Landesmeisterschaft starten ohne Genehmigung, drei nicht (auch R5-DZ-1) | `src/kern/sonderfaelle.cpp:654`, `src/kern/ablaufgericht.cpp:329` | bekannt und offen | BC3-5 | – |
 | R5-BC-3 | P2 | WDSF World Open mit drei Wertungsrichtern: nur ein grauer Hinweis, der die Regel nicht nennt, und keine Spur im Bericht | `src/kern/ablaufhinweise.cpp:149` | bewusst so | src/kern/ablaufhinweise.cpp:142-143 | – |
-| R5-BC-4 | P2 | Neun Wertungsrichter aus demselben Land bei einer WDSF-Weltmeisterschaft: weder Warnung noch Vermerk | `src/kern/sonderfaelle.cpp:338`, `docs/wdsf-regeln-abgleich.md:193` | bewusst so | docs/veranstaltung-pruefen.md:76 | – |
+| R5-BC-4 | P2 | Neun Wertungsrichter aus demselben Land bei einer WDSF-Weltmeisterschaft: weder Warnung noch Vermerk | `src/kern/sonderfaelle.cpp:338`, `docs/wdsf-regeln-abgleich.md:193` | bekannt und offen | docs/veranstaltung-pruefen.md:76, docs/wdsf-regeln-abgleich.md | – |
 | R5-BC-5 | P2 | Der automatische Weiterschritt nach der Digi-Abgabe lässt den Vermerk über ein unzulässiges Wertungsgericht aus | `src/app/digiseite.cpp:1219`, `src/app/ablaufseite.cpp:7294` | neu | – | – |
 | R5-BC-6 | P2 | Der WDSF-Turnierbericht nennt nach einem Ersatz nur das letzte Wertungsgericht; wer vorher gewertet hat, fehlt | `src/druck/wertungslisten.cpp:735` | neu | – | – |
 | R5-CH-1 | P2 | Im Arbeitsbereich „ein Turnier“ zeigt der Paar-Dialog nicht, dass das Paar noch in einem zweiten Turnier startet | `src/app/paarcheckin.cpp:23`, `src/app/startgeld.cpp:369` | neu | – | – |
