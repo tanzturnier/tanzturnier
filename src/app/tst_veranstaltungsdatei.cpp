@@ -178,6 +178,18 @@ private slots:
         QTRY_COMPARE(unter.count(), 1);
     }
 
+    // Auch nach dem eigenen Speichern zählt der Stand, den dieses Fenster geschrieben hat.
+    void fremdeAenderungNachEigenemSpeichern()
+    {
+        Fenster f;
+        QVERIFY(f.oeffne(pfad()));
+        QVERIFY(f.datei->speichereJetzt());
+        QVERIFY(f.datei->speichereJetzt());
+        schreibe(pfad(), "Fremder Stand");
+        QVERIFY(!f.datei->speichereJetzt());
+        QCOMPARE(titelIn(pfad()), QStringLiteral("Fremder Stand"));
+    }
+
     void ueberschreibenSichertDenFremdenStand()
     {
         Fenster f;
