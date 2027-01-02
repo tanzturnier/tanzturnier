@@ -167,153 +167,193 @@ QJsonObject VideoFernsteuerung::seitenstand() const
     return o;
 }
 
+namespace {
+
+VideoFernsteuerung::Antwort unbekannt()
+{
+    return {404, {{QStringLiteral("fehler"), QStringLiteral("Unbekannter Befehl.")}}};
+}
+
+} // namespace
+
+VideoFernsteuerung::Antwort VideoFernsteuerung::gut(bool seite) const { return {200, seite ? seitenstand() : stand()}; }
+
+// 409: Das Stream Deck zeigt dann ein Warnzeichen auf der Taste.
+VideoFernsteuerung::Antwort VideoFernsteuerung::gehtNicht(bool seite, const QString &grund)
+{
+    m_steuerung.meldeFernbefehl(grund); // das Warnzeichen sieht nur, wer aufs Pult schaut
+    QJsonObject o = seite ? seitenstand() : stand();
+    o.insert(QStringLiteral("fehler"), grund);
+    return Antwort{409, o};
+}
+
+VideoFernsteuerung::Antwort VideoFernsteuerung::sende(bool seite)
+{
+    const Videobild b = m_steuerung.wahl().bild;
+    if (m_ausgabeNoetig && !m_steuerung.ausgabeAktiv())
+        return gehtNicht(seite, QStringLiteral("Die Ausgabe ist nicht gestartet."));
+    if (!m_steuerung.freigegeben(b) && m_steuerung.szene().form != Videoform::Leer)
+        return gehtNicht(seite, b == Videobild::Tanzpunkte
+                             ? QStringLiteral("Das Ergebnis nach diesem Tanz ist im Steuerfenster noch nicht freigegeben.")
+                         : b == Videobild::Zwischenstand
+                             ? QStringLiteral("Dieser Zwischenstand ist im Steuerfenster noch nicht freigegeben.")
+                             : QStringLiteral("Das Ergebnis ist im Steuerfenster noch nicht freigegeben."));
+    // Am Pult sieht man nicht, welche Runde gewählt ist.
+    if (const QString jetzt = m_steuerung.laeuftAnderes();
+        !jetzt.isEmpty() && (b == Videobild::Tanz || b == Videobild::Paar || b == Videobild::Einteilung))
+        return gehtNicht(seite, QStringLiteral("Es läuft: %1. Erst die Taste „Zur laufenden Runde“ drücken.").arg(jetzt));
+    if (m_steuerung.sende())
+        return gut(seite);
+    return gehtNicht(seite, m_steuerung.szene().hinweis.isEmpty() ? QStringLiteral("In der Vorschau liegt nichts.")
+                                                      : m_steuerung.szene().hinweis);
+}
+
 VideoFernsteuerung::Antwort VideoFernsteuerung::fuehreAus(const QStringList &befehl, const QUrlQuery &angaben)
 {
     const QString was = befehl.value(0);
     const QString womit = befehl.value(1);
-    auto unbekannt = [] {
-        return Antwort{404, {{QStringLiteral("fehler"), QStringLiteral("Unbekannter Befehl.")}}};
-    };
     const bool seite = angaben.hasQueryItem(QStringLiteral("seite")); // Befehl der Bedienseite
-    auto gut = [&] { return Antwort{200, seite ? seitenstand() : stand()}; };
-    // 409: Das Stream Deck zeigt dann ein Warnzeichen auf der Taste.
-    auto gehtNicht = [&](const QString &grund) {
-        m_steuerung.meldeFernbefehl(grund); // das Warnzeichen sieht nur, wer aufs Pult schaut
-        QJsonObject o = seite ? seitenstand() : stand();
-        o.insert(QStringLiteral("fehler"), grund);
-        return Antwort{409, o};
-    };
-    auto sende = [&] {
-        const Videobild b = m_steuerung.wahl().bild;
-        if (m_ausgabeNoetig && !m_steuerung.ausgabeAktiv())
-            return gehtNicht(QStringLiteral("Die Ausgabe ist nicht gestartet."));
-        if (!m_steuerung.freigegeben(b) && m_steuerung.szene().form != Videoform::Leer)
-            return gehtNicht(b == Videobild::Tanzpunkte
-                                 ? QStringLiteral("Das Ergebnis nach diesem Tanz ist im Steuerfenster noch nicht freigegeben.")
-                             : b == Videobild::Zwischenstand
-                                 ? QStringLiteral("Dieser Zwischenstand ist im Steuerfenster noch nicht freigegeben.")
-                                 : QStringLiteral("Das Ergebnis ist im Steuerfenster noch nicht freigegeben."));
-        // Am Pult sieht man nicht, welche Runde gewählt ist.
-        if (const QString jetzt = m_steuerung.laeuftAnderes();
-            !jetzt.isEmpty() && (b == Videobild::Tanz || b == Videobild::Paar || b == Videobild::Einteilung))
-            return gehtNicht(QStringLiteral("Es läuft: %1. Erst die Taste „Zur laufenden Runde“ drücken.").arg(jetzt));
-        if (m_steuerung.sende())
-            return gut();
-        return gehtNicht(m_steuerung.szene().hinweis.isEmpty() ? QStringLiteral("In der Vorschau liegt nichts.")
-                                                          : m_steuerung.szene().hinweis);
-    };
-
-    if (befehl.size() == 1) {
-        if (was == QLatin1String("status"))
-            return gut();
-        if (was == QLatin1String("senden") || was == QLatin1String("freigeben")) {
-            // Die Bedienseite nennt das Bild, das der Bediener vor sich hat. Hat inzwischen
-            // jemand am Steuerfenster etwas anderes gewählt, geht es nicht hinaus.
-            if (const QString nr = angaben.queryItemValue(QStringLiteral("nummer"));
-                !nr.isEmpty() && nr != QString::number(m_steuerung.fernnummer(false)))
-                return gehtNicht(QStringLiteral("Die Vorschau hat sich inzwischen geändert. Bitte ansehen und noch einmal senden."));
-            if (was == QLatin1String("senden"))
-                return sende();
-            if (!m_freigabeErlaubt)
-                return gehtNicht(QStringLiteral("Ergebnisse gibt nur das Steuerfenster frei."));
-            if (m_ausgabeNoetig && !m_steuerung.ausgabeAktiv())
-                return gehtNicht(QStringLiteral("Die Ausgabe ist nicht gestartet."));
-            return m_steuerung.gibFreiUndSende(angaben.queryItemValue(QStringLiteral("marke")))
-                ? gut() : gehtNicht(QStringLiteral("Die Vorschau oder das Ergebnis hat sich geändert. Bitte prüfen und noch einmal senden."));
-        }
-        if (was == QLatin1String("startnummer")) {
-            const int nr = angaben.queryItemValue(QStringLiteral("nr")).toInt();
-            return m_steuerung.waehleStartnummer(nr) ? gut() : gehtNicht(QStringLiteral("Startnummer %1 ist nicht in dieser Runde.").arg(nr));
-        }
-        if (was == QLatin1String("laufend"))
-            return m_steuerung.zurLaufendenRunde() ? gut() : gehtNicht(QStringLiteral("Es läuft kein Turnier."));
-        if (was == QLatin1String("ausblenden")) {
-            m_steuerung.nimmWeg();
-            return gut();
-        }
-        if (was == QLatin1String("infotext")) {
-            m_steuerung.setzeInfotext(angaben.queryItemValue(QStringLiteral("zeile1"), QUrl::FullyDecoded),
-                                      angaben.queryItemValue(QStringLiteral("zeile2"), QUrl::FullyDecoded));
-            m_steuerung.waehle(Videobild::Infotext);
-            return gut();
-        }
-        if (was == QLatin1String("pause")) {
-            const QString bis = angaben.queryItemValue(QStringLiteral("bis"), QUrl::FullyDecoded);
-            const QString minuten = angaben.queryItemValue(QStringLiteral("minuten"), QUrl::FullyDecoded);
-            QTime ende;
-            bool gueltig = true;
-            if (!bis.isEmpty()) {
-                ende = QTime::fromString(bis, QStringLiteral("H:mm"));
-                gueltig = ende.isValid();
-            } else if (!minuten.isEmpty()) {
-                const int m = minuten.toInt(&gueltig);
-                gueltig = gueltig && m >= 0 && m <= 600;
-                const QTime t = QTime::currentTime().addSecs(m * 60);
-                ende = QTime(t.hour(), t.minute());
-            }
-            if (!gueltig)
-                return Antwort{400, {{QStringLiteral("fehler"), QStringLiteral("Uhrzeit wie 15:30 oder Minuten von 0 bis 600 angeben.")}}};
-            m_steuerung.setzePause(ende, angaben.queryItemValue(QStringLiteral("mit"), QUrl::FullyDecoded));
-            m_steuerung.waehle(Videobild::Pause);
-            return gut();
-        }
-        return unbekannt();
-    }
+    if (befehl.size() == 1)
+        return einzelbefehl(was, angaben, seite);
     if (was == QLatin1String("weiter") || was == QLatin1String("zurueck"))
-        return m_steuerung.blaettere(womit, was == QLatin1String("weiter") ? 1 : -1) ? gut() : unbekannt();
+        return m_steuerung.blaettere(womit, was == QLatin1String("weiter") ? 1 : -1) ? gut(seite) : unbekannt();
     if (was == QLatin1String("waehlen")) {
         bool zahl = false;
         const int nr = angaben.queryItemValue(QStringLiteral("eintrag")).toInt(&zahl);
-        return zahl && m_steuerung.waehleEintrag(womit, nr) ? gut() : gehtNicht(QStringLiteral("Diesen Eintrag gibt es nicht mehr."));
+        return zahl && m_steuerung.waehleEintrag(womit, nr) ? gut(seite) : gehtNicht(seite, QStringLiteral("Diesen Eintrag gibt es nicht mehr."));
     }
-    if (was == QLatin1String("naechstes")) {
-        // Ein Druck: War die gewählte zuletzt auf Sendung (auch wenn sie inzwischen
-        // ausgeblendet ist), weiterblättern; dann senden.
-        static const QList<std::pair<QString, Videobild>> felder = {
-            {QStringLiteral("paar"), Videobild::Paar},           {QStringLiteral("tanz"), Videobild::Tanz},
-            {QStringLiteral("offizieller"), Videobild::Offizieller}, {QStringLiteral("platz"), Videobild::Siegerehrung},
-            {QStringLiteral("gruppe"), Videobild::Einteilung},
-        };
-        for (const auto &[feld, b] : felder)
-            if (feld == womit) {
-                m_steuerung.waehle(b);
-                if (m_steuerung.zuletztGesendet(b))
-                    m_steuerung.blaettere(feld, 1);
-                return sende();
-            }
-        return unbekannt();
+    if (was == QLatin1String("naechstes"))
+        return naechstes(womit, seite);
+    if (const std::optional<Antwort> a = schalte(was, womit, seite))
+        return *a;
+    const std::optional<Videobild> bild = bildAus(womit);
+    return bild ? bildbefehl(was, *bild, seite) : unbekannt();
+}
+
+// Befehle ohne Zusatz: /video/<schlüssel>/<was>
+VideoFernsteuerung::Antwort VideoFernsteuerung::einzelbefehl(const QString &was, const QUrlQuery &angaben, bool seite)
+{
+    if (was == QLatin1String("status"))
+        return gut(seite);
+    if (was == QLatin1String("senden") || was == QLatin1String("freigeben"))
+        return sendeVorschau(was, angaben, seite);
+    if (was == QLatin1String("startnummer")) {
+        const int nr = angaben.queryItemValue(QStringLiteral("nr")).toInt();
+        return m_steuerung.waehleStartnummer(nr) ? gut(seite) : gehtNicht(seite, QStringLiteral("Startnummer %1 ist nicht in dieser Runde.").arg(nr));
     }
+    if (was == QLatin1String("laufend"))
+        return m_steuerung.zurLaufendenRunde() ? gut(seite) : gehtNicht(seite, QStringLiteral("Es läuft kein Turnier."));
+    if (was == QLatin1String("ausblenden")) {
+        m_steuerung.nimmWeg();
+        return gut(seite);
+    }
+    if (was == QLatin1String("infotext")) {
+        m_steuerung.setzeInfotext(angaben.queryItemValue(QStringLiteral("zeile1"), QUrl::FullyDecoded),
+                                  angaben.queryItemValue(QStringLiteral("zeile2"), QUrl::FullyDecoded));
+        m_steuerung.waehle(Videobild::Infotext);
+        return gut(seite);
+    }
+    if (was == QLatin1String("pause"))
+        return pause(angaben, seite);
+    return unbekannt();
+}
+
+// „senden“ und „freigeben“
+VideoFernsteuerung::Antwort VideoFernsteuerung::sendeVorschau(const QString &was, const QUrlQuery &angaben, bool seite)
+{
+    // Die Bedienseite nennt das Bild, das der Bediener vor sich hat. Hat inzwischen
+    // jemand am Steuerfenster etwas anderes gewählt, geht es nicht hinaus.
+    if (const QString nr = angaben.queryItemValue(QStringLiteral("nummer"));
+        !nr.isEmpty() && nr != QString::number(m_steuerung.fernnummer(false)))
+        return gehtNicht(seite, QStringLiteral("Die Vorschau hat sich inzwischen geändert. Bitte ansehen und noch einmal senden."));
+    if (was == QLatin1String("senden"))
+        return sende(seite);
+    if (!m_freigabeErlaubt)
+        return gehtNicht(seite, QStringLiteral("Ergebnisse gibt nur das Steuerfenster frei."));
+    if (m_ausgabeNoetig && !m_steuerung.ausgabeAktiv())
+        return gehtNicht(seite, QStringLiteral("Die Ausgabe ist nicht gestartet."));
+    return m_steuerung.gibFreiUndSende(angaben.queryItemValue(QStringLiteral("marke")))
+        ? gut(seite) : gehtNicht(seite, QStringLiteral("Die Vorschau oder das Ergebnis hat sich geändert. Bitte prüfen und noch einmal senden."));
+}
+
+VideoFernsteuerung::Antwort VideoFernsteuerung::pause(const QUrlQuery &angaben, bool seite)
+{
+    const QString bis = angaben.queryItemValue(QStringLiteral("bis"), QUrl::FullyDecoded);
+    const QString minuten = angaben.queryItemValue(QStringLiteral("minuten"), QUrl::FullyDecoded);
+    QTime ende;
+    bool gueltig = true;
+    if (!bis.isEmpty()) {
+        ende = QTime::fromString(bis, QStringLiteral("H:mm"));
+        gueltig = ende.isValid();
+    } else if (!minuten.isEmpty()) {
+        const int m = minuten.toInt(&gueltig);
+        gueltig = gueltig && m >= 0 && m <= 600;
+        const QTime t = QTime::currentTime().addSecs(m * 60);
+        ende = QTime(t.hour(), t.minute());
+    }
+    if (!gueltig)
+        return Antwort{400, {{QStringLiteral("fehler"), QStringLiteral("Uhrzeit wie 15:30 oder Minuten von 0 bis 600 angeben.")}}};
+    m_steuerung.setzePause(ende, angaben.queryItemValue(QStringLiteral("mit"), QUrl::FullyDecoded));
+    m_steuerung.waehle(Videobild::Pause);
+    return gut(seite);
+}
+
+VideoFernsteuerung::Antwort VideoFernsteuerung::naechstes(const QString &womit, bool seite)
+{
+    // Ein Druck: War die gewählte zuletzt auf Sendung (auch wenn sie inzwischen
+    // ausgeblendet ist), weiterblättern; dann senden.
+    static const QList<std::pair<QString, Videobild>> felder = {
+        {QStringLiteral("paar"), Videobild::Paar},           {QStringLiteral("tanz"), Videobild::Tanz},
+        {QStringLiteral("offizieller"), Videobild::Offizieller}, {QStringLiteral("platz"), Videobild::Siegerehrung},
+        {QStringLiteral("gruppe"), Videobild::Einteilung},
+    };
+    for (const auto &[feld, b] : felder)
+        if (feld == womit) {
+            m_steuerung.waehle(b);
+            if (m_steuerung.zuletztGesendet(b))
+                m_steuerung.blaettere(feld, 1);
+            return sende(seite);
+        }
+    return unbekannt();
+}
+
+// Ausgabe und Ecktafel; nichts, wenn es keiner dieser Befehle ist.
+std::optional<VideoFernsteuerung::Antwort> VideoFernsteuerung::schalte(const QString &was, const QString &womit, bool seite)
+{
     if (was == QLatin1String("ausgabe") && (womit == QLatin1String("an") || womit == QLatin1String("aus"))) {
         m_steuerung.setzeAusgabeAktiv(womit == QLatin1String("an"));
-        return gut();
+        return gut(seite);
     }
     if (was == QLatin1String("ausgabe") && (womit == QLatin1String("sdi") || womit == QLatin1String("ndi") || womit == QLatin1String("omt") || womit == QLatin1String("browser") || womit == QLatin1String("schirme"))) {
         QString grund;
-        return m_steuerung.starteWeg(womit, &grund) ? gut() : gehtNicht(grund);
+        return m_steuerung.starteWeg(womit, &grund) ? gut(seite) : gehtNicht(seite, grund);
     }
     if (was == QLatin1String("ecke") && (womit == QLatin1String("an") || womit == QLatin1String("aus"))) {
         m_steuerung.schalteEcke(womit == QLatin1String("an"));
-        return gut();
+        return gut(seite);
     }
-    const std::optional<Videobild> bild = bildAus(womit);
-    if (!bild)
-        return unbekannt();
+    return std::nullopt;
+}
+
+// Befehle mit einer Einblendung: /video/<schlüssel>/<was>/<bild>
+VideoFernsteuerung::Antwort VideoFernsteuerung::bildbefehl(const QString &was, Videobild bild, bool seite)
+{
     if (was == QLatin1String("vorschau")) {
-        m_steuerung.waehle(*bild);
-        return gut();
+        m_steuerung.waehle(bild);
+        return gut(seite);
     }
-    if (was == QLatin1String("umschalten") && m_steuerung.sendewahl().bild == *bild) {
+    if (was == QLatin1String("umschalten") && m_steuerung.sendewahl().bild == bild) {
         // Aus nur, wenn nichts anderes vorbereitet ist; sonst dorthin wechseln.
-        m_steuerung.waehle(*bild);
-        if (*bild == Videobild::Uhr || m_steuerung.szene() == m_steuerung.sendeszene()) {
+        m_steuerung.waehle(bild);
+        if (bild == Videobild::Uhr || m_steuerung.szene() == m_steuerung.sendeszene()) {
             m_steuerung.nimmWeg();
-            return gut();
+            return gut(seite);
         }
-        return sende();
+        return sende(seite);
     }
     if (was == QLatin1String("direkt") || was == QLatin1String("umschalten")) {
-        m_steuerung.waehle(*bild);
-        return sende();
+        m_steuerung.waehle(bild);
+        return sende(seite);
     }
     return unbekannt();
 }

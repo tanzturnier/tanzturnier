@@ -176,6 +176,16 @@ private:
     // Wie viel vom Abgleichstand noch gilt, nach dem Inhalt des Zielverzeichnisses.
     enum class Dort { Unveraendert, AllesNeu, StandUngueltig };
     bool pruefeInhalt(UploadTransport &transport, const QStringList &eigene, const std::map<QString, QString> &stand, Dort &dort, UploadFehler &fehler);
+    bool eigeneKennung(const QByteArray &inhalt, bool eigenerStand) const;
+    bool pruefeFremdeKennung(const QByteArray &inhalt, Dort &dort, UploadFehler &fehler) const;
+    bool sucheFremdeDatei(UploadTransport &transport, const QStringList &eigene, const std::map<QString, QString> &stand, QString &fremd, UploadFehler &fehler) const;
+    struct Lauf;
+    UploadFehler pruefeZugang() const;
+    void uebertrage(Lauf &l, UploadTransport &transport, bool raeumen);
+    bool abgebrochen(UploadAbgleich &a) const;
+    bool beginne(Lauf &l, UploadTransport &transport, bool raeumen);
+    bool ladeHoch(Lauf &l, UploadTransport &transport, bool weiter);
+    void entferneAlte(Lauf &l, UploadTransport &transport, bool raeumen);
     QByteArray kennung() const;
     UploadZugang m_zugang;
     QString m_fingerabdruck;

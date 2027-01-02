@@ -201,6 +201,37 @@ QString lizenzschluessel(const Lizenz &l, const QByteArray &geheimnis, int fassu
     return aus;
 }
 
+namespace {
+
+// Die Angaben im Klartext, wenn eines der Geheimnisse zum Prüfwert passt.
+std::optional<quint64> entschluessele(const Bits &b, quint64 fassung, quint64 verdeckt, const QString &inhaber,
+                                      const QList<QByteArray> &geheimnisse)
+{
+    QByteArray wert(10, '\0'); // die 78 Bit Prüfwert, aufgefüllt
+    for (int i = 0; i < kMacBits; ++i)
+        if (b.bit(kNutzBits + i))
+            wert[i / 8] = static_cast<char>(wert[i / 8] | (0x80 >> (i % 8)));
+
+    std::optional<quint64> angaben;
+    for (const QByteArray &g : geheimnisse) {
+        if (g.size() != kLizenzGeheimnisBytes)
+            continue;
+        const quint64 kandidat = verdeckt ^ ueberdeckung(g, wert);
+        Bits klar;
+        klar.schreibe(fassung, 2);
+        klar.schreibe(kandidat, 40);
+        const QByteArray soll = mac(g, klar, inhaber);
+        unsigned unterschied = 0; // ohne frühen Ausstieg
+        for (int i = 0; i < kMacBits; ++i)
+            unterschied |= unsigned(b.bit(kNutzBits + i) != ((static_cast<quint8>(soll[i / 8]) >> (7 - i % 8)) & 1));
+        if (unterschied == 0)
+            angaben = kandidat;
+    }
+    return angaben;
+}
+
+} // namespace
+
 Lizenzpruefung pruefeLizenz(const QString &inhaber, const QString &schluessel, const QList<QByteArray> &geheimnisse,
                             const QDate &tag)
 {
@@ -221,26 +252,7 @@ Lizenzpruefung pruefeLizenz(const QString &inhaber, const QString &schluessel, c
     const quint64 verdeckt = b->lies(40);
     if (fassung != 1)
         return {Lizenzbefund::NeueresFormat, {}};
-    QByteArray wert(10, '\0'); // die 78 Bit Prüfwert, aufgefüllt
-    for (int i = 0; i < kMacBits; ++i)
-        if (b->bit(kNutzBits + i))
-            wert[i / 8] = static_cast<char>(wert[i / 8] | (0x80 >> (i % 8)));
-
-    std::optional<quint64> angaben;
-    for (const QByteArray &g : geheimnisse) {
-        if (g.size() != kLizenzGeheimnisBytes)
-            continue;
-        const quint64 kandidat = verdeckt ^ ueberdeckung(g, wert);
-        Bits klar;
-        klar.schreibe(fassung, 2);
-        klar.schreibe(kandidat, 40);
-        const QByteArray soll = mac(g, klar, inhaber);
-        unsigned unterschied = 0; // ohne frühen Ausstieg
-        for (int i = 0; i < kMacBits; ++i)
-            unterschied |= unsigned(b->bit(kNutzBits + i) != ((static_cast<quint8>(soll[i / 8]) >> (7 - i % 8)) & 1));
-        if (unterschied == 0)
-            angaben = kandidat;
-    }
+    const std::optional<quint64> angaben = entschluessele(*b, fassung, verdeckt, inhaber, geheimnisse);
     const quint64 maske = angaben ? (*angaben >> 30) & 0x3FF : 0;
     const quint64 beginn = angaben ? (*angaben >> 15) & 0x7FFF : 0;
     const quint64 dauer = angaben ? *angaben & 0x7FFF : 0;

@@ -767,6 +767,90 @@ private slots:
         QTRY_COMPARE_WITH_TIMEOUT(leitung.verbindungen, 2, 5000);
     }
 
+    // Ein Hauptrechner mit älterer Amtszeit wird nicht angenommen, auch wenn Code und Zertifikat stimmen.
+    void veralteterHauptrechner()
+    {
+        Systemuhr uhr;
+        const Zeiten z = kurz();
+        const QByteArray schluessel = kopplungsschluessel(kCodeA, kA.kennung);
+        Aenderungsprotokoll beiM(kA.kennung), beiW(kA.kennung);
+        Sperrverwaltung sperren(uhr, z);
+        HauptrechnerDienst m(kA.kennung, QStringLiteral("M"), QStringLiteral("M"), schluessel, *identitaetErzeugen(QStringLiteral("M")),
+                             beiM, sperren, uhr, z);
+        m.setzeAmtszeit(1);
+        QVERIFY(m.starte(QHostAddress::LocalHost, 0));
+        Drosselleitung leitung(m.port()); // zählt die Versuche
+        ArbeitsplatzVerbindung w(kA.kennung, QStringLiteral("W"), QStringLiteral("W"), schluessel, beiW, uhr, z);
+        w.setzeHoechsteAmtszeit(2);
+        QSignalSpy angemeldet(&w, &ArbeitsplatzVerbindung::angemeldetGeaendert);
+        QSignalSpy abgelehnt(&w, &ArbeitsplatzVerbindung::anmeldungAbgelehnt); // er trennt selbst, ohne sich anzumelden
+        w.verbindeMit(QStringLiteral("127.0.0.1"), leitung.serverPort());
+        QTRY_VERIFY_WITH_TIMEOUT(leitung.verbindungen >= 3, 5000);
+        QCOMPARE(angemeldet.count(), 0);
+        QCOMPARE(abgelehnt.count(), 0);
+        QVERIFY(w.angeheftete().isEmpty());
+        m.setzeAmtszeit(2);
+        QTRY_VERIFY_WITH_TIMEOUT(w.angemeldet(), 5000);
+    }
+
+    // Nimmt der Hauptrechner wieder an, geht der Ausgang mit dem nächsten Puls hinaus. Eine
+    // verweigerte Sperre wird nach dem Wiederverbinden nicht von selbst noch einmal angefordert.
+    void ausgangUndSperreNachAblehnung()
+    {
+        Systemuhr uhr;
+        const Zeiten z = kurz();
+        const QByteArray schluessel = kopplungsschluessel(kCodeA, kA.kennung);
+        Aenderungsprotokoll beiM(kA.kennung), beiW(kA.kennung);
+        Sperrverwaltung sperren(uhr, z);
+        HauptrechnerDienst m(kA.kennung, QStringLiteral("M"), QStringLiteral("M"), schluessel, *identitaetErzeugen(QStringLiteral("M")),
+                             beiM, sperren, uhr, z);
+        m.setzeAmtszeit(1);
+        QVERIFY(m.starte(QHostAddress::LocalHost, 0));
+        ArbeitsplatzVerbindung w(kA.kennung, QStringLiteral("W"), QStringLiteral("W"), schluessel, beiW, uhr, z);
+        w.verbindeMit(QStringLiteral("127.0.0.1"), m.port());
+        QTRY_VERIFY_WITH_TIMEOUT(w.angemeldet(), 5000);
+
+        m.setzeAnnahme(false);
+        w.auftrag(QStringLiteral("veranstaltung"), "{}");
+        QTest::qWait(200);
+        QCOMPARE(w.ausgang().size(), 1);
+        QCOMPARE(beiM.position().nummer, quint64(0));
+        m.setzeAnnahme(true);
+        QTRY_COMPARE_WITH_TIMEOUT(beiM.position().nummer, quint64(1), 5000);
+        QTRY_VERIFY_WITH_TIMEOUT(w.ausgang().isEmpty(), 5000);
+
+        m.sperreAnfordern(7, QStringLiteral("M"), QStringLiteral("M"));
+        QSignalSpy antwort(&w, &ArbeitsplatzVerbindung::sperreBeantwortet);
+        w.sperreAnfordern(turnierSperrbereich(7));
+        QTRY_COMPARE_WITH_TIMEOUT(antwort.count(), 1, 5000);
+        QVERIFY(!antwort.first().at(1).toBool());
+        QVERIFY(m.sperreFreigeben(turnierSperrbereich(7), QStringLiteral("M")));
+        w.trennen();
+        w.verbindeMit(QStringLiteral("127.0.0.1"), m.port());
+        QTRY_VERIFY_WITH_TIMEOUT(w.angemeldet(), 5000);
+        QTest::qWait(200);
+        QCOMPARE(antwort.count(), 1);
+    }
+
+    // Wird ein Arbeitsplatz ohne Verbindung zum Hauptrechner ernannt, ordnet er seinen Ausgang selbst ein.
+    void ausgangBeimWechselZumHauptrechner()
+    {
+        Feld f;
+        Knoten *m = f.neu(QStringLiteral("M"));
+        Knoten *w = f.neu(QStringLiteral("W"));
+        m->teilnehmen(kA, kCodeA);
+        w->teilnehmen(kA, kCodeA);
+        m->ernennen();
+        QTRY_VERIFY_WITH_TIMEOUT(haengtAn(w, QStringLiteral("M")), 5000);
+        m->setzeNetzUnterbrochen(true);
+        QTRY_VERIFY_WITH_TIMEOUT(w->verbindung() && !w->verbindung()->angemeldet(), 5000);
+        w->auftrag(QStringLiteral("veranstaltung"), "{\"wartet\":1}");
+        QCOMPARE(stand(w), quint64(0));
+        w->ernennen(true);
+        QTRY_COMPARE_WITH_TIMEOUT(stand(w), quint64(1), 5000);
+        QCOMPARE(w->protokoll()->aenderungen().at(0).nutzlast, QByteArray("{\"wartet\":1}"));
+    }
+
     void manuelleAdresseOhneAnkuendigung()
     {
         Feld f;

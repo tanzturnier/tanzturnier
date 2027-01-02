@@ -57,6 +57,20 @@ public:
     // Ersetzt Adressen, Geräte-, Rechner- und WLAN-Namen durch „Digi 1“, „WLAN 1“ …
     static Verbindungslage ohneNamen(const Verbindungslage &l);
     static QString alsText(const QList<Befund> &b); // für den Bericht
+
+private:
+    // Anzeigetexte je Befund, in der Reihenfolge der Digis.
+    struct Digigruppen {
+        QStringList da, weg, schwach, leer, netze;
+    };
+    static Digigruppen gruppiere(const QList<Digilage> &digis);
+    // Die Teile von werteAus, in dieser Reihenfolge.
+    static void eigenesNetz(QList<Befund> &aus, const Verbindungslage &l);
+    static void mehrplatz(QList<Befund> &aus, const Verbindungslage &l);
+    static void zugang(QList<Befund> &aus, const Verbindungslage &l);
+    static void keineDigis(QList<Befund> &aus, const Verbindungslage &l);
+    static void erreichbarkeit(QList<Befund> &aus, const Digigruppen &x);
+    static void geraete(QList<Befund> &aus, const Digigruppen &x);
 };
 
 } // namespace tz

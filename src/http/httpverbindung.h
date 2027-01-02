@@ -24,7 +24,9 @@ private:
 
     void plane();
     void verarbeite();
+    bool empfange();
     Gelesen liesKopf();
+    void beantworte();
     void sende(const HttpAntwort &a, bool offenHalten);
     void setzeFrist(int ms) { m_frist.start(ms); }
     void abgelaufen();

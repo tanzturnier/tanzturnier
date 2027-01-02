@@ -1,5 +1,6 @@
 // Eingebauter HTTP-Server: Routen, Rahmen der Anfragen, Grenzen und Abbau.
 // Rohe Sockets, damit auch kaputte Anfragen geprüft werden.
+#include "http/anfragekopf.h"
 #include "http/einmalsenden.h"
 #include "http/httpserver.h"
 
@@ -298,6 +299,46 @@ private slots:
         QCOMPARE(a.count("HTTP/1.1 "), 1);
         QVERIFY(a.contains("Connection: close") && a.contains("no-store"));
         QCOMPARE(m_aufrufe, 0);
+    }
+
+    void anfragekopf()
+    {
+        Anfragekopf k;
+        QVERIFY(!zerlegeAnfragekopf("PUT /a%2Fb/c%20d?x=1&y=%26#stelle HTTP/1.1\r\nhost:  h \r\nCONTENT-length: 7\r\nContent-Length: 007", 7, k));
+        QCOMPARE(k.methode, HttpMethode::Put);
+        QCOMPARE(k.pfad, (QStringList{"a/b", "c d"})); // %2F trennt nicht
+        QCOMPARE(k.query.queryItemValue("x"), "1");
+        QCOMPARE(k.query.queryItemValue("y", QUrl::FullyDecoded), "&"); // „#stelle“ gehört nicht dazu
+        QCOMPARE(k.koepfe.size(), 3);
+        QCOMPARE(k.koepfe.first(), (std::pair<QByteArray, QByteArray>("host", "h")));
+        QCOMPARE(k.rumpfLaenge, 7);
+        QVERIFY(k.offenHalten && !k.verlaengert);
+
+        QVERIFY(!zerlegeAnfragekopf("GET / HTTP/1.1\r\nconnection: Upgrade, Close\r\nexpect: 100-Continue", 0, k));
+        QVERIFY(!k.offenHalten && k.verlaengert);
+        QCOMPARE(k.rumpfLaenge, 0); // nichts aus der vorigen Anfrage
+        QCOMPARE(k.koepfe.size(), 2);
+        QVERIFY(!zerlegeAnfragekopf("GET / HTTP/1.0", 0, k) && !k.offenHalten);
+        QVERIFY(!zerlegeAnfragekopf("GET / HTTP/1.0\r\nConnection: keep-alive", 0, k) && k.offenHalten);
+    }
+
+    void anfragekopfFehler()
+    {
+        // Die Reihenfolge der Prüfungen entscheidet, welcher Fehler gemeldet wird; im Fehlerfall bleibt `k` unberührt.
+        Anfragekopf k;
+        k.rumpfLaenge = 42;
+        const auto fehler = [&k](const QByteArray &kopf) { return zerlegeAnfragekopf(kopf, 10, k); };
+        QCOMPARE(fehler("GET / HTTP/1.1\r\nA: 1\rB: 2"), HttpStatus::BadRequest); // einzelnes CR
+        QCOMPARE(fehler("BREW / HTTP/3\r\n: leer"), HttpStatus::VersionNotSupported);
+        QCOMPARE(fehler("BREW / HTTP/1.1\r\n: leer"), HttpStatus::BadRequest);
+        QCOMPARE(fehler("BREW / HTTP/1.1\r\nContent-Length: 11"), HttpStatus::PayloadTooLarge);
+        QCOMPARE(fehler("BREW / HTTP/1.1\r\nContent-Length: 10"), HttpStatus::NotImplemented);
+        QCOMPARE(fehler("POST / HTTP/1.1\r\nContent-Length:"), HttpStatus::BadRequest);
+        QCOMPARE(fehler("POST / HTTP/1.1\r\nContent-Length: 1, 1"), HttpStatus::BadRequest);
+        QCOMPARE(fehler("POST / HTTP/1.1\r\nContent-Length: 0\r\nContent-Length: 1"), HttpStatus::BadRequest);
+        QCOMPARE(fehler("POST / HTTP/1.1\r\nContent-Length: 99\r\ntransfer-encoding: x"), HttpStatus::PayloadTooLarge);
+        QCOMPARE(fehler("POST / HTTP/1.1\r\ntransfer-encoding: x\r\nContent-Length: 99"), HttpStatus::NotImplemented);
+        QCOMPARE(k.rumpfLaenge, 42);
     }
 
     void fristen()

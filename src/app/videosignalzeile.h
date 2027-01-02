@@ -12,8 +12,10 @@
 
 class QComboBox;
 class QLabel;
+class QLayout;
 class QLineEdit;
 class QPushButton;
+class QSettings;
 class QTimer;
 
 namespace tz {
@@ -51,6 +53,9 @@ signals:
     void geaendert();
 
 private:
+    void baueQuelle(QLayout *l);
+    void baueFormat(QLayout *l);
+    void fuelle(const QSettings &s, QComboBox *box, const char *was, QString &grund);
     void starte();
     bool oeffne();
     void gefallen(const QString &grund);

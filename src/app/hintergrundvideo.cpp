@@ -14,6 +14,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 
 namespace tz {
 
@@ -62,23 +63,39 @@ Farbmatrix farbmatrix(const QVideoFrameFormat &f)
 
 // Eigene Umrechnung für die Formate, die Decoder liefern: QVideoFrame::toImage() nähme dafür die
 // Grafikkarte, und die verträgt den Programmfaden des Abspielers nicht auf jedem System.
-QImage rgbAusYuv(const QVideoFrame &bild)
-{
+// Wie ein Bild im Speicher liegt.
+struct Yuvlage {
     int teilX = 2, teilY = 2;  // Farbe in halber Auflösung
     int schritt = 1, tief = 0; // Abstand der Farbwerte in einer Ebene; 1 = zwei Byte je Wert, das obere zählt
     int schieb = 0;            // bei zwei Byte je Wert: Bits über acht
     bool verschraenkt = false, vuFolge = false;
-    switch (bild.pixelFormat()) {
+};
+
+std::optional<Yuvlage> yuvlage(QVideoFrameFormat::PixelFormat format)
+{
+    Yuvlage l;
+    switch (format) {
     case QVideoFrameFormat::Format_YUV420P: break;
-    case QVideoFrameFormat::Format_YV12: vuFolge = true; break;
-    case QVideoFrameFormat::Format_YUV422P: teilY = 1; break;
-    case QVideoFrameFormat::Format_NV12: verschraenkt = true; schritt = 2; break;
-    case QVideoFrameFormat::Format_NV21: verschraenkt = vuFolge = true; schritt = 2; break;
+    case QVideoFrameFormat::Format_YV12: l.vuFolge = true; break;
+    case QVideoFrameFormat::Format_YUV422P: l.teilY = 1; break;
+    case QVideoFrameFormat::Format_NV12: l.verschraenkt = true; l.schritt = 2; break;
+    case QVideoFrameFormat::Format_NV21: l.verschraenkt = l.vuFolge = true; l.schritt = 2; break;
     case QVideoFrameFormat::Format_P010:
-    case QVideoFrameFormat::Format_P016: verschraenkt = true; schritt = 2; tief = 1; schieb = 8; break;
-    case QVideoFrameFormat::Format_YUV420P10: tief = 1; schieb = 2; break;
-    default: return {};
+    case QVideoFrameFormat::Format_P016: l.verschraenkt = true; l.schritt = 2; l.tief = 1; l.schieb = 8; break;
+    case QVideoFrameFormat::Format_YUV420P10: l.tief = 1; l.schieb = 2; break;
+    default: return std::nullopt;
     }
+    return l;
+}
+
+QImage rgbAusYuv(const QVideoFrame &bild)
+{
+    const std::optional<Yuvlage> lage = yuvlage(bild.pixelFormat());
+    if (!lage)
+        return {};
+    const int teilX = lage->teilX, teilY = lage->teilY, schritt = lage->schritt, tief = lage->tief, schieb = lage->schieb;
+    const int wertbytes = tief ? 2 : 1;
+    const bool verschraenkt = lage->verschraenkt, vuFolge = lage->vuFolge;
     const int b = bild.width(), h = bild.height();
     QImage aus(b, h, QImage::Format_RGB32);
     if (aus.isNull())
@@ -89,7 +106,7 @@ QImage rgbAusYuv(const QVideoFrame &bild)
         for (int y = 0; y < h; ++y) {
             const uchar *zy = bild.bits(0) + static_cast<qsizetype>(y) * bild.bytesPerLine(0);
             const uchar *c1 = bild.bits(1) + static_cast<qsizetype>(y / teilY) * bild.bytesPerLine(1);
-            const uchar *c2 = verschraenkt ? c1 + (tief ? 2 : 1) : bild.bits(2) + static_cast<qsizetype>(y / teilY) * bild.bytesPerLine(2);
+            const uchar *c2 = verschraenkt ? c1 + wertbytes : bild.bits(2) + static_cast<qsizetype>(y / teilY) * bild.bytesPerLine(2);
             const uchar *zu = vuFolge ? c2 : c1, *zv = vuFolge ? c1 : c2;
             auto *ziel = reinterpret_cast<quint32 *>(aus.scanLine(y));
             for (int x = 0; x < b; x += teilX) {

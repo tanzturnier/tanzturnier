@@ -100,6 +100,11 @@ protected:
     void run() override;
 
 private:
+    struct Bildlauf;
+    bool uebernimm(Bildlauf &l, qint64 ausgefallen, double jetzt);
+    static bool neueUhrzeit(Bildlauf &l);
+    void zeichne(Bildlauf &l, qint64 faellig, double jetzt);
+
     std::unique_ptr<Videosenke> m_senke;
     const Videoformat m_format;
     const bool m_durchsichtig;

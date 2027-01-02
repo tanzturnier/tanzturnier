@@ -152,90 +152,123 @@ void laufendes(Automatikplan &p, const Veranstaltung &v, const Turnier &t, bool 
     p.schritte = paare + p.schritte;
 }
 
+// Was die Turniere gerade hergeben (Indizes in `v.turniere`, -1 = keines).
+struct Lage {
+    int laufend = -1;
+    int erstes = -1;
+    bool ohneAblauf = false; // es läuft eines, das nicht im geführten Ablauf ist
+    QList<std::pair<QDateTime, int>> fertige; // das zuletzt abgeschlossene zuerst
+};
+
+// Nur wer „Turnier abschließen“ gewählt hat; eine fertig gewertete Endrunde genügt nicht.
+void pruefeFertig(Lage &l, const Veranstaltung &v, const Turnier &getanzt, int i, const QDateTime &jetzt)
+{
+    const QDateTime e = abschlusszeit(getanzt);
+    if (e.isValid() && e <= jetzt && e.secsTo(jetzt) < kAutomatikErgebnisMinuten * 60 && videoErgebnisSteht(v, getanzt))
+        l.fertige.emplaceBack(e, i);
+}
+
+void pruefeLaufend(Lage &l, const Veranstaltung &v, const Turnier &t, int i)
+{
+    if (t.ablauf.zustand == Ablaufzustand::Laeuft) {
+        if (l.laufend < 0 || nachrang(t.ablauf.schritt) < nachrang(v.turniere[static_cast<std::size_t>(l.laufend)].ablauf.schritt))
+            l.laufend = i;
+    } else if (t.ablauf.zustand == Ablaufzustand::Unbestimmt && turnierstand(t).zustand == Turnierzustand::Laeuft) {
+        l.ohneAblauf = true;
+    }
+}
+
+Lage sichte(const Veranstaltung &v, const std::function<bool(const Turnier &)> &gehoertDazu, const QDateTime &jetzt)
+{
+    Lage l;
+    for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
+        const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
+        // Gemeinsam getanzt: Das andere Turnier wird mit dem führenden fertig und zeigt sein eigenes Ergebnis.
+        if (const Turnier *f = fuehrendesTurnier(v, t)) {
+            if (gehoertDazu(*f))
+                pruefeFertig(l, v, *f, i, jetzt);
+            continue;
+        }
+        if (!gehoertDazu(t))
+            continue;
+        if (l.erstes < 0)
+            l.erstes = i;
+        pruefeLaufend(l, v, t, i);
+        pruefeFertig(l, v, t, i, jetzt);
+    }
+    // Das zuletzt abgeschlossene Turnier. Dahinter ältere Sichtungen: Ihre Seiten kommen in Blöcken und sind
+    // vielleicht noch nicht alle gezeigt.
+    std::sort(l.fertige.begin(), l.fertige.end(), [](const auto &a, const auto &b) { return a.first != b.first ? a.first > b.first : a.second < b.second; });
+    return l;
+}
+
+// Kennung des Turniers, mit dem dieses getanzt wird (sonst die eigene).
+int getanztIn(const Veranstaltung &v, int i)
+{
+    const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
+    const Turnier *f = fuehrendesTurnier(v, t);
+    return f ? f->id : t.id;
+}
+
+// Die Ergebnisseiten der abgeschlossenen Turniere.
+QList<Automatikschritt> ergebnisse(const Veranstaltung &v, const Lage &l, const QDateTime &jetzt)
+{
+    QList<Automatikschritt> aus;
+    for (const auto &[ende, i] : l.fertige) {
+        // Seite 1 ist die ganze Endrunde; eine Sichtung hat keine, dort braucht es alle Seiten (jede Klasse).
+        const bool sichtung = istSichtung(v.turniere[static_cast<std::size_t>(i)]);
+        if (getanztIn(v, i) != getanztIn(v, l.fertige.first().second) && !sichtung)
+            continue;
+        Videowahl w;
+        w.turnier = i;
+        w.bild = Videobild::Ergebnis;
+        for (Automatikschritt x : tafeln(v, w, 12, 99).mid(0, sichtung ? 99 : l.laufend >= 0 ? 1 : kAutomatikTafeln)) {
+            x.wartetAuf = kAutomatikErgebnis;
+            x.merkmal = inhalt(v, x);
+            x.abschlussVor = static_cast<int>(ende.secsTo(jetzt));
+            aus << x;
+        }
+    }
+    return aus;
+}
+
+// Zwischen den Turnieren: das letzte Ergebnis im Wechsel mit dem, was als Nächstes kommt.
+void zwischendurch(Automatikplan &p, const Veranstaltung &v, const Lage &l, const QList<Automatikschritt> &ergebnis, const QDateTime &jetzt)
+{
+    const int fertig = l.fertige.isEmpty() ? -1 : l.fertige.first().second;
+    Videowahl w;
+    w.turnier = p.turnier = fertig >= 0 ? fertig : l.erstes;
+    w.jetzt = jetzt;
+    for (const Automatikschritt &x : ergebnis) // Seite 1 kehrt wieder
+        if (x.wahl.seite == 0 && getanztIn(v, x.wahl.turnier) == getanztIn(v, fertig)) { // gemeinsam getanzt: jedes Turnier
+            p.schritte << x;
+            p.schritte.last().wiederholt = true;
+        }
+    w.bild = Videobild::AlsNaechstes;
+    w.jetzt = QDateTime(); // auf Sendung rückt die Zeit nach
+    if (baueVideoszene(v, w).form != Videoform::Leer)
+        p.schritte << Automatikschritt{.wahl = w, .wiederholt = true};
+    if (p.schritte.isEmpty() && ergebnis.isEmpty())
+        p.hinweis = tr("es läuft kein Turnier, und im Zeitplan kommt nichts mehr");
+}
+
 } // namespace
 
 Automatikplan videoAutomatik(const Veranstaltung &alle, const std::function<bool(const Turnier &)> &gehoertDazu, const QDateTime &jetzt, bool einteilungNamen)
 {
     const OeffentlicheFassung fassung(alle);
     const Veranstaltung &v = fassung.v();
+    const Lage l = sichte(v, gehoertDazu, jetzt);
     Automatikplan p;
-    int erstes = -1;
-    QList<std::pair<QDateTime, int>> fertige;
-    bool ohneAblauf = false;
-    // Nur wer „Turnier abschließen“ gewählt hat; eine fertig gewertete Endrunde genügt nicht.
-    const auto pruefeFertig = [&](const Turnier &getanzt, int i) {
-        const QDateTime e = abschlusszeit(getanzt);
-        if (e.isValid() && e <= jetzt && e.secsTo(jetzt) < kAutomatikErgebnisMinuten * 60 && videoErgebnisSteht(v, getanzt))
-            fertige.emplaceBack(e, i);
-    };
-    for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i) {
-        const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
-        // Gemeinsam getanzt: Das andere Turnier wird mit dem führenden fertig und zeigt sein eigenes Ergebnis.
-        if (const Turnier *f = fuehrendesTurnier(v, t)) {
-            if (gehoertDazu(*f))
-                pruefeFertig(*f, i);
-            continue;
-        }
-        if (!gehoertDazu(t))
-            continue;
-        if (erstes < 0)
-            erstes = i;
-        if (t.ablauf.zustand == Ablaufzustand::Laeuft) {
-            if (p.turnier < 0 || nachrang(t.ablauf.schritt) < nachrang(v.turniere[static_cast<std::size_t>(p.turnier)].ablauf.schritt))
-                p.turnier = i;
-        }
-        else if (t.ablauf.zustand == Ablaufzustand::Unbestimmt && turnierstand(t).zustand == Turnierzustand::Laeuft)
-            ohneAblauf = true;
-        pruefeFertig(t, i);
-    }
-    p.laeuft = p.turnier >= 0 || ohneAblauf;
-    // Das zuletzt abgeschlossene Turnier. Dahinter ältere Sichtungen: Ihre Seiten kommen in Blöcken und sind
-    // vielleicht noch nicht alle gezeigt.
-    std::sort(fertige.begin(), fertige.end(), [](const auto &a, const auto &b) { return a.first != b.first ? a.first > b.first : a.second < b.second; });
-    const auto getanztIn = [&](int i) {
-        const Turnier &t = v.turniere[static_cast<std::size_t>(i)];
-        const Turnier *f = fuehrendesTurnier(v, t);
-        return f ? f->id : t.id;
-    };
-    const int fertig = fertige.isEmpty() ? -1 : fertige.first().second;
-    QList<Automatikschritt> ergebnis;
-    for (const auto &[ende, i] : std::as_const(fertige)) {
-        // Seite 1 ist die ganze Endrunde; eine Sichtung hat keine, dort braucht es alle Seiten (jede Klasse).
-        const bool sichtung = istSichtung(v.turniere[static_cast<std::size_t>(i)]);
-        if (getanztIn(i) != getanztIn(fertig) && !sichtung)
-            continue;
-        Videowahl w;
-        w.turnier = i;
-        w.bild = Videobild::Ergebnis;
-        for (Automatikschritt x : tafeln(v, w, 12, 99).mid(0, sichtung ? 99 : p.turnier >= 0 ? 1 : kAutomatikTafeln)) {
-            x.wartetAuf = kAutomatikErgebnis;
-            x.merkmal = inhalt(v, x);
-            x.abschlussVor = static_cast<int>(ende.secsTo(jetzt));
-            ergebnis << x;
-        }
-    }
-    if (p.turnier >= 0) {
+    p.turnier = l.laufend;
+    p.laeuft = l.laufend >= 0 || l.ohneAblauf;
+    const QList<Automatikschritt> ergebnis = ergebnisse(v, l, jetzt);
+    if (l.laufend >= 0)
         laufendes(p, v, v.turniere[static_cast<std::size_t>(p.turnier)], einteilungNamen);
-    } else if (ohneAblauf) {
+    else if (l.ohneAblauf)
         p.hinweis = tr("das laufende Turnier ist nicht im geführten Ablauf");
-    } else {
-        Videowahl w;
-        w.turnier = p.turnier = fertig >= 0 ? fertig : erstes;
-        w.jetzt = jetzt;
-        if (!ergebnis.isEmpty()) { // Seite 1 kehrt wieder
-            for (const Automatikschritt &x : std::as_const(ergebnis))
-                if (x.wahl.seite == 0 && getanztIn(x.wahl.turnier) == getanztIn(fertig)) { // gemeinsam getanzt: jedes Turnier
-                    p.schritte << x;
-                    p.schritte.last().wiederholt = true;
-                }
-        }
-        w.bild = Videobild::AlsNaechstes;
-        w.jetzt = QDateTime(); // auf Sendung rückt die Zeit nach
-        if (baueVideoszene(v, w).form != Videoform::Leer)
-            p.schritte << Automatikschritt{.wahl = w, .wiederholt = true};
-        if (p.schritte.isEmpty() && ergebnis.isEmpty())
-            p.hinweis = tr("es läuft kein Turnier, und im Zeitplan kommt nichts mehr");
-    }
+    else
+        zwischendurch(p, v, l, ergebnis, jetzt);
 
     p.schritte = ergebnis + p.schritte;
     // Womit die Automatik von vorn beginnt, wenn es sich ändert.

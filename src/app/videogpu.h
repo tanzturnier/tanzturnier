@@ -53,6 +53,7 @@ protected:
 private:
     VideoGpuflaeche(std::unique_ptr<Gpukern> kern, Maler maler, QObject *tastenziel);
     void zeige();
+    void versucheNochmal();
     void falleAus(const QString &grund);
 
     std::unique_ptr<Gpukern> m_kern;

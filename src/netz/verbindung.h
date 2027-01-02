@@ -146,6 +146,7 @@ private:
     void getrennt(QWebSocket *ws);
     void hallo(QWebSocket *ws, const QJsonObject &o);
     void nachricht(QWebSocket *ws, const QJsonObject &o);
+    void auftragEmpfangen(QWebSocket *ws, const QJsonObject &o, const Sitzung &s);
     void ablehnen(QWebSocket *ws, const QString &grund);
     void senden(QWebSocket *ws, const QJsonObject &o);
     void anAlle(const QJsonObject &o);
@@ -267,9 +268,16 @@ private:
     void neuVerbinden();
     void schliessen();
     void textEmpfangen(const QString &text);
+    void herausgefordert(const QString &text);
+    QString geprueftesZertifikat(const QString &rechner, const QString &name);
+    void halloSenden(const QByteArray &nonceS);
+    void willkommen(const QString &text);
     void teilEmpfangen();
     HauptrechnerInfo hauptrechner() const;
     void nachricht(const QJsonObject &o);
+    void pulsEmpfangen(const QJsonObject &o);
+    void ergebnisEmpfangen(const QJsonObject &o);
+    void sperreEmpfangen(const QJsonObject &o);
     void uebernehmeEine(const Aenderung &a);
     void ausgangSenden();
     void senden(const QJsonObject &o);

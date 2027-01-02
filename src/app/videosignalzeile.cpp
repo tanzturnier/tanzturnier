@@ -85,7 +85,6 @@ VideoSignalzeile::VideoSignalzeile(Art art, QWidget *eltern)
     : QWidget(eltern)
     , m_art(art)
 {
-    const QSettings s;
     auto *spalte = new QVBoxLayout(this);
     spalte->setContentsMargins(0, 0, 0, 0);
     auto *oben = new QHBoxLayout;
@@ -101,69 +100,8 @@ VideoSignalzeile::VideoSignalzeile(Art art, QWidget *eltern)
     oben->addWidget(kopf, 0, Qt::AlignTop);
     oben->addWidget(m_text, 1);
 
-    if (art == Art::Ndi || art == Art::Omt) {
-        m_name = new QLineEdit(s.value(schluessel(art, "name"), QStringLiteral("Tanzturnier")).toString());
-        m_name->setToolTip(tr("Unter diesem Namen erscheint das Signal am Bildmischer."));
-        m_name->setAccessibleName(art == Art::Ndi ? tr("NDI-Name") : tr("OMT-Name"));
-        l->addWidget(m_name);
-    } else if (art == Art::Browser) {
-        m_reichweite = new QComboBox;
-        m_reichweite->setAccessibleName(tr("Erreichbar"));
-        m_reichweite->addItem(tr("nur auf diesem Rechner"), false);
-        m_reichweite->addItem(tr("auch aus dem Netz"), true);
-        m_reichweite->setCurrentIndex(m_reichweite->findData(s.value(schluessel(art, "netz"), false).toBool()));
-        m_reichweite->setToolTip(tr("„Auch aus dem Netz“, wenn OBS oder vMix auf einem anderen Rechner läuft. Wer die Adresse kennt, "
-                                    "sieht das Sendebild, kann aber nichts steuern. Die Übertragung ist nicht verschlüsselt."));
-        auto *kopieren = new QPushButton(tr("Adresse kopieren"));
-        kopieren->setAutoDefault(false);
-        kopieren->setToolTip(tr("Diese Adresse in OBS als „Browser“ oder in vMix als „Web Browser“ einfügen, Größe wie das Bildformat."));
-        connect(kopieren, &QPushButton::clicked, this, [this] { kopiereAdresse(); });
-        l->addWidget(m_reichweite);
-        l->addWidget(kopieren);
-    } else {
-        auto auswahl = [this](const QString &name) {
-            auto *b = new QComboBox;
-            b->setMinimumContentsLength(14);
-            b->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
-            b->setAccessibleName(name);
-            b->setToolTip(name);
-            connect(b, &QComboBox::currentIndexChanged, this, [this] { bedienbar(); });
-            return b;
-        };
-        m_geraet = auswahl(art == Art::Sdi ? tr("Gerät") : tr("Bildschirm für das Bild (Fill)"));
-        if (art == Art::Schirme) {
-            m_zweiter = auswahl(tr("Bildschirm für die Maske (Key)"));
-            l->addWidget(m_geraet);
-            l->addWidget(m_zweiter);
-        } else {
-            auto *suchen = new QPushButton(tr("Neu suchen"));
-            suchen->setAutoDefault(false);
-            connect(suchen, &QPushButton::clicked, this, [this] { sucheGeraete(); });
-            l->addWidget(m_geraet);
-            l->addWidget(suchen);
-        }
-    }
-    m_format = new QComboBox;
-    m_format->setAccessibleName(tr("Bildformat"));
-    for (const Videoformat &x : videoformate())
-        if ((art != Art::Schirme && art != Art::Browser) || !x.halbbilder)
-            m_format->addItem(x.name);
-    m_format->setCurrentText(s.value(schluessel(art, "format"), QStringLiteral("1080p50")).toString());
-    m_format->setToolTip(tr("Muss zum Format der Produktion passen."));
-    l->addWidget(m_format);
-    m_inhalt = new QComboBox;
-    m_inhalt->setAccessibleName(tr("Transparenz"));
-    if (art == Art::Sdi) {
-        m_inhalt->addItem(tr("Key und Fill getrennt"), true);
-        m_inhalt->addItem(tr("nur Bild, mit Hintergrund"), false);
-        m_inhalt->setToolTip(tr("„Key und Fill getrennt“ belegt zwei SDI-Ausgänge: Fill auf dem ersten, Key auf dem zweiten."));
-    } else {
-        m_inhalt->addItem(tr("mit Transparenz"), true);
-        if (art == Art::Ndi || art == Art::Omt || art == Art::Browser)
-            m_inhalt->addItem(tr("mit Hintergrund"), false);
-    }
-    m_inhalt->setCurrentIndex(std::max(0, m_inhalt->findData(s.value(schluessel(art, "durchsichtig"), true).toBool())));
-    l->addWidget(m_inhalt);
+    baueQuelle(l);
+    baueFormat(l);
     m_knopf = new QPushButton;
     m_knopf->setAutoDefault(false);
     l->addWidget(m_knopf);
@@ -184,7 +122,118 @@ VideoSignalzeile::VideoSignalzeile(Art art, QWidget *eltern)
     sucheGeraete();
 }
 
+// Woher oder wohin: Name, Gerät, Bildschirme oder Reichweite.
+void VideoSignalzeile::baueQuelle(QLayout *l)
+{
+    const QSettings s;
+    if (m_art == Art::Ndi || m_art == Art::Omt) {
+        m_name = new QLineEdit(s.value(schluessel(m_art, "name"), QStringLiteral("Tanzturnier")).toString());
+        m_name->setToolTip(tr("Unter diesem Namen erscheint das Signal am Bildmischer."));
+        m_name->setAccessibleName(m_art == Art::Ndi ? tr("NDI-Name") : tr("OMT-Name"));
+        l->addWidget(m_name);
+    } else if (m_art == Art::Browser) {
+        m_reichweite = new QComboBox;
+        m_reichweite->setAccessibleName(tr("Erreichbar"));
+        m_reichweite->addItem(tr("nur auf diesem Rechner"), false);
+        m_reichweite->addItem(tr("auch aus dem Netz"), true);
+        m_reichweite->setCurrentIndex(m_reichweite->findData(s.value(schluessel(m_art, "netz"), false).toBool()));
+        m_reichweite->setToolTip(tr("„Auch aus dem Netz“, wenn OBS oder vMix auf einem anderen Rechner läuft. Wer die Adresse kennt, "
+                                    "sieht das Sendebild, kann aber nichts steuern. Die Übertragung ist nicht verschlüsselt."));
+        auto *kopieren = new QPushButton(tr("Adresse kopieren"));
+        kopieren->setAutoDefault(false);
+        kopieren->setToolTip(tr("Diese Adresse in OBS als „Browser“ oder in vMix als „Web Browser“ einfügen, Größe wie das Bildformat."));
+        connect(kopieren, &QPushButton::clicked, this, [this] { kopiereAdresse(); });
+        l->addWidget(m_reichweite);
+        l->addWidget(kopieren);
+    } else {
+        auto auswahl = [this](const QString &name) {
+            auto *b = new QComboBox;
+            b->setMinimumContentsLength(14);
+            b->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+            b->setAccessibleName(name);
+            b->setToolTip(name);
+            connect(b, &QComboBox::currentIndexChanged, this, [this] { bedienbar(); });
+            return b;
+        };
+        m_geraet = auswahl(m_art == Art::Sdi ? tr("Gerät") : tr("Bildschirm für das Bild (Fill)"));
+        if (m_art == Art::Schirme) {
+            m_zweiter = auswahl(tr("Bildschirm für die Maske (Key)"));
+            l->addWidget(m_geraet);
+            l->addWidget(m_zweiter);
+        } else {
+            auto *suchen = new QPushButton(tr("Neu suchen"));
+            suchen->setAutoDefault(false);
+            connect(suchen, &QPushButton::clicked, this, [this] { sucheGeraete(); });
+            l->addWidget(m_geraet);
+            l->addWidget(suchen);
+        }
+    }
+}
+
+// Bildformat und Transparenz
+void VideoSignalzeile::baueFormat(QLayout *l)
+{
+    const QSettings s;
+    m_format = new QComboBox;
+    m_format->setAccessibleName(tr("Bildformat"));
+    for (const Videoformat &x : videoformate())
+        if ((m_art != Art::Schirme && m_art != Art::Browser) || !x.halbbilder)
+            m_format->addItem(x.name);
+    m_format->setCurrentText(s.value(schluessel(m_art, "format"), QStringLiteral("1080p50")).toString());
+    m_format->setToolTip(tr("Muss zum Format der Produktion passen."));
+    l->addWidget(m_format);
+    m_inhalt = new QComboBox;
+    m_inhalt->setAccessibleName(tr("Transparenz"));
+    if (m_art == Art::Sdi) {
+        m_inhalt->addItem(tr("Key und Fill getrennt"), true);
+        m_inhalt->addItem(tr("nur Bild, mit Hintergrund"), false);
+        m_inhalt->setToolTip(tr("„Key und Fill getrennt“ belegt zwei SDI-Ausgänge: Fill auf dem ersten, Key auf dem zweiten."));
+    } else {
+        m_inhalt->addItem(tr("mit Transparenz"), true);
+        if (m_art == Art::Ndi || m_art == Art::Omt || m_art == Art::Browser)
+            m_inhalt->addItem(tr("mit Hintergrund"), false);
+    }
+    m_inhalt->setCurrentIndex(std::max(0, m_inhalt->findData(s.value(schluessel(m_art, "durchsichtig"), true).toBool())));
+    l->addWidget(m_inhalt);
+}
+
 VideoSignalzeile::~VideoSignalzeile() = default;
+
+namespace {
+
+void fuelleGeraete(QComboBox *box, QString &grund)
+{
+    QHash<QString, int> gleiche; // zwei gleiche Geräte: „Name“ und „Name (2)“
+    for (const Decklinkgeraet &g : decklinkGeraete(&grund)) {
+        const int n = ++gleiche[g.name];
+        const QString name = n > 1 ? QStringLiteral("%1 (%2)").arg(g.name).arg(n) : g.name;
+        box->addItem(name, name);
+        box->setItemData(box->count() - 1, g.keyFill, Qt::UserRole + 1);
+    }
+}
+
+} // namespace
+
+// Füllt eine Auswahl und behält den gewählten, sonst den zuletzt gespeicherten Eintrag `was`.
+void VideoSignalzeile::fuelle(const QSettings &s, QComboBox *box, const char *was, QString &grund)
+{
+    const QVariant alt = box->currentIndex() >= 0 ? box->currentData() : s.value(schluessel(m_art, was));
+    const QSignalBlocker sperre(box);
+    box->clear();
+    if (m_art == Art::Sdi) {
+        fuelleGeraete(box, grund);
+    } else {
+        const QList<QScreen *> schirme = QGuiApplication::screens();
+        for (qsizetype i = 0; i < schirme.size(); ++i)
+            box->addItem(schirmText(schirme.at(i), static_cast<int>(i) + 1), schirmKennung(schirme.at(i)));
+        if (schirme.size() < 3)
+            grund = tr("Braucht zwei Bildschirme zusätzlich zu diesem.");
+    }
+    // Fehlt ein zuletzt gewählter Bildschirm, wird nichts gewählt: Sonst läge die Matte
+    // vielleicht bildfüllend über der Bedienung.
+    const int ersatz = box->count() > 0 && (m_art == Art::Sdi || !alt.isValid()) ? 0 : -1;
+    box->setCurrentIndex(std::max(ersatz, box->findData(alt)));
+}
 
 void VideoSignalzeile::sucheGeraete()
 {
@@ -197,33 +246,9 @@ void VideoSignalzeile::sucheGeraete()
         omtVorhanden(&grund);
     } else if (m_art != Art::Browser) {
         const QSettings s;
-        auto fuelle = [&](QComboBox *box, const char *was) {
-            const QVariant alt = box->currentIndex() >= 0 ? box->currentData() : s.value(schluessel(m_art, was));
-            const QSignalBlocker sperre(box);
-            box->clear();
-            if (m_art == Art::Sdi) {
-                QHash<QString, int> gleiche; // zwei gleiche Geräte: „Name“ und „Name (2)“
-                for (const Decklinkgeraet &g : decklinkGeraete(&grund)) {
-                    const int n = ++gleiche[g.name];
-                    const QString name = n > 1 ? QStringLiteral("%1 (%2)").arg(g.name).arg(n) : g.name;
-                    box->addItem(name, name);
-                    box->setItemData(box->count() - 1, g.keyFill, Qt::UserRole + 1);
-                }
-            } else {
-                const QList<QScreen *> schirme = QGuiApplication::screens();
-                for (qsizetype i = 0; i < schirme.size(); ++i)
-                    box->addItem(schirmText(schirme.at(i), static_cast<int>(i) + 1), schirmKennung(schirme.at(i)));
-                if (schirme.size() < 3)
-                    grund = tr("Braucht zwei Bildschirme zusätzlich zu diesem.");
-            }
-            // Fehlt ein zuletzt gewählter Bildschirm, wird nichts gewählt: Sonst läge die Matte
-            // vielleicht bildfüllend über der Bedienung.
-            const int ersatz = box->count() > 0 && (m_art == Art::Sdi || !alt.isValid()) ? 0 : -1;
-            box->setCurrentIndex(std::max(ersatz, box->findData(alt)));
-        };
-        fuelle(m_geraet, "geraet");
+        fuelle(s, m_geraet, "geraet", grund);
         if (m_zweiter)
-            fuelle(m_zweiter, "zweiter");
+            fuelle(s, m_zweiter, "zweiter", grund);
     }
     setzeTextrolle(m_text, Farbrolle::Gedaempft);
     m_text->setText(kernText(grund));

@@ -153,6 +153,9 @@ private:
     void ankuendigen(bool abschied = false);
     void ankuendigungEmpfangen(const Ankuendigung &a, const QString &adresse);
     void abgleichen();
+    void alsHauptrechner(Rolle r);
+    void alsArbeitsplatz();
+    void zielWaehlen();
     void dienstStarten();
     void dienstBeenden();
     void verbindungAnlegen();

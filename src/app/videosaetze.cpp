@@ -243,6 +243,61 @@ QStringList saetzeMitDateinamen(const QList<Grafikdatei> &dateien)
     return aus;
 }
 
+namespace {
+
+// Setzt das neue Bild überall dorthin, wo das Bild `alt` des Satzes stand (`w`: dessen Angaben in der Satzdatei).
+void ersetzeBild(Videovorlage &v, const QString &alt, double altBreite, const QJsonValue &w, const Geladen &neu)
+{
+    // Beide Bilder sind beschnitten: über das ganze Original zurückrechnen, wohin der neue Ausschnitt gehört.
+    for (Vorlagenlayout &l : v.layouts) {
+        for (Vorlagenelement &e : l.elemente) {
+            if (e.art != Elementart::Bild || e.bild != alt)
+                continue;
+            const double k = e.feld.width() / altBreite;
+            const QPointF ursprung(e.feld.x() - w["x"].toDouble() * k, e.feld.y() - w["y"].toDouble() * k);
+            const double kNeu = k * w["breite"].toDouble() / neu.voll.width();
+            e.feld = QRectF(ursprung.x() + neu.inhalt.x() * kNeu, ursprung.y() + neu.inhalt.y() * kNeu, std::max(1.0, neu.inhalt.width() * kNeu),
+                            std::max(1.0, neu.inhalt.height() * kNeu));
+            e.bild = neu.kennung;
+        }
+        l.elemente.removeIf([](const Vorlagenelement &e) { return e.art == Elementart::Bild && e.bild.isEmpty(); }); // ganz durchsichtig
+    }
+}
+
+QList<Videobild> zieleVon(const Grafikdatei &d)
+{
+    QList<Videobild> ziele;
+    if (d.ziel == Grafikziel::Einblendung)
+        ziele << d.einblendung;
+    else
+        for (const Videobild b : alleVideobilder())
+            if (videoformVon(b) == (d.ziel == Grafikziel::AlleListen ? Videoform::Liste : Videoform::Bauchbinde))
+                ziele << b;
+    if (d.ziel == Grafikziel::AlleListen && !d.jeZeile)
+        ziele << kStartnummern;
+    return ziele;
+}
+
+// Ein Bildelement mit dieser Grafik, an seinem Platz in der Einblendung.
+Vorlagenelement grafikelement(const Grafikdatei &d, const Geladen &g, Videobild b)
+{
+    // Im Seitenverhältnis des Bildes = ganzes Bild, die Lage stimmt schon. Sonst ein Einzelteil in seiner Größe.
+    const bool ganz = std::abs(g.voll.width() * 9.0 - g.voll.height() * 16.0) < 16.0 && g.voll.width() >= 1280;
+    const double k = ganz ? 1920.0 / g.voll.width() : std::min(1.0, 1728.0 / g.inhalt.width());
+    Vorlagenelement e = neuesElement(Elementart::Bild);
+    e.name = QFileInfo(d.pfad).completeBaseName();
+    e.bild = g.kennung;
+    e.einpassen = Einpassen::Strecken;
+    e.jeZeile = d.jeZeile && vorlagenzeilen(videoBeispielszene(b)) > 0;
+    const QSizeF gr(g.inhalt.width() * k, g.inhalt.height() * k);
+    const bool unten = videoformVon(b) == Videoform::Bauchbinde && !istRandstueck(b);
+    e.feld = ganz ? QRectF(g.inhalt.x() * k, g.inhalt.y() * k, gr.width(), gr.height())
+                  : QRectF(QPointF(96, unten ? 1016 - gr.height() : e.jeZeile ? 200 : 64), gr);
+    return e;
+}
+
+} // namespace
+
 bool vorlageWieSatz(const QString &satz, const QList<Grafikdatei> &dateien, Videovorlage &v, QStringList *uebernommen, QString *fehler)
 {
     const std::shared_ptr<const Videovorlage> muster = videosatz(satz);
@@ -268,20 +323,7 @@ bool vorlageWieSatz(const QString &satz, const QList<Grafikdatei> &dateien, Vide
         const double altBreite = altesBild == muster->bilder.end() ? 0 : vorlagenbild(alt, muster.get()).width();
         if (altBreite <= 0)
             continue;
-        // Beide Bilder sind beschnitten: über das ganze Original zurückrechnen, wohin der neue Ausschnitt gehört.
-        for (Vorlagenlayout &l : v.layouts) {
-            for (Vorlagenelement &e : l.elemente) {
-                if (e.art != Elementart::Bild || e.bild != alt)
-                    continue;
-                const double k = e.feld.width() / altBreite;
-                const QPointF ursprung(e.feld.x() - w["x"].toDouble() * k, e.feld.y() - w["y"].toDouble() * k);
-                const double kNeu = k * w["breite"].toDouble() / neu.voll.width();
-                e.feld = QRectF(ursprung.x() + neu.inhalt.x() * kNeu, ursprung.y() + neu.inhalt.y() * kNeu, std::max(1.0, neu.inhalt.width() * kNeu),
-                                std::max(1.0, neu.inhalt.height() * kNeu));
-                e.bild = neu.kennung;
-            }
-            l.elemente.removeIf([](const Vorlagenelement &e) { return e.art == Elementart::Bild && e.bild.isEmpty(); }); // ganz durchsichtig
-        }
+        ersetzeBild(v, alt, altBreite, w, neu);
     }
     entferneUnbenutzteBilder(v);
     v.kennung.clear();
@@ -303,30 +345,8 @@ bool vorlageAusGrafiken(const QList<Grafikdatei> &dateien, Videovorlage &v, QStr
             return false;
         if (g.kennung.isEmpty())
             continue; // ganz durchsichtig
-        QList<Videobild> ziele;
-        if (d.ziel == Grafikziel::Einblendung)
-            ziele << d.einblendung;
-        else
-            for (const Videobild b : alleVideobilder())
-                if (videoformVon(b) == (d.ziel == Grafikziel::AlleListen ? Videoform::Liste : Videoform::Bauchbinde))
-                    ziele << b;
-        if (d.ziel == Grafikziel::AlleListen && !d.jeZeile)
-            ziele << kStartnummern;
-        // Im Seitenverhältnis des Bildes = ganzes Bild, die Lage stimmt schon. Sonst ein Einzelteil in seiner Größe.
-        const bool ganz = std::abs(g.voll.width() * 9.0 - g.voll.height() * 16.0) < 16.0 && g.voll.width() >= 1280;
-        const double k = ganz ? 1920.0 / g.voll.width() : std::min(1.0, 1728.0 / g.inhalt.width());
-        for (const Videobild b : std::as_const(ziele)) {
-            Vorlagenelement e = neuesElement(Elementart::Bild);
-            e.name = QFileInfo(d.pfad).completeBaseName();
-            e.bild = g.kennung;
-            e.einpassen = Einpassen::Strecken;
-            e.jeZeile = d.jeZeile && vorlagenzeilen(videoBeispielszene(b)) > 0;
-            const QSizeF gr(g.inhalt.width() * k, g.inhalt.height() * k);
-            const bool unten = videoformVon(b) == Videoform::Bauchbinde && !istRandstueck(b);
-            e.feld = ganz ? QRectF(g.inhalt.x() * k, g.inhalt.y() * k, gr.width(), gr.height())
-                          : QRectF(QPointF(96, unten ? 1016 - gr.height() : e.jeZeile ? 200 : 64), gr);
-            bilder[static_cast<int>(b)] << e;
-        }
+        for (const Videobild b : zieleVon(d))
+            bilder[static_cast<int>(b)] << grafikelement(d, g, b);
     }
     if (bilder.isEmpty()) {
         if (fehler)

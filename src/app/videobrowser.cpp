@@ -37,6 +37,24 @@ quint32 canvaswort(QRgb p)
                            | static_cast<quint32>(qBlue(q)) << 16 | static_cast<quint32>(qAlpha(q)) << 24);
 }
 
+// Bis wohin die Zeile ab `x` einfarbig ist (`b`: Breite).
+inline int flaechenende(const QRgb *neu, int x, int b)
+{
+    int bis = x + 1;
+    while (bis < b && neu[bis] == neu[x])
+        ++bis;
+    return bis;
+}
+
+// Bis eine Fläche oder ein gegenüber `alt` gleiches Stück beginnt.
+inline int punkteende(const QRgb *neu, const QRgb *alt, int x, int b)
+{
+    int bis = x;
+    while (bis < b && neu[bis] != alt[bis] && !(bis + 2 < b && neu[bis] == neu[bis + 1] && neu[bis] == neu[bis + 2]))
+        ++bis;
+    return bis;
+}
+
 } // namespace
 
 QByteArray kodiereBildwechsel(const QImage &vorher, const QImage &bild, double ms)
@@ -74,9 +92,7 @@ QByteArray kodiereBildwechsel(const QImage &vorher, const QImage &bild, double m
             }
             if (gleich > 0)
                 zahl(kUnveraendert, std::exchange(gleich, 0));
-            int bis = x + 1;
-            while (bis < b && neu[bis] == neu[x])
-                ++bis;
+            int bis = flaechenende(neu, x, b);
             if (bis - x >= 3) {
                 zahl(kFarbe, bis - x);
                 wort(canvaswort(neu[x]));
@@ -84,9 +100,7 @@ QByteArray kodiereBildwechsel(const QImage &vorher, const QImage &bild, double m
                 continue;
             }
             // Einzelne Punkte, bis wieder eine Fläche oder ein gleiches Stück beginnt.
-            bis = x;
-            while (bis < b && neu[bis] != alt[bis] && !(bis + 2 < b && neu[bis] == neu[bis + 1] && neu[bis] == neu[bis + 2]))
-                ++bis;
+            bis = punkteende(neu, alt, x, b);
             zahl(kPunkte, bis - x);
             for (; x < bis; ++x)
                 wort(canvaswort(neu[x]));

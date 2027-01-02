@@ -328,11 +328,25 @@ Videosignal::Stand Videosignal::stand() const
     return m_stand;
 }
 
-void Videosignal::run()
-{
+// Was die Schleife von Bild zu Bild behält.
+struct Videosignal::Bildlauf {
     // Zwei Bilder im Wechsel: Das gesendete liest die Senke womöglich noch.
     QImage bilder[2], halb;
-    for (QImage &b : bilder) {
+    int aktuell = 0;
+    Videoablauf ablauf;
+    Videogestaltung g;
+    bool testbild = false;
+    QString testtext;
+    QTime uhr;
+    double summeMs = 0;
+    qint64 gezeichnet = 0;
+    quint64 videonummer = 0;
+};
+
+void Videosignal::run()
+{
+    Bildlauf l;
+    for (QImage &b : l.bilder) {
         b = QImage(m_format.breite, m_format.hoehe, QImage::Format_ARGB32_Premultiplied);
         b.fill(Qt::transparent);
     }
@@ -344,75 +358,19 @@ void Videosignal::run()
     }
     emit begonnen();
 
-    int aktuell = 0;
-    Videoablauf ablauf;
-    Videogestaltung g;
-    bool testbild = false;
-    QString testtext;
-    QTime uhr;
-    double summeMs = 0;
-    qint64 gezeichnet = 0;
-    quint64 videonummer = 0;
-
     for (qint64 nr = 0; !m_halt;) {
         const qint64 faellig = m_senke->warte(nr);
         if (m_halt)
             break;
         const double jetzt = static_cast<double>(faellig) * m_format.dauerMs();
-        bool zeichnen = ablauf.weiter(jetzt) || testbild;
-        {
-            const QMutexLocker halt(&m_sperre);
-            m_stand.ausgefallen += faellig - nr;
-            if (m_neu) {
-                m_neu = false;
-                zeichnen = true;
-                g = m_gestaltung;
-                if (!m_senke->kannVideo())
-                    g.video.reset();
-                testbild = m_testbild;
-                testtext = m_testtext;
-                ablauf.zeige(m_szene, g.bewegung, jetzt);
-            }
-        }
-        const QTime t = QTime::currentTime();
-        if ((g.uhrZusatz || vorlageZeigtUhrzeit(ablauf.szene())) && (t.minute() != uhr.minute() || t.hour() != uhr.hour())) {
-            uhr = t;
+        bool zeichnen = l.ablauf.weiter(jetzt) || l.testbild;
+        zeichnen = uebernimm(l, faellig - nr, jetzt) || zeichnen;
+        zeichnen = neueUhrzeit(l) || zeichnen;
+        if (l.g.video && !l.testbild && l.ablauf.zeigtVideo() && l.g.video->nummer() != l.videonummer)
             zeichnen = true;
-        }
-        if (g.video && !testbild && ablauf.zeigtVideo() && g.video->nummer() != videonummer)
-            zeichnen = true;
-        if (zeichnen) {
-            QElapsedTimer z;
-            z.start();
-            if (g.video)
-                videonummer = g.video->hole(&g.videobild);
-            QImage &ziel = bilder[1 - aktuell];
-            auto male = [&](QImage &b, double ms) {
-                zeichneInStreifen(b, [&](QPainter &p, const QRect &r) {
-                    if (testbild)
-                        zeichneTestbild(p, r, faellig, m_format.bilderJeSekunde(), testtext, g);
-                    else
-                        ablauf.male(p, r, g, ms);
-                });
-            };
-            male(ziel, jetzt);
-            if (m_format.halbbilder && ablauf.laeuft() && !testbild) {
-                // Unteres Halbbild eine halbe Bilddauer später.
-                if (halb.isNull())
-                    halb = QImage(ziel.size(), ziel.format());
-                male(halb, jetzt + m_format.dauerMs() / 2);
-                for (int y = 1; y < ziel.height(); y += 2)
-                    std::memcpy(ziel.scanLine(y), halb.constScanLine(y), static_cast<std::size_t>(ziel.bytesPerLine()));
-            }
-            aktuell = 1 - aktuell;
-            const double ms = static_cast<double>(z.nsecsElapsed()) / 1e6;
-            summeMs += ms;
-            ++gezeichnet;
-            const QMutexLocker halt(&m_sperre);
-            m_stand.zeichnenMs = summeMs / static_cast<double>(gezeichnet);
-            m_stand.zeichnenMaxMs = std::max(m_stand.zeichnenMaxMs, ms);
-        }
-        if (!m_senke->sende(bilder[aktuell], faellig, &fehler)) {
+        if (zeichnen)
+            zeichne(l, faellig, jetzt);
+        if (!m_senke->sende(l.bilder[l.aktuell], faellig, &fehler)) {
             m_senke->schliesse();
             emit gefallen(fehler);
             return;
@@ -427,6 +385,67 @@ void Videosignal::run()
         }
     }
     m_senke->schliesse();
+}
+
+// Übernimmt, was seit dem letzten Bild gesetzt wurde. true: neu zeichnen.
+bool Videosignal::uebernimm(Bildlauf &l, qint64 ausgefallen, double jetzt)
+{
+    const QMutexLocker halt(&m_sperre);
+    m_stand.ausgefallen += ausgefallen;
+    if (!m_neu)
+        return false;
+    m_neu = false;
+    l.g = m_gestaltung;
+    if (!m_senke->kannVideo())
+        l.g.video.reset();
+    l.testbild = m_testbild;
+    l.testtext = m_testtext;
+    l.ablauf.zeige(m_szene, l.g.bewegung, jetzt);
+    return true;
+}
+
+// Steht eine Uhr im Bild und ist die Minute um?
+bool Videosignal::neueUhrzeit(Bildlauf &l)
+{
+    const QTime t = QTime::currentTime();
+    if (!(l.g.uhrZusatz || vorlageZeigtUhrzeit(l.ablauf.szene())) || (t.minute() == l.uhr.minute() && t.hour() == l.uhr.hour()))
+        return false;
+    l.uhr = t;
+    return true;
+}
+
+// Zeichnet ins freie der beiden Bilder und macht es zum aktuellen.
+void Videosignal::zeichne(Bildlauf &l, qint64 faellig, double jetzt)
+{
+    QElapsedTimer z;
+    z.start();
+    if (l.g.video)
+        l.videonummer = l.g.video->hole(&l.g.videobild);
+    QImage &ziel = l.bilder[1 - l.aktuell];
+    auto male = [&](QImage &b, double ms) {
+        zeichneInStreifen(b, [&](QPainter &p, const QRect &r) {
+            if (l.testbild)
+                zeichneTestbild(p, r, faellig, m_format.bilderJeSekunde(), l.testtext, l.g);
+            else
+                l.ablauf.male(p, r, l.g, ms);
+        });
+    };
+    male(ziel, jetzt);
+    if (m_format.halbbilder && l.ablauf.laeuft() && !l.testbild) {
+        // Unteres Halbbild eine halbe Bilddauer später.
+        if (l.halb.isNull())
+            l.halb = QImage(ziel.size(), ziel.format());
+        male(l.halb, jetzt + m_format.dauerMs() / 2);
+        for (int y = 1; y < ziel.height(); y += 2)
+            std::memcpy(ziel.scanLine(y), l.halb.constScanLine(y), static_cast<std::size_t>(ziel.bytesPerLine()));
+    }
+    l.aktuell = 1 - l.aktuell;
+    const double ms = static_cast<double>(z.nsecsElapsed()) / 1e6;
+    l.summeMs += ms;
+    ++l.gezeichnet;
+    const QMutexLocker halt(&m_sperre);
+    m_stand.zeichnenMs = l.summeMs / static_cast<double>(l.gezeichnet);
+    m_stand.zeichnenMaxMs = std::max(m_stand.zeichnenMaxMs, ms);
 }
 
 } // namespace tz

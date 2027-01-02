@@ -505,6 +505,53 @@ private slots:
         QVERIFY(s.dateien.count(kPfad + "impressum.html"));
     }
 
+    // Ohne neue Übersicht bleibt die zurückgezogene Seite liegen: Die alte Übersicht zeigt noch darauf.
+    void entferntErstNachNeuerUebersicht()
+    {
+        QTemporaryDir d;
+        Server s;
+        auto z = ziel(s);
+        QVERIFY(z->uebernimm(plan(d.path(), {{"index.html", "i"}, {"turnier-1.html", "a"}})).ok);
+        s.dateiScheitert = kPfad + "index.html";
+        HtmlExportErgebnis erg = z->uebernimm(plan(d.path(), {{"index.html", "i2"}}, {}, {"turnier-1.html"}));
+        QVERIFY(!erg.ok && erg.serverEntfernt.isEmpty());
+        QVERIFY(s.dateien.count(kPfad + "turnier-1.html"));
+        s.dateiScheitert.clear();
+        erg = z->uebernimm(plan(d.path(), {}, {"index.html"}));
+        QVERIFY(erg.ok);
+        QCOMPARE(erg.serverEntfernt, QStringList{QStringLiteral("turnier-1.html")});
+        QVERIFY(!s.dateien.count(kPfad + "turnier-1.html"));
+    }
+
+    // Eine nicht lesbare Seite hält die übrigen nicht auf, der Lauf gilt aber nicht als vollständig.
+    void nichtLesbareSeiteWirdGemeldet()
+    {
+        QTemporaryDir d;
+        Server s;
+        auto z = ziel(s);
+        for (const char *inhalt : {"i", "i"}) { // beim zweiten Mal gibt es sonst nichts zu tun
+            const HtmlExportErgebnis erg = z->uebernimm(plan(d.path(), {{"index.html", inhalt}}, {"turnier-1.html"}));
+            QVERIFY(!erg.ok);
+            QVERIFY(erg.fehler.join(QLatin1Char(' ')).contains(QStringLiteral("ließ sich nicht lesen")));
+            QCOMPARE(s.dateien[kPfad + "index.html"], QByteArray("i"));
+        }
+    }
+
+    // Liegt inzwischen eine andere Veranstaltung dort, fasst „Vom Server nehmen“ deren Seiten nicht an,
+    // auch nicht mit der Erlaubnis zum Überschreiben.
+    void vomServerNehmenBeiAndererVeranstaltung()
+    {
+        QTemporaryDir d;
+        Server s;
+        auto z = ziel(s);
+        QVERIFY(z->uebernimm(plan(d.path(), {{"index.html", "i"}, {"turnier-1.html", "a"}})).ok);
+        s.dateien[kPfad + uploadKennungsDatei()] = "Tanzturnier-Export\nveranstaltung andere\nrechner anderer\n";
+        s.dateien[kPfad + "turnier-1.html"] = "andere";
+        z->setzeUeberschreiben(true);
+        QVERIFY(z->nimmVomServer(d.path()).entfernt.isEmpty());
+        QCOMPARE(s.dateien[kPfad + "turnier-1.html"], QByteArray("andere"));
+    }
+
     void schreibrechtUndWebadresse()
     {
         Server s;
