@@ -65,6 +65,8 @@
 // Hauptfenster) werden gezählt; frei wird erst, wenn keiner mehr hält.
 #pragma once
 
+#include "netzteile.h" // sperrbereichName, kopfteil, wendeKopfteilAn, kSperre…
+
 #include "kern/aufstellung.h"
 #include "kern/checkin.h"
 #include "kern/modell.h"
@@ -89,27 +91,6 @@
 class QWebSocket;
 
 namespace tz {
-
-// Sperrbereiche des Kopfs (2026-12-21). Turniere: netz::turnierSperrbereich(id).
-// Kein Sperrbereich, nur Bereich einer Datei der Prüfliste: Check-in-Buchungen (pruefliste.h).
-inline const QString kPruefCheckin = QStringLiteral("checkin");
-inline const QString kPruefStartgeld = QStringLiteral("startgeld"); // additiv 2026-12-31
-inline const QString kSperreVeranstaltung = QStringLiteral("veranstaltung");
-inline const QString kSperreFlaechen = QStringLiteral("flaechen");
-inline const QString kSperreTurniere = QStringLiteral("turniere");
-// Lesbarer Name eines Sperrbereichs („Stammdaten der Veranstaltung“, „Flächen“,
-// „Turnierliste“, „Turnier ‹Name›“).
-QString sperrbereichName(const Veranstaltung &v, const QString &bereich);
-// Ausschnitt des Kopfs für einen Sperrbereich (feste Feldliste, nie ganze
-// Listen wie Starter, Zahlungen oder Check-in). Für „turniere“: Reihenfolge der
-// Turnier-IDs und die Turniere, deren ID nicht in `bekannt` steht (neu angelegt).
-QJsonObject kopfteil(const Veranstaltung &v, const QString &bereich, const QSet<int> &bekannt = {});
-// Wendet einen Ausschnitt auf das Modell an (Hauptrechner). Ändert nur die
-// Felder des Bereichs. `gesperrt`: Turniere, die ein anderer Rechner hält –
-// sie werden nicht angefasst (Flächen: Zuordnung bleibt) und dürfen nicht
-// gelöscht werden. false mit Grund, dann bleibt das Modell unverändert.
-bool wendeKopfteilAn(Veranstaltung &v, const QString &bereich, const QJsonObject &teil,
-                     const QSet<int> &gesperrt = {}, QString *fehler = nullptr);
 
 // Dauerhafte Einstellungen dieses Rechners für den Netzbetrieb. Ablage:
 // `<datenOrdner>/netz.json` (Rechte 0600) neben der TLS-Identität
