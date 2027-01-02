@@ -13,6 +13,7 @@
 #include <QStringList>
 
 #include <cstddef>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <utility>
