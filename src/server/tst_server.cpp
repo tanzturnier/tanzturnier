@@ -330,6 +330,21 @@ private slots:
             QCOMPARE(z["tanzplaetze"].toArray(), (QJsonArray{i + 1, i + 1}));
             QCOMPARE(z["summe"].toDouble(), 2.0 * (i + 1));
         }
+        // Vor der Endrunde zurückgezogen: letzter Platz, aber keine Tanzplätze.
+        {
+            Veranstaltung w = v;
+            w.turniere[0].runden[0].ausfaelle.push_back({13, 0, Ausfallart::Aufgabe, false, "", {}});
+            const QJsonObject letzter = oeffentlichesErgebnis(w, w.turniere[0])["starter"].toArray()[2].toObject();
+            QCOMPARE(letzter["startnummer"].toInt(), 13);
+            QVERIFY(!letzter.contains("tanzplaetze") && !letzter.contains("summe"));
+            // Dasselbe am Tablet der Turnierleitung; die Punkte sind dort die Summe der Tanzplätze.
+            const QJsonObject tablet = leitungTeil(w, w.turniere[0], QStringLiteral("wertung"), 0);
+            QCOMPARE(tablet["einheit"].toString(), QString("plaetze"));
+            QJsonArray zeilen;
+            for (const QJsonValue &z : tablet["zeilen"].toArray())
+                zeilen.append(QJsonArray{z["startnummer"], z["punkte"], z["platz"]});
+            QCOMPARE(zeilen, (QJsonArray{QJsonArray{12, "2", "1."}, QJsonArray{11, "4", "2."}, QJsonArray{13, "", "3."}}));
+        }
         // Disqualifiziert: ohne Tanzplätze, sonst sähe man den Tanz.
         t.runden[0].ausfaelle.push_back({13, 1, Ausfallart::Disqualifikation, false, "erfunden"});
         const QJsonObject dq = oeffentlichesErgebnis(v, t)["starter"].toArray()[2].toObject();
