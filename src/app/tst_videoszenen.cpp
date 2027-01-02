@@ -711,7 +711,7 @@ Turnier &ersteRunde(Turnier &t, const Regelwerk &g)
     return t;
 }
 
-// WDSF mit absoluter Wertung: acht Paare, Halbfinale und Finale mit Solotänzen.
+// WDSF mit absoluter Wertung: sechs Paare im Finale, auf Wunsch mit Solotänzen.
 Veranstaltung wdsf(const std::string &fassung, int taenze, bool solo = true)
 {
     Veranstaltung v = veranstaltung(fassung == "24" ? 9 : 10);
@@ -785,7 +785,7 @@ Veranstaltung jackUndJill(int leader, int follower)
     return v;
 }
 
-Veranstaltung zeitplan(bool veroeffentlicht)
+Veranstaltung zeitplan(bool veroeffentlicht, const std::string &tag = kTag)
 {
     Veranstaltung v = dtv();
     Art art = kDtv;
@@ -796,13 +796,14 @@ Veranstaltung zeitplan(bool veroeffentlicht)
     show.art = Positionsart::FreierBlock;
     show.titel = "Show";
     show.dauer = 900;
-    fuegePositionEin(v, show, kTag, 1, 0);
+    fuegePositionEin(v, show, tag, 1, 0);
     for (int id : {1, 2})
-        planeTurnierEin(v, id, kTag, 1);
-    zeitplantag(v.zeitplan, kTag, 1).beginn = "11:50";
+        planeTurnierEin(v, id, tag, 1);
+    zeitplantag(v.zeitplan, tag, 1).beginn = "11:50";
     if (veroeffentlicht) {
         veroeffentlicheZeitplan(v, "2027-03-12T12:00:00");
-        startePosition(v, zeitplantag(v.zeitplan, kTag, 1).positionen.at(0).id, "2027-03-13T11:55:00");
+        if (tag == kTag)
+            startePosition(v, zeitplantag(v.zeitplan, tag, 1).positionen.at(0).id, "2027-03-13T11:55:00");
     }
     return v;
 }
@@ -1068,7 +1069,7 @@ const std::vector<Lage> &lagen()
         {"TAF, Battle, Turnierbaum gelost", [] { return taf("House Battle Solo", 20, 1); }},
         {"TAF, Battle, Finale angelegt", [] { return taf("House Battle Solo", 10, 3); }},
         {"TAF, Battle, alles gewertet", [] { return taf("House Battle Solo", 10, 4); }},
-        {"TAF, Discofox, Finale mit zwei Disqualifizierten, einer nach vier Tänzen", [] {
+        {"TAF, HipHop Solo, Finale mit einer Disqualifikation und einem nicht Angetretenen", [] {
              Veranstaltung v = taf("HipHop Solo Girl", 6, 1);
              Runde &r = v.turniere[0].runden[0];
              r.ausfaelle = {ausfall(2, Ausfallart::Disqualifikation), ausfall(4, Ausfallart::NichtAngetreten)};
@@ -1108,6 +1109,7 @@ const std::vector<Lage> &lagen()
              return v;
          }},
         {"Zeitplan veröffentlicht", [] { return zeitplan(true); }},
+        {"Zeitplan veröffentlicht, erst morgen", [] { return zeitplan(true, "2027-03-14"); }},
     };
     return l;
 }
