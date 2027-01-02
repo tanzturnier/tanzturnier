@@ -510,7 +510,7 @@ Auftrag des Nutzers: „Ja, anbinden“. Ehrlich abgegrenzt: Der Arbeitsplatz **
 | Datei | Inhalt |
 |---|---|
 | `src/app/netzbetrieb.*` | Kopplung Modell ↔ Netz ohne Oberfläche (eigene Bibliothek): Einstellungen, Bereitstellen, Suchen, Sondieren, Verbinden, Stand senden/übernehmen, Fehlerarten, Status, Protokolldatei |
-| `src/app/netzdialoge.*` | `NetzAnbindung`: Menü „Netzwerk“, Ampel in der Statusleiste, Dialoge Bereitstellen / Suchen / Netzwerkstatus, Nur-Ansicht des Hauptfensters |
+| `src/app/netzdialoge.*`, `src/app/netzfenster.*` | `NetzAnbindung`: Menü „Netzwerk“, Ampel in der Statusleiste, Nur-Ansicht des Hauptfensters; Fenster Bereitstellen / Suchen / Netzwerkstatus in `netzfenster.*` |
 | `src/app/tst_netzbetrieb.cpp` | Zwei/drei Netzbetriebe im Prozess (In-Speicher-Netz + TLS auf localhost) und ein Test über echtes UDP (Port 47930) |
 | `src/app/netzselbsttest.cpp` | Selbsttest-Schritt: zwei Hauptfenster im Prozess |
 | `src/netz/knoten.*` | einzige Ergänzung: `Knoten::verdichten(stand)` |
