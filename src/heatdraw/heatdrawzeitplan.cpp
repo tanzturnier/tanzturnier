@@ -57,6 +57,7 @@ HeatdrawAbbildung::Rundenbezug HeatdrawAbbildung::bezug(const Turnier &getanzt, 
             continue;
         b.code = code;
         b.taenze = heatdrawTaenze(p.taenze);
+        b.index = p.rundenIndex;
         if (p.rundenIndex >= 0) {
             b.taenze = heatdrawTaenze(effektiveTaenze(getanzt, getanzt.runden[static_cast<std::size_t>(p.rundenIndex)]));
             b.runde = QStringLiteral("r%1").arg(p.rundenIndex + 1);
@@ -104,15 +105,19 @@ void HeatdrawAbbildung::turnierpunkt(QJsonArray &l, const QJsonObject &vorlage, 
         o["itemId"] = e == &t ? id : id + u'-' + turnier;
         o["competitionId"] = turnier;
         o["kind"] = "award_ceremony";
+        QJsonArray dabei = m_offizielle.beiEhrung(t);
         if (p.art != Positionsart::Siegerehrung) {
             const Rundenbezug b = bezug(t, *e, p.runde);
             if (!b.eigene || b.code.isEmpty())
                 continue;
             o["kind"] = "round";
+            dabei = m_offizielle.inRunde(t, b.index);
             o[QLatin1String(b.runde.isEmpty() ? "roundCode" : "roundId")] = b.runde.isEmpty() ? b.code : b.runde;
             if (p.art == Positionsart::Tanz && p.tanz >= 0 && p.tanz < static_cast<int>(b.taenze.size()))
                 o["dances"] = QJsonArray{b.taenze[static_cast<std::size_t>(p.tanz)].code};
         }
+        if (!dabei.isEmpty())
+            o["officialIds"] = dabei;
         l.append(o);
     }
 }

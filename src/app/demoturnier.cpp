@@ -222,7 +222,7 @@ Bau baueStammdaten(const QDate &tag, Demoturniere &ids)
 {
     Bau b;
     Veranstaltung &v = b.v;
-    v.kennung = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+    v.kennung = v.heatdraw.fuer = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString(); // geht nicht von selbst an HeatDraw
     v.titel = "Test: Demo-Turniertag";
     v.datumVon = v.datumBis = tag.toString(Qt::ISODate).toStdString();
     // Kombinierte Turniere und Solo-Formationen gibt es erst in der TSO 2027, die absolute

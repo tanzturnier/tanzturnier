@@ -323,6 +323,77 @@ private slots:
         QVERIFY(!inhalt(heatdrawDokumente(v, kUmfeld), r)->contains("current"));
     }
 
+    void testkennzeichen()
+    {
+        Veranstaltung v = veranstaltung(2);
+        QVERIFY(!inhalt(heatdrawDokumente(v, kUmfeld), {})->contains("test"));
+        v.heatdraw.test = true;
+        const HeatdrawSatz s = heatdrawDokumente(v, kUmfeld);
+        QCOMPARE(fehler(s), QString());
+        QCOMPARE((*inhalt(s, {}))["test"], QJsonValue(true));
+    }
+
+    // Nur mit eigenem Schalter, ohne Namen, und wer keine Nummer hat, fehlt überall.
+    void offizielle()
+    {
+        Veranstaltung v = veranstaltung(4);
+        mitOffiziellen(v);
+        v.heatdraw.offizielle = false;
+        for (const HeatdrawDokument &d : heatdrawDokumente(v, kUmfeld).dokumente)
+            QVERIFY(!QJsonDocument(d.inhalt).toJson().contains("official"));
+        v.heatdraw.offizielle = true;
+        const HeatdrawSatz s = heatdrawDokumente(v, kUmfeld);
+        QCOMPARE(fehler(s), QString()); // auch: kein Name
+        const auto dtv = [](const char *nr) { return QJsonObject{{"federation", "DTV"}, {"number", nr}}; };
+        QCOMPARE((*inhalt(s, {}))["officials"].toArray(),
+                 (QJsonArray{QJsonObject{{"officialId", "w1"}, {"wdsfMin", "90001"}, {"nationalId", dtv("DE90001")}},
+                             QJsonObject{{"officialId", "w3"}, {"nationalId", dtv("DE90003")}},
+                             QJsonObject{{"officialId", "o1"}, {"nationalId", dtv("DE90011")}}}));
+        QCOMPARE((*inhalt(s, kT))["officials"].toArray(),
+                 (QJsonArray{QJsonObject{{"officialId", "w1"}, {"role", "adjudicator"}, {"letter", "A"}},
+                             QJsonObject{{"officialId", "w3"}, {"role", "adjudicator"}, {"letter", "C"}},
+                             QJsonObject{{"officialId", "o1"}, {"role", "competition_director"}},
+                             QJsonObject{{"officialId", "w1"}, {"role", "scrutineer"}}}));
+    }
+
+    // Ersatz nach der Vorrunde: Am Turnier stehen beide, an jeder Runde, wer wirklich wertet.
+    void offizielleBeiWechselndemGericht()
+    {
+        Veranstaltung v = bisEndrunde();
+        mitOffiziellen(v);
+        Wertungsrichter ersatz;
+        ersatz.id = 4;
+        ersatz.kennung = "D";
+        ersatz.verbandsId = "DE90004";
+        v.wertungsrichter.push_back(ersatz);
+        for (const char *kennung : {"vorrunde", "endrunde", ""}) {
+            Zeitplanposition p;
+            p.art = *kennung ? Positionsart::Runde : Positionsart::Siegerehrung;
+            p.turnierId = 7;
+            p.runde = kennung;
+            p.dauer = 600;
+            fuegePositionEin(v, p, "2027-03-13", 1, 0);
+        }
+        v.zeitplan.tage[0].beginn = "10:00";
+        veroeffentlicheZeitplan(v, "2027-03-01T12:00:00");
+        const auto dabei = [&] {
+            const HeatdrawSatz s = heatdrawDokumente(v, kUmfeld);
+            QStringList l{fehler(s)};
+            for (const auto &x : (*inhalt(s, u"/schedule"_s))["items"].toArray()) {
+                QStringList ids;
+                for (const auto &id : x[u"officialIds"].toArray())
+                    ids << id.toString();
+                l << ids.join(u' ');
+            }
+            return l;
+        };
+        QCOMPARE(dabei(), (QStringList{{}, {}, {}, u"o1"_s})); // überall dasselbe Gericht: gilt für alle
+        v.turniere[0].runden[0].wertungsrichterIds = {1, 2, 3};
+        v.turniere[0].wertungsrichterIds = {1, 2, 4};
+        QCOMPARE(dabei(), (QStringList{{}, u"w1 w3 o1"_s, u"w1 w4 o1"_s, u"o1"_s}));
+        QCOMPARE((*inhalt(heatdrawDokumente(v, kUmfeld), kT))["officials"].toArray().size(), 5);
+    }
+
     void rundeVorDerAnlage()
     {
         Veranstaltung v = veranstaltung(4);

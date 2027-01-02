@@ -141,7 +141,7 @@ flowchart LR
 | Drucker / PDF | System → Drucker | `QPrinter`/`QPdfWriter` über Vorschau | [gebaut] (CUPS unter Linux nicht geprüft) |
 | DTV-ESV-Portal | System → ESV | JSON-Ergebnisdatei (2.0) | [gebaut]: Datei und Versand über `EsvClient`; gegen die echte ESV ungeprüft |
 | WDSF-API | WDSF → System | REST v2 (JSON) über https, Token im Kopf `X-WDSF-API-Key`; `src/wdsf`, `docs/schnittstelle-wdsf.md` Abschnitt 7 | [teilweise]: Abrufe und Hochladen von Ergebnissen in der Oberfläche; Lesen einmal gegen die echte API geprüft, Schreiben nur gegen den Nachbau |
-| HeatDraw (Live-Dienst) | System → `heatdraw.app` | REST v1 (JSON) über https, Token des Programms im Kopf `Authorization`; `src/heatdraw`, `docs/heatdraw.md` | [teilweise 2027-01-02]: Veranstaltung, Turnier und Zeitplan gegen den echten Dienst geprüft, Runden und Ergebnis nur gegen den Nachbau |
+| HeatDraw (Live-Dienst) | System → `heatdraw.app` | REST v1 (JSON) über https, Token des Programms im Kopf `Authorization`; `src/heatdraw`, `docs/heatdraw.md` | [gebaut 2027-01-02]: gegen den echten Dienst geprüft, Störungen nur gegen den Nachbau |
 | Webserver des Vereins (Ergebnis-Upload) | System → Server | statische HTML- und Textdateien per SFTP (Hostschlüssel angeheftet) oder FTPES (TLS mit Zertifikatsprüfung), von Hand oder automatisch nach jeder Runde; Abgleich über `.tanzturnier-hochgeladen` im lokalen Ordner | [gebaut 2026-12-21]: SFTP gegen lokalen sshd geprüft, FTPES nur über die Attrappe; einziger Netzverkehr nach außen |
 | Andere Arbeitsplätze im Hallennetz | beidseitig | Mehrplatzbetrieb (7.2) | [teilweise] |
 | Funk-Wertungsgeräte, Beamer/Saalanzeigen | – | LAN-Protokolle unbekannt | [offen] |
@@ -214,7 +214,7 @@ flowchart BT
 | feed | `src/feed` | Ergebnisdaten für Grafik und Medien: Dokumente je Turnier und Runde (`feedDokumente`, reine Funktion), Versionen und Dateien (`FeedStand`, `schreibeFeed`), JSON-Schema, XML-Nachrichten (`odf.h`); Freigabe nach `kern/freigabe.h`. Anbindung `src/app/feedausgabe`, Dialog `src/app/feeddialog`; Format in `docs/live-ergebnisdaten.md` | `feed.h`, `feedstand.h` | [umgesetzt 2026-12-30]: Dateien und Versand (`feedsender.h`, Bibliothek `feedversand`), mit keinem echten Empfänger erprobt |
 | upload | `src/upload` | Hochladen nach dem Export: `ServerZiel` (Abgleich lokaler Ordner ↔ Server), Schnittstelle `UploadTransport` (libcurl: `CurlTransport`, nur mit `TANZTURNIER_MIT_UPLOAD`), Hostschlüssel (TOFU), Kennwortspeicher des Systems (`Geheimspeicher`) | `upload.h`, `zugangsdaten.h`, `curltransport.h` | [gebaut 2026-12-21] (FTPES ungeprüft gegen echten Server) |
 | online | `src/online` | Zeitplan an das Online-Tool: ganzer Stand als JSON (`onlinePlan`), Übertragung mit Wiederholung (`OnlineSender`, Qt Network), nur vom Hauptrechner; Schnittstelle in `docs/online-tool.md`. Empfänger-Nachbau nur für Tests | kern, server, Qt Network |
-| heatdraw | `src/heatdraw` | Veranstaltung an den Live-Dienst HeatDraw: Abbildung als reine Funktion über dem öffentlichen Feed (`heatdrawDokumente`), Versand mit Versionen und Wiederholung (`HeatdrawSender`, Bibliothek `heatdrawversand`), Nachbau des Servers (`heatdrawattrappe`, auch für den Selbsttest). Anbindung `src/app/heatdrawausgabe`, Dialog `src/app/heatdrawdialog`; `docs/heatdraw.md` | `heatdrawdokumente.h`, `heatdrawsender.h` | [teilweise]: Runden und Ergebnis nur gegen den Nachbau geprüft |
+| heatdraw | `src/heatdraw` | Veranstaltung an den Live-Dienst HeatDraw: Abbildung als reine Funktion über dem öffentlichen Feed (`heatdrawDokumente`), Versand mit Versionen und Wiederholung (`HeatdrawSender`, Bibliothek `heatdrawversand`), Nachbau des Servers (`heatdrawattrappe`, auch für den Selbsttest). Anbindung `src/app/heatdrawausgabe`, Dialog `src/app/heatdrawdialog`; `docs/heatdraw.md` | `heatdrawdokumente.h`, `heatdrawsender.h` | [gebaut]: gegen den echten Dienst geprüft, Störungen nur gegen den Nachbau |
 | wdsf | `src/wdsf` | WDSF-API v2: Antworten als Strukturen (`wdsftypen.h`, `wdsfjson`), `WdsfClient` (Qt Network, Abstände je Token, Seiten, 429 mit Wiederholung). Token nur im Geheimspeicher, Dialog `src/app/wdsfdialog`. Lizenzen je Person: `WdsfMinPruefer` (`src/app/wdsflizenzen`) fragt zur MIN online, sonst den Bestand; `WdsfLizenzspalte` (`src/app/stammseiten`) zeigt und speichert sie als `wdsfLizenzen` an der Person. Nachbau `wdsfattrappe` und `wdsf_abfrage` nur für Tests. Hochladen: `wdsfupload.h`. | `wdsfclient.h`, `wdsftypen.h`, `wdsfupload.h` | [teilweise]: Ergebnisse hochladen gebaut, nur gegen den Nachbau geprüft |
 | lizenz | `src/lizenz` | Lizenzschlüssel ohne Internet prüfen, Eintrag dieses Rechners. Ausgestellt wird im eigenen Repository `lizenzgenerator` (ADR-28, `docs/lizenzschluessel.md`) | `lizenz.h`, `lizenzablage.h` | [gebaut 2026-12-24]: DTV und WDSF schalten den Versand frei |
 | update | `src/update` | Updates: unterschriebenes Verzeichnis lesen, Paket laden und prüfen, einspielen; dazu das Werkzeug `paketablage` zum Hochladen (ADR-30, `docs/updates.md`). Pakete im lokalen Netz teilen (`spiegel`, `updateholer`, eigene Bibliothek `updatespiegel`, ADR-33). Dialoge: `src/app/updateanbindung` | `update.h`, `spiegel.h`, `updateholer.h` | [gebaut 2026-12-25]: Einspielen unter Windows ungeprüft; Teilen [gebaut 2026-12-26], nur in Tests |
@@ -1624,13 +1624,16 @@ Im Durchlauf baute ein Assistent, der nur die Werkzeugliste kannte, aus „Unser
 
 ### ADR-41: Live-Dienst HeatDraw gleicht Stände ab
 
-- **Status:** angenommen und gebaut 2027-01-02. Runden und Endergebnis gegen den echten Dienst noch nicht erprobt.
+- **Status:** angenommen und gebaut 2027-01-02. Gegen den echten Dienst erprobt, Störungen nur gegen den Nachbau.
 - **Kontext:** Tänzer sollen Zeitplan, Gruppen und Ergebnisse auf dem Telefon verfolgen. In Hallen fällt das Netz aus, und nichts davon darf das Turnier aufhalten oder vor der Freigabe hinausgehen.
 - **Entscheidung:**
   - Die Abbildung setzt auf dem öffentlichen Feed auf (`feedDokumente`). Die Freigabe ist damit an einer Stelle geregelt.
   - Der Sender führt keine Warteschlange. Er vergleicht Soll und Bestätigtes je Dokument und schickt nur die neueste Fassung, im Thread der Oberfläche, aber asynchron.
   - Die Kennung beim Dienst ist eine eigene zufällige UUID in der Veranstaltungsdatei. Der Versionsstand liegt je Rechner.
   - Gesendet wird vom Hauptrechner und nur aus der Datei, in der eingeschaltet wurde.
+  - Senden ist die Vorgabe und je Veranstaltung abwählbar (Nutzer, 2027-01-02). Sie greift bei der ersten Änderung, nur im normal gestarteten Programm.
+  - Ein anderes Testkennzeichen bedeutet eine neue Kennung. Der offene Rückzug der alten steht in den Einstellungen des Rechners und übersteht Netzausfall und Neustart.
+  - Offizielle gehen nur mit eigenem Schalter hinaus, ohne Namen, Vorgabe aus (`HeatdrawOffizielle`).
   - Das Token gehört dem Hersteller und kommt beim Bauen hinein, wie der Kennschlüssel der ESV (ADR-26).
 - **Folgen:**
   - Nach einem Ausfall kommt der neueste Stand an, Zwischenstände nicht.
@@ -1841,3 +1844,4 @@ Im Durchlauf baute ein Assistent, der nur die Werkzeugliste kannte, aus „Unser
 | 2027-01-02 | Restliche große Funktionen zerlegt (5.1, 5.3): kleinere Dialoge, `netz`, `http` (neu `anfragekopf.*`), `upload`, `diagnose`, `online`, `lizenz`, Videoausgabe. Turniere ohne Uhrzeit behalten in `turniereNachTagen` auf allen Systemen dieselbe Folge | Nutzerauftrag Codegröße, GitHub-Lauf 53253392547 |
 | 2027-01-02 | `Hauptfenster`, `TurnierSeite`, `ZeitplanSeite`, `AjsRundenDialog` und `NetzAnbindung` unter 1000 Zeilen gebracht (5.3). Verhalten unverändert | Nutzerauftrag Codegröße |
 | 2027-01-02 | Anbindung an den Live-Dienst HeatDraw (3.2, 5.1 heatdraw, ADR-41 neu; `docs/heatdraw.md`): Feld `heatdraw` der Veranstaltungsdatei, Token aus `TANZTURNIER_HEATDRAW_TOKEN`; Tests `tst_heatdraw`, `tst_heatdrawsender`, `tst_heatdrawausgabe`, `tst_heatdrawecht` (echter Dienst), Selbsttest „HeatDraw“ | Nutzerauftrag |
+| 2027-01-02 | HeatDraw 0.3.0: Testkennzeichen, Einsätze der Offiziellen, Senden als Vorgabe (3.2, 5.1, ADR-41) | Nutzerauftrag |

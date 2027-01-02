@@ -17,6 +17,7 @@
 #include "tabellenoptik.h"
 #include "checkinplatz.h"
 #include "hauptfenster.h"
+#include "heatdrawausgabe.h"
 #include "sprache.h"
 #include "systemfarben.h"
 #include "videoausgabe.h"
@@ -188,6 +189,13 @@ bool beantworteAuskunft(int argc, char *argv[])
 
 namespace tz {
 int assistentPruefstand(Hauptfenster &f, const QString &ordner); // assistentselbsttest.cpp
+}
+
+// Nur im normal gestarteten Programm, nie in Selbsttest, Demo und Prüfständen.
+static void beginneBetrieb(tz::Hauptfenster &fenster)
+{
+    fenster.heatdraw()->setzeVorgabe(true); // Senden ist die Vorgabe (docs/heatdraw.md)
+    fenster.update()->pruefeBeimStart();
 }
 
 int main(int argc, char *argv[])
@@ -437,7 +445,7 @@ int main(int argc, char *argv[])
         fenster.setzeVeranstaltung(tz::demoVeranstaltung());
         fenster.zeigeSeite(tz::Seitenart::Runden, 0);
     } else if (auswahl) {
-        fenster.update()->pruefeBeimStart();
+        beginneBetrieb(fenster);
     }
     // Fotos der echten Fenster (mit Titelleiste und Systemmaterial) für die
     // Sichtprüfung auf macOS und Windows; nur zusammen mit --demo.
@@ -479,7 +487,7 @@ int main(int argc, char *argv[])
         neu->show();
         hauptfenster = std::move(neu); // gibt die Ports des Webservers frei
         hauptfenster->starteServer();
-        hauptfenster->update()->pruefeBeimStart();
+        beginneBetrieb(*hauptfenster);
         hauptfenster->diagnose()->starte();
         hauptfenster->assistent()->starte();
         code = app.exec();

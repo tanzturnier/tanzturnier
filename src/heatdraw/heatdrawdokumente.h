@@ -4,6 +4,7 @@
 //
 // Was hinaus darf, entscheidet allein der öffentliche Zugang der Ergebnisdaten (feed/feed.h). Aus ihm kommen
 // Stand, Gruppen, Rundenergebnis und Plätze; hier wird nur umgeschrieben und um die Kennungen ergänzt.
+// Testkennzeichen und Einsätze der Offiziellen nach Veranstaltung::heatdraw.
 //
 // Nicht enthalten: Geburtsdaten, Wertungen, Namen von Teammitgliedern, Gründe für Ausfälle.
 #pragma once

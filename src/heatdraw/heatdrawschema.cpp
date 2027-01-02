@@ -11,7 +11,7 @@ namespace tz {
 
 namespace {
 
-// Von Hand aus der Beschreibung der Schnittstelle (Fassung 0.2.1), nur was ein Sender schickt. Ob der Auszug noch zur
+// Von Hand aus der Beschreibung der Schnittstelle (Fassung 0.3.0), nur was ein Sender schickt. Ob der Auszug noch zur
 // Vorlage passt, prüft tst_heatdraw mit TZ_HEATDRAW_OPENAPI (docs/heatdraw.md).
 const char kSchemata[] = R"json({
 "SenderId":{"type":"string","pattern":"^[A-Za-z0-9._-]{1,64}$"},
@@ -30,7 +30,12 @@ const char kSchemata[] = R"json({
  "version":{"$ref":"#/Version"},"name":{"type":"string","minLength":1,"maxLength":200},"venue":{"type":"string","maxLength":200},
  "city":{"type":"string","maxLength":120},"nation":{"$ref":"#/Nation"},"organizer":{"type":"string","maxLength":200},
  "startDate":{"type":"string","format":"date"},"endDate":{"type":"string","format":"date"},"timeZone":{"type":"string","maxLength":64},
- "floors":{"type":"array","maxItems":50,"items":{"$ref":"#/Floor"}}}},
+ "floors":{"type":"array","maxItems":50,"items":{"$ref":"#/Floor"}},"test":{"type":"boolean"},
+ "officials":{"type":"array","maxItems":500,"items":{"$ref":"#/Official"}}}},
+"Official":{"type":"object","required":["officialId"],"properties":{"officialId":{"$ref":"#/SenderId"},
+ "wdsfMin":{"type":"string","minLength":1,"maxLength":32},"nationalId":{"$ref":"#/NationalId"}}},
+"CompetitionOfficial":{"type":"object","required":["officialId","role"],"properties":{"officialId":{"$ref":"#/SenderId"},
+ "role":{"$ref":"#/Code"},"letter":{"type":"string","minLength":1,"maxLength":3}}},
 "Person":{"type":"object","properties":{"name":{"type":"string","maxLength":120},"wdsfMin":{"type":"string","minLength":1,"maxLength":32},
  "nationalId":{"$ref":"#/NationalId"}}},
 "Entry":{"type":"object","required":["entryId","kind","displayName","status","persons"],"properties":{"entryId":{"$ref":"#/SenderId"},
@@ -41,7 +46,8 @@ const char kSchemata[] = R"json({
 "Competition":{"type":"object","required":["version","title","date","disciplines","entries"],"properties":{"version":{"$ref":"#/Version"},
  "title":{"type":"string","minLength":1,"maxLength":200},"date":{"type":"string","format":"date"},
  "disciplines":{"type":"array","minItems":1,"maxItems":10,"items":{"$ref":"#/Code"}},
- "entries":{"type":"array","maxItems":2000,"items":{"$ref":"#/Entry"}}}},
+ "entries":{"type":"array","maxItems":2000,"items":{"$ref":"#/Entry"}},
+ "officials":{"type":"array","maxItems":100,"items":{"$ref":"#/CompetitionOfficial"}}}},
 "RoundDance":{"type":"object","required":["code"],"properties":{"code":{"$ref":"#/Code"},"name":{"$ref":"#/LocalizedText"}}},
 "Heat":{"type":"object","required":["number","entryIds"],"properties":{"dance":{"$ref":"#/Code"},"number":{"type":"integer","minimum":1},
  "floorId":{"$ref":"#/SenderId"},"entryIds":{"type":"array","minItems":1,"uniqueItems":true,"items":{"$ref":"#/SenderId"}}}},
@@ -64,6 +70,7 @@ const char kSchemata[] = R"json({
  "kind":{"$ref":"#/Code"},"state":{"type":"string","enum":["upcoming","running","finished"]},"floorId":{"$ref":"#/SenderId"},
  "competitionId":{"$ref":"#/SenderId"},"roundId":{"$ref":"#/SenderId"},"roundCode":{"$ref":"#/RoundCode"},
  "dances":{"type":"array","minItems":1,"items":{"$ref":"#/Code"}},"heats":{"type":"array","minItems":1,"items":{"type":"integer","minimum":1}},
+ "officialIds":{"type":"array","minItems":1,"maxItems":500,"uniqueItems":true,"items":{"$ref":"#/SenderId"}},
  "plannedStart":{"type":"string","format":"date-time"},"expectedMinutes":{"type":"integer","minimum":0},
  "estimatedStart":{"type":"string","format":"date-time"},"actualStart":{"type":"string","format":"date-time"},
  "actualEnd":{"type":"string","format":"date-time"},"text":{"$ref":"#/LocalizedText"}}},

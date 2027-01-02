@@ -57,6 +57,28 @@ inline Veranstaltung veranstaltung(int paare)
     return v;
 }
 
+// Gericht mit Nummern, Leitung und Protokoll. Richter 2 hat keine Nummer, Funktionär 2 ist zugleich Richter 1.
+inline void mitOffiziellen(Veranstaltung &v)
+{
+    v.heatdraw.offizielle = true;
+    v.wertungsrichter[0].verbandsId = "DE90001";
+    v.wertungsrichter[0].wdsfId = "90001";
+    v.wertungsrichter[2].verbandsId = "DE90003";
+    const auto funktionaer = [&](int id, const char *dtv) {
+        Funktionaer f;
+        f.id = id;
+        f.name = "Geheimleitung";
+        f.verbandsId = dtv;
+        v.funktionaere.push_back(f);
+    };
+    funktionaer(1, "DE90011");
+    funktionaer(2, "DE90001");
+    funktionaer(3, "");
+    v.turniere[0].rollen.turnierleiterId = 1;
+    v.turniere[0].rollen.beisitzerIds = {3};
+    v.turniere[0].rollen.protokollIds = {2};
+}
+
 inline Runde runde(Rundenart art, const std::vector<int> &nummern, int weiter)
 {
     Runde r;

@@ -141,6 +141,120 @@ private slots:
         QCOMPARE(kopie.heatdraw.eventId, b.v.heatdraw.eventId);
     }
 
+    // Probe und echtes Turnier sind beim Dienst zwei Veranstaltungen; die alte verschwindet, auch wenn das Netz gerade
+    // fehlt und das Programm dazwischen endet.
+    void testschalter()
+    {
+        Aufbau b;
+        const auto pfad = [&] { return QStringLiteral("/events/") + QString::fromStdString(b.v.heatdraw.eventId); };
+        const auto weg = [&](const QString &p) { return QTest::qWaitFor([&] { return b.server.dokumente()[p].zurueckgezogen; }, 8000); };
+        QString probe, echt;
+        const quint16 port = b.server.port();
+        {
+            auto a = b.starte(b.v, b.datei());
+            a->schalte({true, true, false});
+            QVERIFY(b.aktuell(*a));
+            probe = pfad();
+            QCOMPARE(b.server.inhalt(probe)["test"], QJsonValue(true));
+            a->schalte({true, false, false});
+            echt = pfad();
+            QVERIFY(echt != probe);
+            QVERIFY(weg(probe));
+            QVERIFY(b.aktuell(*a));
+            QVERIFY(!b.server.inhalt(echt).contains("test"));
+            b.server.schliesse();
+            a->schalte({true, true, false});
+            QTest::qWait(60);
+        }
+        QVERIFY(b.server.oeffne(port));
+        auto a = b.starte(b.v, b.datei());
+        a->aenderung();
+        QVERIFY(weg(echt));
+        QVERIFY(b.aktuell(*a));
+        QTRY_VERIFY(QSettings().value(QStringLiteral("heatdraw/zurueckziehen")).toStringList().isEmpty());
+        // Wer in einer Kopie probt, zieht das laufende Turnier nicht zurück.
+        Veranstaltung kopie = b.v;
+        auto k = b.starte(kopie, b.datei("kopie.json"));
+        k->schalte({true, false, false});
+        QVERIFY(b.aktuell(*k));
+        QVERIFY(!b.server.dokumente()[pfad()].zurueckgezogen);
+    }
+
+    // Der Dienst legte die Probe an, bevor er das Kennzeichen kannte.
+    void kennzeichenNachtraeglichAusgewertet()
+    {
+        Aufbau b;
+        auto a = b.starte(b.v, b.datei());
+        a->schalte({true, true, false});
+        QVERIFY(b.aktuell(*a));
+        const QString alt = QStringLiteral("/events/") + QString::fromStdString(b.v.heatdraw.eventId);
+        QJsonObject ohne = b.server.inhalt(alt);
+        ohne.remove("test");
+        b.server.setzeDokument(alt, 1, ohne);
+        b.v.titel = "Neu";
+        a->aenderung();
+        QVERIFY(QTest::qWaitFor([&] { return b.server.dokumente()[alt].zurueckgezogen; }, 5000));
+        QVERIFY(b.aktuell(*a));
+        QCOMPARE(b.server.inhalt(QStringLiteral("/events/") + QString::fromStdString(b.v.heatdraw.eventId))["test"], QJsonValue(true));
+    }
+
+    // Senden ist die Vorgabe (Wunsch des Nutzers, 2027-01-02) und lässt sich je Veranstaltung abwählen.
+    void vorgabeAn()
+    {
+        Aufbau b;
+        const std::string heute = QDate::currentDate().toString(Qt::ISODate).toStdString();
+        const auto datiere = [](Veranstaltung &v, const std::string &tag) { v.datumVon = v.datumBis = v.turniere[0].datum = tag; };
+        b.server.heute = QDate::currentDate();
+        const auto still = [&](Veranstaltung v, bool vorgabe, bool nurGeoeffnet) {
+            auto a = b.starte(v, b.datei());
+            a->setzeVorgabe(vorgabe);
+            nurGeoeffnet ? a->aenderung() : a->bearbeitet();
+            QTest::qWait(60);
+            return b.server.anfragen.empty() && !v.heatdraw.an;
+        };
+        datiere(b.v, heute);
+        QVERIFY(still(b.v, false, false)); // Selbsttest, Demo, Prüfstände
+        QVERIFY(still(b.v, true, true));   // nur angesehen
+        Veranstaltung x = b.v;
+        datiere(x, "2020-01-01");
+        QVERIFY(still(x, true, false)); // vorbei
+        x = b.v;
+        x.heatdraw.fuer = "andere"; // Kopie, beim Original abgewählt
+        QVERIFY(still(x, true, false));
+        x = b.v;
+        x.turniere.clear();
+        QVERIFY(still(x, true, false));
+        {
+            x = b.v;
+            auto a = b.starte(x, b.datei());
+            a->setzeVorgabe(true);
+            HeatdrawDialog d(*a);
+            QVERIFY(d.schalter()->isChecked());
+            d.schalter()->setChecked(false);
+            d.accept();
+            a->bearbeitet();
+            QTest::qWait(60);
+            QVERIFY(b.server.anfragen.empty() && !a->vorgabeGilt()); // abgewählt bleibt abgewählt
+        }
+        {
+            x = b.v;
+            x.heatdraw = {"andere", "00000000-0000-4000-8000-000000000001", true, true, true};
+            auto k = b.starte(x, b.datei("kopie.json"));
+            k->setzeVorgabe(true);
+            k->bearbeitet();
+            QVERIFY(b.aktuell(*k));
+            QVERIFY(x.heatdraw.eventId != "00000000-0000-4000-8000-000000000001");
+            QCOMPARE(k->wahl(), (HeatdrawAusgabe::Wahl{true, true, false}));
+        }
+        auto a = b.starte(b.v, b.datei());
+        QSignalSpy greift(a.get(), &HeatdrawAusgabe::vorgabeGreift);
+        a->setzeVorgabe(true);
+        a->bearbeitet();
+        QVERIFY(b.aktuell(*a));
+        QCOMPARE(a->wahl(), (HeatdrawAusgabe::Wahl{true, false, false}));
+        QCOMPARE(greift.size(), 1);
+    }
+
     void fremdeKennung()
     {
         Aufbau b;
@@ -180,6 +294,15 @@ private slots:
             d.schalter()->setChecked(true);
             d.accept();
         }
+        QVERIFY(b.aktuell(*a));
+        QCOMPARE(a->wahl(), (HeatdrawAusgabe::Wahl{true, false, false})); // Offizielle und Test nur auf Wunsch
+        {
+            HeatdrawDialog d(*a);
+            d.offizielle()->setChecked(true);
+            d.test()->setChecked(true);
+            d.accept();
+        }
+        QCOMPARE(a->wahl(), (HeatdrawAusgabe::Wahl{true, true, true}));
         QVERIFY(b.aktuell(*a));
         HeatdrawDialog d(*a);
         QVERIFY(d.schalter()->isChecked());

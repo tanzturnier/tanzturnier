@@ -56,6 +56,11 @@ QString inhaltsfehler(const QString &art, const QJsonObject &o)
         return QStringLiteral("/endDate");
     if (art == QLatin1String("Schedule") && kennungen(o["items"].toArray(), "itemId").size() != o["items"].toArray().size())
         return QStringLiteral("/items: doppelt");
+    QSet<QString> offizielle; // im Turnier darf dieselbe Person mehrere Aufgaben haben
+    for (const auto &x : o["officials"].toArray())
+        offizielle.insert(x[u"officialId"].toString() + u' ' + x[u"role"].toString());
+    if (offizielle.size() != o["officials"].toArray().size())
+        return QStringLiteral("/officials: doppelt");
     if (art == QLatin1String("Round") && kennungen(o["dances"].toArray(), "code").size() != o["dances"].toArray().size())
         return QStringLiteral("/dances: doppelt");
     return {};
@@ -174,6 +179,11 @@ HeatdrawAttrappe::Fehler HeatdrawAttrappe::besitz(const QString &pfad) const
     return {};
 }
 
+static bool andererTest(const QString &art, const HeatdrawAttrappe::Dokument &alt, const QJsonObject &neu)
+{
+    return art == QLatin1String("Event") && alt.version && !alt.zurueckgezogen && neu["test"].toBool() != alt.inhalt["test"].toBool();
+}
+
 HeatdrawAttrappe::Fehler HeatdrawAttrappe::schreibe(const QString &pfad, const HttpAnfrage &a, QJsonObject *antwort, int *status)
 {
     static const QRegularExpression kennung(QStringLiteral("^[A-Za-z0-9._-]{1,64}$"));
@@ -211,6 +221,8 @@ HeatdrawAttrappe::Fehler HeatdrawAttrappe::schreibe(const QString &pfad, const H
         return {409, alt.zurueckgezogen ? QStringLiteral("document_withdrawn") : QStringLiteral("version_outdated"), {}, alt.version, 0};
     if (!alt.zurueckgezogen && version == alt.version && ohne != altOhne)
         return {409, QStringLiteral("version_conflict"), {}, alt.version, 0};
+    if (andererTest(art, alt, o))
+        return {409, QStringLiteral("test_flag_immutable"), {}, 0, 0};
     if (const Fehler f = verweise(pfad, o); f.status)
         return f;
     const bool neu = alt.version == 0 || alt.zurueckgezogen;
@@ -224,6 +236,8 @@ HeatdrawAttrappe::Fehler HeatdrawAttrappe::schreibe(const QString &pfad, const H
 HeatdrawAttrappe::Fehler HeatdrawAttrappe::verweise(const QString &pfad, const QJsonObject &o) const
 {
     const QString art = schemaName(pfad);
+    if (const Fehler f = offizielle(pfad, o); f.status)
+        return f;
     if (art == QLatin1String("Event") || art == QLatin1String("Competition"))
         return nochGebraucht(pfad, o);
     if (art == QLatin1String("Round"))
@@ -238,6 +252,27 @@ HeatdrawAttrappe::Fehler HeatdrawAttrappe::verweise(const QString &pfad, const Q
     for (const auto &x : o["items"].toArray())
         if (x.toObject().contains("floorId") && !flaechen.contains(x.toObject()["floorId"].toString()))
             return {422, QStringLiteral("unknown_reference"), QStringLiteral("/items/floorId"), 0, 0};
+    return {};
+}
+
+// Turnier und Zeitplan nennen nur Offizielle, die an der Veranstaltung stehen; dort bleibt, wer noch genannt ist.
+HeatdrawAttrappe::Fehler HeatdrawAttrappe::offizielle(const QString &pfad, const QJsonObject &o) const
+{
+    const auto genannt = [](const QJsonObject &d) {
+        QSet<QString> s = kennungen(d["officials"].toArray(), "officialId");
+        for (const auto &x : d["items"].toArray())
+            for (const auto &id : x[u"officialIds"].toArray())
+                s.insert(id.toString());
+        return s;
+    };
+    if (schemaName(pfad) != QLatin1String("Event")) {
+        if (!genannt(inhalt(veranstaltung(pfad))).contains(genannt(o)))
+            return {422, QStringLiteral("unknown_reference"), QStringLiteral("/officials"), 0, 0};
+        return {};
+    }
+    for (auto it = m_dokumente.begin(); it != m_dokumente.end(); ++it)
+        if (!it->zurueckgezogen && it.key().startsWith(pfad + u'/') && !genannt(o).contains(genannt(it->inhalt)))
+            return {409, QStringLiteral("reference_in_use"), QStringLiteral("/officials"), 0, 0};
     return {};
 }
 

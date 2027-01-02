@@ -1005,7 +1005,7 @@ bool Hauptfenster::speichernUnter()
         hinweise << tr("Gespeichert. Die Webseiten werden aus dieser Kopie nicht automatisch aktualisiert; "
                        "bei Bedarf unter „Ergebnisse als Webseiten exportieren …“ einschalten.");
     if (warFeed)
-        hinweise << tr("Diese Kopie schreibt und sendet keine Ergebnisdaten für Grafik und Medien und nichts an HeatDraw; bei Bedarf dort neu einschalten.");
+        hinweise << tr("Diese Kopie schreibt und sendet keine Ergebnisdaten für Grafik und Medien; bei Bedarf dort neu einschalten.");
     if (ok && !hinweise.isEmpty())
         statusBar()->showMessage(hinweise.join(u' '), 15000);
     return ok;

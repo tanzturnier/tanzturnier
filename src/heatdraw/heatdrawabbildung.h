@@ -5,6 +5,7 @@
 #include "feed/feed.h"
 #include "heatdrawcodes.h"
 #include "heatdrawdokumente.h"
+#include "heatdrawoffizielle.h"
 #include "kern/programm.h"
 #include "kern/zeitplan.h"
 
@@ -46,6 +47,7 @@ private:
         QString runde;      // Kennung des Rundendokuments, sonst …
         QString code;       // … der voraussichtliche Code
         std::vector<HeatdrawTanz> taenze;
+        int index = -1; // in Turnier::runden
     };
     Rundenbezug bezug(const Turnier &getanzt, const Turnier &eigenes, const std::string &kennung) const;
     std::optional<HeatdrawDokument> zeitplan() const;
@@ -57,6 +59,7 @@ private:
     QString m_jetzt;
     QTimeZone m_zone;
     Zeitplanrechnung m_plan;
+    HeatdrawOffizielle m_offizielle;
     std::map<QString, const FeedDokument *> m_feed;
     std::map<int, std::map<int, QString>> m_codes; // getanztes Turnier -> Rundenindex -> Code
     QSet<QString> m_runden;                        // gelegte Rundendokumente, „t7/r1“

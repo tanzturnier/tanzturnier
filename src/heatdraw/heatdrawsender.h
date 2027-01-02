@@ -49,6 +49,10 @@ public:
     // Was beim Server stehen soll. Gesendet wird nur, was er noch nicht so bestätigt hat.
     void setzeSoll(const HeatdrawSatz &soll);
 
+    // Eine ganze Veranstaltung samt allem darunter, unabhängig von der laufenden. Ein Versuch; Antwort über
+    // veranstaltungZurueckgezogen().
+    void zieheVeranstaltungZurueck(const QString &eventId);
+
     // GET /v1/client; Antwort über geprueft().
     void pruefeVerbindung();
 
@@ -73,6 +77,8 @@ signals:
     void standGeaendert();
     void geprueft(bool ok, const QString &text);
     void fremdeKennung(); // die eventId gehört einem anderen Hersteller: Es braucht eine neue
+    void kennzeichenFest(); // unter dieser eventId gilt beim Server das andere Testkennzeichen, für immer
+    void veranstaltungZurueckgezogen(const QString &eventId, bool weg, int warteSekunden); // weg: dort steht nichts mehr
 
 private:
     struct Auftrag {
@@ -99,6 +105,8 @@ private:
     std::optional<Auftrag> rueckzug() const;
     std::optional<Auftrag> nachUebergang();
     void sende(const Auftrag &a);
+    bool beendet(const Antwort &r);
+    bool meldeErneut(const Auftrag &a, const Antwort &r);
     void fertig(const Auftrag &a, const Antwort &r);
     void bestaetigt(const Auftrag &a);
     void versionsstreit(const Auftrag &a, const Antwort &r);
@@ -116,7 +124,7 @@ private:
 
     HeatdrawZugang m_zugang;
     QNetworkAccessManager m_netz;
-    QPointer<QNetworkReply> m_laufend, m_pruefung;
+    QPointer<QNetworkReply> m_laufend, m_pruefung, m_ruecknahme;
     QTimer m_warten, m_zeitplan;
     QElapsedTimer m_zeitplanZuletzt;
     Abstaende m_abstaende;
@@ -130,6 +138,7 @@ private:
     QHash<QString, QString> m_gruende;       // zu m_abgelehnt
     QHash<QString, Uebergang> m_uebergang;
     QSet<QString> m_gehoben; // Version seit dem letzten vollständigen Stand schon einmal angehoben
+    QHash<QString, QByteArray> m_nachgemeldet; // Dokumente, derentwegen Übergeordnetes noch einmal hinausging
     int m_versuche = 0;
 
     Stand m_stand = Stand::Aus;

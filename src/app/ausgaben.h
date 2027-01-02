@@ -31,7 +31,7 @@ public:
     void rundeAbgeschlossen(int turnierId);
     QString veroeffentlicheSofort();
     bool schliesseAb();
-    bool schliesseFeedsAb(); // vor „Speichern unter“: waren Ergebnisdaten oder HeatDraw eingeschaltet?
+    bool schliesseFeedsAb(); // vor „Speichern unter“: waren Ergebnisdaten eingeschaltet?
 
     void baueOnlinestatus(QStatusBar *zeile);
     void baueWebstatus(QStatusBar *zeile);

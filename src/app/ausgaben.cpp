@@ -56,6 +56,9 @@ Ausgaben::Ausgaben(const Fensterzugang &fenster, std::function<QString()> pfad)
     m_online->setzeErlaubnis(amHauptrechner);
     m_heatdraw->setzeErlaubnis(amHauptrechner);
     connect(m_heatdraw, &HeatdrawAusgabe::geaendert, this, [this] { m_f.kontext.geaendert(); });
+    connect(m_heatdraw, &HeatdrawAusgabe::vorgabeGreift, this, [this] {
+        m_f.melde(Texte::tr("HeatDraw: Diese Veranstaltung wird jetzt live für die Tänzer gesendet. Abwählen unter „Datei → HeatDraw …“."), 20000);
+    });
 }
 
 void Ausgaben::standGeaendert(bool geladen)
@@ -76,7 +79,7 @@ void Ausgaben::standGeaendert(bool geladen)
     zeigeWebStand();
     m_online->aenderung();
     m_heatdraw->setzeDatei(m_pfad());
-    m_heatdraw->aenderung();
+    geladen ? m_heatdraw->aenderung() : m_heatdraw->bearbeitet();
 }
 
 void Ausgaben::neueVeranstaltung()
@@ -150,7 +153,7 @@ bool Ausgaben::schliesseAb()
 bool Ausgaben::schliesseFeedsAb()
 {
     m_heatdraw->schliesseAb();
-    bool warAn = m_heatdraw->schalter() == HeatdrawAusgabe::Schalter::An;
+    bool warAn = false;
     for (FeedAusgabe *f : {m_feed, m_feedRegie}) {
         f->schliesseAb();
         const FeedEinstellung e = ladeFeedEinstellung(m_f.v, f == m_feed ? FeedZugang::Oeffentlich : FeedZugang::Regie);
@@ -181,13 +184,17 @@ void Ausgaben::zeigeHeatdrawStand()
     const HeatdrawSender &s = m_heatdraw->sender();
     const bool woanders = m_heatdraw->schalter() == HeatdrawAusgabe::Schalter::AndereStelle, fehler = s.stand() == Stand::Fehler;
     m_heatdrawStatus->setVisible((s.stand() != Stand::Aus || woanders) && !m_f.nurAnsicht());
-    setzeTextrolle(m_heatdrawStatus, fehler ? Farbrolle::Fehler : Farbrolle::Keine, fehler);
+    setzeTextrolle(m_heatdrawStatus, fehler || woanders ? Farbrolle::Fehler : Farbrolle::Keine, fehler || woanders);
     m_heatdrawStatus->setText(woanders                          ? Texte::tr("HeatDraw: nicht von hier")
                               : fehler                          ? Texte::tr("HeatDraw: Fehler!")
                               : s.stand() == Stand::Aktuell     ? Texte::tr("HeatDraw: %1").arg(s.zuletzt().toString(QStringLiteral("HH:mm")))
                               : s.stand() == Stand::Uebertraegt ? Texte::tr("HeatDraw: sendet")
                                                                 : Texte::tr("HeatDraw: wartet"));
-    m_heatdrawStatus->setToolTip(s.text());
+    if (m_heatdraw->wahl().test && !woanders)
+        m_heatdrawStatus->setText(Texte::tr("%1 (Test)").arg(m_heatdrawStatus->text()));
+    m_heatdrawStatus->setToolTip(woanders ? Texte::tr("Eingeschaltet wurde an einem anderen Rechner oder in einer anderen Datei. Soll ab jetzt von hier "
+                                                      "gesendet werden: „Datei → HeatDraw …“ und einschalten.")
+                                          : s.text());
 }
 
 // Statuszeile: nur, wenn die Übertragung eingeschaltet ist. Fehler halten nichts an.

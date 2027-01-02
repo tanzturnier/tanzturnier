@@ -4,7 +4,7 @@ Neueste oben. Ein Abschnitt mit Datum nennt Felder, die ohne neue Formatversion 
 
 ## 2027-01-02
 
-- Oben: `heatdraw` mit `veranstaltung`, `eventId` und `an` (Senden an den Live-Dienst HeatDraw). `eventId` ist vertraulich.
+- Oben: `heatdraw` mit `veranstaltung`, `eventId`, `an`, `test` und `offizielle` (Senden an den Live-Dienst HeatDraw). Fehlt das Feld, sendet Tanzturnier von sich aus. `eventId` ist vertraulich.
 
 ## Format 10
 

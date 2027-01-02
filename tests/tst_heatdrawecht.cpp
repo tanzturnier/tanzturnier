@@ -27,6 +27,7 @@ Veranstaltung testturnier()
     Veranstaltung v = veranstaltung(4);
     const std::string heute = QDate::currentDate().toString(Qt::ISODate).toStdString();
     v.titel = "TEST Tanzturnier, automatischer Testlauf";
+    v.heatdraw.test = true;
     v.datumVon = v.datumBis = v.turniere[0].datum = heute;
     int nr = 0; // Nummern, die es nicht gibt: Niemand, der sich selbst verfolgt, bekommt eine Nachricht
     for (Starter &s : v.starter)
@@ -156,7 +157,9 @@ class TstHeatdrawecht : public QObject {
             const Antwort a = rufe("GET", ereignis(d.pfad));
             if (a.status != 200)
                 return d.pfad + u": "_s + QString::number(a.status) + u' ' + a.inhalt["code"].toString();
-            if (const QString f = abweichung(d.inhalt, a.inhalt, d.pfad); !f.isEmpty())
+            QJsonObject soll = d.inhalt;
+            soll.remove("test"); // hat seinen eigenen Test
+            if (const QString f = abweichung(soll, a.inhalt, d.pfad); !f.isEmpty())
                 return f;
         }
         return {};
@@ -216,9 +219,47 @@ private slots:
         QCOMPARE(vergleiche(satz(v, false)), QString());
     }
 
+    void testkennzeichen()
+    {
+        Veranstaltung v = testturnier();
+        HeatdrawSender s(m_zugang);
+        s.starte(HeatdrawStand(m_event));
+        QCOMPARE((*inhalt(satz(v, false), {}))["test"], QJsonValue(true));
+        QCOMPARE(sendeAlles(s, satz(v, false)), QString());
+        const Antwort a = rufe("GET", ereignis());
+        QCOMPARE(a.status, 200);
+        if (!a.inhalt.contains("test"))
+            QSKIP("Der Server kann das Testkennzeichen noch nicht.");
+        QCOMPARE(a.inhalt["test"], QJsonValue(true));
+        QSignalSpy fest(&s, &HeatdrawSender::kennzeichenFest);
+        v.heatdraw.test = false;
+        s.setzeSoll(satz(v, false));
+        QVERIFY(QTest::qWaitFor([&] { return !fest.isEmpty(); }, kFrist));
+    }
+
+    void offizielle()
+    {
+        Veranstaltung v = testturnier();
+        mitOffiziellen(v);
+        v.wertungsrichter[0].wdsfId = "00000081";
+        v.wertungsrichter[0].verbandsId = v.funktionaere[1].verbandsId = "00000081";
+        v.wertungsrichter[2].verbandsId = "00000083";
+        v.funktionaere[0].verbandsId = "00000084";
+        const HeatdrawSatz soll = satz(v, false);
+        QCOMPARE((*inhalt(soll, {}))["officials"].toArray().size(), 3);
+        HeatdrawSender s(m_zugang);
+        s.starte(HeatdrawStand(m_event));
+        QCOMPARE(sendeAlles(s, soll), QString());
+        const Antwort a = rufe("GET", ereignis());
+        QCOMPARE(a.status, 200);
+        if (!a.inhalt.contains("officials"))
+            QSKIP("Der Server kann Offizielle noch nicht.");
+        QCOMPARE(vergleiche(soll), QString());
+    }
+
     void rundeUndErgebnis()
     {
-        // Der Dienst bekommt beides erst noch. Bis dahin kennt er den Pfad nicht.
+        // Ein älterer Stand des Dienstes kennt die Pfade nicht.
         for (const QString &pfad : {u"/competitions/t7/rounds/r1"_s, u"/competitions/t7/result"_s}) {
             const Antwort a = rufe("GET", ereignis(pfad));
             if (a.inhalt["code"] == "route_not_found"_L1 || a.status == 405 || a.status == 501)

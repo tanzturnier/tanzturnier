@@ -26,7 +26,26 @@ public:
     bool erlaubt() const { return !m_erlaubt || m_erlaubt(); }
 
     Schalter schalter() const;
-    void schalte(bool an); // ändert die Veranstaltung (geaendert())
+    struct Wahl {
+        bool an = false, test = false, offizielle = false;
+        bool operator==(const Wahl &) const = default;
+    };
+    Wahl wahl() const; // `an`: von hier
+    // Ändert die Veranstaltung (geaendert()). Ein anderes Testkennzeichen ergibt eine neue Kennung; was unter der alten
+    // von hier aus gesendet wurde, wird beim Dienst zurückgezogen, auch noch nach einem Neustart.
+    void schalte(const Wahl &w);
+    void schalte(bool an)
+    {
+        Wahl w = wahl();
+        w.an = an;
+        schalte(w);
+    }
+
+    // Senden ist die Vorgabe, solange niemand entschieden hat. Nur das normal gestartete Programm schaltet sie ein, nie
+    // Selbsttest, Demo oder Prüfstände.
+    void setzeVorgabe(bool an) { m_vorgabe = an; }
+    bool vorgabeGilt() const; // noch nicht entschieden, hier möglich und nicht vorbei
+    void bearbeitet();        // wie aenderung(), dazu greift die Vorgabe; bloßes Öffnen zählt nicht
 
     void aenderung();        // der Stand könnte neu sein; gesendet wird kurz darauf
     void schliesseAb(int ms = 3000); // vor dem Schließen: Anstehendes noch hinaus, höchstens so lange
@@ -36,6 +55,7 @@ public:
     void setzeRuhe(int ms) { m_ruhe.setInterval(ms); }   // Tests
 
 signals:
+    void vorgabeGreift(); // ab jetzt wird gesendet, ohne dass jemand eingeschaltet hat
     void geaendert(); // die Veranstaltung hat eine andere Kennung oder Schalterstellung
     void standGeaendert();
 
@@ -43,16 +63,20 @@ private:
     void sende();
     bool beginne(); // false: hier ist nichts zu senden
     void neueKennung();
-    QString standDatei() const;
+    void kennzeichenFest();
+    void merkeRueckzug(const std::string &eventId);
+    void raeumeAuf();
+    void zurueckgezogen(const QString &eventId, bool weg, int warteSekunden);
+    QString standDatei(const std::string &eventId) const;
     void sichere(const HeatdrawStand &s) const;
 
     Veranstaltung &m_v;
     HeatdrawSender m_sender;
-    QTimer m_ruhe, m_takt;
+    QTimer m_ruhe, m_takt, m_aufraeumen;
     std::function<bool()> m_erlaubt;
     QString m_datei, m_ordner;
     std::string m_laufend; // eventId, für die der Sender läuft
-    bool m_neuVergeben = false;
+    bool m_neuVergeben = false, m_vorgabe = false, m_vorgabeFaellig = false;
 };
 
 } // namespace tz

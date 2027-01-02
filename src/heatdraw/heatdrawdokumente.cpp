@@ -136,7 +136,7 @@ std::pair<QDate, QDate> zeitraum(const Veranstaltung &v)
 QString heatdrawTurnierId(int id) { return QStringLiteral("t%1").arg(id); }
 
 HeatdrawAbbildung::HeatdrawAbbildung(const Veranstaltung &v, const HeatdrawUmfeld &u, const std::vector<FeedDokument> &feed)
-    : m_v(v), m_jetzt(u.jetzt), m_zone(u.zeitzone.toLatin1()), m_plan(berechneZeitplan(v))
+    : m_v(v), m_jetzt(u.jetzt), m_zone(u.zeitzone.toLatin1()), m_plan(berechneZeitplan(v)), m_offizielle(v)
 {
     for (const FeedDokument &d : feed)
         m_feed[d.name()] = &d;
@@ -179,6 +179,10 @@ HeatdrawDokument HeatdrawAbbildung::veranstaltung() const
     setze(d.inhalt, "venue", q(m_v.turnierstaette.name), 200);
     setze(d.inhalt, "city", q(m_v.turnierstaette.ort), 120);
     setze(d.inhalt, "organizer", q(m_v.veranstalter.name.empty() ? m_v.ausrichter.name : m_v.veranstalter.name), 200);
+    if (const QJsonArray l = m_offizielle.personen(); !l.isEmpty())
+        d.inhalt["officials"] = l;
+    if (m_v.heatdraw.test) // in jeder Fassung: Fehlt es, hieße das „echt“
+        d.inhalt["test"] = true;
     return d;
 }
 
@@ -217,6 +221,8 @@ HeatdrawDokument HeatdrawAbbildung::startliste(const Turnier &getanzt, const Tur
                 {"date", (tag.isValid() ? tag : zeitraum(m_v).first).toString(Qt::ISODate)},
                 {"disciplines", QJsonArray::fromStringList(heatdrawDisziplinen(eigenes))},
                 {"entries", entries}};
+    if (const QJsonArray l = m_offizielle.aufgaben(getanzt); !l.isEmpty())
+        d.inhalt["officials"] = l;
     return d;
 }
 

@@ -71,6 +71,7 @@ private:
     Fehler schreibe(const QString &pfad, const HttpAnfrage &a, QJsonObject *antwort, int *status);
     Fehler besitz(const QString &pfad) const;
     Fehler verweise(const QString &pfad, const QJsonObject &o) const;
+    Fehler offizielle(const QString &pfad, const QJsonObject &o) const;
     Fehler rundenverweise(const QString &pfad, const QJsonObject &o) const;
     Fehler nochGebraucht(const QString &pfad, const QJsonObject &o) const;
 

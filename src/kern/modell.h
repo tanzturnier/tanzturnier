@@ -1056,9 +1056,12 @@ struct EsvStand {
 // Live-Dienst HeatDraw (additiv 2027-01-02, docs/heatdraw.md). `eventId` ist zufällig und vertraulich: Alle Installationen
 // teilen sich ein Token, wer sie kennt, könnte die Veranstaltung überschreiben. Sie steht deshalb in keiner Ausgabe.
 struct HeatdrawZuordnung {
-    std::string fuer;    // Veranstaltung::kennung, für die das gilt; eine Kopie hat eine neue und sendet erst nach neuem Einschalten
+    std::string fuer;    // Veranstaltung::kennung, für die das gilt; eine Kopie hat eine neue und bekommt eine eigene eventId.
+                         // Leer: noch nichts entschieden, es gilt die Vorgabe des Programms (an)
     std::string eventId; // UUID
     bool an = false;
+    bool test = false;       // als Testveranstaltung senden; gehört fest zur eventId
+    bool offizielle = false; // auch die Einsätze der Offiziellen
     bool operator==(const HeatdrawZuordnung &) const = default;
 };
 

@@ -20757,8 +20757,8 @@ It stays unchanged in the file. Without loaded rules the program does not contin
         <translation>Tanzturnier (*.json);;All files (*)</translation>
     </message>
     <message>
-        <source>Diese Kopie schreibt und sendet keine Ergebnisdaten für Grafik und Medien und nichts an HeatDraw; bei Bedarf dort neu einschalten.</source>
-        <translation>This copy does not write or send result data for graphics and media, and sends nothing to HeatDraw; switch it on again there if needed.</translation>
+        <source>Diese Kopie schreibt und sendet keine Ergebnisdaten für Grafik und Medien; bei Bedarf dort neu einschalten.</source>
+        <translation>This copy does not write or send result data for graphics and media; switch it on again there if needed.</translation>
     </message>
     <message>
         <source>Gespeichert: %1</source>
@@ -21193,6 +21193,10 @@ Replace the pages with the contents of the open file and update from it in futur
         <translation>So far the web pages came from %1. From this file they only go online after “Update now”.</translation>
     </message>
     <message>
+        <source>HeatDraw: Diese Veranstaltung wird jetzt live für die Tänzer gesendet. Abwählen unter „Datei → HeatDraw …“.</source>
+        <translation>HeatDraw: this event is now being sent live for the dancers. Switch it off under “File → HeatDraw …”.</translation>
+    </message>
+    <message>
         <source>Webseiten nicht aktuell</source>
         <translation>Web pages not up to date</translation>
     </message>
@@ -21231,6 +21235,14 @@ Replace the pages with the contents of the open file and update from it in futur
     <message>
         <source>HeatDraw: wartet</source>
         <translation>HeatDraw: waiting</translation>
+    </message>
+    <message>
+        <source>%1 (Test)</source>
+        <translation>%1 (test)</translation>
+    </message>
+    <message>
+        <source>Eingeschaltet wurde an einem anderen Rechner oder in einer anderen Datei. Soll ab jetzt von hier gesendet werden: „Datei → HeatDraw …“ und einschalten.</source>
+        <translation>It was switched on at another computer or in another file. To send from here from now on: “File → HeatDraw …” and switch it on.</translation>
     </message>
     <message>
         <source>Senden an die ESV: Programmlizenz fehlt</source>
@@ -21617,8 +21629,8 @@ If two computers work on the same file, entries will be lost. Open anyway?</tran
         <translation>HeatDraw shows dancers on their phones when and in which heat they dance and how it turned out.</translation>
     </message>
     <message>
-        <source>Gesendet werden: Name, Ort und Flächen der Veranstaltung, der veröffentlichte Zeitplan, die Turniere mit Startnummern, Namen, Vereinen, Anwesenheit und den Ausweisnummern von DTV und WDSF, die Gruppen sowie freigegebene Ergebnisse. Nicht gesendet werden Geburtsdaten, einzelne Wertungen, Gründe für Ausfälle und die Namen von Teammitgliedern.</source>
-        <translation>Sent: name, venue and floors of the event, the published timetable, the competitions with start numbers, names, clubs, attendance and the DTV and WDSF ID numbers, the heats and released results. Not sent: dates of birth, individual marks, reasons for withdrawals and the names of team members.</translation>
+        <source>Gesendet werden: Name, Ort und Flächen der Veranstaltung, der veröffentlichte Zeitplan, die Turniere mit Startnummern, Namen, Vereinen, Anwesenheit und den Ausweisnummern von DTV und WDSF, die Gruppen sowie freigegebene Ergebnisse. Nicht gesendet werden Geburtsdaten, einzelne Wertungen, Gründe für Ausfälle und die Namen von Teammitgliedern. Das Senden ist von Anfang an eingeschaltet und beginnt mit der ersten Änderung an einer Veranstaltung mit Datum und Turnier.</source>
+        <translation>Sent: name, venue and floors of the event, the published timetable, the competitions with start numbers, names, clubs, attendance and the DTV and WDSF ID numbers, the heats and released results. Not sent: dates of birth, individual marks, reasons for withdrawals and the names of team members. Sending is on from the start and begins with the first change to an event that has a date and a competition.</translation>
     </message>
     <message>
         <source>Diese Veranstaltung an HeatDraw senden</source>
@@ -21627,6 +21639,22 @@ If two computers work on the same file, entries will be lost. Open anyway?</tran
     <message>
         <source>Ausschalten beendet das Senden. Was schon bei HeatDraw steht, bleibt dort bis zum Ablauf der Aufbewahrungsfrist.</source>
         <translation>Switching off stops sending. What HeatDraw already has stays there until the retention period ends.</translation>
+    </message>
+    <message>
+        <source>Einsätze der Offiziellen senden</source>
+        <translation>Send the assignments of the officials</translation>
+    </message>
+    <message>
+        <source>Wertungsrichter, Turnierleitung und Protokoll sehen ihre Einsätze. Gesendet werden Ausweisnummern, Aufgabe, Kennbuchstabe und Runden, keine Namen. Wer die Nummer einer Person kennt, sieht deren Einsätze schon vor dem Turnier. Nur einschalten, wenn das Wertungsgericht bekannt sein darf und die Offiziellen einverstanden sind.</source>
+        <translation>Adjudicators, competition directors and scrutineers see their assignments. ID numbers, role, letter and rounds are sent, no names. Anyone who knows a person’s number can see their assignments before the competition. Only switch this on if the panel may be known and the officials agree.</translation>
+    </message>
+    <message>
+        <source>Als Test senden</source>
+        <translation>Send as a test</translation>
+    </message>
+    <message>
+        <source>Für Generalprobe und Entwicklung: HeatDraw zeigt Testveranstaltungen nur auf Geräten, die das eingeschaltet haben, und löscht sie 24 Stunden nach der letzten Änderung. Umschalten legt die Veranstaltung dort neu an und zieht die bisherige zurück.</source>
+        <translation>For rehearsals and development: HeatDraw shows test events only on devices that have this switched on and deletes them 24 hours after the last change. Changing this creates the event there anew and withdraws the previous one.</translation>
     </message>
     <message>
         <source>Verbindung prüfen</source>
@@ -21722,6 +21750,10 @@ If two computers work on the same file, entries will be lost. Open anyway?</tran
     <message>
         <source>Die Kennung dieser Veranstaltung ist bei HeatDraw schon anderweitig vergeben.</source>
         <translation>The identifier of this event is already in use by someone else at HeatDraw.</translation>
+    </message>
+    <message>
+        <source>Die Veranstaltung steht bei HeatDraw noch mit dem anderen Testkennzeichen.</source>
+        <translation>The event is still at HeatDraw with the other test flag.</translation>
     </message>
     <message>
         <source>Die Veranstaltung ist bei HeatDraw abgelaufen. Es wird nichts mehr gesendet.</source>

@@ -1,5 +1,6 @@
 # Live-Dienst HeatDraw (docs/heatdraw.md). `heatdraw`: die eigenen Daten als Dokumente der Schnittstelle, ohne Netz.
-add_library(heatdraw STATIC heatdrawcodes.h heatdrawcodes.cpp heatdrawdokumente.h heatdrawdokumente.cpp heatdrawabbildung.h heatdrawzeitplan.cpp)
+add_library(heatdraw STATIC heatdrawcodes.h heatdrawcodes.cpp heatdrawdokumente.h heatdrawdokumente.cpp heatdrawabbildung.h heatdrawzeitplan.cpp
+            heatdrawoffizielle.h heatdrawoffizielle.cpp)
 target_include_directories(heatdraw PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(heatdraw PUBLIC feed kern Qt6::Core)
 

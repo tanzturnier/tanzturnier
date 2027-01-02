@@ -128,6 +128,8 @@
  "heatdraw": {
   "an": true,
   "eventId": "3f0e8a52-6c1d-4f5e-9a57-2d1b7c9e4a10",
+  "offizielle": true,
+  "test": true,
   "veranstaltung": "beispiel"
  },
  "kennung": "00000000-0000-4000-8000-000000000001",

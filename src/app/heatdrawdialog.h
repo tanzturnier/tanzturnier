@@ -19,6 +19,8 @@ public:
 
     // Für Tests
     QCheckBox *schalter() const { return m_an; }
+    QCheckBox *test() const { return m_test; }
+    QCheckBox *offizielle() const { return m_offizielle; }
     QPushButton *pruefKnopf() const { return m_pruefen; }
     QLabel *meldung() const { return m_meldung; }
     QLabel *stand() const { return m_stand; }
@@ -27,7 +29,7 @@ private:
     void zeigeStand();
 
     HeatdrawAusgabe &m_ausgabe;
-    QCheckBox *m_an;
+    QCheckBox *m_an, *m_test, *m_offizielle;
     QPushButton *m_pruefen;
     QLabel *m_meldung, *m_stand;
 };

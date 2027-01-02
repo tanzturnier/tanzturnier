@@ -81,7 +81,7 @@ HeatdrawSender::HeatdrawSender(const HeatdrawZugang &zugang, QObject *eltern) : 
 
 HeatdrawSender::~HeatdrawSender()
 {
-    for (QPointer<QNetworkReply> *p : {&m_laufend, &m_pruefung})
+    for (QPointer<QNetworkReply> *p : {&m_laufend, &m_pruefung, &m_ruecknahme})
         if (QNetworkReply *r = *p) {
             r->disconnect(this);
             r->abort();
@@ -125,6 +125,7 @@ void HeatdrawSender::halteAn()
     m_gruende.clear();
     m_uebergang.clear();
     m_gehoben.clear();
+    m_nachgemeldet.clear();
     m_versuche = 0;
     m_versionen = HeatdrawStand();
     m_fehler.clear();
@@ -295,17 +296,43 @@ void HeatdrawSender::sende(const Auftrag &a)
     });
 }
 
-void HeatdrawSender::fertig(const Auftrag &a, const Antwort &r)
+// Antworten, nach denen es mit dieser Veranstaltung so nicht weitergeht.
+bool HeatdrawSender::beendet(const Antwort &r)
 {
-    if (r.status == 401 || r.code == QLatin1String("client_suspended"))
-        return sperre(zugangsfehler(r.code));
-    if (r.code == QLatin1String("event_owned_by_other_client")) {
+    if (r.status == 401 || r.code == QLatin1String("client_suspended")) {
+        sperre(zugangsfehler(r.code));
+    } else if (r.code == QLatin1String("event_owned_by_other_client")) {
         sperre(tr("Die Kennung dieser Veranstaltung ist bei HeatDraw schon anderweitig vergeben."));
         emit fremdeKennung();
-        return;
+    } else if (r.code == QLatin1String("test_flag_immutable")) {
+        sperre(tr("Die Veranstaltung steht bei HeatDraw noch mit dem anderen Testkennzeichen."));
+        emit kennzeichenFest();
+    } else if (r.code == QLatin1String("event_expired")) {
+        sperre(tr("Die Veranstaltung ist bei HeatDraw abgelaufen. Es wird nichts mehr gesendet."));
+    } else {
+        return false;
     }
-    if (r.code == QLatin1String("event_expired"))
-        return sperre(tr("Die Veranstaltung ist bei HeatDraw abgelaufen. Es wird nichts mehr gesendet."));
+    return true;
+}
+
+// Der Server kennt einen Starter, eine Fläche oder einen Offiziellen nicht, obwohl sie übergeordnet gemeldet sind. So ist
+// es, wenn er ein Feld beim Senden noch überging und es inzwischen auswertet: einmal das Übergeordnete noch einmal.
+bool HeatdrawSender::meldeErneut(const Auftrag &a, const Antwort &r)
+{
+    const QString &pfad = a.dokument.pfad;
+    if (r.code != QLatin1String("unknown_reference") || pfad.isEmpty() || m_nachgemeldet.value(pfad) == a.dokument.pruefsumme)
+        return false;
+    m_nachgemeldet[pfad] = a.dokument.pruefsumme;
+    m_bestaetigt.remove(eltern(pfad));
+    m_bestaetigt.remove({});
+    weiter();
+    return true;
+}
+
+void HeatdrawSender::fertig(const Auftrag &a, const Antwort &r)
+{
+    if (beendet(r))
+        return;
     if (r.status == 429)
         return warte(std::clamp(r.retryAfter, 1, 3600) * m_abstaende.sekunde, tr("HeatDraw bittet um eine Pause."));
     if (vorlaeufig(r.status))
@@ -326,6 +353,8 @@ void HeatdrawSender::fertig(const Auftrag &a, const Antwort &r)
         return nochGebraucht(a);
     if (r.status == 409)
         return versionsstreit(a, r);
+    if (meldeErneut(a, r))
+        return;
     lehneAb(a, tr("Meldung: %1").arg((r.code.isEmpty() ? QString::number(r.status) : r.code) + (r.stelle.isEmpty() ? QString() : u' ' + r.stelle)));
     weiter();
 }
@@ -363,7 +392,7 @@ void HeatdrawSender::versionsstreit(const Auftrag &a, const Antwort &r)
     weiter();
 }
 
-// Ein Starter oder eine Fläche fällt weg, steht dort aber noch in einer Runde. Erst nachsehen, was dort steht, dann
+// Ein Starter, eine Fläche oder ein Offizieller fällt weg, steht dort aber noch in einer Runde. Erst nachsehen, was dort steht, dann
 // eine Fassung mit beidem senden, danach die Runden und zum Schluss die eigentliche.
 void HeatdrawSender::nochGebraucht(const Auftrag &a)
 {
@@ -377,16 +406,24 @@ void HeatdrawSender::nochGebraucht(const Auftrag &a)
 void HeatdrawSender::fuehreZusammen(const Auftrag &a, const QJsonObject &gespeichert)
 {
     const bool v = a.dokument.art == Art::Veranstaltung;
-    const QString liste = v ? QStringLiteral("floors") : QStringLiteral("entries"), id = v ? QStringLiteral("floorId") : QStringLiteral("entryId");
-    QJsonArray alle = a.dokument.inhalt[liste].toArray();
-    QSet<QString> da;
-    for (const auto &x : std::as_const(alle))
-        da.insert(x[id].toString());
-    for (const auto &x : gespeichert[liste].toArray())
-        if (!da.contains(x[id].toString()))
-            alle.append(x);
     Uebergang u{a.dokument.pruefsumme, a.dokument, false};
-    u.zwischen.inhalt[liste] = alle;
+    const auto ergaenze = [&](const QString &liste, const QString &id) {
+        QJsonArray alle = a.dokument.inhalt[liste].toArray();
+        QSet<QString> da;
+        for (const auto &x : std::as_const(alle))
+            da.insert(x[id].toString());
+        for (const auto &x : gespeichert[liste].toArray())
+            if (!da.contains(x[id].toString()))
+                alle.append(x);
+        if (!alle.isEmpty())
+            u.zwischen.inhalt[liste] = alle;
+    };
+    if (v) {
+        ergaenze(QStringLiteral("floors"), QStringLiteral("floorId"));
+        ergaenze(QStringLiteral("officials"), QStringLiteral("officialId"));
+    } else {
+        ergaenze(QStringLiteral("entries"), QStringLiteral("entryId"));
+    }
     u.zwischen.pruefsumme = heatdrawPruefsumme(u.zwischen.inhalt);
     if (u.zwischen.pruefsumme == u.soll) { // es fehlt gar nichts: kein Ausweg
         lehneAb(a, tr("Meldung: %1").arg(QStringLiteral("reference_in_use")));
@@ -431,10 +468,29 @@ void HeatdrawSender::allesDa()
 {
     m_versuche = 0;
     m_gehoben.clear();
+    m_nachgemeldet.clear();
     for (const HeatdrawDokument &d : m_soll.dokumente)
         if (m_abgelehnt.value(d.pfad) == d.pruefsumme)
             return melde(Stand::Fehler, m_gruende.value(d.pfad));
     melde(Stand::Aktuell, tr("HeatDraw ist auf dem aktuellen Stand."));
+}
+
+void HeatdrawSender::zieheVeranstaltungZurueck(const QString &eventId)
+{
+    if (!moeglich() || !sichereAdresse(m_zugang.adresse) || m_ruecknahme)
+        return;
+    QNetworkReply *r = m_netz.deleteResource(anfrage(QStringLiteral("/events/") + eventId));
+    m_ruecknahme = r;
+    connect(r, &QNetworkReply::finished, this, [this, r, eventId] {
+        r->deleteLater();
+        if (r != m_ruecknahme)
+            return;
+        m_ruecknahme = nullptr;
+        const Antwort a = lies(r);
+        const bool weg = (a.status >= 200 && a.status < 300) || a.status == 404 || a.code == QLatin1String("event_expired")
+                         || a.code == QLatin1String("event_owned_by_other_client");
+        emit veranstaltungZurueckgezogen(eventId, weg, std::clamp(a.retryAfter, 0, 3600));
+    });
 }
 
 void HeatdrawSender::pruefeVerbindung()

@@ -426,7 +426,7 @@
   },
   "heatdraw": {
    "type": "object",
-   "description": "Senden an den Live-Dienst HeatDraw",
+   "description": "Senden an den Live-Dienst HeatDraw. Fehlt das Feld, ist nichts entschieden und Tanzturnier sendet von sich aus",
    "required": [
     "veranstaltung",
     "eventId",
@@ -444,6 +444,14 @@
     "an": {
      "type": "boolean",
      "description": "Es wird gesendet"
+    },
+    "test": {
+     "type": "boolean",
+     "description": "Als Testveranstaltung; gilt fest für diese `eventId`. Fehlt: nein"
+    },
+    "offizielle": {
+     "type": "boolean",
+     "description": "Auch die Einsätze der Offiziellen werden gesendet. Fehlt: nein"
     }
    },
    "x-seit": "2027-01-02"

@@ -241,6 +241,53 @@ private slots:
         QVERIFY(QTest::qWaitFor([&] { return a.server.pfade().size() == 3 && a.sender.stand() == Stand::Aktuell; }, 5000));
     }
 
+    void testkennzeichenFest()
+    {
+        Aufbau a;
+        QVERIFY(a.los());
+        a.v.heatdraw.test = true;
+        QSignalSpy fest(&a.sender, &HeatdrawSender::kennzeichenFest);
+        const std::size_t n = a.server.anfragen.size();
+        a.soll();
+        QVERIFY(a.da(Stand::Fehler));
+        QCOMPARE(fest.size(), 1);
+        QTest::qWait(50);
+        QCOMPARE(a.server.anfragen.size(), n + 1); // nicht wiederholen
+    }
+
+    // Der Dienst überging die Offiziellen beim Anlegen und wertet sie inzwischen aus (M16): Die Veranstaltung muss mit
+    // höherer Version noch einmal hinaus, sonst bliebe das Turnier abgelehnt.
+    void offizielleNachtraeglichAusgewertet()
+    {
+        Aufbau a;
+        mitOffiziellen(a.v);
+        QVERIFY(a.los());
+        for (const QString &p : {QString(), kT}) {
+            QJsonObject alt = a.server.inhalt(kBasis + p);
+            alt.remove("officials");
+            a.server.setzeDokument(kBasis + p, 1, alt);
+        }
+        a.v.turniere[0].titel = "Neuer Titel";
+        const std::size_t n = a.server.anfragen.size();
+        a.soll();
+        QVERIFY(QTest::qWaitFor([&] { return a.version(kT) == 2; }, 5000));
+        QVERIFY(a.da());
+        QCOMPARE(a.seit(n), (QStringList{u"PUT /competitions/t7 v2 422 unknown_reference /officials"_s, u"PUT  v1 409 version_conflict"_s,
+                                         u"PUT  v2 200"_s, u"PUT /competitions/t7 v2 200"_s}));
+        QCOMPARE(a.server.inhalt(kBasis)["officials"].toArray().size(), 3);
+    }
+
+    void offizielleWiederAusgeschaltet()
+    {
+        Aufbau a;
+        mitOffiziellen(a.v);
+        QVERIFY(a.los());
+        a.v.heatdraw.offizielle = false;
+        a.soll();
+        QVERIFY(QTest::qWaitFor([&] { return !a.server.inhalt(kBasis).contains("officials") && a.sender.stand() == Stand::Aktuell; }, 5000));
+        QVERIFY(!a.server.inhalt(kBasis + kT).contains("officials"));
+    }
+
     void gesperrtUndAbgelaufen()
     {
         {
