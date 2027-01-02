@@ -1,6 +1,7 @@
 #include "digidienst.h"
 #include "digiauftrag.h"
 #include "digibogen.h"
+#include "digieingabe.h"
 #include "digifilm.h"
 #include "digihilfen.h"
 #include "digiregeln.h"
@@ -47,17 +48,6 @@ namespace {
 bool kennungKleiner(const std::string &a, const std::string &b)
 {
     return a.size() != b.size() ? a.size() < b.size() : a < b;
-}
-
-std::vector<int> zahlenAusJson(const QJsonValue &v, bool *ok)
-{
-    std::vector<int> r;
-    for (const QJsonValue &x : v.toArray()) {
-        if (!x.isDouble() || x.toDouble() != static_cast<double>(x.toInt()))
-            *ok = false;
-        r.push_back(x.toInt());
-    }
-    return r;
 }
 
 bool gleicheAjsEintraege(const std::vector<AjsEintrag> &a, const std::vector<AjsEintrag> &b)
@@ -1064,63 +1054,6 @@ std::optional<qint64> DigiDienst::uhrRest(int turnierId, int rundenIndex, int ta
     return it->second.ende - jetzt();
 }
 
-bool DigiDienst::leseUnterschrift(const QJsonObject &anfrage, std::vector<std::vector<int>> *ziel) const
-{
-    constexpr int kStriche = 200, kZahlen = 8000;
-    ziel->clear();
-    const QJsonArray striche = anfrage["unterschrift"].toArray();
-    int zahlen = 0;
-    if (striche.size() > kStriche)
-        return false;
-    for (const QJsonValue &v : striche) {
-        const QJsonArray punkte = v.toArray();
-        zahlen += static_cast<int>(punkte.size());
-        if (punkte.isEmpty() || punkte.size() % 2 || zahlen > kZahlen)
-            return false;
-        std::vector<int> strich;
-        for (int i = 0; i < punkte.size(); ++i) {
-            const int x = punkte[i].toInt(-1);
-            if (x < 0 || x > (i % 2 ? 300 : 1000))
-                return false;
-            strich.push_back(x);
-        }
-        ziel->push_back(std::move(strich));
-    }
-    return true;
-}
-
-// „lifts“ der Anfrage: je Tanz die Startnummern mit L. Fehlt es (Digi-App ohne Liftwertung), bleibt der Stand am Turnierrechner.
-bool DigiDienst::leseLifts(const DigiFreigabe &f, const QJsonObject &anfrage, std::vector<std::vector<int>> *lifts) const
-{
-    if (!liftErlaubt(m_stand.veranstaltung, f)) {
-        lifts->clear();
-        return true;
-    }
-    bool ok = true;
-    if (anfrage.contains("lifts")) {
-        const QJsonArray taenze = anfrage["lifts"].toArray();
-        if (!taenze.isEmpty() && taenze.size() != static_cast<int>(f.taenze.size()))
-            return false;
-        lifts->clear();
-        for (const QJsonValue &z : taenze)
-            lifts->push_back(zahlenAusJson(z, &ok));
-    }
-    const Runde *r = findeRunde(m_stand.veranstaltung, f);
-    bool leer = true;
-    for (std::size_t i = 0; i < lifts->size(); ++i) {
-        std::vector<int> &z = (*lifts)[i];
-        std::sort(z.begin(), z.end());
-        z.erase(std::unique(z.begin(), z.end()), z.end());
-        ok = ok && std::all_of(z.begin(), z.end(), [&](int nr) { return spalte(f.startnummern, nr) >= 0; });
-        const std::set<int> aus = ausgefalleneImTanz(*r, static_cast<int>(i));
-        std::erase_if(z, [&](int nr) { return aus.count(nr) > 0; });
-        leer = leer && z.empty();
-    }
-    if (leer)
-        lifts->clear(); // ohne Lift bleiben Protokoll und Prüfsumme, wie sie waren
-    return ok;
-}
-
 QJsonObject DigiDienst::status() const
 {
     const qint64 nun = jetzt();
@@ -1485,80 +1418,6 @@ DigiDienst::Antwort DigiDienst::abmelden(const QString &token)
     return {200, QJsonObject{{"abgemeldet", true}}};
 }
 
-bool DigiDienst::leseAjsWerte(const DigiFreigabe &f, int wertungsrichterId, const QJsonObject &anfrage,
-                              std::vector<int> *w1, std::vector<std::vector<int>> *weitere, QString *fehler) const
-{
-    const Runde *r = findeRunde(m_stand.veranstaltung, f);
-    const AjsAufgabe vorgabe = ajsVorgabe(m_stand.veranstaltung, f, wertungsrichterId);
-    if (!r || vorgabe.gruppe < 0) {
-        *fehler = QSATZ("Wertungsrichter gehört keiner AJS-Gruppe an.");
-        return false;
-    }
-    if (anfrage.contains("komponenten")) {
-        QStringList erhalten;
-        for (const QJsonValue &x : anfrage["komponenten"].toArray())
-            erhalten << x.toString();
-        if (erhalten != vorgabe.komponenten) {
-            *fehler = QSATZ("Die angeforderten Komponenten gehören nicht zur eigenen Gruppe.");
-            return false;
-        }
-    }
-    const auto lese = [&](const QJsonValue &wert, std::vector<int> *ziel) {
-        const QJsonArray zeile = wert.toArray();
-        if (zeile.size() != static_cast<int>(f.startnummern.size()))
-            return false;
-        ziel->clear();
-        for (const QJsonValue &x : zeile) {
-            if (!x.isDouble() || x.toDouble() != x.toInt())
-                return false;
-            const int n = x.toInt();
-            if (n != -1 && !pruefeAjsWert(n, r->ajs.regeln).empty())
-                return false;
-            ziel->push_back(n);
-        }
-        return true;
-    };
-    const QJsonArray werte = anfrage["werte"].toArray();
-    if (werte.size() != 1 || !lese(werte[0], w1)) {
-        *fehler = QSATZ("AJS-Bogen: Anzahl oder Werte des ersten Werts sind ungültig.");
-        return false;
-    }
-    if (vorgabe.skating) {
-        const QJsonArray zeilen = anfrage["werte2"].toArray();
-        weitere->assign(static_cast<std::size_t>(vorgabe.werte - 1), {});
-        bool ok = zeilen.size() == vorgabe.werte - 1;
-        for (int k = 0; ok && k < zeilen.size(); ++k)
-            ok = lese(zeilen[k], &(*weitere)[static_cast<std::size_t>(k)]);
-        if (!ok)
-            *fehler = QSATZ("AJS-Bogen: Es werden %1 Werte je Paar erwartet.").arg(vorgabe.werte);
-        return ok;
-    }
-    if (vorgabe.werte > 2) { // je weiterem Kriterium eine Zeile
-        const QJsonArray zeilen = anfrage["werte2"].toArray();
-        weitere->assign(static_cast<std::size_t>(vorgabe.werte - 1), {});
-        bool ok = zeilen.size() == vorgabe.werte - 1;
-        for (int k = 0; ok && k < zeilen.size(); ++k)
-            ok = lese(zeilen[k], &(*weitere)[static_cast<std::size_t>(k)]);
-        if (!ok)
-            *fehler = QSATZ("AJS-Bogen: Es werden %1 Werte je Paar erwartet.").arg(vorgabe.werte);
-        return ok;
-    }
-    weitere->assign(1, std::vector<int>(f.startnummern.size(), -1));
-    std::vector<int> *w2 = &weitere->front();
-    if (!anfrage["werte2"].toArray().isEmpty()) { // die Seite schickt im Gruppentanz []
-        if (!vorgabe.solo || vorgabe.werte < 2) {
-            *fehler = QSATZ("Ein Gruppentanz hat keinen zweiten AJS-Wert.");
-            return false;
-        }
-        const QJsonArray zweite = anfrage["werte2"].toArray();
-        if (zweite.size() != 1 || !lese(zweite[0], w2)) {
-            *fehler = QSATZ("AJS-Bogen: Anzahl oder Werte des zweiten Werts sind ungültig.");
-            return false;
-        }
-    }
-    return true;
-}
-
 DigiDienst::Antwort DigiDienst::auftrag(const QString &token, int akku, int laedt)
 {
     Antwort fehler;
@@ -1584,61 +1443,6 @@ DigiDienst::Antwort DigiDienst::auftrag(const QString &token, int akku, int laed
                              {"veranstaltungskennung", q(m_stand.veranstaltung.kennung.empty() ? m_stand.veranstaltung.datumVon : m_stand.veranstaltung.kennung)}, // unterscheidet liegen gebliebene Bögen früherer Turniere
                              {"vorgabe", vorgabe(wrId)}, // nur diese Runde zeigt das Gerät; die übrigen braucht es zum Nachsenden und für die Prüfsumme
                              {"runden", rundenFuerGeraet(m_stand, wrId, s->geraet, uhr)}}};
-}
-
-bool DigiDienst::lesePunkte(const DigiFreigabe &f, const QJsonObject &anfrage, const std::vector<std::string> &gebiete,
-                            std::vector<std::vector<int>> *punkte) const
-{
-    punkte->clear();
-    // Vor einer neuen Losung der WR-Gruppen erfasst: andere Gebiete, die Punkte gelten nicht mehr.
-    const QJsonArray namen = anfrage["gebiete"].toArray();
-    std::vector<std::string> erfasst;
-    for (const QJsonValue &n : namen)
-        erfasst.push_back(n.toString().toStdString());
-    if (gebiete.empty() || erfasst != gebiete)
-        return true;
-    bool ok = true;
-    for (const QJsonValue &z : anfrage["punkte"].toArray())
-        punkte->push_back(zahlenAusJson(z, &ok));
-    if (punkte->empty())
-        return ok;
-    const Turnier *t = findeTurnier(m_stand.veranstaltung, f.turnierId);
-    std::vector<bool> null;
-    for (const std::string &g : gebiete)
-        null.push_back(t && nullErlaubt(g, *t, regelnDesTurniers(m_stand.veranstaltung, *t)));
-    return ok && punkteGueltig(*punkte, null, static_cast<int>(f.startnummern.size()));
-}
-
-bool DigiDienst::leseWerte(const DigiFreigabe &f, const QJsonObject &anfrage, std::vector<std::vector<int>> *werte,
-                           QString *fehler) const
-{
-    const QJsonArray taenze = anfrage["werte"].toArray();
-    const int n = static_cast<int>(f.startnummern.size());
-    const bool endrunde = istEndrunde(m_stand.veranstaltung, f);
-    if (taenze.size() != static_cast<int>(f.taenze.size())) {
-        *fehler = QSATZ("Anzahl der Tänze passt nicht.");
-        return false;
-    }
-    werte->clear();
-    for (const QJsonValue &tv : taenze) {
-        const QJsonArray zeile = tv.toArray();
-        if (zeile.size() != n) {
-            *fehler = starterSatz(m_stand.veranstaltung, findeTurnier(m_stand.veranstaltung, f.turnierId),
-                                  QSATZ("Anzahl der Paare passt nicht."));
-            return false;
-        }
-        std::vector<int> z;
-        for (const QJsonValue &w : zeile) {
-            const int x = w.toInt(-1);
-            if (!w.isDouble() || x < 0 || x > (endrunde ? n : 1)) {
-                *fehler = QSATZ("Ungültiger Wert.");
-                return false;
-            }
-            z.push_back(x);
-        }
-        werte->push_back(std::move(z));
-    }
-    return true;
 }
 
 DigiDienst::Antwort DigiDienst::oeffneFilmVon(const QString &token, const QJsonObject &anfrage)
@@ -1692,151 +1496,11 @@ DigiDienst::Antwort DigiDienst::speichereEntwurf(const QString &token, const QSt
     return sendeAb(token, freigabeId, a);
 }
 
-// R4-WT-2: Abgabe von vor der Freigabe zur Korrektur (die Quittung ging verloren). „abgesendet“ kennt auch ein älteres
-// Programm am Gerät: Es sendet nicht weiter und öffnet den Bogen beim nächsten Abgleich.
-static bool alteAbgabe(const DigiBogen *b, int revision, bool nurEntwurf)
-{
-    return b && !nurEntwurf && b->korrektur && revision < b->revision;
-}
-
-DigiDienst::Antwort DigiDienst::sendeAbAjs(Sitzung &s, const DigiFreigabe &f, const QJsonObject &anfrage, bool nurEntwurf)
-{
-    std::vector<int> w1;
-    std::vector<std::vector<int>> weitere; // AJS 3.0 eine Zeile, AJS 24 keine bis drei, Vorträge bis zu vier
-    QString text;
-    if (!leseAjsWerte(f, s.wertungsrichterId, anfrage, &w1, &weitere, &text))
-        return fehlerAntwort(422, "werte_ungueltig", text);
-    const int tanz = f.tanz;
-    const Schluessel schluessel{f.turnierId, f.rundenIndex, s.wertungsrichterId, tanz};
-    auto it = m_stand.boegen.find(schluessel);
-    const int revision = anfrage["revision"].toInt();
-    if (it != m_stand.boegen.end() && it->second.abgesendet) {
-        if (!nurEntwurf && it->second.werte.size() == 1 && it->second.werte[0] == w1 && it->second.werte2 == weitere)
-            return {200, QJsonObject{{"abgesendet", true}, {"wiederholt", true}, {"revision", it->second.revision},
-                                     {"pruefsumme", it->second.pruefsumme}, {"kurz", kurzePruefsumme(it->second.pruefsumme)},
-                                     {"wdsf", it->second.wdsfPruefsumme}}};
-        return fehlerAntwort(409, "abgesendet", QSATZ("Die Wertung ist abgesendet. Änderungen nur nach Freigabe am Turnierrechner."));
-    }
-    if (nurEntwurf && it != m_stand.boegen.end() && revision <= it->second.revision)
-        return {200, QJsonObject{{"revision", it->second.revision}, {"veraltet", true}}};
-    if (it != m_stand.boegen.end() && anfrage.contains("verworfen") && anfrage["verworfen"].toInt() < it->second.verworfen)
-        return fehlerAntwort(409, "entwurf_verworfen", QSATZ("Der Entwurf wurde am Turnierrechner verworfen."));
-    if (alteAbgabe(it == m_stand.boegen.end() ? nullptr : &it->second, revision, nurEntwurf))
-        return fehlerAntwort(409, "abgesendet", QSATZ("Die Wertung ist abgesendet. Änderungen nur nach Freigabe am Turnierrechner."));
-    bool gueltig = true;
-    std::vector<int> fest = zahlenAusJson(anfrage["fest"], &gueltig);
-    std::vector<std::vector<int>> unterschrift;
-    if (!gueltig || (!fest.empty() && fest.size() != f.startnummern.size()) || !leseUnterschrift(anfrage, &unterschrift))
-        return fehlerAntwort(422, "werte_ungueltig", QSATZ("Bestätigung oder Unterschrift ist ungültig."));
-    // AJS 24: Bestätigt heißt dort nur „gewertet“. Die Werte des Tanzes stehen zueinander, deshalb bleiben sie bis zum Absenden änderbar.
-    const bool aenderbar = ajsVorgabe(m_stand.veranstaltung, f, s.wertungsrichterId).skating;
-    if (!aenderbar && it != m_stand.boegen.end() && it->second.fest.size() == f.startnummern.size() && it->second.werte.size() == 1
-        && it->second.werte2.size() == weitere.size()) {
-        const DigiBogen &alt = it->second;
-        fest.resize(f.startnummern.size());
-        for (std::size_t i = 0; i < fest.size(); ++i) {
-            if (!alt.fest[i])
-                continue;
-            if (alt.werte[0][i] != w1[i] || std::any_of(weitere.begin(), weitere.end(), [&, k = std::size_t(0)](const std::vector<int> &z) mutable {
-                    const std::vector<int> &vorher = alt.werte2[k++];
-                    return i >= vorher.size() || i >= z.size() || vorher[i] != z[i];
-                }))
-                return fehlerAntwort(409, "tanz_bestaetigt", QSATZ("Bestätigte Wertungen sind fest. Änderungen nur nach Freigabe am Turnierrechner."));
-            fest[i] = 1;
-        }
-    }
-    if (!nurEntwurf) {
-        const Runde *r = findeRunde(m_stand.veranstaltung, f);
-        DigiBogen probe;
-        if (it != m_stand.boegen.end())
-            probe = it->second;
-        probe.startnummern = f.startnummern;
-        probe.werte = {w1};
-        probe.werte2 = weitere;
-        probe.wertungsrichterId = s.wertungsrichterId;
-        const int fehlend = fehlendeAjsWerte(m_stand.veranstaltung, f, probe);
-        if (fehlend > 0) {
-            QJsonArray meldungen;
-            meldungen.append(QSATZ("%1 Werte fehlen.").arg(fehlend));
-            DigiDienst::Antwort a = fehlerAntwort(422, "unvollstaendig", QSATZ("Der AJS-Bogen ist noch nicht vollständig."));
-            a.inhalt["meldungen"] = meldungen;
-            return a;
-        }
-        if (const QStringList unklar = unklareAjsWerte(m_stand.veranstaltung, f, s.wertungsrichterId, w1, weitere); !unklar.isEmpty()) {
-            DigiDienst::Antwort a = fehlerAntwort(422, "unklar", unklar.front());
-            a.inhalt["meldungen"] = QJsonArray::fromStringList(unklar);
-            return a;
-        }
-        if (r && it != m_stand.boegen.end() && it->second.abgesendet == false && ajsBogenStehtImModell(*r, it->second))
-            return fehlerAntwort(409, "runde_geaendert", QSATZ("Die Wertung wurde am Turnierrechner bereits manuell erfasst."));
-        if (pruefeAbgabe) {
-            const QString grund = pruefeAbgabe(f, s.wertungsrichterId);
-            if (!grund.isEmpty())
-                return fehlerAntwort(409, "runde_geaendert", grund);
-        }
-    }
-    if (it == m_stand.boegen.end())
-        it = m_stand.boegen.emplace(schluessel, DigiBogen{}).first;
-    DigiBogen &b = it->second;
-    const DigiBogen vorher = b;
-    b.freigabeId = f.id;
-    b.turnierId = f.turnierId;
-    b.rundenIndex = f.rundenIndex;
-    b.wertungsrichterId = s.wertungsrichterId;
-    b.startnummern = f.startnummern;
-    b.taenze = f.taenze;
-    b.tanz = tanz;
-    b.ajsAbdruck = f.ajsAbdruck;
-    b.werte = {w1};
-    b.werte2 = weitere;
-    b.fest = fest;
-    b.revision = std::max(b.revision, revision);
-    b.zeitpunkt = jetzt();
-    b.geraet = s.geraet;
-    if (nurEntwurf) {
-        protokolliere(QStringLiteral("entwurf"), QSATZ("%1, %2: AJS-Entwurf Rev. %3").arg(rundenText(f.turnierId, f.rundenIndex), wrText(s.wertungsrichterId)).arg(b.revision),
-                      rundenDaten(f.turnierId, f.rundenIndex, f.id));
-        geaendert();
-        emit entwurfGeaendert(b.turnierId, b.rundenIndex, b.wertungsrichterId, tanz);
-        return {200, QJsonObject{{"revision", b.revision}, {"fertig", fehlendeAjsWerte(m_stand.veranstaltung, f, b) == 0}, {"fehlend", fehlendeAjsWerte(m_stand.veranstaltung, f, b)}}};
-    }
-    b.abgesendet = true;
-    const bool korrektur = b.korrektur;
-    b.korrektur = false;
-    b.unterschrift = unterschrift;
-    const int wdsf = wdsfPruefsummeDerRunde(m_stand, f, s.wertungsrichterId);
-    for (auto &[k, bogen] : m_stand.boegen)
-        if (bogen.turnierId == f.turnierId && bogen.rundenIndex == f.rundenIndex && bogen.wertungsrichterId == s.wertungsrichterId)
-            bogen.wdsfPruefsumme = wdsf; // Prüfsumme der ganzen Runde
-    const QJsonObject bogenJson = ajsBogenJson(b);
-    b.pruefsumme = pruefsummeUeber(bogenJson);
-    if (!sichereAbgabe(b, vorher))
-        return fehlerAntwort(503, "nicht_gespeichert", QSATZ("Der Turnierrechner kann die Wertung nicht speichern."));
-    QJsonObject d = rundenDaten(f.turnierId, f.rundenIndex, f.id);
-    d["wertungsrichterId"] = s.wertungsrichterId;
-    d["tanz"] = tanz;
-    d["bogen"] = bogenJson;
-    d["pruefsumme"] = b.pruefsumme;
-    d["kurz"] = kurzePruefsumme(b.pruefsumme); // die der WDSF steht nur verschlüsselt in der Ablage
-    d["unterschrieben"] = !b.unterschrift.empty();
-    protokolliere(korrektur ? QStringLiteral("ajs_korrektur") : QStringLiteral("ajs_absendung"),
-                  QSATZ("%1, %2: AJS-Bogen für Tanz %3 Rev. %4 – Prüfsumme %5")
-                      .arg(rundenText(f.turnierId, f.rundenIndex), wrText(s.wertungsrichterId)).arg(tanz + 1).arg(b.revision)
-                      .arg(kurzePruefsumme(b.pruefsumme)), d);
-    m_handstand.erase({b.turnierId, b.rundenIndex, b.wertungsrichterId, tanz});
-    trageBogenEin(m_stand.veranstaltung, b);
-    emit bogenAbgesendet(b.turnierId, b.rundenIndex, b.wertungsrichterId, tanz);
-    emit statusGeaendert();
-    return {200, QJsonObject{{"abgesendet", true}, {"revision", b.revision}, {"fertig", true},
-                             {"pruefsumme", b.pruefsumme}, {"kurz", kurzePruefsumme(b.pruefsumme)},
-                             {"wdsf", b.wdsfPruefsumme}}};
-}
-
 DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &freigabeId, const QJsonObject &anfrage)
 {
     const bool nurEntwurf = anfrage["_entwurf"].toBool(); // nur intern über speichereEntwurf gesetzt
     Antwort fehler;
-    Sitzung *s = sitzung(token, &fehler);
+    const Sitzung *s = sitzung(token, &fehler);
     if (!s)
         return fehler;
     const int wrId = s->wertungsrichterId;
@@ -1849,306 +1513,143 @@ DigiDienst::Antwort DigiDienst::sendeAb(const QString &token, const QString &fre
         return fehlerAntwort(403, "fremde_spalte", QSATZ("Es kann nur die eigene Wertung abgegeben werden."));
     if (!f->passt)
         return fehlerAntwort(409, "runde_geaendert", QSATZ("Die Runde wurde am Turnierrechner geändert."));
-    if (istAjs(*f))
-        return sendeAbAjs(*s, *f, anfrage, nurEntwurf);
 
-    std::vector<std::vector<int>> werte;
-    QString text;
-    if (!leseWerte(*f, anfrage, &werte, &text))
-        return fehlerAntwort(422, "werte_ungueltig", text);
-    const std::vector<std::string> punktgebiete = gebieteVon(m_stand.veranstaltung, *f, wrId);
-    std::vector<std::vector<int>> punkte;
-    if (!lesePunkte(*f, anfrage, punktgebiete, &punkte))
-        return fehlerAntwort(422, "werte_ungueltig", QSATZ("Ungültiger Wert."));
-    const Schluessel schluessel{f->turnierId, f->rundenIndex, wrId, -1};
-    auto it = m_stand.boegen.find(schluessel);
-    std::vector<std::vector<int>> lifts = it != m_stand.boegen.end() ? it->second.lifts : std::vector<std::vector<int>>{};
-    if (!leseLifts(*f, anfrage, &lifts))
-        return fehlerAntwort(422, "werte_ungueltig", QSATZ("Ungültiger Wert."));
-    // „L“ steht an der Stelle des Kreuzes (F I 6.7.2: „so gibt er in seiner Wertung ein L“).
-    for (std::size_t i = 0; i < werte.size(); ++i)
-        for (int nr : liftsImTanz(lifts, i))
-            if (const int s = spalte(f->startnummern, nr); s >= 0)
-                werte[i][static_cast<std::size_t>(s)] = 0;
-    // Endrunde: Wer den Tanz nicht mehr tanzt (F I 6.7.5) oder ein „L“ hat (6.7.2), bekommt keinen Platz; die übrigen teilen sich 1 bis n.
-    std::vector<int> paareImTanz(werte.size(), static_cast<int>(f->startnummern.size()));
-    if (istEndrunde(m_stand.veranstaltung, *f))
-        if (const Runde *lr = findeRunde(m_stand.veranstaltung, *f))
-            for (std::size_t i = 0; i < werte.size(); ++i) {
-                std::set<int> ohne = ausgefalleneImTanz(*lr, static_cast<int>(i));
-                for (int nr : liftsImTanz(lifts, i))
-                    ohne.insert(nr);
-                for (int nr : ohne)
-                    if (const int s = spalte(f->startnummern, nr); s >= 0) {
-                        werte[i][static_cast<std::size_t>(s)] = 0;
-                        --paareImTanz[i];
-                    }
-            }
-
-    if (it != m_stand.boegen.end() && it->second.abgesendet) {
-        if (!nurEntwurf && it->second.werte == werte && it->second.lifts == lifts)
-            return {200, QJsonObject{{"abgesendet", true}, {"wiederholt", true}, {"revision", it->second.revision},
-                                     {"wdsf", it->second.wdsfPruefsumme}}};
-        return fehlerAntwort(409, "abgesendet",
-                             QSATZ("Die Wertung ist abgesendet. Änderungen nur nach Freigabe am Turnierrechner."));
-    }
-    const int revision = anfrage["revision"].toInt();
-    if (nurEntwurf && it != m_stand.boegen.end() && revision <= it->second.revision)
-        return {200, QJsonObject{{"revision", it->second.revision}, {"veraltet", true}}};
-
-    if (it != m_stand.boegen.end() && anfrage.contains("verworfen") && anfrage["verworfen"].toInt() < it->second.verworfen)
-        return fehlerAntwort(409, "entwurf_verworfen", QSATZ("Der Entwurf wurde am Turnierrechner verworfen."));
-    if (alteAbgabe(it == m_stand.boegen.end() ? nullptr : &it->second, revision, nurEntwurf))
-        return fehlerAntwort(409, "abgesendet", QSATZ("Die Wertung ist abgesendet. Änderungen nur nach Freigabe am Turnierrechner."));
-    bool gueltig = true;
-    std::vector<int> fest = zahlenAusJson(anfrage["fest"], &gueltig);
-    std::vector<std::vector<int>> unterschrift;
-    if (!gueltig || (!fest.empty() && fest.size() != f->taenze.size()) || !leseUnterschrift(anfrage, &unterschrift))
-        return fehlerAntwort(422, "werte_ungueltig", QSATZ("Bestätigung oder Unterschrift ist ungültig."));
-    if (it != m_stand.boegen.end() && it->second.freigabeId == f->id && it->second.fest.size() == f->taenze.size()
-        && it->second.werte.size() == werte.size()) {
-        const DigiBogen &alt = it->second;
-        fest.resize(f->taenze.size());
-        for (std::size_t i = 0; i < fest.size(); ++i) {
-            if (!alt.fest[i] || alt.fest[i] != festStand(m_stand.veranstaltung, *f, static_cast<int>(i)))
-                continue; // offen, oder Vorgabe/Ausfälle haben sich seither geändert
-            if (alt.werte[i] != werte[i] || liftsImTanz(alt.lifts, i) != liftsImTanz(lifts, i) || (!punkte.empty() && alt.gebiete == punktgebiete && alt.punkte != punkte))
-                return fehlerAntwort(409, "tanz_bestaetigt", QSATZ("Bestätigte Wertungen sind fest. Änderungen nur nach Freigabe am Turnierrechner."));
-            fest[i] = alt.fest[i];
-        }
-    }
-
-    // Battle: In jeder Paarung bekommt nur einer das Kreuz. Geräte ohne diese Regel dürfen so weder bestätigen noch absenden.
-    QJsonArray beide;
-    const Turnier *bt = nullptr;
-    if (const Runde *br = findeRunde(m_stand.veranstaltung, f->turnierId, f->rundenIndex, &bt); br && br->begegnungen && !istEndrunde(m_stand.veranstaltung, *f) && !br->auslosung.gruppen.empty())
-        for (std::size_t i = 0; i < werte.size(); ++i) {
-            const std::set<int> weg = ausgefalleneImTanz(*br, static_cast<int>(i));
-            for (const std::vector<int> &p : br->auslosung.gruppen[std::min(i, br->auslosung.gruppen.size() - 1)]) {
-                int kreuze = 0;
-                for (int nr : p)
-                    if (const int s = spalte(f->startnummern, nr); s >= 0 && !weg.count(nr))
-                        kreuze += werte[i][static_cast<std::size_t>(s)] == 1;
-                if (kreuze > 1) {
-                    beide.append(QSATZ("Nr. %1 gegen Nr. %2: nur einer bekommt das Kreuz.").arg(p.front()).arg(p.back()));
-                    if (i < fest.size())
-                        fest[i] = 0;
-                }
-            }
-        }
-    if (!nurEntwurf && !beide.isEmpty()) {
-        Antwort a = fehlerAntwort(422, "kreuzzahl", QSATZ("In jeder Begegnung bekommt genau einer das Kreuz."));
-        a.inhalt["meldungen"] = beide;
-        return a;
-    }
-
-    bool warnung = false;
-    if (!nurEntwurf) {
-        QJsonArray meldungen;
-        const int vorgabe = kreuzvorgabe(m_stand.veranstaltung, *f);
-        bool plaetzeFalsch = false;
-        for (std::size_t i = 0; i < werte.size(); ++i) {
-            const QString tanz = q(f->taenze[i]);
-            const int n = paareImTanz[i];
-            if (istEndrunde(m_stand.veranstaltung, *f)) {
-                // Haben mehrere aufgehört zu tanzen, bekommen sie alle den letzten Platz, die übrigen 1 bis n ohne Lücke (WDSF 7.20, TSO F I 6.7.5).
-                // Gerechnet wird erst, wenn die Turnierleitung den Ausfall einträgt.
-                const int mitL = static_cast<int>(liftsImTanz(lifts, i).size()); // ohne Ausgefallene, siehe leseLifts()
-                const int letzter = letzterPlatz(n, mitL, static_cast<int>(f->startnummern.size()));
-                if (const int k = mehrereLetzte(werte[i], n, mitL, letzter); k > 0) {
-                    meldungen.append((mitL > 0 ? QSATZ("%1: Platz %2 für %3 Paare, Lift mitgezählt: ohne Lift nur, wer aufgehört hat zu tanzen.")
-                                               : QSATZ("%1: Platz %2 für %3 Paare, die aufgehört haben zu tanzen.")).arg(tanz).arg(letzter).arg(k));
-                    continue;
-                }
-                const int hinten = mitL > 0 ? static_cast<int>(std::count(werte[i].begin(), werte[i].end(), letzter)) : 0;
-                const auto vorher = meldungen.size();
-                for (int x : werte[i])
-                    if (x > n && x != letzter)
-                        meldungen.append(QSATZ("%1: Platz %2 gibt es nicht, nur 1 bis %3.").arg(tanz).arg(x).arg(n));
-                for (int platz = 1; platz <= n; ++platz) {
-                    const auto k = std::count(werte[i].begin(), werte[i].end(), platz);
-                    if (k > 1 || (k == 0 && platz <= std::max(1, n - hinten)))
-                        meldungen.append(k == 0 ? QSATZ("%1: Platz %2 fehlt.").arg(tanz).arg(platz)
-                                                : QSATZ("%1: Platz %2 ist %3-mal vergeben.").arg(tanz).arg(platz).arg(k));
-                }
-                plaetzeFalsch = plaetzeFalsch || meldungen.size() > vorher;
-            } else if (vorgabe > 0) {
-                const auto k = std::count(werte[i].begin(), werte[i].end(), 1);
-                if (k != vorgabe)
-                    meldungen.append(QSATZ("%1: %2 statt %3 Kreuze.").arg(tanz).arg(k).arg(vorgabe));
-            }
-        }
-        if (plaetzeFalsch) {
-            Antwort a = fehlerAntwort(422, "plaetze", QSATZ("Jeder Platz muss je Tanz genau einmal vergeben sein."));
-            a.inhalt["meldungen"] = meldungen;
-            return a;
-        }
-        if (!meldungen.isEmpty() && kreuzzahlFest(m_stand.veranstaltung, *f)) {
-            Antwort a = fehlerAntwort(422, "kreuzzahl", QSATZ("Bei diesem Turnier muss die Kreuzzahl genau stimmen."));
-            a.inhalt["meldungen"] = meldungen;
-            return a;
-        }
-        // DTV-Zertifizierung 1.9.2: Kreuze (Plätze) gegen die Summen über die Wertungsgebiete.
-        const bool kreuzzahl = !meldungen.isEmpty();
-        // Digi-Apps ohne Punkteingabe schicken „gebiete“ nicht mit: Den Hinweis bekommt dann nur die Turnierleitung (rundenstand).
-        if (anfrage.contains("gebiete"))
-            for (const QString &s : punktBefunde(m_stand.veranstaltung, *f, punktgebiete, punkte, werte[0]))
-                meldungen.append(s);
-        // Wer schon nicht angetreten ist, kann kein Kreuz bekommen haben: verrutscht oder verzählt. Fällt ein Paar erst später
-        // aus, bleibt der Zettel, wie er abgegeben ist.
-        bool nichtDa = false;
-        if (const Runde *kr = istEndrunde(m_stand.veranstaltung, *f) ? nullptr : findeRunde(m_stand.veranstaltung, *f))
-            for (const Rundenausfall &a : kr->ausfaelle)
-                if (const int s = spalte(f->startnummern, a.startnummer); a.art != Ausfallart::Disqualifikation && a.abTanz <= 0 && s >= 0)
-                    if (const auto k = std::count_if(werte.begin(), werte.end(), [s](const std::vector<int> &z) { return z[static_cast<std::size_t>(s)] == 1; }); k > 0) {
-                        meldungen.append(k == 1 ? QSATZ("Nr. %1 tanzt in dieser Runde nicht. Das Kreuz dafür zählt im Ergebnis nicht.").arg(a.startnummer)
-                                                : QSATZ("Nr. %1 tanzt in dieser Runde nicht. %2 Kreuze dafür zählen im Ergebnis nicht.").arg(a.startnummer).arg(k));
-                        nichtDa = true;
-                    }
-        if (!meldungen.isEmpty() && !anfrage["bestaetigt"].toBool()) {
-            Antwort a = fehlerAntwort(409, "warnung", kreuzzahl && istEndrunde(m_stand.veranstaltung, *f) ? QSATZ("Mehrere Paare auf dem letzten Platz.")
-                                                      : kreuzzahl ? QSATZ("Kreuzzahl weicht von der Vorgabe ab.")
-                                                      : nichtDa ? QSATZ("Kreuz für ein Paar, das nicht tanzt.")
-                                                                : QSATZ("Die Wertung passt nicht zu den Punkten."));
-            a.inhalt["warnungen"] = meldungen;
-            return a;
-        }
-        warnung = !meldungen.isEmpty();
-    }
-
-    if (!nurEntwurf && pruefeAbgabe) {
-        const QString grund = pruefeAbgabe(*f, wrId);
-        if (!grund.isEmpty())
+    DigiEingabe e;
+    if (const auto a = istAjs(*f) ? pruefeAjsEingabe(m_stand, *f, wrId, anfrage, nurEntwurf, &e) : pruefeEingabe(m_stand, *f, wrId, anfrage, nurEntwurf, &e))
+        return *a;
+    if (!nurEntwurf && pruefeAbgabe)
+        if (const QString grund = pruefeAbgabe(*f, wrId); !grund.isEmpty())
             return fehlerAntwort(409, "runde_geaendert", grund);
-    }
-    if (it == m_stand.boegen.end())
-        it = m_stand.boegen.emplace(schluessel, DigiBogen{}).first;
-    DigiBogen &b = it->second;
-    const bool gleicheForm = b.freigabeId == f->id && b.werte.size() == f->taenze.size()
-                             && std::all_of(b.werte.begin(), b.werte.end(), [&](const std::vector<int> &z) {
-                                    return z.size() == f->startnummern.size();
-                                });
-    const int fertigVorher = gleicheForm ? fertigeTaenze(m_stand.veranstaltung, *f, b.werte, b.lifts) : -1;
-    // Änderung je Zelle für das Protokoll: Tanz, Startnummer, alt → neu.
-    QJsonArray aenderungen;
-    int gesetzt = 0;
-    for (std::size_t i = 0; i < werte.size(); ++i)
-        for (std::size_t s2 = 0; s2 < werte[i].size(); ++s2) {
-            const int alt = gleicheForm ? b.werte[i][s2] : 0;
-            gesetzt += werte[i][s2] != 0;
-            if (alt != werte[i][s2])
-                aenderungen.append(QJsonObject{{"tanz", q(f->taenze[i])},
-                                               {"startnummer", f->startnummern[s2]},
-                                               {"alt", alt},
-                                               {"neu", werte[i][s2]}});
-            const int nr = f->startnummern[s2];
-            const auto hat = [nr](const std::vector<int> &l) { return std::count(l.begin(), l.end(), nr) > 0; };
-            if (const bool lift = hat(liftsImTanz(lifts, i)); lift != hat(liftsImTanz(b.lifts, i)))
-                aenderungen.append(QJsonObject{{"tanz", q(f->taenze[i])}, {"startnummer", nr}, {"lift", lift}});
-        }
-    const DigiBogen vorher = b;
-    b.freigabeId = f->id;
-    b.turnierId = f->turnierId;
-    b.rundenIndex = f->rundenIndex;
-    b.wertungsrichterId = wrId;
-    b.startnummern = f->startnummern;
-    b.taenze = f->taenze;
-    b.werte = werte;
-    b.gebiete = punkte.empty() ? std::vector<std::string>{} : punktgebiete;
-    b.punkte = punkte;
-    b.lifts = lifts;
-    b.fest = fest;
-    b.revision = std::max(b.revision, revision);
+    return istAjs(*f) ? bucheAjs(*s, *f, e, nurEntwurf) : buche(*s, *f, e, nurEntwurf);
+}
+
+DigiBogen &DigiDienst::uebernimm(const Sitzung &s, const DigiFreigabe &f, const DigiEingabe &e)
+{
+    DigiBogen &b = m_stand.boegen[{f.turnierId, f.rundenIndex, s.wertungsrichterId, f.tanz}];
+    b.freigabeId = f.id;
+    b.turnierId = f.turnierId;
+    b.rundenIndex = f.rundenIndex;
+    b.wertungsrichterId = s.wertungsrichterId;
+    b.startnummern = f.startnummern;
+    b.taenze = f.taenze;
+    b.werte = e.werte;
+    b.fest = e.fest;
+    b.revision = std::max(b.revision, e.revision);
     b.zeitpunkt = jetzt();
-    b.geraet = s->geraet;
-    const int fertig = fertigeTaenze(m_stand.veranstaltung, *f, werte, lifts);
-    QJsonObject d = rundenDaten(f->turnierId, f->rundenIndex, f->id);
+    b.geraet = s.geraet;
+    return b;
+}
+
+DigiDienst::Antwort DigiDienst::bucheAjs(const Sitzung &s, const DigiFreigabe &f, const DigiEingabe &e, bool nurEntwurf)
+{
+    const int wrId = s.wertungsrichterId;
+    const DigiBogen *alt = bogen(f.turnierId, f.rundenIndex, wrId, f.tanz);
+    const DigiBogen vorher = alt ? *alt : DigiBogen{};
+    DigiBogen &b = uebernimm(s, f, e);
+    b.tanz = f.tanz;
+    b.ajsAbdruck = f.ajsAbdruck;
+    b.werte2 = e.werte2;
+    QJsonObject d = rundenDaten(f.turnierId, f.rundenIndex, f.id);
+    if (nurEntwurf) {
+        protokolliere(QStringLiteral("entwurf"), QSATZ("%1, %2: AJS-Entwurf Rev. %3").arg(rundenText(f.turnierId, f.rundenIndex), wrText(wrId)).arg(b.revision), d);
+        geaendert();
+        emit entwurfGeaendert(b.turnierId, b.rundenIndex, b.wertungsrichterId, f.tanz);
+        const int fehlend = fehlendeAjsWerte(m_stand.veranstaltung, f, b);
+        return {200, QJsonObject{{"revision", b.revision}, {"fertig", fehlend == 0}, {"fehlend", fehlend}}};
+    }
+    b.abgesendet = true;
+    const bool korrektur = b.korrektur;
+    b.korrektur = false;
+    b.unterschrift = e.unterschrift;
+    const int wdsf = wdsfPruefsummeDerRunde(m_stand, f, wrId);
+    for (auto &[k, bogen] : m_stand.boegen)
+        if (bogen.turnierId == f.turnierId && bogen.rundenIndex == f.rundenIndex && bogen.wertungsrichterId == wrId)
+            bogen.wdsfPruefsumme = wdsf; // Prüfsumme der ganzen Runde
+    const QJsonObject bogenJson = ajsBogenJson(b);
+    b.pruefsumme = pruefsummeUeber(bogenJson);
+    if (!sichereAbgabe(b, vorher))
+        return fehlerAntwort(503, "nicht_gespeichert", QSATZ("Der Turnierrechner kann die Wertung nicht speichern."));
     d["wertungsrichterId"] = wrId;
-    d["geraet"] = s->geraet;
-    d["adresse"] = s->adresse;
+    d["tanz"] = f.tanz;
+    d["bogen"] = bogenJson;
+    d["pruefsumme"] = b.pruefsumme;
+    d["kurz"] = kurzePruefsumme(b.pruefsumme); // die der WDSF steht nur verschlüsselt in der Ablage
+    d["unterschrieben"] = !b.unterschrift.empty();
+    protokolliere(korrektur ? QStringLiteral("ajs_korrektur") : QStringLiteral("ajs_absendung"),
+                  QSATZ("%1, %2: AJS-Bogen für Tanz %3 Rev. %4 – Prüfsumme %5")
+                      .arg(rundenText(f.turnierId, f.rundenIndex), wrText(wrId)).arg(f.tanz + 1).arg(b.revision)
+                      .arg(kurzePruefsumme(b.pruefsumme)), d);
+    const QJsonObject antwort{{"abgesendet", true}, {"revision", b.revision}, {"fertig", true},
+                              {"pruefsumme", b.pruefsumme}, {"kurz", kurzePruefsumme(b.pruefsumme)}, {"wdsf", b.wdsfPruefsumme}};
+    meldeAbgabe(b);
+    return {200, antwort};
+}
+
+DigiDienst::Antwort DigiDienst::buche(const Sitzung &s, const DigiFreigabe &f, const DigiEingabe &e, bool nurEntwurf)
+{
+    const int wrId = s.wertungsrichterId;
+    const DigiBogen *alt = bogen(f.turnierId, f.rundenIndex, wrId);
+    const DigiBogen vorher = alt ? *alt : DigiBogen{};
+    const DigiAenderungen neu = aenderungen(m_stand.veranstaltung, f, vorher, e);
+    DigiBogen &b = uebernimm(s, f, e);
+    b.gebiete = e.punkte.empty() ? std::vector<std::string>{} : e.gebiete;
+    b.punkte = e.punkte;
+    b.lifts = e.lifts;
+    const int fertig = fertigeTaenze(m_stand.veranstaltung, f, b.werte, b.lifts);
+    QJsonObject d = rundenDaten(f.turnierId, f.rundenIndex, f.id);
+    d["wertungsrichterId"] = wrId;
+    d["geraet"] = s.geraet;
+    d["adresse"] = s.adresse;
     d["revision"] = b.revision;
-    d["gesetzt"] = gesetzt;
-    d["aenderungen"] = aenderungen;
-    const auto zellen = [&] {
-        QStringList teile;
-        for (const QJsonValue &a : std::as_const(aenderungen)) {
-            const QJsonObject o = a.toObject();
-            if (o.contains("lift")) {
-                teile << (o["lift"].toBool() ? QSATZ("%1 Nr. %2: L") : QSATZ("%1 Nr. %2: L zurückgenommen")).arg(o["tanz"].toString()).arg(o["startnummer"].toInt());
-                continue;
-            }
-            teile << QSATZ("%1 Nr. %2: %3→%4")
-                         .arg(o["tanz"].toString())
-                         .arg(o["startnummer"].toInt())
-                         .arg(o["alt"].toInt())
-                         .arg(o["neu"].toInt());
-        }
-        return teile.isEmpty() ? QSATZ("keine Zelle geändert") : teile.join(QStringLiteral(", "));
-    };
+    d["gesetzt"] = neu.gesetzt;
+    d["aenderungen"] = neu.zellen;
     if (nurEntwurf) {
         protokolliere(QStringLiteral("entwurf"), QSATZ("%1, %2: Entwurf Rev. %3, %4 Werte gesetzt – %5")
-                                                     .arg(rundenText(f->turnierId, f->rundenIndex), wrText(wrId))
+                                                     .arg(rundenText(f.turnierId, f.rundenIndex), wrText(wrId))
                                                      .arg(b.revision)
-                                                     .arg(gesetzt)
-                                                     .arg(zellen()),
+                                                     .arg(neu.gesetzt)
+                                                     .arg(zellenText(neu.zellen)),
                       d);
         geaendert();
         emit entwurfGeaendert(b.turnierId, b.rundenIndex, wrId, b.tanz);
-        if (fertig != fertigVorher)
+        if (fertig != neu.fertigVorher)
             emit statusGeaendert();
         return {200, QJsonObject{{"revision", b.revision}, {"fertig", fertig}}}; // warum ein Tanz offen bleibt, sagt das Absenden
     }
     b.abgesendet = true;
-    b.warnungBestaetigt = warnung;
-    b.unterschrift = unterschrift;
-    b.wdsfPruefsumme = wdsfPruefsummeDerRunde(m_stand, *f, wrId);
+    b.warnungBestaetigt = e.warnung;
+    b.unterschrift = e.unterschrift;
+    b.wdsfPruefsumme = wdsfPruefsummeDerRunde(m_stand, f, wrId);
     const bool korrektur = b.korrektur;
     b.korrektur = false;
     if (!sichereAbgabe(b, vorher))
         return fehlerAntwort(503, "nicht_gespeichert", QSATZ("Der Turnierrechner kann die Wertung nicht speichern."));
     // Vollständiger Bogen mit Prüfsumme über genau diese Angaben.
-    QJsonObject bogenJson{{"freigabe", b.freigabeId},
-                          {"turnierId", b.turnierId},
-                          {"runde", b.rundenIndex},
-                          {"wertungsrichterId", wrId},
-                          {"startnummern", alsJson(b.startnummern)},
-                          {"werte", alsJson(b.werte)},
-                          {"revision", b.revision}};
-    QJsonArray taenze;
-    for (const auto &tanz : b.taenze)
-        taenze.append(q(tanz));
-    bogenJson["taenze"] = taenze;
-    if (!b.punkte.empty()) { // sonst unverändert, die Prüfsumme bleibt vergleichbar
-        QJsonArray g;
-        for (const std::string &x : b.gebiete)
-            g.append(q(x));
-        bogenJson["gebiete"] = g;
-        bogenJson["punkte"] = alsJson(b.punkte);
-    }
-    if (!b.lifts.empty())
-        bogenJson["lifts"] = alsJson(b.lifts);
-    const QString pruefsumme = QStringLiteral("sha256:")
-                               + QString::fromLatin1(QCryptographicHash::hash(QJsonDocument(bogenJson).toJson(
-                                                                                  QJsonDocument::Compact),
-                                                                              QCryptographicHash::Sha256)
-                                                         .toHex());
-    d["bogen"] = bogenJson;
+    const QJsonObject inhalt = bogenJson(b);
+    const QString pruefsumme = pruefsummeUeber(inhalt);
+    d["bogen"] = inhalt;
     d["pruefsumme"] = pruefsumme;
-    d["warnungBestaetigt"] = warnung; // die Prüfsumme der WDSF steht nur verschlüsselt in der Ablage
+    d["warnungBestaetigt"] = e.warnung; // die Prüfsumme der WDSF steht nur verschlüsselt in der Ablage
     d["unterschrieben"] = !b.unterschrift.empty();
     protokolliere(korrektur ? QStringLiteral("korrektur") : QStringLiteral("absendung"),
                   QSATZ("%1, %2: %3 Rev. %4%5 – %6 – Prüfsumme %7")
-                      .arg(rundenText(f->turnierId, f->rundenIndex), wrText(wrId),
+                      .arg(rundenText(f.turnierId, f.rundenIndex), wrText(wrId),
                            korrektur ? QSATZ("Korrektur abgesendet") : QSATZ("Bogen abgesendet"))
                       .arg(b.revision)
-                      .arg(warnung ? QSATZ(" (Abweichung bestätigt)") : QString(), zellen(), pruefsumme.left(19)),
+                      .arg(e.warnung ? QSATZ(" (Abweichung bestätigt)") : QString(), zellenText(neu.zellen), pruefsumme.left(19)),
                   d);
-    const int turnierId = b.turnierId, rundenIndex = b.rundenIndex, wdsf = b.wdsfPruefsumme;
-    m_handstand.erase({turnierId, rundenIndex, wrId, -1}); // ab jetzt gilt der neue Bogen
+    const QJsonObject antwort{{"abgesendet", true}, {"revision", b.revision}, {"fertig", fertig}, {"wdsf", b.wdsfPruefsumme}};
+    meldeAbgabe(b);
+    return {200, antwort};
+}
+
+void DigiDienst::meldeAbgabe(const DigiBogen &b)
+{
+    const int turnierId = b.turnierId, rundenIndex = b.rundenIndex, wrId = b.wertungsrichterId, tanz = b.tanz;
+    m_handstand.erase({turnierId, rundenIndex, wrId, tanz}); // ab jetzt gilt der neue Bogen
     trageBogenEin(m_stand.veranstaltung, b);
-    emit bogenAbgesendet(turnierId, rundenIndex, wrId, -1);
+    emit bogenAbgesendet(turnierId, rundenIndex, wrId, tanz);
     emit statusGeaendert();
-    return {200, QJsonObject{{"abgesendet", true}, {"revision", b.revision}, {"fertig", fertig}, {"wdsf", wdsf}}};
 }
 
 } // namespace tz

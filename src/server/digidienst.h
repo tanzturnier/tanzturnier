@@ -67,6 +67,10 @@ QStringList digiAdressen(quint16 port);
 // (für Tokens und Sitzungen; auch vom Zugang der Turnierleitung genutzt).
 QString zufallsKennung(int zeichen);
 
+namespace digi {
+struct DigiEingabe;
+}
+
 class DigiDienst : public QObject {
     Q_OBJECT
 public:
@@ -335,10 +339,11 @@ private:
     QString digiText(const QString &geraet) const;
 
     qint64 jetzt() const { return m_uhr ? m_uhr() : 0; }
-    bool leseAjsWerte(const DigiFreigabe &f, int wertungsrichterId, const QJsonObject &anfrage,
-                      std::vector<int> *w1, std::vector<std::vector<int>> *weitere, QString *fehler) const;
-    Antwort sendeAbAjs(Sitzung &s, const DigiFreigabe &f, const QJsonObject &anfrage, bool nurEntwurf);
-    bool leseUnterschrift(const QJsonObject &anfrage, std::vector<std::vector<int>> *ziel) const;
+    // Geprüfte Eingabe buchen, protokollieren und melden.
+    Antwort buche(const Sitzung &s, const DigiFreigabe &f, const digi::DigiEingabe &e, bool nurEntwurf);
+    Antwort bucheAjs(const Sitzung &s, const DigiFreigabe &f, const digi::DigiEingabe &e, bool nurEntwurf);
+    DigiBogen &uebernimm(const Sitzung &s, const DigiFreigabe &f, const digi::DigiEingabe &e);
+    void meldeAbgabe(const DigiBogen &b);
     QString geraetText(int wertungsrichterId, const QString &geraet) const;
     void beendeSitzungenVon(int wertungsrichterId);
     QString zufallsToken(int bytes) const;
@@ -346,12 +351,6 @@ private:
     Sitzung *sitzung(const QString &token, Antwort *fehler);
     const DigiFreigabe *freigabe(const QString &id) const;
     void oeffneLaufendeRunden();
-    // Werte aus der Anfrage lesen und auf Form/Wertebereich prüfen.
-    bool lesePunkte(const DigiFreigabe &f, const QJsonObject &anfrage, const std::vector<std::string> &gebiete,
-                    std::vector<std::vector<int>> *punkte) const;
-    bool leseWerte(const DigiFreigabe &f, const QJsonObject &anfrage, std::vector<std::vector<int>> *werte,
-                   QString *fehler) const;
-    bool leseLifts(const DigiFreigabe &f, const QJsonObject &anfrage, std::vector<std::vector<int>> *lifts) const;
     // Ablage und Protokoll (digiablage.cpp)
     void geaendert(bool sofort = false);
     // Vor der Quittung einer Abgabe: Der Bogen muss auf der Platte liegen. Gelingt
