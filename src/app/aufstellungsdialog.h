@@ -107,9 +107,14 @@ private:
     void rufeAb(const QList<int> &starter, bool verbindlich);
     void naechsterAbruf();
     void beantworte(int starterId, const EsvErgebnis<EsvStartaufstellung> &e);
+    void uebernimmAntwort(const Starter &s, DigitaleAufstellung &a);
+    void behalteLetztenStand(const Turnier &t, const std::string &kuerzel, const std::string &meldung);
     void merke(const DigitaleAufstellung &a);
     void beendeAbruf(const QString &fehler = {});
     void bestaetigeKarte();
+    const DigitaleAufstellung *bekannteAufstellung(const Turnier &t, int starterId) const;
+    void setzeEsvKnoepfe(bool digital);
+    QStringList abrufstand(const Turnier &t, const Starter &s) const;
     void zeigeEsv();
     bool frage(const QString &text, const QString &verb);
 
