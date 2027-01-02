@@ -1077,94 +1077,119 @@ static void setzeRangfolge(AjsAuswertung &e, bool mitGleichstand = true)
     }
 }
 
-AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &nummern, int anzahlTaenze,
-                       const std::vector<Rundenausfall> &ausfaelle, int verlangt)
+namespace {
+
+using Zettelwerte = std::map<std::tuple<int, int, int>, const AjsEintrag *>; // (tanz, nr, wr) → Eintrag
+
+const AjsEintrag *eintrag(const Zettelwerte &l, int tanz, int nr, int id)
 {
-    AjsAuswertung e;
-    e.fehler = festlegungsfehler(a, verlangt);
-    const AjsRegeln &g = a.regeln;
-    const bool skating = ajsMitSkating(g), noten = ajsNotensumme(g);
-    e.niedrigerBesser = noten;
-    if (skating)
-        e.art = verlangt < 0 ? AjsErgebnisart::Plaetze : AjsErgebnisart::Kreuze;
-    if (!e.fehler.empty())
-        return e;
-    // Schnellzugriff (tanz, nr, wr) → Eintrag
-    std::map<std::tuple<int, int, int>, const AjsEintrag *> idx;
-    for (const auto &x : a.wertungen)
-        idx[{x.tanz, x.startnummer, x.wertungsrichterId}] = &x;
-    // Ausfälle (HB 1.22): je Startnummer der erste nicht mehr gewertete Tanz.
+    const auto it = l.find({tanz, nr, id});
+    return it == l.end() ? nullptr : it->second;
+}
+
+// Ausfälle (HB 1.22): je Startnummer der erste nicht mehr gewertete Tanz.
+struct Ausfallstand {
     std::map<int, int> abTanz;
     std::set<int> dq;
+    bool gewertet(int nr, int tanz) const
+    {
+        const auto it = abTanz.find(nr);
+        return it == abTanz.end() || tanz < it->second;
+    }
+};
+
+Ausfallstand ausfallstand(const std::vector<int> &nummern, const std::vector<Rundenausfall> &ausfaelle)
+{
+    Ausfallstand s;
     for (const Rundenausfall &x : ausfaelle) {
         if (!enthaeltZahl(nummern, x.startnummer))
             continue;
         const int ab = std::max(0, x.abTanz);
-        auto it = abTanz.find(x.startnummer);
-        if (it == abTanz.end() || ab < it->second)
-            abTanz[x.startnummer] = ab;
+        auto it = s.abTanz.find(x.startnummer);
+        if (it == s.abTanz.end() || ab < it->second)
+            s.abTanz[x.startnummer] = ab;
         if (x.art == Ausfallart::Disqualifikation)
-            dq.insert(x.startnummer);
+            s.dq.insert(x.startnummer);
     }
-    auto gewertet = [&](int nr, int ti) {
-        auto it = abTanz.find(nr);
-        return it == abTanz.end() || ti < it->second;
-    };
+    return s;
+}
 
-    int fehlend = 0, nachRueckzug = 0;
-    std::string ersterFehlend;
-    std::vector<std::string> wertfehler;
-    for (int ti = 0; ti < anzahlTaenze; ++ti) {
-        const int spalten = static_cast<int>(ajsSpalten(a, ti).size());
-        for (int nr : nummern) {
-            if (!gewertet(nr, ti)) {
-                for (const auto &gr : a.gruppen)
+// Sucht auf den Zetteln fehlende, unzulässige und überzählige Wertungen.
+class Zettelpruefung
+{
+public:
+    Zettelpruefung(const AjsRunde &a, const Zettelwerte &zettel) : m_a(a), m_zettel(zettel) {}
+
+    void pruefe(const std::vector<int> &nummern, int anzahlTaenze, const Ausfallstand &ausfall)
+    {
+        for (int ti = 0; ti < anzahlTaenze; ++ti) {
+            const int spalten = static_cast<int>(ajsSpalten(m_a, ti).size());
+            for (int nr : nummern)
+                for (const auto &gr : m_a.gruppen)
                     for (int id : gr)
-                        if (idx.count({ti, nr, id}))
-                            ++nachRueckzug;
-                continue;
-            }
-            for (const auto &gr : a.gruppen)
-                for (int id : gr) {
-                    if (enthaeltZahl(a.ausgefallen, id))
-                        continue;
-                    auto it = idx.find({ti, nr, id});
-                    const AjsEintrag *x = it == idx.end() ? nullptr : it->second;
-                    std::vector<int> werte;
-                    for (int s = 0; s < spalten; ++s)
-                        werte.push_back(ajsWert(x, s));
-                    bool fehlt = false;
-                    for (int s = 0; s < spalten; ++s)
-                        fehlt = fehlt || ajsWertFehlt(werte[static_cast<std::size_t>(s)], g, s);
-                    if (fehlt) {
-                        if (fehlend++ == 0)
-                            ersterFehlend = satz("Tanz %1, Paar %2", ti + 1, nr);
-                        continue;
-                    }
-                    for (int s = 0; s < spalten; ++s) {
-                        const int w = werte[static_cast<std::size_t>(s)];
-                        const std::string p = w < 0 ? std::string() : pruefeAjsWert(w, g, s);
-                        if (!p.empty() && wertfehler.size() < 10)
-                            wertfehler.push_back(satz("Tanz %1, Paar %2: %3", ti + 1, nr, p));
-                    }
-                }
+                        if (!ausfall.gewertet(nr, ti))
+                            m_nachRueckzug += m_zettel.count({ti, nr, id}) > 0;
+                        else if (!enthaeltZahl(m_a.ausgefallen, id))
+                            pruefeZettel(ti, nr, id, spalten);
         }
     }
-    e.vollstaendig = fehlend == 0;
-    if (fehlend > 0)
-        e.fehler.push_back(satz("%1 Wertung(en) fehlen (zuerst %2). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den "
-                                "Wertungsrichter für diese Runde als ausgefallen markieren.",
-                                fehlend, ersterFehlend));
-    e.fehler.insert(e.fehler.end(), wertfehler.begin(), wertfehler.end());
+
+    void melde(AjsAuswertung &e) const
+    {
+        e.vollstaendig = m_fehlend == 0;
+        if (m_fehlend > 0)
+            e.fehler.push_back(satz("%1 Wertung(en) fehlen (zuerst %2). Eine fehlende Wertung zählt nicht als 0: nachtragen oder den "
+                                    "Wertungsrichter für diese Runde als ausgefallen markieren.",
+                                    m_fehlend, m_ersterFehlend));
+        e.fehler.insert(e.fehler.end(), m_wertfehler.begin(), m_wertfehler.end());
+    }
+
+    int nachRueckzug() const { return m_nachRueckzug; }
+
+private:
+    void pruefeZettel(int ti, int nr, int id, int spalten)
+    {
+        const AjsRegeln &g = m_a.regeln;
+        const AjsEintrag *x = eintrag(m_zettel, ti, nr, id);
+        bool fehlt = false;
+        for (int s = 0; s < spalten; ++s)
+            fehlt = fehlt || ajsWertFehlt(ajsWert(x, s), g, s);
+        if (fehlt) {
+            if (m_fehlend++ == 0)
+                m_ersterFehlend = satz("Tanz %1, Paar %2", ti + 1, nr);
+            return;
+        }
+        for (int s = 0; s < spalten; ++s) {
+            const int w = ajsWert(x, s);
+            const std::string p = w < 0 ? std::string() : pruefeAjsWert(w, g, s);
+            if (!p.empty() && m_wertfehler.size() < 10)
+                m_wertfehler.push_back(satz("Tanz %1, Paar %2: %3", ti + 1, nr, p));
+        }
+    }
+
+    const AjsRunde &m_a;
+    const Zettelwerte &m_zettel;
+    int m_fehlend = 0, m_nachRueckzug = 0;
+    std::string m_ersterFehlend;
+    std::vector<std::string> m_wertfehler;
+};
+
+void meldeAusgefalleneRichter(const AjsRunde &a, AjsAuswertung &e)
+{
+    const AjsRegeln &g = a.regeln;
     for (int id : a.ausgefallen)
-        if (ajsGruppeVon(a, id) >= 0 && (skating || ajsOhneToleranz(g)))
+        if (ajsGruppeVon(a, id) >= 0 && (ajsMitSkating(g) || ajsOhneToleranz(g)))
             e.hinweise.push_back(satz("Wertungsrichter (ID %1) für diese Runde ausgefallen: Gewertet wird mit den übrigen.", id));
         else if (ajsGruppeVon(a, id) >= 0)
             e.hinweise.push_back(
                 satz("Wertungsrichter (ID %1) für diese Runde ausgefallen: Median und Mittel über die übrigen der Gruppe %2.", id,
                      g.gruppen[static_cast<std::size_t>(ajsGruppeVon(a, id))]));
-    for (const auto &[nr, ab] : abTanz) {
-        if (dq.count(nr))
+}
+
+void meldeAusfaelle(const Ausfallstand &ausfall, int anzahlTaenze, AjsAuswertung &e)
+{
+    for (const auto &[nr, ab] : ausfall.abTanz) {
+        if (ausfall.dq.count(nr))
             e.hinweise.push_back(
                 ab > 0 && ab < anzahlTaenze
                     ? satz("Paar %1 disqualifiziert: letzter Platz der Runde (Wertungen ab Tanz %2 nicht gezählt).", nr, ab + 1)
@@ -1178,90 +1203,138 @@ AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &nummern, int a
                                       "(Chairperson's Handbook 1.22).",
                                       nr, ab + 1));
     }
-    if (nachRueckzug > 0)
-        e.hinweise.push_back(
-            satz("%1 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).",
-                 nachRueckzug));
+}
+
+// Ergebnis eines Paars aus den Punkten, Noten oder Buchstaben seiner Zettel (nicht AJS mit Skating).
+class Paarwertung
+{
+public:
+    Paarwertung(const AjsRunde &a, const Zettelwerte &zettel, const Ausfallstand &ausfall, int nr)
+        : m_a(a), m_g(a.regeln), m_zettel(zettel), m_ausfall(ausfall)
+    {
+        m_p.startnummer = nr;
+        if (const auto it = ausfall.abTanz.find(nr); it != ausfall.abTanz.end()) {
+            m_p.gewertetBis = it->second;
+            m_p.disqualifiziert = ausfall.dq.count(nr) > 0;
+            m_p.letzter = m_p.disqualifiziert || it->second == 0;
+        }
+    }
+
+    AjsPaarergebnis werte(int anzahlTaenze)
+    {
+        for (int ti = 0; ti < anzahlTaenze; ++ti)
+            m_p.taenze.push_back(werteTanz(ti));
+        if (ajsEinstufung(m_g) && !m_g.klassenAbProzent.empty() && !m_p.letzter)
+            setzeKlasseAusPunkten();
+        return std::move(m_p);
+    }
+
+private:
+    AjsTanzergebnis werteTanz(int ti)
+    {
+        AjsTanzergebnis te;
+        te.art = ti < static_cast<int>(m_a.tanzarten.size()) ? m_a.tanzarten[static_cast<std::size_t>(ti)] : AjsTanzart::Gruppe;
+        if (!m_ausfall.gewertet(m_p.startnummer, ti)) // nach Rückzug/Ausfall: kein Ergebnis
+            return te;
+        long long summe = 0;
+        for (const AjsKomponentenregel &kr : m_g.komponenten) {
+            AjsKomponentenergebnis k = werteKomponente(kr, ti, te.art);
+            summe += zaehle(kr, k);
+            te.komponenten.push_back(std::move(k));
+        }
+        te.abzug = m_g.abzug == "keiner" ? 0 : ajsAbzug(m_a, ti, m_p.startnummer);
+        te.summe = static_cast<int>(summe) - te.abzug;
+        m_p.gesamt += te.summe;
+        return te;
+    }
+
+    AjsKomponentenergebnis werteKomponente(const AjsKomponentenregel &kr, int ti, AjsTanzart art) const
+    {
+        std::vector<int> ids, werte;
+        for (int id : m_a.gruppen[static_cast<std::size_t>(kr.gruppe)]) {
+            if (enthaeltZahl(m_a.ausgefallen, id))
+                continue;
+            ids.push_back(id);
+            werte.push_back(std::max(0, ajsWert(eintrag(m_zettel, ti, m_p.startnummer, id), art == AjsTanzart::Solo ? kr.wert : 0))); // ein Buchstabe darf fehlen
+        }
+        if (ajsBuchstaben(m_g) || ajsEinstufung(m_g))
+            return stufensumme(kr, ajsEinstufung(m_g) && !kr.stufen.empty(), std::move(ids), std::move(werte));
+        return ajsNotensumme(m_g) ? notensumme(kr.kuerzel, std::move(ids), std::move(werte))
+                                  : komponenteAjs3(m_g, kr.kuerzel, std::move(ids), std::move(werte), m_a.toleranz);
+    }
+
+    // Was die Komponente zur Summe des Tanzes beiträgt.
+    long long zaehle(const AjsKomponentenregel &kr, const AjsKomponentenergebnis &k)
+    {
+        if (ajsBuchstaben(m_g) && kr.stufen.empty()) { // die Punkte zählen erst bei Gleichstand
+            m_p.punktsumme += k.ergebnis / 10;
+            return 0;
+        }
+        if (ajsBuchstaben(m_g))
+            m_p.buchstaben += static_cast<int>(std::count_if(k.werte.begin(), k.werte.end(), [](int w) { return w >= 100; }));
+        if (ajsEinstufung(m_g) && !kr.stufen.empty())
+            m_p.klasse = ajsWertText(k.ergebnis / 10, m_g, kr.wert);
+        return kr.gewicht == 1000 ? k.ergebnis : rundeHalbWeg(static_cast<long long>(k.ergebnis) * kr.gewicht, 1000);
+    }
+
+    void setzeKlasseAusPunkten() // Punktsumme gegen die mögliche
+    {
+        long long moeglich = 0;
+        for (const AjsTanzergebnis &te : m_p.taenze)
+            for (std::size_t k = 0; k < te.komponenten.size(); ++k)
+                moeglich += 10LL * static_cast<long long>(te.komponenten[k].werte.size())
+                            * (m_g.komponenten[k].hoechstens > 0 ? m_g.komponenten[k].hoechstens : m_g.wertMax);
+        for (const auto &[name, prozent] : m_g.klassenAbProzent)
+            if (m_p.klasse.empty() && 100LL * m_p.gesamt >= prozent * moeglich)
+                m_p.klasse = name;
+    }
+
+    const AjsRunde &m_a;
+    const AjsRegeln &m_g;
+    const Zettelwerte &m_zettel;
+    const Ausfallstand &m_ausfall;
+    AjsPaarergebnis m_p;
+};
+
+} // namespace
+
+AjsAuswertung werteAjs(const AjsRunde &a, const std::vector<int> &nummern, int anzahlTaenze,
+                       const std::vector<Rundenausfall> &ausfaelle, int verlangt)
+{
+    AjsAuswertung e;
+    e.fehler = festlegungsfehler(a, verlangt);
+    const AjsRegeln &g = a.regeln;
+    const bool skating = ajsMitSkating(g);
+    e.niedrigerBesser = ajsNotensumme(g);
+    if (skating)
+        e.art = verlangt < 0 ? AjsErgebnisart::Plaetze : AjsErgebnisart::Kreuze;
+    if (!e.fehler.empty())
+        return e;
+    Zettelwerte zettel;
+    for (const auto &x : a.wertungen)
+        zettel[{x.tanz, x.startnummer, x.wertungsrichterId}] = &x;
+    const Ausfallstand ausfall = ausfallstand(nummern, ausfaelle);
+    Zettelpruefung pruefung(a, zettel);
+    pruefung.pruefe(nummern, anzahlTaenze, ausfall);
+    pruefung.melde(e);
+    meldeAusgefalleneRichter(a, e);
+    meldeAusfaelle(ausfall, anzahlTaenze, e);
+    if (const int n = pruefung.nachRueckzug(); n > 0)
+        e.hinweise.push_back(satz("%1 Wertung(en) nach Rückzug bzw. Disqualifikation erfasst – nicht gezählt (Chairperson prüft, HB 1.22).", n));
     if (g.abzug == "keiner" && !a.abzuege.empty())
         e.hinweise.push_back(
             satz("Abzüge erfasst, aber in AJS %1 nicht vorgesehen (abzug „keiner“) – nicht berücksichtigt.", g.fassung));
-    const auto trittNichtAn = [&](int nr) {
-        return std::any_of(ausfaelle.begin(), ausfaelle.end(),
-                           [nr](const Rundenausfall &x) { return x.startnummer == nr && x.abTanz <= 0 && x.art == Ausfallart::NichtAngetreten; });
-    };
-    if (skating) {
-        werteAjsMitSkating(a, nummern, anzahlTaenze, abTanz, dq, verlangt, e);
-        for (AjsPaarergebnis &p : e.paare)
-            p.nichtAngetreten = trittNichtAn(p.startnummer);
-        if (!e.fehler.empty())
-            return e;
-        setzeRangfolge(e);
-        e.auswertbar = true;
-        return e;
-    }
+    if (skating)
+        werteAjsMitSkating(a, nummern, anzahlTaenze, ausfall.abTanz, ausfall.dq, verlangt, e);
+    else if (e.fehler.empty())
+        for (int nr : nummern)
+            e.paare.push_back(Paarwertung(a, zettel, ausfall, nr).werte(anzahlTaenze));
+    for (AjsPaarergebnis &p : e.paare)
+        p.nichtAngetreten = std::any_of(ausfaelle.begin(), ausfaelle.end(), [&p](const Rundenausfall &x) {
+            return x.startnummer == p.startnummer && x.abTanz <= 0 && x.art == Ausfallart::NichtAngetreten;
+        });
     if (!e.fehler.empty())
         return e;
-
-    for (int nr : nummern) {
-        AjsPaarergebnis p;
-        p.startnummer = nr;
-        if (auto it = abTanz.find(nr); it != abTanz.end()) {
-            p.gewertetBis = it->second;
-            p.disqualifiziert = dq.count(nr) > 0;
-            p.letzter = p.disqualifiziert || it->second == 0;
-            p.nichtAngetreten = trittNichtAn(nr);
-        }
-        for (int ti = 0; ti < anzahlTaenze; ++ti) {
-            AjsTanzergebnis te;
-            te.art = ti < static_cast<int>(a.tanzarten.size()) ? a.tanzarten[static_cast<std::size_t>(ti)] : AjsTanzart::Gruppe;
-            if (!gewertet(nr, ti)) { // nach Rückzug/Ausfall: kein Ergebnis
-                p.taenze.push_back(std::move(te));
-                continue;
-            }
-            long long summe = 0;
-            for (const AjsKomponentenregel &kr : g.komponenten) {
-                std::vector<int> ids, werte;
-                for (int id : a.gruppen[static_cast<std::size_t>(kr.gruppe)]) {
-                    if (enthaeltZahl(a.ausgefallen, id))
-                        continue;
-                    const AjsEintrag *x = idx[{ti, nr, id}];
-                    ids.push_back(id);
-                    werte.push_back(ajsWert(x, te.art == AjsTanzart::Solo ? kr.wert : 0));
-                }
-                const bool stufen = ajsBuchstaben(g) || ajsEinstufung(g);
-                for (int &w : werte)
-                    w = std::max(0, w); // ein Buchstabe darf fehlen
-                AjsKomponentenergebnis k = stufen ? stufensumme(kr, ajsEinstufung(g) && !kr.stufen.empty(), std::move(ids), std::move(werte))
-                                         : noten ? notensumme(kr.kuerzel, std::move(ids), std::move(werte))
-                                                 : komponenteAjs3(g, kr.kuerzel, std::move(ids), std::move(werte), a.toleranz);
-                if (ajsBuchstaben(g) && kr.stufen.empty()) { // die Punkte zählen erst bei Gleichstand
-                    p.punktsumme += k.ergebnis / 10;
-                    te.komponenten.push_back(std::move(k));
-                    continue;
-                }
-                if (ajsBuchstaben(g))
-                    p.buchstaben += static_cast<int>(std::count_if(k.werte.begin(), k.werte.end(), [](int w) { return w >= 100; }));
-                if (ajsEinstufung(g) && !kr.stufen.empty())
-                    p.klasse = ajsWertText(k.ergebnis / 10, g, kr.wert);
-                summe += kr.gewicht == 1000 ? k.ergebnis : rundeHalbWeg(static_cast<long long>(k.ergebnis) * kr.gewicht, 1000);
-                te.komponenten.push_back(std::move(k));
-            }
-            te.abzug = g.abzug == "keiner" ? 0 : ajsAbzug(a, ti, nr);
-            te.summe = static_cast<int>(summe) - te.abzug;
-            p.gesamt += te.summe;
-            p.taenze.push_back(std::move(te));
-        }
-        if (ajsEinstufung(g) && !g.klassenAbProzent.empty() && !p.letzter) { // Punktsumme gegen die mögliche
-            long long moeglich = 0;
-            for (const AjsTanzergebnis &te : p.taenze)
-                for (std::size_t k = 0; k < te.komponenten.size(); ++k)
-                    moeglich += 10LL * static_cast<long long>(te.komponenten[k].werte.size()) * (g.komponenten[k].hoechstens > 0 ? g.komponenten[k].hoechstens : g.wertMax);
-            for (const auto &[name, prozent] : g.klassenAbProzent)
-                if (p.klasse.empty() && 100LL * p.gesamt >= prozent * moeglich)
-                    p.klasse = name;
-        }
-        e.paare.push_back(std::move(p));
-    }
     if (ajsBuchstaben(g))
         pruefeBuchstaben(a, nummern, e);
     setzeRangfolge(e, !ajsEinstufung(g)); // die Sichtung vergibt Klassen, keine Plätze
