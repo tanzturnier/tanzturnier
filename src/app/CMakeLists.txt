@@ -236,6 +236,14 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videoausgabe.h
     videoautomatik.h
     videoautomatik.cpp
+    videoauswahl.h
+    videoauswahl.cpp
+    videoautomatiklauf.h
+    videoautomatiklauf.cpp
+    videosendung.h
+    videosendung.cpp
+    videovorlagenwahl.h
+    videovorlagenwahl.cpp
     videofreigaben.h
     videofreigaben.cpp
     videozeichnen.cpp
@@ -485,6 +493,16 @@ if(BUILD_TESTING)
     target_link_libraries(tst_videofreigaben PRIVATE kern daten videoszene Qt6::Test)
     target_compile_definitions(tst_videofreigaben PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_videofreigaben COMMAND tst_videofreigaben)
+    add_executable(tst_videoauswahl tst_videoauswahl.cpp videoauswahl.h videoauswahl.cpp videovorlagenwahl.h videovorlagenwahl.cpp videolagen.h videolagen.cpp demodaten.h demodaten.cpp)
+    target_include_directories(tst_videoauswahl PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_videoauswahl PRIVATE kern daten videoszene Qt6::Test)
+    target_compile_definitions(tst_videoauswahl PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_videoauswahl COMMAND tst_videoauswahl)
+    add_executable(tst_videosendung tst_videosendung.cpp videosendung.h videosendung.cpp videoautomatik.h videoautomatiklauf.h videoautomatiklauf.cpp videolagen.h videolagen.cpp demodaten.h demodaten.cpp)
+    target_include_directories(tst_videosendung PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_videosendung PRIVATE kern daten videoszene Qt6::Test)
+    target_compile_definitions(tst_videosendung PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_videosendung COMMAND tst_videosendung)
     # Veranstaltungsordner: Unterordner je Veranstaltung, Einordnen alter Bestände.
     add_executable(tst_ordner tst_ordner.cpp ordner.h ordner.cpp)
     target_include_directories(tst_ordner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)

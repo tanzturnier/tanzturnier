@@ -23,6 +23,7 @@
 
 #include "kern/modell.h"
 #include "hintergrundvideo.h"
+#include "videoautomatiklauf.h"
 #include "videofreigaben.h"
 #include "videoszene.h"
 #include "videovorlage.h"
@@ -69,8 +70,6 @@ class QTimer;
 namespace tz {
 
 class VideoFernsteuerung;
-struct Automatikplan;
-struct Automatikschritt;
 
 enum class Videohintergrund { Schwarz, Keyfarbe, Bild, Durchsichtig };
 
@@ -461,12 +460,15 @@ private:
     void fuelleTurniere();
     void fuelleRunden();
     void fuelleAbhaengige();
+    void fuelleOffizielle();
+    void fuellePausentexte();
     void fuellePaare(); // Reihenfolge hängt bei Solotänzen am Tanz
     void uebernehmeAuswahl();
     void zeichneNeu();
     void zeigeSendung();
     // Nach Änderungen am Modell: Sendebild nachführen oder wegnehmen.
     void pruefeSendung();
+    void legePlatzVor(int seiten);
     void uhrTakt();
     void zeigeHinweise();
     void meldeZeichenwegGefallen(const QString &grund);
@@ -478,19 +480,10 @@ private:
     void beendeAutomatikVonHand();
     qint64 automatikzeit() const { return m_automatikUhr.elapsed() + m_automatikVor; }
     bool m_automatik = false;
-    std::unique_ptr<Automatikplan> m_automatikplan;
+    VideoAutomatiklauf m_automatiklauf;
     QTimer *m_automatikTakt = nullptr;
     QElapsedTimer m_automatikUhr;
     qint64 m_automatikVor = 0;
-    qint64 m_automatikBis = -1;     // so lange steht das jetzige Bild, -1 = keins von der Automatik
-    qint64 m_automatikRuhe = 0;     // vorher kommt nichts, die Lage hat sich eben geändert
-    qint64 m_automatikWieder = 0;   // nächste wiederkehrende Einblendung
-    qint64 m_automatikPlan = 0;     // nächster Blick auf Uhrzeit und Zeitplan
-    QHash<qint64, qint64> m_automatikGesehen; // Turnier und Runde oder Ergebnis → seit wann bekannt
-    QSet<QString> m_automatikErgebnisse; // schon gezeigte Ergebnisseiten
-    int m_automatikBlock = 0;       // Ergebnisseiten seit der letzten Pause
-    QList<int> m_automatikGezeigt;  // Schritte, die einmal kommen und schon zu sehen waren
-    int m_automatikReihe = 0;       // Stelle unter den wiederkehrenden
     int m_automatikWarten = 2;      // Minuten
     QString m_automatikhinweis;     // von Hand beendet
     QCheckBox *m_automatikAn = nullptr;

@@ -339,11 +339,6 @@ double kurve(Kurve k, double x)
 
 } // namespace
 
-bool Vorlagenzeiger::operator==(const Vorlagenzeiger &o) const
-{
-    return p == o.p || (p && o.p && *p == *o.p);
-}
-
 bool Vorlagenlayout::hatBaustein() const
 {
     return std::any_of(elemente.begin(), elemente.end(), [](const Vorlagenelement &e) { return e.art == Elementart::Baustein; });
