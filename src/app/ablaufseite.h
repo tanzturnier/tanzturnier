@@ -16,6 +16,7 @@
 #include "papierstand.h"
 #include "unterlagenliste.h"
 #include "zettelpruefung.h"
+#include "wrausfalldialog.h"
 #include "seiten.h"
 #include "vorschau.h"
 
@@ -499,8 +500,8 @@ private:
     void beschlussDialog(); // Aufstieg durch Beschluss (TSO D 5.5.6, F I 7.2.4)
     void aktualisiereSonderfaelle(); // Einträge im Menü „Sonderfall …“ nach Schritt und Runde
     void wrAusfallDialog();
-    bool letzteRunde() const; // nach der laufenden Runde folgt keine mehr
-    QString wrWechselText() const; // letzter Ausfall oder Ersatz in Worten; leer = keiner
+    bool uebernimmWrAusfall(const WrAusfallDialog::Auswahl &a); // false: bei der Rückfrage abgebrochen
+    Ablaufzugriff zugriff(); // für die Dialoge des Ablaufs
     void nachrueckDialog();
     enum class Folgerunde { Ersetzen, Behalten, Abbruch };
     Folgerunde frageFolgerunde(int rundenIndex, const std::vector<int> &soll); // Folgerunde passt nach einer Korrektur nicht mehr

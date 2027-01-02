@@ -111,6 +111,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ablaufplanansicht.h ablaufplanansicht.cpp
     ablaufseite.h
     ablaufseite.cpp
+    ablaufdialog.h ablaufdialog.cpp wrausfalldialog.h wrausfalldialog.cpp
     zettelleiste.h
     zettelleiste.cpp
     tanzmaske.h
@@ -311,7 +312,8 @@ target_include_directories(ablauflogik PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAK
 target_link_libraries(ablauflogik PUBLIC kern daten texte sprache Qt6::Core)
 # Anteil der Ablaufseite; die Liste der Unterlagen fragt bei den Ausdrucken nach.
 target_sources(ablauflogik PRIVATE namenstext.h namenstext.cpp papierstand.h papierstand.cpp zettelpruefung.h zettelpruefung.cpp
-    druckauswahl.h druckauswahl.cpp unterlagenliste.h unterlagenliste.cpp auslosungstext.h auslosungstext.cpp)
+    druckauswahl.h druckauswahl.cpp unterlagenliste.h unterlagenliste.cpp auslosungstext.h auslosungstext.cpp
+    gerichtstext.h gerichtstext.cpp)
 target_link_libraries(ablauflogik PUBLIC druck)
 
 target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand upload online wdsf lizenz updatespiegel esv esvnetz esvattrappe wdsfattrappe netzbetrieb ablauflogik sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
@@ -351,7 +353,7 @@ if(BUILD_TESTING)
     target_link_libraries(tst_netzbetrieb PRIVATE netzbetrieb Qt6::Test)
     add_test(NAME tst_netzbetrieb COMMAND tst_netzbetrieb)
     # Logik der Ablaufseite (ablauflogik), ohne Fenster.
-    foreach(t tst_zettelpruefung tst_unterlagenliste tst_auslosungstext)
+    foreach(t tst_zettelpruefung tst_unterlagenliste tst_auslosungstext tst_gerichtstext)
         add_executable(${t} ${t}.cpp)
         target_include_directories(${t} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
         target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)
