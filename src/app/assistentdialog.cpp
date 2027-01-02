@@ -498,9 +498,7 @@ void AssistentDialog::entferneChatgpt()
 
 // --- Unterschiede ---------------------------------------------------------------
 
-namespace {
-
-QStringList stilunterschiede(const Vorlagenstil &a, const Vorlagenstil &b)
+static QStringList stilunterschiede(const Vorlagenstil &a, const Vorlagenstil &b)
 {
     QStringList u;
     const auto farbe = [&](const QString &was, const QColor &a, const QColor &b) {
@@ -522,7 +520,7 @@ QStringList stilunterschiede(const Vorlagenstil &a, const Vorlagenstil &b)
 }
 
 // Texte, die es schon gibt: mitgelieferte und die der Grundlage.
-QSet<QString> bekannteTexte(const Videovorlage &vorher)
+static QSet<QString> bekannteTexte(const Videovorlage &vorher)
 {
     QSet<QString> alteTexte;
     for (const Videobild x : vorlagenEinblendungen())
@@ -535,7 +533,7 @@ QSet<QString> bekannteTexte(const Videovorlage &vorher)
 }
 
 // `texte` sammelt, was neu zu lesen ist.
-QString layoutunterschied(Videobild x, const Vorlagenlayout &alt, const Vorlagenlayout &n, const QSet<QString> &alteTexte, QStringList &texte)
+static QString layoutunterschied(Videobild x, const Vorlagenlayout &alt, const Vorlagenlayout &n, const QSet<QString> &alteTexte, QStringList &texte)
 {
     QList<Vorlagenelement> rest = alt.elemente;
     qsizetype neu = 0;
@@ -547,8 +545,6 @@ QString layoutunterschied(Videobild x, const Vorlagenlayout &alt, const Vorlagen
     return neu || !rest.isEmpty() ? VorschlagDialog::tr("%1: %2 von %3 Elementen neu oder geändert").arg(einblendungsname(x)).arg(neu).arg(n.elemente.size())
                                  : VorschlagDialog::tr("%1: andere Anordnung").arg(einblendungsname(x));
 }
-
-} // namespace
 
 QStringList vorschlagsunterschiede(const Videovorlage &vorher, const Videovorlage &nachher)
 {
@@ -590,14 +586,12 @@ QList<Videobild> betroffeneEinblendungen(const Videovorlage &vorher, const Video
 
 // --- Vorbereitung ----------------------------------------------------------------
 
-namespace {
+static QString sicher(const QString &t) { return t.toHtmlEscaped(); }
+static QString kopf(const QString &t) { return QStringLiteral("<h3>%1</h3>").arg(sicher(t)); }
+static QString tagtext(const QString &iso) { return QLocale(anzeigeLocale()).toString(QDate::fromString(iso, Qt::ISODate), QStringLiteral("ddd dd.MM.yyyy")); }
+static QString oderStrich(const QString &t) { return t.isEmpty() ? QStringLiteral("–") : t; }
 
-QString sicher(const QString &t) { return t.toHtmlEscaped(); }
-QString kopf(const QString &t) { return QStringLiteral("<h3>%1</h3>").arg(sicher(t)); }
-QString tagtext(const QString &iso) { return QLocale(anzeigeLocale()).toString(QDate::fromString(iso, Qt::ISODate), QStringLiteral("ddd dd.MM.yyyy")); }
-QString oderStrich(const QString &t) { return t.isEmpty() ? QStringLiteral("–") : t; }
-
-QString tabellenzeile(const QStringList &felder, const char *art = "td")
+static QString tabellenzeile(const QStringList &felder, const char *art = "td")
 {
     QString s = QStringLiteral("<tr>");
     for (const QString &f : felder)
@@ -606,7 +600,7 @@ QString tabellenzeile(const QStringList &felder, const char *art = "td")
 }
 
 // Spalten, in denen nirgends etwas steht, fallen weg.
-QString tabelle(QStringList spalten, QList<QStringList> zeilen)
+static QString tabelle(QStringList spalten, QList<QStringList> zeilen)
 {
     for (qsizetype i = spalten.size() - 1; i >= 0; --i)
         if (std::all_of(zeilen.cbegin(), zeilen.cend(), [i](const QStringList &z) { return z.at(i).isEmpty() || z.at(i) == QStringLiteral("–"); })) {
@@ -620,7 +614,7 @@ QString tabelle(QStringList spalten, QList<QStringList> zeilen)
     return s + QStringLiteral("</table>");
 }
 
-QString punkteliste(const QString &titel, const QStringList &l, Farbrolle rolle)
+static QString punkteliste(const QString &titel, const QStringList &l, Farbrolle rolle)
 {
     if (l.isEmpty())
         return {};
@@ -630,7 +624,7 @@ QString punkteliste(const QString &titel, const QStringList &l, Farbrolle rolle)
     return s + QStringLiteral("</ul>");
 }
 
-QStringList befunde(const Vorbereitungsprobe &p, Vorbereitungsbefund::Art a)
+static QStringList befunde(const Vorbereitungsprobe &p, Vorbereitungsbefund::Art a)
 {
     QStringList l;
     for (const Vorbereitungsbefund &b : p.befunde)
@@ -640,7 +634,7 @@ QStringList befunde(const Vorbereitungsprobe &p, Vorbereitungsbefund::Art a)
 }
 
 // Solange der Vorschlag offen ist: was die Prüfung ergab.
-QString pruefungsteil(const Vorbereitungsvorschlag &x, const Vorbereitungsprobe &p)
+static QString pruefungsteil(const Vorbereitungsvorschlag &x, const Vorbereitungsprobe &p)
 {
     using Art = Vorbereitungsbefund::Art;
     QString s;
@@ -658,47 +652,45 @@ QString pruefungsteil(const Vorbereitungsvorschlag &x, const Vorbereitungsprobe 
     return s;
 }
 
-// Was die Kürzel heißen, jedes einmal.
-struct Legende {
-    QStringList eintraege;
-    void merke(const QString &kurz, const QString &lang)
-    {
-        if (const QString x = kurz + QStringLiteral(" = ") + lang; !kurz.isEmpty() && !lang.isEmpty() && kurz != lang && !eintraege.contains(x))
-            eintraege << x;
-    }
-};
+// Was die Kürzel heißen, jedes einmal. Bewusst keine Struktur und kein anonymer Namensraum mitten in der Datei: Damit
+// meldete lupdate aus Qt 6.8 für die Klassen danach „unknown namespace“ (Test uebersetzungskontexte).
+static void merke(QStringList &legende, const QString &kurz, const QString &lang)
+{
+    if (const QString x = kurz + QStringLiteral(" = ") + lang; !kurz.isEmpty() && !lang.isEmpty() && kurz != lang && !legende.contains(x))
+        legende << x;
+}
 
-void merkeTurnierform(Legende &legende, const Veranstaltung &stand, const QJsonValue &t)
+static void merkeTurnierform(QStringList &legende, const Veranstaltung &stand, const QJsonValue &t)
 {
     const auto it = std::find_if(stand.turniere.begin(), stand.turniere.end(), [id = t["id"].toInt()](const Turnier &y) { return y.id == id; });
     const Wettbewerbsart *wa = it == stand.turniere.end() ? nullptr : regelnDesTurniers(stand, *it).wettbewerbsart(it->wettbewerbsart);
     if (wa)
         for (const Turnierform &form : wa->turnierformen)
             if (form.kuerzel == it->turnierform)
-                legende.merke(t["turnierform"].toString(), kernText(form.name));
+                merke(legende, t["turnierform"].toString(), kernText(form.name));
 }
 
-QString tanzliste(Legende &legende, const QJsonArray &l)
+static QString tanzliste(QStringList &legende, const QJsonArray &l)
 {
     QStringList taenze;
     for (const QJsonValue &tanz : l) {
         const QString lang = kernText(tanz.toString()), kurz = QString::fromStdString(tanzkuerzel(tanz.toString().toStdString()));
         taenze << (kurz.isEmpty() ? lang : kurz);
-        legende.merke(kurz, lang);
+        merke(legende, kurz, lang);
     }
     return taenze.join(QStringLiteral(", "));
 }
 
-QString flaechenkuerzel(const Veranstaltung &stand, int id)
+static QString flaechenkuerzel(const Veranstaltung &stand, int id)
 {
     const auto it = std::find_if(stand.flaechen.begin(), stand.flaechen.end(), [id](const Flaeche &f) { return f.id == id; });
     return it == stand.flaechen.end() ? QStringLiteral("–") : QString::fromStdString(it->kuerzel);
 }
 
-QString turnierteil(const Veranstaltung &stand, const QJsonArray &l)
+static QString turnierteil(const Veranstaltung &stand, const QJsonArray &l)
 {
     QList<QStringList> z;
-    Legende legende;
+    QStringList legende;
     for (const QJsonValue &t : l) {
         merkeTurnierform(legende, stand, t);
         const QString taenze = tanzliste(legende, t["taenze"].toArray());
@@ -710,12 +702,12 @@ QString turnierteil(const Veranstaltung &stand, const QJsonArray &l)
     QString s = kopf(VorschlagDialog::tr("Neue Turniere (%1)").arg(l.size()))
         + tabelle({VorschlagDialog::tr("Tag"), VorschlagDialog::tr("Beginn"), VorschlagDialog::tr("Turnier"), VorschlagDialog::tr("Eigener Titel"), VorschlagDialog::tr("Form"), VorschlagDialog::tr("Tänze"),
                    VorschlagDialog::tr("Fläche"), VorschlagDialog::tr("Erwartete Paare"), VorschlagDialog::tr("Zulassung")}, z);
-    if (!legende.eintraege.isEmpty())
-        s += QStringLiteral("<p style=\"color:%1\">%2</p>").arg(farbe(Farbrolle::Gedaempft).name(), sicher(legende.eintraege.join(QStringLiteral(", "))));
+    if (!legende.isEmpty())
+        s += QStringLiteral("<p style=\"color:%1\">%2</p>").arg(farbe(Farbrolle::Gedaempft).name(), sicher(legende.join(QStringLiteral(", "))));
     return s;
 }
 
-QString flaechenteil(const QJsonArray &l)
+static QString flaechenteil(const QJsonArray &l)
 {
     QList<QStringList> z;
     const QLocale o = anzeigeLocale();
@@ -726,7 +718,7 @@ QString flaechenteil(const QJsonArray &l)
         + tabelle({VorschlagDialog::tr("Kürzel"), VorschlagDialog::tr("Belag"), VorschlagDialog::tr("Größe"), VorschlagDialog::tr("Höchstens Paare zugleich")}, z);
 }
 
-QString zeitplanteil(const Vorbereitungstag &t)
+static QString zeitplanteil(const Vorbereitungstag &t)
 {
     QList<QStringList> z;
     const auto uhr = [](const std::string &iso) { return iso.size() >= 16 ? QString::fromStdString(iso.substr(11, 5)) : QStringLiteral("–"); };
@@ -735,8 +727,6 @@ QString zeitplanteil(const Vorbereitungstag &t)
     return kopf((t.ergaenzt ? VorschlagDialog::tr("Zeitplan %1, Fläche %2, hinter dem vorhandenen Plan") : VorschlagDialog::tr("Zeitplan %1, Fläche %2")).arg(tagtext(t.tag), t.flaeche))
         + tabelle({VorschlagDialog::tr("Von"), VorschlagDialog::tr("Bis"), VorschlagDialog::tr("Was"), VorschlagDialog::tr("Paare"), VorschlagDialog::tr("Runden")}, z);
 }
-
-} // namespace
 
 QString vorbereitungsseite(const Veranstaltung &v, const Vorbereitungsvorschlag &x, const Vorbereitungsprobe &p)
 {

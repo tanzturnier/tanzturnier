@@ -517,7 +517,7 @@ std::vector<std::pair<std::string, std::vector<int>>> turniereNachTagen(const Ve
     std::vector<int> folge(v.turniere.size());
     for (size_t i = 0; i < folge.size(); ++i)
         folge[i] = static_cast<int>(i);
-    std::stable_sort(folge.begin(), folge.end(), [&](int a, int b) {
+    const auto frueher = [&](int a, int b) {
         const Turnier &x = v.turniere[static_cast<size_t>(a)];
         const Turnier &y = v.turniere[static_cast<size_t>(b)];
         const std::string datumX = turnierDatum(v, x);
@@ -529,7 +529,12 @@ std::vector<std::pair<std::string, std::vector<int>>> turniereNachTagen(const Ve
         if (x.uhrzeit.empty() || y.uhrzeit.empty())
             return false; // ohne Uhrzeit: Position entscheidet
         return x.uhrzeit < y.uhrzeit;
-    });
+    };
+    // Nicht mit std::stable_sort: Ohne Uhrzeit ist die Ordnung nicht durchgängig (10:00, offen, 9:00), und jede
+    // Standardbibliothek macht daraus eine andere Folge. Ein Turnier rückt nur vor, solange sein Vorgänger später beginnt.
+    for (auto i = folge.begin(); i != folge.end(); ++i)
+        for (auto j = i; j != folge.begin() && frueher(*j, *(j - 1)); --j)
+            std::iter_swap(j, j - 1);
     std::vector<std::pair<std::string, std::vector<int>>> tage;
     for (int i : folge) {
         const std::string d = turnierDatum(v, v.turniere[static_cast<size_t>(i)]);

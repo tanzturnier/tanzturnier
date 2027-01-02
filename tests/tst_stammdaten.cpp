@@ -1205,6 +1205,22 @@ private slots:
         QCOMPARE(tage[2].second, (std::vector<int>{2}));
     }
 
+    // Ohne Uhrzeit war der Vergleich widersprüchlich, Mac und Linux ordneten dieselben Turniere verschieden.
+    void turnierOhneUhrzeitHaeltDieFolge()
+    {
+        Veranstaltung v;
+        for (const char *zeit : {"10:00", "", "09:00", "08:00"}) {
+            Turnier t;
+            t.id = static_cast<int>(v.turniere.size()) + 1;
+            t.datum = "2026-12-20";
+            t.uhrzeit = zeit;
+            v.turniere.push_back(t);
+        }
+        const auto tage = turniereNachTagen(v);
+        QCOMPARE(tage.size(), size_t(1));
+        QCOMPARE(tage[0].second, (std::vector<int>{0, 1, 3, 2}));
+    }
+
     void uebersichtZahlen()
     {
         Veranstaltung v = beispiel(StartnummernModus::Einheitlich);
