@@ -3,33 +3,18 @@
 #include "kern/ablauf_intern.h"
 #include "kern/satz.h"
 #include "kern/ajs.h"
-#include "kern/stichrunde.h"
-#include "kern/trickbegrenzung.h"
 
-#include "kern/annahmen.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
-#include "kern/eingabemaske.h"
-#include "kern/checkin.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
-#include "kern/equality.h"
-#include "kern/doppelstart.h"
-#include "kern/kombiniert.h"
-#include "kern/nachtrag.h"
-#include "kern/partnerlosung.h"
-#include "kern/personalplan.h"
-#include "kern/fundstellen.h"
-#include "kern/paarsperre.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
 #include "kern/solofinale.h"
 #include "kern/stammdaten.h"
 #include "kern/verfahren.h"
 
-#include <charconv>
 #include <algorithm>
-#include <cstdio>
 #include <map>
 #include <set>
 
