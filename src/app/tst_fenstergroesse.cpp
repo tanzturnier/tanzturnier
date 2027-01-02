@@ -9,6 +9,7 @@
 #include <QGroupBox>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMainWindow>
 #include <QPushButton>
 #include <QScreen>
 #include <QScrollArea>
@@ -182,6 +183,25 @@ private slots:
         w.setGeometry(klein);
         tz::begrenzeAufBildschirm(&w);
         QCOMPARE(w.geometry(), klein);
+    }
+
+    // Rückmeldung aus der Praxis (2027-01-01): Auf dem Mac stand das Programmfenster nach dem Start nicht in der Mitte.
+    // Auch ein Inhalt, der breiter ist als die Vorgabe, darf es nicht verschieben.
+    void startfensterInDerMitte()
+    {
+        QMainWindow w;
+        auto *inhalt = new QWidget;
+        (new QVBoxLayout(inhalt))->addWidget(new QWidget);
+        inhalt->layout()->itemAt(0)->widget()->setMinimumSize(500, 100);
+        w.setCentralWidget(inhalt);
+        w.resize(300, 200);
+        tz::zentriere(&w);
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        QTest::qWait(50);
+        QVERIFY(w.width() >= 500);
+        const QPoint ab = w.frameGeometry().center() - w.screen()->availableGeometry().center();
+        QVERIFY2(std::abs(ab.x()) <= 1 && std::abs(ab.y()) <= 1, qPrintable(QStringLiteral("%1, %2").arg(ab.x()).arg(ab.y())));
     }
 
     // Prüfrunde 2026-12-31, FL-9 und FL-10: Zu langer Text endet mit „…“ und steht ganz in der Sprechblase.
