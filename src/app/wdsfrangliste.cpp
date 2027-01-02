@@ -147,6 +147,34 @@ void WdsfRanglisteDialog::rufeAb()
     });
 }
 
+// `vergeben`: Es gibt schon Freilose; dann gelten sie statt des Vorschlags.
+void WdsfRanglisteDialog::fuelleZeile(int i, bool begonnen, bool vergeben)
+{
+    const WdsfSternzeile &z = m_vorschlag.zeilen.at(i);
+    const auto zelle = [&](int spalte, const QString &text, bool rechts = false) {
+        auto *item = new QTableWidgetItem(text);
+        if (rechts)
+            item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        if (z.starterId == 0)
+            item->setForeground(palette().color(QPalette::Disabled, QPalette::Text));
+        m_tabelle->setItem(i, spalte, item);
+        return item;
+    };
+    zelle(SpPlatz, QString::number(z.platz), true);
+    zelle(SpPunkte, QString::number(z.punkte), true);
+    zelle(SpPaar, z.name);
+    zelle(SpLand, z.land);
+    zelle(SpNummer, z.starterId == 0 ? QString() : z.startet ? QString::number(z.startnummer) : tr("%1 (startet nicht)").arg(z.startnummer), true);
+    QTableWidgetItem *frei = zelle(SpFreilos, QString());
+    if (z.starterId != 0 && z.startet) {
+        frei->setFlags(begonnen ? Qt::ItemIsSelectable : Qt::ItemIsSelectable | Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
+        frei->setCheckState((vergeben || begonnen ? z.gesetztFuerRunde >= 2 : z.vorschlag) ? Qt::Checked : Qt::Unchecked);
+        if (z.platz > m_vorschlag.grenze)
+            frei->setToolTip(tr("Platz %1 liegt hinter Platz %2: nach den Regeln kein Freilos.").arg(z.platz).arg(m_vorschlag.grenze));
+    }
+    m_tabelle->setRowHidden(i, m_nurGemeldete->isChecked() && z.starterId == 0);
+}
+
 void WdsfRanglisteDialog::fuelle()
 {
     const Turnier *t = turnier();
@@ -157,31 +185,8 @@ void WdsfRanglisteDialog::fuelle()
         vergeben = vergeben || z.gesetztFuerRunde >= 2;
     const QSignalBlocker sperre(m_tabelle);
     m_tabelle->setRowCount(static_cast<int>(m_vorschlag.zeilen.size()));
-    for (int i = 0; i < m_vorschlag.zeilen.size(); ++i) {
-        const WdsfSternzeile &z = m_vorschlag.zeilen.at(i);
-        const auto zelle = [&](int spalte, const QString &text, bool rechts = false) {
-            auto *item = new QTableWidgetItem(text);
-            if (rechts)
-                item->setTextAlignment(Qt::AlignRight | Qt::AlignVCenter);
-            if (z.starterId == 0)
-                item->setForeground(palette().color(QPalette::Disabled, QPalette::Text));
-            m_tabelle->setItem(i, spalte, item);
-            return item;
-        };
-        zelle(SpPlatz, QString::number(z.platz), true);
-        zelle(SpPunkte, QString::number(z.punkte), true);
-        zelle(SpPaar, z.name);
-        zelle(SpLand, z.land);
-        zelle(SpNummer, z.starterId == 0 ? QString() : z.startet ? QString::number(z.startnummer) : tr("%1 (startet nicht)").arg(z.startnummer), true);
-        QTableWidgetItem *frei = zelle(SpFreilos, QString());
-        if (z.starterId != 0 && z.startet) {
-            frei->setFlags(begonnen ? Qt::ItemIsSelectable : Qt::ItemIsSelectable | Qt::ItemIsEnabled | Qt::ItemIsUserCheckable);
-            frei->setCheckState((vergeben || begonnen ? z.gesetztFuerRunde >= 2 : z.vorschlag) ? Qt::Checked : Qt::Unchecked);
-            if (z.platz > m_vorschlag.grenze)
-                frei->setToolTip(tr("Platz %1 liegt hinter Platz %2: nach den Regeln kein Freilos.").arg(z.platz).arg(m_vorschlag.grenze));
-        }
-        m_tabelle->setRowHidden(i, m_nurGemeldete->isChecked() && z.starterId == 0);
-    }
+    for (int i = 0; i < m_vorschlag.zeilen.size(); ++i)
+        fuelleZeile(i, begonnen, vergeben);
     m_tabelle->resizeColumnsToContents();
     m_tabelle->horizontalHeader()->setSectionResizeMode(SpPaar, QHeaderView::Stretch);
     zaehle();

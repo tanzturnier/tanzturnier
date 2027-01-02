@@ -152,7 +152,18 @@ void CheckinPlatz::pruefe()
     else
         m_stapel->setCurrentIndex(0);
 
-    const QString name = m_checkin ? QString::fromStdString(m_haupt.veranstaltung().titel) : b->ziel().name;
+    zeigeZustand(teilnahme, verbunden);
+    if (teilnahme || m_checkin)
+        return;
+
+    fuelleListe();
+    if (m_vonSelbst && !dialog && !netz->offenerSuchdialog())
+        verbindeVonSelbst();
+}
+
+void CheckinPlatz::zeigeZustand(bool teilnahme, bool verbunden)
+{
+    const QString name = m_checkin ? QString::fromStdString(m_haupt.veranstaltung().titel) : m_haupt.netz()->betrieb()->ziel().name;
     m_name->setText(teilnahme || m_checkin ? name : tr("Check-in"));
     m_stand->setVisible(teilnahme || m_checkin);
     m_punkt->setVisible(teilnahme || m_checkin);
@@ -174,13 +185,13 @@ void CheckinPlatz::pruefe()
     } else {
         m_verbindetSeit.invalidate();
     }
-    if (teilnahme || m_checkin)
-        return;
+}
 
-    fuelleListe();
-    if (!m_vonSelbst || dialog || netz->offenerSuchdialog())
-        return;
-    QList<Netzziel> gefunden = b->gefunden();
+// Genau eine Veranstaltung im Netz und das eine Weile lang: gleich verbinden.
+void CheckinPlatz::verbindeVonSelbst()
+{
+    NetzAnbindung *netz = m_haupt.netz();
+    QList<Netzziel> gefunden = netz->betrieb()->gefunden();
     gefunden.removeIf([](const Netzziel &z) { return z.nurAnzeige(); });
     const QString allein = gefunden.size() == 1 ? schluesselVon(gefunden.first()) : QString();
     if (allein != m_allein || !m_alleinSeit.isValid()) {

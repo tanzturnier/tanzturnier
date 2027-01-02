@@ -50,6 +50,8 @@ protected:
     void closeEvent(QCloseEvent *e) override;
 
 private:
+    void zeigeZustand(bool teilnahme, bool verbunden);
+    void verbindeVonSelbst();
     void fuelleListe();
     void verbindeGewaehlt();
     void verlasseVeranstaltung();
