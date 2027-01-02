@@ -117,39 +117,6 @@ QString monitorrahmen(bool rot)
     return QStringLiteral("#videomonitor { border: 4px solid %1; }").arg(rot ? QStringLiteral("#d01818") : QStringLiteral("#8a8a8a"));
 }
 
-// Alles, was Ergebnis, Wertung und Siegerehrung an Entscheidungen zeigen, als
-// Text zum Vergleichen; leer, solange das Ergebnis nicht steht. Namen gehören
-// nicht dazu: Eine Schreibkorrektur braucht keine neue Freigabe.
-QString ergebnisstand(const Veranstaltung &v, const Turnier &eigenes)
-{
-    if (!videoErgebnisSteht(v, eigenes))
-        return QString();
-    const Turnierendstand stand = endstandDesTurniers(v, eigenes);
-    const Turnier &t = *stand.getanzt; // gemeinsam getanzt: Runden und Meldungen des führenden
-    QStringList aus;
-    for (const Ergebniszeile &z : stand.ergebnis.zeilen) {
-        int starter = 0;
-        for (const Meldung &m : t.meldungen)
-            if (m.startnummer == z.startnummer)
-                starter = m.starterId;
-        aus << QStringLiteral("%1/%2:%3-%4,%5,%6").arg(z.startnummer).arg(starter).arg(z.platz.von).arg(z.platz.bis)
-                   .arg(static_cast<int>(z.status)).arg(z.letzteRunde);
-    }
-    for (const Runde &r : t.runden) {
-        if (istAjsRunde(r) && istPlatzierungsrunde(r))
-            for (const AjsPaarergebnis &p : werteAjsRunde(t, r).paare)
-                for (const AjsTanzergebnis &tanz : p.taenze)
-                    aus << QString::number(tanz.summe) + QLatin1Char('/') + QString::number(tanz.tanzplatz);
-        if (erfassungsart(r) != Erfassungsart::Plaetze)
-            continue;
-        const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
-        for (const std::vector<double> &tanz : e.ergebnis.tanzplaetze)
-            for (double platz : tanz)
-                aus << QString::number(platz);
-    }
-    return aus.join(QLatin1Char(' '));
-}
-
 // Eintrag mit den Daten `daten` wählen; sonst `vorgabe` (Index, -1 = keiner).
 void waehleNachDaten(QComboBox *box, const QVariant &daten, int vorgabe)
 {
@@ -393,6 +360,7 @@ private:
 VideoSteuerung::VideoSteuerung(const Veranstaltung &v, QWidget *eltern)
     : QDialog(eltern)
     , m_v(v)
+    , m_freigaben(v)
 {
     setWindowTitle(tr("Videoausgabe"));
     setModal(false);
@@ -1528,7 +1496,9 @@ void VideoSteuerung::aktualisiere()
         hebeFilterAuf();
     fuelleTurniere();
     fuelleRunden();
-    pruefeFreigaben();
+    m_freigaben.pruefe([](const Turnier &t) {
+        return tr("Freigabe erloschen, das Ergebnis hat sich geändert: %1. Bitte prüfen und neu freigeben.").arg(videoTurnierName(t));
+    });
     pruefeSendung();
     planeAutomatik();
     uebernehmeAuswahl();
@@ -1670,7 +1640,7 @@ void VideoSteuerung::fuelleAbhaengige()
     // Reihenfolge der Siegerehrung: schlechtester Platz zuerst, der Sieger zuletzt.
     // Vorgabe ist der letzte Platz der Endrunde, ▶ geht zum nächstbesseren.
     const QVariant altPlatz = !neuesTurnier ? m_platz->currentData()
-        : m_platzJeTurnier.contains(freigabeSchluessel(m_wahl.turnier)) ? QVariant(m_platzJeTurnier.value(freigabeSchluessel(m_wahl.turnier)))
+        : m_platzJeTurnier.contains(m_freigaben.schluessel(m_wahl.turnier)) ? QVariant(m_platzJeTurnier.value(m_freigaben.schluessel(m_wahl.turnier)))
                                                                          : QVariant();
     int platzVorgabe = 0;
     m_platz->clear();
@@ -1758,7 +1728,7 @@ void VideoSteuerung::uebernehmeAuswahl()
     m_wahl.offizieller = datenInt(m_offizieller, 0);
     m_wahl.platz = datenInt(m_platz, -1);
     if (m_platz->currentIndex() >= 0)
-        m_platzJeTurnier.insert(freigabeSchluessel(m_wahl.turnier), m_wahl.platz);
+        m_platzJeTurnier.insert(m_freigaben.schluessel(m_wahl.turnier), m_wahl.platz);
     m_wahl.seite = m_seite->value() - 1;
     m_wahl.text1 = m_text1->text();
     m_wahl.text2 = m_text2->text();
@@ -2003,7 +1973,7 @@ void VideoSteuerung::zeigeHinweise()
         rot << m_freigabehinweis;
     if (const QString x = eckeVeraltet(); !x.isEmpty())
         rot << x;
-    for (const QString &x : m_erloschen)
+    for (const QString &x : m_freigaben.erloschen())
         rot << x;
     if (m_ausgabe) {
         const double hz = m_ausgabe->screen() ? std::max(m_ausgabe->screen()->refreshRate(), 24.0) : 60.0;
@@ -2107,117 +2077,9 @@ void VideoSteuerung::setzeSeite(int seite)
     m_wahl.seite = m_seite->value() - 1;
 }
 
-int VideoSteuerung::freigabeSchluessel(int i) const
-{
-    const bool gibt = i >= 0 && static_cast<std::size_t>(i) < m_v.turniere.size();
-    const int id = gibt ? m_v.turniere[static_cast<std::size_t>(i)].id : 0;
-    return id != 0 ? id : -1 - i; // ohne Kennung der Index
-}
+VideoSteuerung::Freigabe VideoSteuerung::freigabe() const { return m_freigaben.stufe(m_wahl.turnier); }
 
-VideoSteuerung::Freigabe VideoSteuerung::freigabe() const
-{
-    const Turnier *t = turnier();
-    const auto it = m_freigegeben.constFind(freigabeSchluessel(m_wahl.turnier));
-    return t && it != m_freigegeben.constEnd() && it->stand == ergebnisstand(m_v, *t) ? it->stufe : Freigabe::Gesperrt;
-}
-
-bool VideoSteuerung::freigegeben(Videobild bild) const
-{
-    // Nach dem letzten Auftritt zeigt der Zwischenstand die Wertung.
-    Videowahl w = m_wahl;
-    w.bild = bild;
-    if (videoIstEndstand(m_v, w))
-        return freigegeben(Videobild::Wertung);
-    if (nurNachrangig(bild) && !listenstand(Videobild::Wertung).isEmpty()
-        && m_teilFrei.value(freigabeSchluessel(m_wahl.turnier)) == listenstand(Videobild::Wertung))
-        return true;
-    // Die Wertung wird im Saal offen gezeigt und braucht keine Freigabe, erst der Platz.
-    if (offenePlaetze(bild))
-        return m_szene.form != Videoform::Punkte || m_szene.zeilen.last().rechts.isEmpty() || platzFrei(m_wahl);
-    if (bild == Videobild::Zwischenstand)
-        return !zwischenstand().isEmpty() && m_zwischenFrei.value(freigabeSchluessel(m_wahl.turnier)) == zwischenstand();
-    // Nach dem letzten Tanz ist die Punktetafel aller Paare das Endergebnis.
-    if (nurDieserTanz(bild))
-        return freigabe() == Freigabe::Alles || m_tanzFrei.contains(tanzstand());
-    if (bild == Videobild::Tanzpunkte) {
-        const Turnier *t = turnier();
-        const Runde *r = runde();
-        return !t || !r || m_wahl.tanz + 1 < static_cast<int>(effektiveTaenze(*t, *r).size()) || freigabe() == Freigabe::Alles;
-    }
-    if (!verraetErgebnis(bild))
-        return true;
-    return freigabe() == Freigabe::Alles || (bild == Videobild::Siegerehrung && freigabe() == Freigabe::Siegerehrung);
-}
-
-bool VideoSteuerung::offenePlaetze(Videobild bild) const
-{
-    const Runde *r = runde();
-    return bild == Videobild::KissAndCry && r && videoOffenePlaetze(*r);
-}
-
-bool VideoSteuerung::nurDieserTanz(Videobild bild) const
-{
-    const Runde *r = runde();
-    return bild == Videobild::Tanzpunkte && r && !istAjsRunde(*r);
-}
-
-QString VideoSteuerung::tanzstand() const
-{
-    return QStringLiteral("%1/%2/%3 ").arg(freigabeSchluessel(m_wahl.turnier)).arg(m_wahl.runde).arg(m_wahl.tanz)
-        + listenstand(Videobild::Tanzpunkte);
-}
-
-bool VideoSteuerung::nurNachrangig(Videobild bild) const
-{
-    const Turnier *t = turnier();
-    return t && videoNachrangig(*t, m_wahl.runde) && (bild == Videobild::Wertung || offenePlaetze(bild));
-}
-
-bool VideoSteuerung::platzFrei(const Videowahl &w) const
-{
-    if (w.turnier < 0 || static_cast<std::size_t>(w.turnier) >= m_v.turniere.size())
-        return false;
-    const Turnier &t = m_v.turniere[static_cast<std::size_t>(w.turnier)];
-    const int k = freigabeSchluessel(w.turnier);
-    if (videoNachrangig(t, w.runde))
-        if (const QString stand = listenstand(Videobild::Wertung, w); !stand.isEmpty() && m_teilFrei.value(k) == stand)
-            return true;
-    const auto it = m_freigegeben.constFind(k);
-    return it != m_freigegeben.constEnd() && it->stufe != Freigabe::Gesperrt && it->stand == ergebnisstand(m_v, t);
-}
-
-QString VideoSteuerung::listenstand(Videobild bild, Videowahl w) const
-{
-    w.bild = bild;
-    w.seite = 0;
-    QStringList aus;
-    for (int seiten = 1; w.seite < seiten; ++w.seite) {
-        const Videoszene s = baueVideoszene(m_v, w);
-        seiten = s.seiten;
-        for (const Videozeile &z : s.zeilen)
-            aus << z.nummer + QLatin1Char('/') + z.links + QLatin1Char(':') + z.werte.join(QLatin1Char(','));
-    }
-    return aus.join(QLatin1Char(' '));
-}
-
-// Freigaben aller Turniere, nicht nur des gewählten: Eine Korrektur hebt sie auf.
-void VideoSteuerung::pruefeFreigaben()
-{
-    QHash<int, Freigabestand> gueltig;
-    for (std::size_t i = 0; i < m_v.turniere.size(); ++i) {
-        const Turnier &t = m_v.turniere[i];
-        const int k = freigabeSchluessel(static_cast<int>(i));
-        const auto it = m_freigegeben.constFind(k);
-        if (it == m_freigegeben.constEnd())
-            continue;
-        if (it->stand == ergebnisstand(m_v, t))
-            gueltig.insert(k, it.value());
-        else
-            m_erloschen.insert(k, tr("Freigabe erloschen, das Ergebnis hat sich geändert: %1. Bitte prüfen und neu freigeben.")
-                                      .arg(videoTurnierName(t)));
-    }
-    m_freigegeben = gueltig;
-}
+bool VideoSteuerung::freigegeben(Videobild bild) const { return m_freigaben.freigegeben(bild, m_wahl, m_szene); }
 
 QString VideoSteuerung::laeuftAnderes() const
 {
@@ -2277,15 +2139,8 @@ int VideoSteuerung::anderesLaufendesTurnier() const
 
 void VideoSteuerung::setzeFreigabe(Freigabe f)
 {
-    const Turnier *t = turnier();
-    const int k = freigabeSchluessel(m_wahl.turnier);
     m_freigabehinweis.clear();
-    if (f != Freigabe::Gesperrt && t && videoErgebnisSteht(m_v, *t)) {
-        m_freigegeben.insert(k, {ergebnisstand(m_v, *t), f});
-        m_erloschen.remove(k);
-    } else {
-        m_freigegeben.remove(k);
-    }
+    m_freigaben.setze(m_wahl.turnier, f);
     zeichneNeu();
 }
 
@@ -2962,7 +2817,7 @@ void VideoSteuerung::deckeAuf()
         && m_wahl.startnummer == w.startnummer;
     // Der Platz nach offener Wertung kommt nur mit Freigabe, nie von selbst ohne sie.
     if (const Runde &r = m_v.turniere[static_cast<std::size_t>(w.turnier)].runden[static_cast<std::size_t>(w.runde)];
-        videoOffenePlaetze(r) && !s.zeilen.last().rechts.isEmpty() && !platzFrei(w)) {
+        videoOffenePlaetze(r) && !s.zeilen.last().rechts.isEmpty() && !m_freigaben.platzFrei(w)) {
         starteAutoAus();
         return;
     }
@@ -3122,8 +2977,8 @@ bool VideoSteuerung::sende()
     m_freigabehinweis.clear();
     m_fernhinweis.clear();
     // Der Sieger ist gezeigt, jetzt gibt es nichts mehr zu verraten.
-    if (m_wahl.bild == Videobild::Siegerehrung && m_szene.sieger && ausgabeAktiv() && freigabe() == Freigabe::Siegerehrung)
-        m_freigegeben[freigabeSchluessel(m_wahl.turnier)].stufe = Freigabe::Alles;
+    if (m_wahl.bild == Videobild::Siegerehrung && m_szene.sieger && ausgabeAktiv())
+        m_freigaben.siegerGezeigt(m_wahl.turnier);
     m_letzteSendung = gesendet;
     m_aufdecken->stop();
     if (m_wahl.bild == Videobild::KissAndCry && m_wahl.seite + 1 < m_szene.seiten) {
@@ -3146,33 +3001,29 @@ VideoSteuerung::Rueckfrage VideoSteuerung::rueckfrage() const
     const Turnier *t = turnier();
     if (!t || !ausgabeAktiv() || m_szene.form == Videoform::Leer || freigegeben(m_wahl.bild))
         return {};
+    using Umfang = VideoFreigaben::Umfang;
     const Videobild bild = videoIstEndstand(m_v, m_wahl) ? Videobild::Wertung : m_wahl.bild;
-    const bool teil = nurNachrangig(bild); // nur das Kleine Finale, das Große bleibt gesperrt
-    const bool einzeln = bild == Videobild::Siegerehrung || offenePlaetze(bild);
+    const Umfang umfang = m_freigaben.umfang(bild, m_wahl);
+    const QString name = videoTurnierName(*t);
     Rueckfrage f;
-    const bool tanz = nurDieserTanz(bild);
-    f.titel = bild == Videobild::Zwischenstand ? tr("Zwischenstand zeigen") : tr("Ergebnis zeigen");
-    f.text = tanz ? tr("%1 jetzt öffentlich zeigen?\n%2").arg(m_szene.titel, videoTurnierName(*t))
-        : m_erloschen.contains(freigabeSchluessel(m_wahl.turnier)) ? tr("Das Ergebnis wurde seit der Freigabe geändert. Plätze geprüft?\n%1").arg(videoTurnierName(*t))
-        : teil ? tr("%1 jetzt öffentlich zeigen?\n%2").arg(videoRundenName(m_v, *t, m_wahl.runde), videoTurnierName(*t))
-        : bild == Videobild::Zwischenstand ? tr("Zwischenstand jetzt öffentlich zeigen?\n%1").arg(videoTurnierName(*t))
-                                           : tr("Ergebnis jetzt öffentlich zeigen?\n%1").arg(videoTurnierName(*t));
-    f.zusatz = tanz ? tr("Freigegeben werden nur die Plätze in diesem Tanz.")
-        : teil ? tr("Freigegeben werden nur die Plätze dieses Finales. Ergebnis, Siegerehrung und Podest bleiben gesperrt.")
-        : bild == Videobild::Zwischenstand ? tr("Die Runde läuft noch. Gefragt wird nach jedem gewerteten Tanz neu.")
-        : einzeln
-            ? tr("Freigegeben wird nur die Siegerehrung, Platz für Platz. Ergebnis, Wertung und Podest gehen erst, wenn Platz 1 gezeigt ist.")
-            : tr("Danach senden auch die Stream-Deck-Tasten Ergebnis, Wertung, Podest und Siegerehrung dieses Turniers.");
+    f.titel = umfang == Umfang::Zwischenstand ? tr("Zwischenstand zeigen") : tr("Ergebnis zeigen");
+    f.text = umfang == Umfang::Tanz ? tr("%1 jetzt öffentlich zeigen?\n%2").arg(m_szene.titel, name)
+        : m_freigaben.istErloschen(m_wahl.turnier) ? tr("Das Ergebnis wurde seit der Freigabe geändert. Plätze geprüft?\n%1").arg(name)
+        : umfang == Umfang::Finale ? tr("%1 jetzt öffentlich zeigen?\n%2").arg(videoRundenName(m_v, *t, m_wahl.runde), name)
+        : umfang == Umfang::Zwischenstand ? tr("Zwischenstand jetzt öffentlich zeigen?\n%1").arg(name)
+                                          : tr("Ergebnis jetzt öffentlich zeigen?\n%1").arg(name);
+    switch (umfang) {
+    case Umfang::Tanz: f.zusatz = tr("Freigegeben werden nur die Plätze in diesem Tanz."); break;
+    case Umfang::Finale: f.zusatz = tr("Freigegeben werden nur die Plätze dieses Finales. Ergebnis, Siegerehrung und Podest bleiben gesperrt."); break;
+    case Umfang::Zwischenstand: f.zusatz = tr("Die Runde läuft noch. Gefragt wird nach jedem gewerteten Tanz neu."); break;
+    case Umfang::Siegerehrung:
+        f.zusatz = tr("Freigegeben wird nur die Siegerehrung, Platz für Platz. Ergebnis, Wertung und Podest gehen erst, wenn Platz 1 gezeigt ist.");
+        break;
+    case Umfang::Alles: f.zusatz = tr("Danach senden auch die Stream-Deck-Tasten Ergebnis, Wertung, Podest und Siegerehrung dieses Turniers."); break;
+    }
     f.marke = QStringLiteral("%1-%2").arg(fernnummer(false)).arg(
-        QString::fromLatin1(QCryptographicHash::hash(freigabestand(bild).toUtf8(), QCryptographicHash::Sha1).toHex()));
+        QString::fromLatin1(QCryptographicHash::hash(m_freigaben.stand(bild, m_wahl).toUtf8(), QCryptographicHash::Sha1).toHex()));
     return f;
-}
-
-QString VideoSteuerung::freigabestand(Videobild bild) const
-{
-    return nurDieserTanz(bild) ? tanzstand()
-        : nurNachrangig(bild) ? listenstand(Videobild::Wertung)
-        : bild == Videobild::Zwischenstand ? zwischenstand() : ergebnisstand(m_v, *turnier());
 }
 
 bool VideoSteuerung::gibFreiUndSende(const QString &marke)
@@ -3183,16 +3034,7 @@ bool VideoSteuerung::gibFreiUndSende(const QString &marke)
         zeigeHinweise();
         return false;
     }
-    const Videobild bild = videoIstEndstand(m_v, m_wahl) ? Videobild::Wertung : m_wahl.bild;
-    const int k = freigabeSchluessel(m_wahl.turnier);
-    if (nurDieserTanz(bild))
-        m_tanzFrei.insert(freigabestand(bild));
-    else if (nurNachrangig(bild))
-        m_teilFrei.insert(k, freigabestand(bild));
-    else if (bild == Videobild::Zwischenstand)
-        m_zwischenFrei.insert(k, freigabestand(bild));
-    else
-        setzeFreigabe(bild == Videobild::Siegerehrung || offenePlaetze(bild) ? Freigabe::Siegerehrung : Freigabe::Alles);
+    m_freigaben.gibFrei(videoIstEndstand(m_v, m_wahl) ? Videobild::Wertung : m_wahl.bild, m_wahl);
     return sende();
 }
 

@@ -23,6 +23,7 @@
 
 #include "kern/modell.h"
 #include "hintergrundvideo.h"
+#include "videofreigaben.h"
 #include "videoszene.h"
 #include "videovorlage.h"
 
@@ -349,7 +350,7 @@ public:
     // fragt nach. Die Stufe Siegerehrung gibt nur die Plätze einzeln frei; ist
     // Platz 1 gezeigt, gilt sie für alles. Gilt nur für den Ergebnisstand bei der
     // Freigabe; jede Korrektur hebt sie auf.
-    enum class Freigabe { Gesperrt, Siegerehrung, Alles };
+    using Freigabe = VideoFreigaben::Stufe;
     Freigabe freigabe() const;
     void setzeFreigabe(Freigabe f);
     // Darf `bild` ohne Rückfrage hinaus? Zwischenstand und Ergebnis nach Tanz haben je Tanz eine eigene Freigabe.
@@ -505,8 +506,6 @@ private:
     void setzeFernsteuerung(bool an);
     void zeigeFernadressen();
     void zeigeFernseite();
-    // Stand der Plätze, für den eine Freigabe von `bild` gilt.
-    QString freigabestand(Videobild bild) const;
     void fuelleBildschirme();
     void schirmWeg(QScreen *s);
     void schirmDa();
@@ -531,19 +530,6 @@ private:
     QGroupBox *m_knopfkasten = nullptr;
     QCheckBox *m_linien = nullptr;
     void merkeFarben();
-    QString listenstand(Videobild bild) const { return listenstand(bild, m_wahl); }
-    QString listenstand(Videobild bild, Videowahl w) const; // Inhalt aller Seiten zum Vergleichen
-    QString tanzstand() const; // Turnier, Runde, Tanz und Plätze
-    QString zwischenstand() const { return listenstand(Videobild::Zwischenstand); }
-    // Zeigt das Bild nur ein nachrangiges Finale (Kleines Finale)? Das hat seine eigene Freigabe.
-    bool nurNachrangig(Videobild bild) const;
-    // Darf der Platz nach offener Wertung für `w` hinaus? Fragt nie die Vorschau.
-    bool platzFrei(const Videowahl &w) const;
-    bool offenePlaetze(Videobild bild) const; // Kiss and Cry mit Plätzen statt Punkten: verrät das Ergebnis
-    // Ergebnis nach Tanz im Skatingsystem: Freigabe für genau diesen Tanz.
-    bool nurDieserTanz(Videobild bild) const;
-    int freigabeSchluessel(int turnier) const;
-    void pruefeFreigaben();
     // Runde, an der der Ablauf des gewählten Turniers steht, wenn eine andere gewählt ist; sonst -1.
     int andereLaufendeRunde() const;
     // Laufendes Turnier, wenn das gewählte nicht läuft; sonst -1.
@@ -580,6 +566,7 @@ private:
     const Runde *runde() const;
 
     const Veranstaltung &m_v;
+    VideoFreigaben m_freigaben;
     Videowahl m_wahl;
     Videoszene m_szene;
     Videowahl m_sendewahl;
@@ -601,16 +588,7 @@ private:
     int m_sendestarterId = 0;   // Paar auf Sendung; die Startnummer kann neu vergeben werden
     int m_listenTurnier = -1;   // Turnier und Runde, zu denen die Auswahllisten gehören
     int m_listenRunde = -1;
-    struct Freigabestand {
-        QString stand;
-        Freigabe stufe = Freigabe::Gesperrt;
-    };
-    QHash<int, Freigabestand> m_freigegeben; // freigabeSchluessel() → Stand bei der Freigabe
-    QHash<int, QString> m_erloschen;  // freigabeSchluessel() → Hinweis, bis neu freigegeben ist
-    QHash<int, QString> m_teilFrei;     // freigabeSchluessel() → freigegebene Wertung des Kleinen Finales
-    QHash<int, QString> m_zwischenFrei; // freigabeSchluessel() → freigegebener Zwischenstand
-    QSet<QString> m_tanzFrei;           // tanzstand() der freigegebenen Ergebnisse nach Tanz
-    QHash<int, int> m_platzJeTurnier; // Siegerehrung: wo die Reihe steht
+    QHash<int, int> m_platzJeTurnier; // VideoFreigaben::schluessel() → Siegerehrung: wo die Reihe steht
     QString m_freigabehinweis;  // warum etwas nicht gesendet wurde
     QString m_fernhinweis;      // abgelehnter Befehl der Fernsteuerung
     QString m_schirmhinweis;    // Ausgabebildschirm verschwunden

@@ -236,6 +236,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videoausgabe.h
     videoautomatik.h
     videoautomatik.cpp
+    videofreigaben.h
+    videofreigaben.cpp
     videozeichnen.cpp
     videofenster.cpp
     videogpu.h
@@ -478,6 +480,11 @@ if(BUILD_TESTING)
     target_compile_definitions(tst_videolagen PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten"
         TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_videolagen COMMAND tst_videolagen)
+    add_executable(tst_videofreigaben tst_videofreigaben.cpp videofreigaben.h videofreigaben.cpp videolagen.h videolagen.cpp demodaten.h demodaten.cpp)
+    target_include_directories(tst_videofreigaben PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_videofreigaben PRIVATE kern daten videoszene Qt6::Test)
+    target_compile_definitions(tst_videofreigaben PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_videofreigaben COMMAND tst_videofreigaben)
     # Veranstaltungsordner: Unterordner je Veranstaltung, Einordnen alter Bestände.
     add_executable(tst_ordner tst_ordner.cpp ordner.h ordner.cpp)
     target_include_directories(tst_ordner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
