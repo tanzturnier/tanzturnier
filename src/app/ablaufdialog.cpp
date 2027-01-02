@@ -2,6 +2,7 @@
 
 #include "namenstext.h"
 #include "anzeigenamen.h"
+#include "seiten.h"
 #include "starterbezeichnung.h"
 
 #include "kern/auslosung.h"
@@ -12,6 +13,14 @@
 #include <QLabel>
 
 namespace tz {
+
+QString titelVon(const Veranstaltung &v, const Turnier &t)
+{
+    for (std::size_t i = 0; i < v.turniere.size(); ++i)
+        if (v.turniere[i].id == t.id)
+            return anzeigeTitel(t, static_cast<int>(i));
+    return QString::fromStdString(t.titel);
+}
 
 Ablaufdialog::Ablaufdialog(Ablaufzugriff zugriff, QWidget *eltern) : QDialog(eltern), m_zugriff(std::move(zugriff)) {}
 

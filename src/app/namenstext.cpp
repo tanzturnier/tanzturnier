@@ -1,7 +1,9 @@
 #include "namenstext.h"
 
+#include "kern/paarsperre.h"
 #include "kern/stammdaten.h"
 
+#include <QCoreApplication>
 #include <QObject>
 
 #include <algorithm>
@@ -49,6 +51,11 @@ QString richterAnzeige(const Veranstaltung &v, const Turnier *t, const Runde *r,
     const auto richter = richterDerRunde(v, *t, *r);
     const int i = static_cast<int>(it - wr.begin());
     return kennungText(richter, i) + QLatin1Char(' ') + richterName(richter, i);
+}
+
+QString nameMitSperre(const Starter &s)
+{
+    return istGesperrt(s) ? QCoreApplication::translate("tz::AblaufSeite", "%1 (gesperrt)").arg(paarName(s)) : paarName(s);
 }
 
 } // namespace tz

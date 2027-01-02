@@ -112,6 +112,10 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ablaufseite.h
     ablaufseite.cpp
     ablaufdialog.h ablaufdialog.cpp wrausfalldialog.h wrausfalldialog.cpp
+    ausfalldialog.h ausfalldialog.cpp nichtangetretendialog.h nichtangetretendialog.cpp rueckzugdialog.h rueckzugdialog.cpp
+    schrittdialog.h schrittdialog.cpp verwarnungdialog.h verwarnungdialog.cpp trickdialog.h trickdialog.cpp
+    beschlussdialog.h beschlussdialog.cpp kreuzeumsetzendialog.h kreuzeumsetzendialog.cpp solotaenzedialog.h solotaenzedialog.cpp
+    startfolgedialog.h startfolgedialog.cpp wrgruppendialog.h wrgruppendialog.cpp nachmeldedialog.h nachmeldedialog.cpp
     zettelleiste.h
     zettelleiste.cpp
     tanzmaske.h
@@ -361,6 +365,16 @@ if(BUILD_TESTING)
         add_test(NAME ${t} COMMAND ${t})
         set_tests_properties(${t} PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endforeach()
+    # Die Dialoge zum Turnierablauf einzeln, ohne Ablaufseite.
+    add_executable(tst_ablaufdialoge tst_ablaufdialoge.cpp ablaufdialog.h ablaufdialog.cpp
+        ausfalldialog.h ausfalldialog.cpp nichtangetretendialog.h nichtangetretendialog.cpp rueckzugdialog.h rueckzugdialog.cpp
+        schrittdialog.h schrittdialog.cpp verwarnungdialog.h verwarnungdialog.cpp trickdialog.h trickdialog.cpp
+        solotaenzedialog.h solotaenzedialog.cpp startfolgedialog.h startfolgedialog.cpp nachmeldedialog.h nachmeldedialog.cpp)
+    target_include_directories(tst_ablaufdialoge PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+    target_link_libraries(tst_ablaufdialoge PRIVATE ablauflogik esvnetz server Qt6::Widgets Qt6::Test)
+    target_compile_definitions(tst_ablaufdialoge PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_ablaufdialoge COMMAND tst_ablaufdialoge)
+    set_tests_properties(tst_ablaufdialoge PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Auskunft auf der Befehlszeile, auch ohne Bildschirm.
     add_executable(tst_aufruf tst_aufruf.cpp)
     target_link_libraries(tst_aufruf PRIVATE Qt6::Core Qt6::Test)

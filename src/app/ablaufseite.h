@@ -50,6 +50,8 @@ class QTimer;
 namespace tz {
 
 class DigiSeite;
+struct Beschlussrahmen;
+struct Nachmeldung;
 
 class RundenSeite;
 class Tanzmaske;
@@ -444,7 +446,6 @@ private:
     void fuelleZettel();
     bool springeZumOffenenFeld(); // Platzierungsrunde: Hinweis auf offene Felder; false: keine
     void fuelleQualifikation();
-    QString nameMitSperre(const Starter &s) const; // Paarname, bei vorläufiger Sperre mit Zusatz
     QLabel *m_sperrHinweis = nullptr;
     QLabel *m_paarungen = nullptr; // K.-o.: wer gegen wen, über der Erfassung
     QAction *m_nachmeldenSonder = nullptr;
@@ -497,6 +498,10 @@ private:
     void schrittDialog();
     void verwarnungDialog(); // TAF H.9
     void trickGeaendert(int runde);
+    bool beschlussErlaubt(const Turnier &t, const Beschlussrahmen &rahmen, const QString &titel); // sonst mit Meldung
+    using Beschlusswahl = std::vector<std::pair<int, bool>>; // Startnummer, angekreuzt
+    // Rückfrage, wenn sich bei einem geteilten Platz an der Grenze etwas ändert.
+    bool geteilterPlatzBestaetigt(const Turnier &t, const Beschlusswahl &wahl, const std::vector<int> &geteilt, const Beschlussrahmen &rahmen, const QString &titel);
     void beschlussDialog(); // Aufstieg durch Beschluss (TSO D 5.5.6, F I 7.2.4)
     void aktualisiereSonderfaelle(); // Einträge im Menü „Sonderfall …“ nach Schritt und Runde
     void wrAusfallDialog();
@@ -507,13 +512,16 @@ private:
     Folgerunde frageFolgerunde(int rundenIndex, const std::vector<int> &soll); // Folgerunde passt nach einer Korrektur nicht mehr
     void sperreSchritte();
     void rueckzugDialog(); // Paar tritt zur noch nicht begonnenen Runde nicht an
-    void direktHinweis(QFormLayout *form, QDialog &d);
     void startfolgeDialog(int ri);
     void solofolgenDialog();
     Auslosungstext auslosungstext(const Turnier &t) const; // mit Schrift und Farben der Seite
     void fuelleSpaetereLosung();
     void wrGruppenDialog();            // WR-Gruppen von Hand (Formation, TSO G I 18.1)
     QString wrName(int id) const;      // "A Nachname" im Wertungsgericht der Runde
+    bool nachmeldenGesperrt(); // mit Meldung
+    // Spricht nichts gegen die Meldung eines schon geführten Starters? Sonst mit Meldung.
+    bool vorhandenerMeldbar(const Turnier &t, const Turnier &zu, const Starter &vorhanden, bool wechselt, bool arbeitsplatz);
+    int uebernimmStarter(const Turnier &t, const Nachmeldung &n, Starter *vorhanden, bool arbeitsplatz); // Id des Starters
     void nachmeldeDialog();
     void rolleGewaehlt(Planrolle rolle);
 

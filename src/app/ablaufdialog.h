@@ -15,6 +15,9 @@ class QFormLayout;
 
 namespace tz {
 
+// Name wie in der Turnierliste: Titel oder Gruppe, Klasse und Art.
+QString titelVon(const Veranstaltung &v, const Turnier &t);
+
 struct Ablaufzugriff {
     Veranstaltung &v;
     std::function<Turnier *()> turnier; // jedes Mal neu geholt: Ein Netzstand kann das Turnier neu angelegt haben
