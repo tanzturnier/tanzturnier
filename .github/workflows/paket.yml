@@ -65,6 +65,24 @@ jobs:
           mkdir -p build/plattform-linux build/ccache && chmod -R a+rwX build/plattform-linux build/ccache
           paket/linux/pruefen.sh pruefung amd64
 
+  # Auf dem Mac, weil die Liste dort entstand (docs/codegroesse.md). Das Hochladen wartet bewusst nicht darauf.
+  codegroesse:
+    name: Codegröße
+    if: github.event_name == 'push' || inputs.system == 'alle'
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: brew install qt ninja curl libssh2 llvm
+      - name: Funktionen und Klassen messen
+        run: |
+          cmake --preset mac
+          # Nur die erzeugten Köpfe, kein voller Bau
+          ninja -C build/mac $(ninja -C build/mac -t targets all | sed -n 's/^\(src\/.*_autogen\): phony$/\1/p')
+          werkzeuge/codegroesse.py
+
   mac:
     name: macOS
     if: github.event_name == 'push' || inputs.system == 'alle' || inputs.system == 'mac'

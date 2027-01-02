@@ -49,11 +49,13 @@ start() { # erwarteter Ausgang, Argumente …
 }
 aufbau() {
     cd "$T"
-    rm -rf haupt.git andere eigene rot dazwischen
+    rm -rf haupt.git andere eigene rot zugross dazwischen
     git init -q --bare haupt.git
     git clone -q haupt.git andere 2>/dev/null
     cd andere
-    mkdir -p src/kern docs
+    mkdir -p src/kern docs werkzeuge
+    printf '#!/bin/sh\necho "groesse $*" >>"$PROTOKOLL"\n[ ! -f "$HOME/zugross" ]\n' >werkzeuge/codegroesse.py
+    chmod +x werkzeuge/codegroesse.py
     seq 1 20 >src/kern/ablauf.cpp
     echo a >docs/a.md
     echo build/ >.gitignore
@@ -102,6 +104,11 @@ pruefe "  nicht gepusht" nicht_auf_main
 rm "$T/rot"
 pruefe "  danach: Ausgang 0" start 0
 pruefe "  Tests zu gemeinsamen Dateien laufen dann noch" lief '-R .*tst_vergleichslauf'
+
+aufbau; eigene '1s/.*/eins/'; touch "$T/zugross"
+pruefe "zu große Funktion: Ausgang 1" start 1
+pruefe "  gegen main geprüft" lief "^groesse --gegen $(git rev-parse origin/main)"
+pruefe "  nicht gepusht" nicht_auf_main
 
 aufbau; eigene '1s/.*/eins/'; echo offen >>docs/a.md
 pruefe "Änderung ohne Commit: Ausgang 2" start 2

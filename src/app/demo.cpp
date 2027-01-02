@@ -2207,8 +2207,11 @@ void digiTest(Hauptfenster &f, const QString &bildPfad)
         pruefe(tf->grab().save(QFileInfo(bildPfad).dir().filePath(QStringLiteral("oberflaeche-digis.png"))),
                QStringLiteral("Bildschirmfoto Digis"));
     pruefe(d.entsperreBogen(t.id, 0, 5, QStringLiteral("Selbsttest: Korrektur"), QStringLiteral("Selbsttest")) && stand.erfassteZettel.size() == 4 && !stand.wertungen[0][0][4]
-               && stand.wertungen[0][0][3] && d.sendeAb(sitzung, id, anfrage).status == 200,
-           QStringLiteral("Digi-Korrektur öffnet nur den gewählten Zettel"));
+               && stand.wertungen[0][0][3] && d.sendeAb(sitzung, id, anfrage).status == 409,
+           QStringLiteral("Digi-Korrektur öffnet nur den gewählten Zettel, die Abgabe von vorher gilt nicht mehr"));
+    const DigiBogen *offen = d.bogen(t.id, 0, 5);
+    pruefe(offen && d.sendeAb(sitzung, id, {{"werte", werte}, {"revision", offen->revision + 1}}).status == 200 && stand.erfassteZettel.size() == 5,
+           QStringLiteral("Korrigierter Digi-Bogen übernommen"));
     pruefe(tf->ablauf()->digiAnsichtKnopf()->text() == QStringLiteral("Digis · 5 von 5 Bögen"),
            QStringLiteral("Umschaltung nennt den Stand der Digis (%1)").arg(tf->ablauf()->digiAnsichtKnopf()->text()));
     pruefe(klick(tf, QStringLiteral("Erfassung")) && !seite->isVisible() && tf->ablauf()->zettel()->isVisible(),
@@ -4408,14 +4411,14 @@ void ablaufTest(Hauptfenster &f, int paare, const QString &bildPfad)
                 pruefe(!ankreuzbar && ordnung && !widerspruch && knoepfe >= 2 && a->trotzdemKnopf()->isVisibleTo(tf),
                        QStringLiteral("Turnierende: offene Punkte ohne Haken, zuerst, mit %1 Aktionsknöpfen; "
                                       "„Trotzdem abschließen …“ sichtbar").arg(knoepfe));
-                // Auch am Turnierende: Ein Paar muss sich aus dem veröffentlichten Ergebnis nehmen lassen.
+                // Auch am Turnierende: Ein Paar muss sich aus dem veröffentlichten Ergebnis nehmen und disqualifizieren lassen (R4-UX-1).
                 setzeExpertenmodus(true);
                 QStringList sonder;
                 for (const QAction *x : a->sonderfallKnopf()->menu()->actions())
                     if (x->isVisible() && !x->isSeparator())
                         sonder << x->objectName();
-                pruefe(sonder == QStringList{QStringLiteral("starterSperren")},
-                       QStringLiteral("Turnierende: unter „Sonderfall …“ nur die vorläufige Sperre (%1)").arg(sonder.join(u' ')));
+                pruefe(sonder == QStringList({QStringLiteral("ausfallPaar"), QStringLiteral("starterSperren")}),
+                       QStringLiteral("Turnierende: unter „Sonderfall …“ nur Disqualifikation und vorläufige Sperre (%1)").arg(sonder.join(u' ')));
                 setzeExpertenmodus(false);
                 bild(QStringLiteral("abschluss-offen"));
                 auto alteVorschau = vorschauAbfangen();

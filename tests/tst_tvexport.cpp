@@ -283,6 +283,12 @@ void TstTvExport::hoffnungsrundeNenntNiemandAusgeschieden()
     zweite.startnummern = {4, 5};
     zweite.zuQualifizieren = 1;
     QVERIFY(folgerundeOhneBeste(v.turniere[0], 0));
+    // Ohne die Angabe der direkt Qualifizierten (Import) passt das Feld nicht zu den Wertungen: Die Runde bleibt zurück (R4-MP-1).
+    const TvExportPlan import = planeTvExport(v, QStringLiteral("/ziel"));
+    const QMap<int, QString> alle{{1, "|"}, {2, "|"}, {3, "|"}, {4, "|"}, {5, "|"}};
+    QCOMPARE(stand(inhalt(import, "overall/data.csv")), alle);
+    QCOMPARE(stand(inhalt(import, "current/data.csv")), alle);
+    zweite.direktWeiter = {1, 2, 3}; // so legt das Programm sie an
     const TvExportPlan p = planeTvExport(v, QStringLiteral("/ziel"));
     QCOMPARE(stand(inhalt(p, "overall/data.csv")), (QMap<int, QString>{{1, "|"}, {2, "|"}, {3, "|"}, {4, "|"}, {5, "|"}}));
     QCOMPARE(stand(inhalt(p, "current/data.csv")), (QMap<int, QString>{{4, "|"}, {5, "|"}}));

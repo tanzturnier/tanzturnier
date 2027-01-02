@@ -114,7 +114,7 @@ Hindernis hindernis(Hindernisart art, const char *text)
 
 } // namespace
 
-class TstAblauftexte : public QObject {
+class TstSeitentexte : public QObject {
     Q_OBJECT
     using Lage = Qualifikationszeile::Lage;
 
@@ -393,5 +393,5 @@ private slots:
     }
 };
 
-QTEST_GUILESS_MAIN(TstAblauftexte)
-#include "tst_ablauftexte.moc"
+QTEST_GUILESS_MAIN(TstSeitentexte)
+#include "tst_seitentexte.moc"

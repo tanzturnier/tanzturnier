@@ -1,6 +1,6 @@
 # Prüfrunde 4 vom 1.1.2027, Befundliste
 
-Geprüft wurde `afb2bbd4` (`origin/main` am Abend des 1.1.2027) mit allen 27 Prüfern. `taf-regelwerk` lief nicht mit, weil die TAF zurückgestellt ist. Nichts ist behoben.
+Geprüft wurde `afb2bbd4` (`origin/main` am Abend des 1.1.2027) mit allen 27 Prüfern. `taf-regelwerk` lief nicht mit, weil die TAF zurückgestellt ist. Behoben sind seit dem 2.1.2027 der P1, alle P2 und vier P3 (Spalte „Status“ in Abschnitt 5); die übrigen P3 sind offen. Die Nachprüfung steht in Abschnitt 8.
 
 `main` ist seitdem weitergelaufen. Ob ein Befund dort noch besteht, ist vor dem Beheben nachzusehen; die Fundstellen gelten für `afb2bbd4`.
 
@@ -121,7 +121,7 @@ Drei unabhängige Prüfer haben fünfzehn Fälle nachgestellt, meist mit eigenen
 | R4-AA-1 | P3 | Rückzug in der Endrunde steht auf der Webseite und im Feed, nicht auf der gedruckten Ergebnisliste (Skating) | `src/druck/listen.cpp:2561` | ausgaben-abgleich | neu gefunden | – | bleibt liegen |
 | R4-BC-4 | P3 | Fällt ein Wertungsrichter in der Stichrunde aus, führt kein sichtbarer Weg zum Ausfalldialog | `src/app/ablaufseite.cpp:3030` | beisitzer-chairperson | aus Korrektur | – | bleibt liegen |
 | R4-CH-3 | P3 | Grünes "Gespeichert: <Paar>", obwohl niemand eingecheckt wurde | `src/app/checkin.cpp:1870-1874`, `src/kern/checkin.cpp:174-183` | checkin-helfer | aus Korrektur | – | bleibt liegen |
-| R4-DS-1 | P3 | Exportierte Veranstaltung und erledigte Eingaben sind für andere Benutzerkonten lesbar | `src/app/ordner.cpp:401`, `src/app/pruefliste.cpp:778`, `src/app/netzbetrieb.cpp:3609` | datenschutz-sicherheit | aus Korrektur | – | behoben, `tst_ordner::exportNurFuerDasEigeneKonto`, `tst_netzbetrieb` |
+| R4-DS-1 | P3 | Exportierte Veranstaltung und erledigte Eingaben sind für andere Benutzerkonten lesbar | `src/app/ordner.cpp:401`, `src/app/pruefliste.cpp:778`, `src/app/netzbetrieb.cpp:3609` | datenschutz-sicherheit | aus Korrektur | – | behoben, auch beim gespeicherten Fehlerbericht, `tst_ordner::exportNurFuerDasEigeneKonto`, `tst_netzbetrieb`, Selbsttest `diagnose` |
 | R4-DB-2 | P3 | Fehlermeldung zum Digi-Protokoll bleibt stehen und nennt keine Ursache | `src/server/digiprotokoll.cpp:118`, `src/server/digiablage.cpp:157`, `src/app/digiseite.cpp:1215` | dauerbetrieb | aus Korrektur | – | behoben, `tst_digiablage::vollePlatteErholtSich` |
 | R4-DB-3 | P3 | Nach voller Platte gehen die gepufferten Protokollzeilen beim Beenden verloren | `src/server/digiprotokoll.cpp:109` | dauerbetrieb | aus Korrektur | – | behoben, `tst_digiablage::vollePlatteErholtSich` |
 | R4-DB-4 | P3 | Nach Mitternacht verschwindet ein laufendes Turnier aus der Tablet-Übersicht | `src/server/leitungsdaten.cpp:763` | dauerbetrieb | aus Korrektur | – | bleibt liegen |
@@ -211,3 +211,15 @@ Alles lief offscreen auf einem stark ausgelasteten Mac. Allgemein fehlen Windows
 - Der Layouttest ist auf dem Mac bei 144 dpi auf Englisch rot. Die bekannte Abweichung ist nur für Linux eingetragen.
 
 Alle Einzelberichte samt Gegenprüfungen stehen in `pruefung-2027-01-01-runde-4-einzelberichte.md`.
+
+## 8. Nachprüfung der Korrekturen vom 2.1.2027
+
+Vier unabhängige Prüfer haben nur die Korrekturen nachgesehen, durch Lesen, ohne eigene Programme. Tests und Gegenproben liefen getrennt davon. R4-MP-1 (Sendegrafik) kam zuletzt dazu, diesen Teil hat kein zweiter Prüfer gelesen.
+
+| Fund | Stufe | Stand |
+|---|---|---|
+| Zu R4-ESV-3: Fällt ein Wertungsrichter mitten in der Runde aus, ging seine gestrichene Summe vom Summenzettel an die ESV; sie widersprach der Gesamtsumme | P2 | behoben, `tst_esv::summenzettelMitSummeJeWertungsrichter` |
+| Zu R4-WS-1: Wechselt nach einem Abzug die Chairperson, fehlte die Erinnerung, erneut zur WDSF zu senden | P3 | behoben, `tst_wdsf::uploadErinnerungFolgtDerMeldung` |
+| Zu R4-WT-2: Zeigt ein Gerät nach verlorener Quittung den alten Bogen als QR-Film und scannt ihn ein anderes, nachdem die Turnierleitung zur Korrektur geöffnet hat, schließt das die Korrektur mit den alten Werten (vermutet; `Regeln.kt`, `Regeln.swift`, `uebernimmFilm`) | P3 | offen |
+
+Nicht geprüft: der Aufruf unter Windows gegen den Ruhezustand (R4-VA-1) und die echte Antwort der WDSF auf `division=Professional` (R4-WR-1).

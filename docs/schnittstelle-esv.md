@@ -410,7 +410,7 @@ Wertungsformen ([D162-E]/[D200-E], [S-BSP]):
 - Kreuzrunde: `[[Tanz1 … TanzN, Summe WR] je WR …, Gesamtsumme]`.
   - Die Tänze laufen über alle Tänze des Turniers; nicht getanzt oder ab Ausfall ist `null`.
   - Bei Kreuzsummen-Eingabe ohne Einzelkreuze sind die Tänze `null`.
-  - Laut Beispiel `vr-summen.json` gehört dann je WR eine Summe dazu. Sie kommt vom Summenzettel (`Runde::zettelsummen`, seit 2027-01-01). Ist nur die Summe je Paar erfasst, wird sie `null`, mit Hinweis.
+  - Laut Beispiel `vr-summen.json` gehört dann je WR eine Summe dazu. Sie kommt vom Summenzettel (`Runde::zettelsummen`, seit 2027-01-01). Ist nur die Summe je Paar erfasst, wird sie `null`, mit Hinweis. Auch wer mitten in der Runde ausfiel, steht dort mit `null`; seine Summe zählt in der Gesamtsumme nicht mit.
 - Endrunde: je Tanz `[WR1 … WRn, Platzziffer, Platzziffer-Summe]`.
   - Die Summe ist laufend (Beispiel `er.json`: 1, 3, 6).
 - Endrundentabelle: `[Tanz][Starter][Spalte] = {anzahl, summe}`.

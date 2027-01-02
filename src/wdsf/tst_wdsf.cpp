@@ -3626,6 +3626,29 @@ private slots:
         QVERIFY(istAjsRunde(ajs.turniere[0].runden[0]));
         pruefe("Toleranz", ajs, true, [](Turnier &t) { t.runden[0].ajs.toleranz = 80; });
         pruefe("Wertungsrichter ausgefallen", ajs, true, [](Turnier &t) { setzeAjsAusgefallen(t.runden[0].ajs, t.wertungsrichterIds.back(), true); });
+        // Abzüge gehen mit der Kennung der Chairperson hinaus; ohne Abzug ändert ihr Wechsel nichts an der Meldung.
+        Veranstaltung chair = ajs;
+        {
+            Turnier &t = chair.turniere[0];
+            t.rollen.chairmanId = 1;
+            WdsfOffizielleneintrag e;
+            e.id = 501;
+            e.funktionaerId = 1;
+            t.wdsfZuordnung.offizielle.push_back(e);
+            e.id = 502;
+            e.funktionaerId = 2;
+            t.wdsfZuordnung.offizielle.push_back(e);
+        }
+        const auto andere = [](Turnier &t) { t.rollen.chairmanId = 2; };
+        pruefe("andere Chairperson ohne Abzug", chair, false, andere);
+        {
+            Turnier &t = chair.turniere[0];
+            AjsAbzug a;
+            a.startnummer = t.runden[0].startnummern.front();
+            a.tausendstel = 500;
+            t.runden[0].ajs.abzuege.push_back(a);
+        }
+        pruefe("andere Chairperson mit Abzug", chair, true, andere);
         pruefe("Gruppen getauscht", ajs, true, [](Turnier &t) { std::swap(t.runden[0].ajs.gruppen[0], t.runden[0].ajs.gruppen[1]); });
     }
 

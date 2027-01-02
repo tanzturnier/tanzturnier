@@ -1060,6 +1060,18 @@ private slots:
         QCOMPARE(wertung(8), (QJsonArray{nurSumme(0), nurSumme(0), nurSumme(0), 0}));
         for (const auto &b : d.befunde)
             QVERIFY2(!b.text.contains(QStringLiteral("nur Kreuzsummen je Paar")), qPrintable(b.text));
+        // Wertungsrichter 3 fiel mitten in der Runde aus (streicheAusLaufenderRunde): Sein Zettel bleibt für die Rücknahme
+        // gespeichert, geht aber nicht hinaus. Sonst widersprächen die Summen der Gesamtsumme.
+        {
+            Veranstaltung w = v;
+            Runde &r = w.turniere[0].runden[0];
+            r.wertungsrichterIds = {1, 2};
+            rechneZettelsummen(w.turniere[0], r);
+            QCOMPARE(zettelsumme(r, 3, 7), 1);
+            const auto nach = esv::erzeugeErgebnis(w, 0, {});
+            QCOMPARE(starterMitNr(nach.dokument.object(), 7).value("wertung").toArray().at(0).toArray(),
+                     (QJsonArray{nurSumme(2), nurSumme(2), QJsonArray{QJsonValue(), QJsonValue(), QJsonValue()}, 4}));
+        }
         // Nur die Summe je Paar: je Wertungsrichter bleibt es offen, und der Hinweis sagt es.
         vr.maske = Eingabemaske::Zettel;
         vr.zettelsummen.clear();

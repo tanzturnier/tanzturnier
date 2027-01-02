@@ -21,4 +21,9 @@ if(BUILD_TESTING)
     target_include_directories(tst_wdsf PRIVATE "${PROJECT_SOURCE_DIR}/tests") # testregelwerk.h
     target_compile_definitions(tst_wdsf PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_wdsf COMMAND tst_wdsf)
+    add_executable(tst_wdsfumbau tst_wdsfumbau.cpp)
+    target_link_libraries(tst_wdsfumbau PRIVATE wdsf daten Qt6::Test)
+    target_include_directories(tst_wdsfumbau PRIVATE "${PROJECT_SOURCE_DIR}/tests") # testregelwerk.h
+    target_compile_definitions(tst_wdsfumbau PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_wdsfumbau COMMAND tst_wdsfumbau)
 endif()
