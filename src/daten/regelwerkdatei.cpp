@@ -3233,6 +3233,50 @@ QString pruefsumme(const QByteArray &kanonisch)
     return QString::fromLatin1(QCryptographicHash::hash(kanonisch, QCryptographicHash::Sha256).toHex());
 }
 
+static void leseKopfangaben(Pruefer &p, const QJsonObject &o, Regelwerk &n)
+{
+    n.verband = p.auswahl(o, QString(), "verband", {"DTV", "WDSF", "TAF"});
+    n.fassung = p.text(o, QString(), "fassung");
+    static const QRegularExpression kennung(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9._-]*$"));
+    if (o.value(QLatin1String("fassung")).isString() && !kennung.match(QString::fromStdString(n.fassung)).hasMatch())
+        p.fehl(QStringLiteral("fassung"), QStringLiteral("Kennung aus Buchstaben, Ziffern, Punkt, Binde- oder Unterstrich erwartet"));
+    n.anzeigename = p.text(o, QString(), "anzeigename");
+    n.gueltigAb = p.text(o, QString(), "gueltigAb");
+    n.gueltigBis = p.text(o, QString(), "gueltigBis");
+    for (const auto &[k, w] : {std::pair{"gueltigAb", n.gueltigAb}, std::pair{"gueltigBis", n.gueltigBis}})
+        if (!istDatumOderLeer(w))
+            p.fehl(QLatin1String(k), QStringLiteral("Datum JJJJ-MM-TT oder leer erwartet"));
+    if (!n.gueltigAb.empty() && !n.gueltigBis.empty() && n.gueltigBis < n.gueltigAb)
+        p.fehl(QStringLiteral("gueltigBis"), QStringLiteral("liegt vor gueltigAb"));
+    n.quelle = p.text(o, QString(), "quelle");
+    n.basiertAuf = p.text(o, QString(), "basiertAuf");
+    n.bezeichnung = p.text(o, QString(), "bezeichnung");
+    n.stand = p.text(o, QString(), "stand");
+    n.revision = p.zahl(o, QString(), "revision", 1, 1, false); // optional, Vorgabe 1 (Entscheidung 4)
+}
+
+static void pruefeAblaeufe(Pruefer &p, Regelwerk &n)
+{
+    // Abläufe prüfen (Graph, Bausteine, Verweise), erst wenn die Felder stimmen.
+    // Schema 1: impliziter Ablauf „einzel“ (Entwurf 2.6), gleiche Prüfung.
+    const bool schema2 = n.schema == 2;
+    if (p.fehler.isEmpty()) {
+        if (!schema2)
+            n.ablaeufe = impliziteAblaufdaten(n);
+        else
+            ergaenzeImplizitenAblauf(n); // Arten mit „ablauf“: „implizit“
+        for (const Ablaufmeldung &m : pruefeAblaufdaten(n))
+            p.fehl(QString::fromStdString(m.pfad), QString::fromStdString(m.text));
+    }
+    // Beispielrechnungen startbarer Abläufe mit der Engine ausführen (Schritt 5,
+    // kern/engine.h): weicht die Rechnung ab, ist die Datei fehlerhaft.
+    if (p.fehler.isEmpty() && schema2) {
+        n.bildeVarianten(); // Beispiele einer Art rechnen nach ihren eigenen Regeln
+        for (const Ablaufmeldung &m : fuehreBeispieleAus(n))
+            p.fehl(QString::fromStdString(m.pfad), QString::fromStdString(m.text));
+    }
+}
+
 bool ladeRegelwerk(const QByteArray &json, Regelwerk &r, QString *fehler, QStringList *warnungen)
 {
     QString f;
@@ -3265,24 +3309,7 @@ bool ladeRegelwerk(const QByteArray &json, Regelwerk &r, QString *fehler, QStrin
     else
         p.nurBekannte(o, QString(), {"schema", "verband", "fassung", "anzeigename", "gueltigAb", "gueltigBis", "quelle", "basiertAuf",
                                      "bezeichnung", "stand", "hinweis", "revision", "regeln", "wettbewerbsarten", "kommentar"});
-    n.verband = p.auswahl(o, QString(), "verband", {"DTV", "WDSF", "TAF"});
-    n.fassung = p.text(o, QString(), "fassung");
-    static const QRegularExpression kennung(QStringLiteral("^[A-Za-z0-9][A-Za-z0-9._-]*$"));
-    if (o.value(QLatin1String("fassung")).isString() && !kennung.match(QString::fromStdString(n.fassung)).hasMatch())
-        p.fehl(QStringLiteral("fassung"), QStringLiteral("Kennung aus Buchstaben, Ziffern, Punkt, Binde- oder Unterstrich erwartet"));
-    n.anzeigename = p.text(o, QString(), "anzeigename");
-    n.gueltigAb = p.text(o, QString(), "gueltigAb");
-    n.gueltigBis = p.text(o, QString(), "gueltigBis");
-    for (const auto &[k, w] : {std::pair{"gueltigAb", n.gueltigAb}, std::pair{"gueltigBis", n.gueltigBis}})
-        if (!istDatumOderLeer(w))
-            p.fehl(QLatin1String(k), QStringLiteral("Datum JJJJ-MM-TT oder leer erwartet"));
-    if (!n.gueltigAb.empty() && !n.gueltigBis.empty() && n.gueltigBis < n.gueltigAb)
-        p.fehl(QStringLiteral("gueltigBis"), QStringLiteral("liegt vor gueltigAb"));
-    n.quelle = p.text(o, QString(), "quelle");
-    n.basiertAuf = p.text(o, QString(), "basiertAuf");
-    n.bezeichnung = p.text(o, QString(), "bezeichnung");
-    n.stand = p.text(o, QString(), "stand");
-    n.revision = p.zahl(o, QString(), "revision", 1, 1, false); // optional, Vorgabe 1 (Entscheidung 4)
+    leseKopfangaben(p, o, n);
     leseRegeln(p, p.objekt(o, QString(), "regeln"), n.regeln);
     const QJsonArray arten = p.liste(o, QString(), "wettbewerbsarten");
     if (o.value(QLatin1String("wettbewerbsarten")).isArray() && arten.isEmpty())
@@ -3297,23 +3324,7 @@ bool ladeRegelwerk(const QByteArray &json, Regelwerk &r, QString *fehler, QStrin
         leseArtregeln(p, p.objekt(o, QString(), "regeln"), arten, n);
     if (schema2)
         leseAblaufdaten(p, o, n.ablaeufe);
-    // Abläufe prüfen (Graph, Bausteine, Verweise), erst wenn die Felder stimmen.
-    // Schema 1: impliziter Ablauf „einzel“ (Entwurf 2.6), gleiche Prüfung.
-    if (p.fehler.isEmpty()) {
-        if (!schema2)
-            n.ablaeufe = impliziteAblaufdaten(n);
-        else
-            ergaenzeImplizitenAblauf(n); // Arten mit „ablauf“: „implizit“
-        for (const Ablaufmeldung &m : pruefeAblaufdaten(n))
-            p.fehl(QString::fromStdString(m.pfad), QString::fromStdString(m.text));
-    }
-    // Beispielrechnungen startbarer Abläufe mit der Engine ausführen (Schritt 5,
-    // kern/engine.h): weicht die Rechnung ab, ist die Datei fehlerhaft.
-    if (p.fehler.isEmpty() && schema2) {
-        n.bildeVarianten(); // Beispiele einer Art rechnen nach ihren eigenen Regeln
-        for (const Ablaufmeldung &m : fuehreBeispieleAus(n))
-            p.fehl(QString::fromStdString(m.pfad), QString::fromStdString(m.text));
-    }
+    pruefeAblaeufe(p, n);
 
     if (warnungen)
         *warnungen = p.warnungen;
