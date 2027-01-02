@@ -799,6 +799,157 @@ Runde runde(const QJsonValue &v, int format)
     return r;
 }
 
+// Ein Wert, wie er in der Fehlermeldung steht.
+QString wertText(const QJsonValue &w)
+{
+    return w.isString() ? w.toString() : QString::fromUtf8(QJsonDocument(QJsonArray{w}).toJson(QJsonDocument::Compact));
+}
+
+template <std::size_t N>
+bool bekannterName(const char *const (&namen)[N], const QJsonValue &w)
+{
+    return w.isString() && std::any_of(std::begin(namen), std::end(namen), [&](const char *n) { return w.toString() == QLatin1String(n); });
+}
+
+bool ganzeZahl(const QJsonValue &w)
+{
+    return w.isDouble() && w.toDouble() == w.toInt();
+}
+
+// Ab Format 3 (Review-Fund 5): fehlende oder unbekannte Rundenart und
+// unbekannte Ausfallart ablehnen statt still als Endrunde bzw. „nicht
+// angetreten“ zu lesen. Format 1/2 bleiben beim bisherigen Ersatz.
+QString pruefePflichtnamen(const QJsonObject &ro)
+{
+    if (!bekannterName(kRundenart, ro["art"]))
+        return ro.contains(QLatin1String("art")) ? QSATZ(".art: unbekannte Rundenart „%1“").arg(wertText(ro["art"]))
+                                                 : QSATZ(".art: fehlt (Pflichtfeld ab Format 3)");
+    const QJsonArray ausfaelle = ro["ausfaelle"].toArray();
+    for (int k = 0; k < ausfaelle.size(); ++k) {
+        const QJsonValue a = ausfaelle[k].toObject()["art"];
+        if (!bekannterName(kAusfallart, a))
+            return a.isUndefined() ? QSATZ(".ausfaelle[%1].art: fehlt (Pflichtfeld ab Format 3)").arg(k)
+                                   : QSATZ(".ausfaelle[%1].art: unbekannte Ausfallart „%2“").arg(k).arg(wertText(a));
+    }
+    return {};
+}
+
+QString pruefePlaetze(const QJsonValue &plaetze)
+{
+    const QJsonObject p = plaetze.toObject();
+    const QJsonValue ab = p["ab"], an = p["anschliessendAn"];
+    if (!plaetze.isObject() || (ab.isUndefined() && an.isUndefined()))
+        return QSATZ(".plaetze: weder „ab“ noch „anschliessendAn“");
+    if (!ab.isUndefined() && (!ganzeZahl(ab) || ab.toInt() < 1))
+        return QSATZ(".plaetze.ab: keine Platzzahl ab 1 (%1)").arg(wertText(ab));
+    if (!an.isUndefined() && (!an.isString() || an.toString().isEmpty()))
+        return QSATZ(".plaetze.anschliessendAn: keine Phasenkennung (%1)").arg(wertText(an));
+    return {};
+}
+
+QString pruefePhase(const QJsonObject &ro)
+{
+    if (ro.contains(QLatin1String("phase")) && (!ro["phase"].isString() || ro["phase"].toString().isEmpty()))
+        return QSATZ(".phase: keine Phasenkennung (%1)").arg(wertText(ro["phase"]));
+    if (ro.contains(QLatin1String("phasentyp")) && !bekannterName(kPhasentyp, ro["phasentyp"]))
+        return QSATZ(".phasentyp: unbekannter Phasentyp „%1“").arg(wertText(ro["phasentyp"]));
+    return ro.contains(QLatin1String("plaetze")) ? pruefePlaetze(ro["plaetze"]) : QString();
+}
+
+QString pruefeFeldAus(const QJsonObject &ro, int ri)
+{
+    if (!ro.contains(QLatin1String("feldAus")))
+        return {};
+    const QJsonObject f = ro["feldAus"].toObject();
+    const QJsonValue rn = f["runde"];
+    if (!ganzeZahl(rn) || rn.toInt() < 0 || rn.toInt() >= ri)
+        return QSATZ(".feldAus.runde: keine frühere Runde (%1)").arg(wertText(rn));
+    if (!bekannterName(kFeldliste, f["liste"]))
+        return QSATZ(".feldAus.liste: unbekannte Liste „%1“").arg(wertText(f["liste"]));
+    return {};
+}
+
+QString pruefeDirektWeiter(const QJsonObject &ro, int ri)
+{
+    if (!ro.contains(QLatin1String("direktWeiter")))
+        return {};
+    // Wer an der Hoffnungsrunde vorbeigeht, tanzt sie nicht; beides zugleich ergäbe doppelte Plätze.
+    const QJsonArray direkt = ro["direktWeiter"].toArray(), feld = ro["startnummern"].toArray();
+    if (ri < 1 || direkt.isEmpty() || ro["art"].toString() == QLatin1String("endrunde"))
+        return QSATZ(".direktWeiter: nur an einer Hoffnungsrunde, mit mindestens einer Startnummer");
+    QSet<int> gesehen;
+    for (const QJsonValue &nr : direkt) {
+        if (!ganzeZahl(nr) || nr.toInt() < 1 || gesehen.contains(nr.toInt()))
+            return QSATZ(".direktWeiter: keine oder doppelte Startnummer (%1)").arg(wertText(nr));
+        if (feld.contains(nr))
+            return QSATZ(".direktWeiter: Startnummer %1 tanzt die Hoffnungsrunde selbst").arg(wertText(nr));
+        gesehen.insert(nr.toInt());
+    }
+    return {};
+}
+
+QString pruefeKreuzeAusRunden(const QJsonObject &ro, int ri)
+{
+    const QJsonValue l = ro["kreuzeAusRunden"];
+    if (l.isUndefined())
+        return {};
+    // Sonst zählte eine Runde doppelt oder eine, die es nicht gibt.
+    QSet<int> gesehen;
+    if (!l.isArray() || l.toArray().isEmpty())
+        return QSATZ(".kreuzeAusRunden: keine frühere Runde (%1)").arg(wertText(l));
+    for (const QJsonValue &n : l.toArray()) {
+        if (!ganzeZahl(n) || n.toInt() < 0 || n.toInt() >= ri || gesehen.contains(n.toInt()))
+            return QSATZ(".kreuzeAusRunden: keine frühere Runde (%1)").arg(wertText(n));
+        gesehen.insert(n.toInt());
+    }
+    return {};
+}
+
+// Herkunft des Feldes und Übergang in die nächste Runde.
+QString pruefeUebergang(const QJsonObject &ro, int ri)
+{
+    if (const QString f = pruefeFeldAus(ro, ri); !f.isEmpty())
+        return f;
+    if (ro.contains(QLatin1String("siegerWeiter")) && (ri < 1 || ro["art"].toString() != QLatin1String("endrunde")))
+        return QSATZ(".siegerWeiter: nur am Kleinen Finale");
+    if (const QString f = pruefeDirektWeiter(ro, ri); !f.isEmpty())
+        return f;
+    if (const QJsonValue z = ro["zielzahl"]; !z.isUndefined() && (!ganzeZahl(z) || z.toInt() < -1 || z.toInt() == 0))
+        return QSATZ(".zielzahl: weder -1 noch eine Zahl ab 1 (%1)").arg(wertText(z));
+    return pruefeKreuzeAusRunden(ro, ri);
+}
+
+QString pruefeBaustein(const QJsonObject &b)
+{
+    if (!bekannterName(kFacette, b["facette"]))
+        return QSATZ(".facette: unbekannte Facette „%1“").arg(wertText(b["facette"]));
+    const std::string kennung = b["baustein"].toString().toStdString();
+    const Bausteinbeschreibung *x = findeBaustein(kennung);
+    if (!x)
+        return QSATZ(".baustein: unbekannter Baustein „%1“").arg(wertText(b["baustein"]));
+    if (!x->umgesetzt)
+        return QSATZ(".baustein: Baustein „%1“ ist in diesem Programmstand nicht umgesetzt").arg(wertText(b["baustein"]));
+    if (QLatin1String(kFacette[static_cast<int>(x->facette)]) != b["facette"].toString())
+        return QSATZ(".facette: Baustein „%1“ rechnet für die Facette %2, nicht „%3“")
+            .arg(wertText(b["baustein"]), QLatin1String(kFacette[static_cast<int>(x->facette)]), b["facette"].toString());
+    if (b.contains(QLatin1String("parameter")) && !b["parameter"].isObject())
+        return QSATZ(".parameter: kein Objekt");
+    return {};
+}
+
+QString pruefeSchnappschuss(const QJsonObject &ro)
+{
+    if (!ro.contains(QLatin1String("schnappschuss")))
+        return {};
+    if (!ro["schnappschuss"].isObject())
+        return QSATZ(".schnappschuss: kein Objekt");
+    const QJsonArray bausteine = ro["schnappschuss"].toObject()["bausteine"].toArray();
+    for (int k = 0; k < bausteine.size(); ++k)
+        if (const QString f = pruefeBaustein(bausteine[k].toObject()); !f.isEmpty())
+            return QStringLiteral(".schnappschuss.bausteine[%1]").arg(k) + f;
+    return {};
+}
+
 // Strenge Prüfung der Format-3-Felder einer Runde (Regel-Engine-Entwurf 4.5,
 // Schritt 6): ein unbekannter Phasentyp, eine unbekannte Liste in feldAus oder
 // ein Baustein im Schnappschuss, den dieser Programmstand nicht umgesetzt hat,
@@ -806,109 +957,13 @@ Runde runde(const QJsonValue &v, int format)
 // `ri`: Index der Runde (feldAus muss auf eine frühere zeigen).
 QString pruefeRundenfelder(const QJsonObject &ro, int ri, int format)
 {
-    auto text = [](const QJsonValue &w) {
-        return w.isString() ? w.toString() : QString::fromUtf8(QJsonDocument(QJsonArray{w}).toJson(QJsonDocument::Compact));
-    };
-    auto bekannt = [](const auto &namen, const QJsonValue &w) {
-        if (!w.isString())
-            return false;
-        for (const char *n : namen)
-            if (w.toString() == QLatin1String(n))
-                return true;
-        return false;
-    };
-    // Ab Format 3 (Review-Fund 5): fehlende oder unbekannte Rundenart und
-    // unbekannte Ausfallart ablehnen statt still als Endrunde bzw. „nicht
-    // angetreten“ zu lesen. Format 1/2 bleiben beim bisherigen Ersatz.
-    if (format >= 3) {
-        if (!bekannt(kRundenart, ro["art"]))
-            return ro.contains(QLatin1String("art")) ? QSATZ(".art: unbekannte Rundenart „%1“").arg(text(ro["art"]))
-                                                     : QSATZ(".art: fehlt (Pflichtfeld ab Format 3)");
-        const QJsonArray ausfaelle = ro["ausfaelle"].toArray();
-        for (int k = 0; k < ausfaelle.size(); ++k) {
-            const QJsonValue a = ausfaelle[k].toObject()["art"];
-            if (!bekannt(kAusfallart, a))
-                return a.isUndefined() ? QSATZ(".ausfaelle[%1].art: fehlt (Pflichtfeld ab Format 3)").arg(k)
-                                       : QSATZ(".ausfaelle[%1].art: unbekannte Ausfallart „%2“").arg(k).arg(text(a));
-        }
-    }
-    if (ro.contains(QLatin1String("phase")) && (!ro["phase"].isString() || ro["phase"].toString().isEmpty()))
-        return QSATZ(".phase: keine Phasenkennung (%1)").arg(text(ro["phase"]));
-    if (ro.contains(QLatin1String("phasentyp")) && !bekannt(kPhasentyp, ro["phasentyp"]))
-        return QSATZ(".phasentyp: unbekannter Phasentyp „%1“").arg(text(ro["phasentyp"]));
-    if (ro.contains(QLatin1String("plaetze"))) {
-        const QJsonObject p = ro["plaetze"].toObject();
-        const QJsonValue ab = p["ab"], an = p["anschliessendAn"];
-        if (!ro["plaetze"].isObject() || (ab.isUndefined() && an.isUndefined()))
-            return QSATZ(".plaetze: weder „ab“ noch „anschliessendAn“");
-        if (!ab.isUndefined() && (!ab.isDouble() || ab.toInt() < 1 || ab.toDouble() != ab.toInt()))
-            return QSATZ(".plaetze.ab: keine Platzzahl ab 1 (%1)").arg(text(ab));
-        if (!an.isUndefined() && (!an.isString() || an.toString().isEmpty()))
-            return QSATZ(".plaetze.anschliessendAn: keine Phasenkennung (%1)").arg(text(an));
-    }
-    if (ro.contains(QLatin1String("feldAus"))) {
-        const QJsonObject f = ro["feldAus"].toObject();
-        const QJsonValue rn = f["runde"];
-        if (!rn.isDouble() || rn.toDouble() != rn.toInt() || rn.toInt() < 0 || rn.toInt() >= ri)
-            return QSATZ(".feldAus.runde: keine frühere Runde (%1)").arg(text(rn));
-        if (!bekannt(kFeldliste, f["liste"]))
-            return QSATZ(".feldAus.liste: unbekannte Liste „%1“").arg(text(f["liste"]));
-    }
-    if (ro.contains(QLatin1String("siegerWeiter")) && (ri < 1 || ro["art"].toString() != QLatin1String("endrunde")))
-        return QSATZ(".siegerWeiter: nur am Kleinen Finale");
-    if (ro.contains(QLatin1String("direktWeiter"))) {
-        // Wer an der Hoffnungsrunde vorbeigeht, tanzt sie nicht; beides zugleich ergäbe doppelte Plätze.
-        const QJsonArray direkt = ro["direktWeiter"].toArray(), feld = ro["startnummern"].toArray();
-        if (ri < 1 || direkt.isEmpty() || ro["art"].toString() == QLatin1String("endrunde"))
-            return QSATZ(".direktWeiter: nur an einer Hoffnungsrunde, mit mindestens einer Startnummer");
-        QSet<int> gesehen;
-        for (const QJsonValue &nr : direkt) {
-            if (!nr.isDouble() || nr.toDouble() != nr.toInt() || nr.toInt() < 1 || gesehen.contains(nr.toInt()))
-                return QSATZ(".direktWeiter: keine oder doppelte Startnummer (%1)").arg(text(nr));
-            if (feld.contains(nr))
-                return QSATZ(".direktWeiter: Startnummer %1 tanzt die Hoffnungsrunde selbst").arg(text(nr));
-            gesehen.insert(nr.toInt());
-        }
-    }
-    if (const QJsonValue z = ro["zielzahl"]; !z.isUndefined() && (!z.isDouble() || z.toDouble() != z.toInt() || z.toInt() < -1 || z.toInt() == 0))
-        return QSATZ(".zielzahl: weder -1 noch eine Zahl ab 1 (%1)").arg(text(z));
-    if (const QJsonValue l = ro["kreuzeAusRunden"]; !l.isUndefined()) {
-        // Sonst zählte eine Runde doppelt oder eine, die es nicht gibt.
-        QSet<int> gesehen;
-        if (!l.isArray() || l.toArray().isEmpty())
-            return QSATZ(".kreuzeAusRunden: keine frühere Runde (%1)").arg(text(l));
-        for (const QJsonValue &n : l.toArray()) {
-            if (!n.isDouble() || n.toDouble() != n.toInt() || n.toInt() < 0 || n.toInt() >= ri || gesehen.contains(n.toInt()))
-                return QSATZ(".kreuzeAusRunden: keine frühere Runde (%1)").arg(text(n));
-            gesehen.insert(n.toInt());
-        }
-    }
-    if (ro.contains(QLatin1String("schnappschuss"))) {
-        if (!ro["schnappschuss"].isObject())
-            return QSATZ(".schnappschuss: kein Objekt");
-        const QJsonObject sn = ro["schnappschuss"].toObject();
-        const QJsonArray bausteine = sn["bausteine"].toArray();
-        for (int k = 0; k < bausteine.size(); ++k) {
-            const QString B = QStringLiteral(".schnappschuss.bausteine[%1]").arg(k);
-            const QJsonObject b = bausteine[k].toObject();
-            if (!bekannt(kFacette, b["facette"]))
-                return B + QSATZ(".facette: unbekannte Facette „%1“").arg(text(b["facette"]));
-            const std::string kennung = b["baustein"].toString().toStdString();
-            const Bausteinbeschreibung *x = findeBaustein(kennung);
-            if (!x)
-                return B + QSATZ(".baustein: unbekannter Baustein „%1“").arg(text(b["baustein"]));
-            if (!x->umgesetzt)
-                return B + QSATZ(".baustein: Baustein „%1“ ist in diesem Programmstand nicht umgesetzt")
-                               .arg(text(b["baustein"]));
-            if (QLatin1String(kFacette[static_cast<int>(x->facette)]) != b["facette"].toString())
-                return B + QSATZ(".facette: Baustein „%1“ rechnet für die Facette %2, nicht „%3“")
-                               .arg(text(b["baustein"]), QLatin1String(kFacette[static_cast<int>(x->facette)]),
-                                    b["facette"].toString());
-            if (b.contains(QLatin1String("parameter")) && !b["parameter"].isObject())
-                return B + QSATZ(".parameter: kein Objekt");
-        }
-    }
-    return {};
+    if (const QString f = format >= 3 ? pruefePflichtnamen(ro) : QString(); !f.isEmpty())
+        return f;
+    if (const QString f = pruefePhase(ro); !f.isEmpty())
+        return f;
+    if (const QString f = pruefeUebergang(ro, ri); !f.isEmpty())
+        return f;
+    return pruefeSchnappschuss(ro);
 }
 
 // Gemeinsame Stammfelder eines Turniers (v1 und v2).
@@ -1381,39 +1436,49 @@ Turnier turnier(const QJsonValue &v)
     return t;
 }
 
+bool andereTurnierId(const QJsonValue &w, int eigene)
+{
+    return w.isDouble() && w.toDouble() == std::floor(w.toDouble()) && w.toInt() > 0 && w.toInt() != eigene;
+}
+
+QString pruefeKombination(const QJsonValue &kv, int eigene)
+{
+    if (!kv.isObject())
+        return QSATZ(".kombination: Objekt erwartet");
+    const QJsonObject k = kv.toObject();
+    for (auto it = k.begin(); it != k.end(); ++it)
+        if (it.key() != QLatin1String("mit") && it.key() != QLatin1String("genehmigtVon") && it.key() != QLatin1String("genehmigtAm"))
+            return QSATZ(".kombination.%1: unbekanntes Feld").arg(it.key());
+    const QJsonArray mit = k["mit"].toArray();
+    if (!k["mit"].isArray() || mit.isEmpty())
+        return QSATZ(".kombination.mit: Liste von Turnier-IDs erwartet");
+    QSet<int> gesehen;
+    for (int i = 0; i < mit.size(); ++i) {
+        if (!andereTurnierId(mit[i], eigene))
+            return QSATZ(".kombination.mit[%1]: Turnier-ID (> 0, nicht das Turnier selbst) erwartet").arg(i);
+        if (gesehen.contains(mit[i].toInt()))
+            return QSATZ(".kombination.mit[%1]: Turnier %2 doppelt").arg(i).arg(mit[i].toInt());
+        gesehen.insert(mit[i].toInt());
+    }
+    for (const char *f : {"genehmigtVon", "genehmigtAm"})
+        if (k.contains(QLatin1String(f)) && !k[QLatin1String(f)].isString())
+            return QSATZ(".kombination.%1: Text erwartet").arg(QLatin1String(f));
+    return {};
+}
+
 // Strenge Prüfung der Felder kombinierter Turniere (additiv 2026-12-21): nur
 // die Form, keine Verweise auf andere Turniere – der Netzabgleich liest ein
 // Turnier allein (netzbetrieb turnierAus). Verweise prüft kern/kombiniert.h.
 QString pruefeKombinationsfelder(const QJsonObject &to)
 {
     const int eigene = to["id"].toInt();
-    auto turnierId = [&](const QJsonValue &w) { return w.isDouble() && w.toDouble() == std::floor(w.toDouble()) && w.toInt() > 0 && w.toInt() != eigene; };
-    if (to.contains(QLatin1String("kombination"))) {
-        const QJsonValue kv = to["kombination"];
-        if (!kv.isObject())
-            return QSATZ(".kombination: Objekt erwartet");
-        const QJsonObject k = kv.toObject();
-        for (auto it = k.begin(); it != k.end(); ++it)
-            if (it.key() != QLatin1String("mit") && it.key() != QLatin1String("genehmigtVon") && it.key() != QLatin1String("genehmigtAm"))
-                return QSATZ(".kombination.%1: unbekanntes Feld").arg(it.key());
-        const QJsonArray mit = k["mit"].toArray();
-        if (!k["mit"].isArray() || mit.isEmpty())
-            return QSATZ(".kombination.mit: Liste von Turnier-IDs erwartet");
-        for (int i = 0; i < mit.size(); ++i) {
-            if (!turnierId(mit[i]))
-                return QSATZ(".kombination.mit[%1]: Turnier-ID (> 0, nicht das Turnier selbst) erwartet").arg(i);
-            for (int j = 0; j < i; ++j)
-                if (mit[j].toInt() == mit[i].toInt())
-                    return QSATZ(".kombination.mit[%1]: Turnier %2 doppelt").arg(i).arg(mit[i].toInt());
-        }
-        for (const char *f : {"genehmigtVon", "genehmigtAm"})
-            if (k.contains(QLatin1String(f)) && !k[QLatin1String(f)].isString())
-                return QSATZ(".kombination.%1: Text erwartet").arg(QLatin1String(f));
-    }
+    if (to.contains(QLatin1String("kombination")))
+        if (const QString f = pruefeKombination(to["kombination"], eigene); !f.isEmpty())
+            return f;
     const QJsonArray meldungen = to["meldungen"].toArray();
     for (int i = 0; i < meldungen.size(); ++i) {
         const QJsonObject m = meldungen[i].toObject();
-        if (m.contains(QLatin1String("ursprung")) && !turnierId(m["ursprung"]))
+        if (m.contains(QLatin1String("ursprung")) && !andereTurnierId(m["ursprung"], eigene))
             return QSATZ(".meldungen[%1].ursprung: Turnier-ID (> 0, nicht das Turnier selbst) erwartet").arg(i);
     }
     return {};
