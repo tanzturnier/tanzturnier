@@ -514,6 +514,10 @@ private:
     Netzlage lage() const; // Momentaufnahme für Ampel und Texte, ohne Sperren und Übertragungsstand
     static QString nichtsBereitgestellt(const QString &adresse, quint16 port, const QString &grund);
     void pruefen();
+    bool loeseKonflikt(); // true = neu bereitgestellt
+    void pruefeVerbindung();
+    void folgeAdresse(const Netzziel &z);
+    void meldeUebersicht();
     void anwenden();
     void sendeStand();
     void oeffneKanal();
@@ -544,10 +548,18 @@ private:
     void fremdesTurnier(int id, const netz::Aenderung &a);
     bool trageOffeneCheckinsNach(Turnier &t, const QJsonArray &kennt); // kennt: Kennungen, die schon darin sind
     void meldeDoppelteNummer(int id);
+    void sendeKopfteile(const Veranstaltung &v, const QJsonObject &kopf);
+    void sendeTurnier(int id, const QJsonObject &teil, const QJsonArray &starter, const QElapsedTimer &uhr);
     void apErledigt(quint64 auftragNr, quint64 nummer, const QString &ungesichert);
+    void zahlungErledigt(quint64 auftragNr, const Zahlung &zahlung, const QString &ungesichert);
+    void checkinErledigt(quint64 auftragNr, const Checkinbuchung &b, const QString &ungesichert);
+    void kopfteilErledigt(quint64 auftragNr, const QString &b);
+    void turnierErledigt(quint64 auftragNr, int id, quint64 nummer);
+    void merkeGrundlage(int id, quint64 nummer);
     bool fremdGeaendert(int turnierId) const;
     void apAbgelehnt(const netz::Auftrag &a, const QString &grund);
     void sperrenPruefen();
+    void pruefeEigeneSperren();
     void sperreAntwort(const QString &bereich, bool erteilt, const QString &name);
     void kopfsperreAntwort(const QString &bereich, bool erteilt, const QString &name);
     bool turniersperreErteilt(int t, const QString &name);
@@ -612,6 +624,11 @@ private:
     QString bereitstellungJetzt() const; // mit der verbunden ist
     quint64 amtszeitJetzt() const;       // des Hauptrechners, auch wenn dieser Rechner es selbst ist; 0 = keiner
     void beendeTeilnahme(const QString &grund, bool wechsel);
+    void schreibeBestaetigteLaufend();
+    QList<QPair<int, QString>> sichereOffeneTurniere();
+    void meldeUnbestaetigteBuchungen();
+    void gebeAllesFrei();
+    void vergissTeilnahme();
     QString sichereEingabe(int turnierId, const QByteArray &teilJson, const QString &grund, const QJsonArray &starterImAuftrag = {}, bool nurTeam = false);
     // 2026-12-21
     void turnierAnfordern(int turnierId);

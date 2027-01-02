@@ -3174,23 +3174,9 @@ int Netzbetrieb::nichtUebertragen() const
     return static_cast<int>(offen.size() + kopfOffen.size());
 }
 
-void Netzbetrieb::apSenden()
+// Kopf-Ausschnitte der gehaltenen Sperren (je Bereich höchstens ein Auftrag unterwegs).
+void Netzbetrieb::sendeKopfteile(const Veranstaltung &v, const QJsonObject &kopf)
 {
-    if (m_modus != Modus::Arbeitsplatz || !m_knoten || !m_knoten->nimmtTeil() || !m_arbeit)
-        return;
-    // Empfangen, aber noch nicht angewandt: zuerst berücksichtigen, sonst ginge der alte Stand als neuer hinaus.
-    if (!m_wendetAn && std::any_of(m_schmutzig.cbegin(), m_schmutzig.cend(), [this](int id) { return fremdGeaendert(id); }))
-        anwenden();
-    if (m_modus != Modus::Arbeitsplatz) // anwenden() kann die Teilnahme beenden
-        return;
-    const Veranstaltung *v = m_arbeit();
-    if (!v)
-        return;
-    QElapsedTimer uhr;
-    uhr.start();
-    QJsonObject kopf;
-    QMap<int, QJsonObject> teile;
-    zerlegen(nachJson(*v), kopf, teile);
     // Wächter: Stammdaten sind dem Hauptrechner vorbehalten – außer den
     // Ausschnitten, deren Sperre dieser Rechner hält (2026-12-21).
     const QStringList kopfbereiche = gehalteneKopfbereiche();
@@ -3198,17 +3184,13 @@ void Netzbetrieb::apSenden()
         protokolliere(QStringLiteral("Stammdaten am Arbeitsplatz geändert: verworfen"));
         emit stammdatenVerworfen();
     }
-    // Kopf-Ausschnitte der gehaltenen Sperren (je Bereich höchstens ein Auftrag unterwegs).
     const QList<QString> kopfOffen = m_kopfSchmutzig.values();
     for (const QString &b : kopfOffen) {
         if (!m_kopfHalte.contains(b)) {
             m_kopfSchmutzig.remove(b);
             continue;
         }
-        QSet<int> bekannt;
-        for (auto it = m_teile.constBegin(); it != m_teile.constEnd(); ++it)
-            bekannt.insert(it.key());
-        const QByteArray j = kompakt(kopfteil(*v, b, bekannt));
+        const QByteArray j = kompakt(kopfteil(v, b, empfangeneTurniere()));
         schreibeKopfLaufend(b, j); // zuerst auf die Platte
         if (m_kopfUnterwegs.contains(b))
             continue; // nach der Bestätigung (erwarteter Stand) erneut
@@ -3231,6 +3213,70 @@ void Netzbetrieb::apSenden()
                           .arg(n.size())
                           .arg(erwartet));
     }
+}
+
+void Netzbetrieb::sendeTurnier(int id, const QJsonObject &teil, const QJsonArray &starter, const QElapsedTimer &uhr)
+{
+    const QByteArray j = kompakt(teil);
+    auto teams = m_teams.find(id);
+    const bool teamOffen = teams != m_teams.end() && std::any_of(teams->cbegin(), teams->cend(), [](const Teamstand &x) { return x.bestaetigt == 0; });
+    if (j == m_gesendet.value(id) && !teamOffen) {
+        m_aenderungen.remove(id); // zurückgenommen, der Hauptrechner hat diesen Stand schon
+        loescheLaufend(id);
+        return;
+    }
+    const quint64 erwartet = m_knoten->protokoll()->bereichsstand(turnierBereich(id));
+    QJsonObject huelle{{QStringLiteral("t"), teil},
+                             {QStringLiteral("bis"), QString::number(m_angewandt.nummer)},
+                             {QStringLiteral("amtszeit"), QString::number(m_angewandt.amtszeit)},
+                             {QStringLiteral("basis"), pruefsumme(m_teile.value(id))},
+                             {QStringLiteral("checkin"), QJsonArray::fromStringList(m_checkinEingetragen.value(id))}};
+    nenneBasis(huelle, id);
+    if (!starter.isEmpty())
+        huelle.insert(QStringLiteral("starter"), starter);
+    if (m_gestellt.contains(id)) // eigene, vielleicht schon übernommene Stände
+        huelle.insert(QStringLiteral("gestellt"), QJsonArray::fromStringList(m_gestellt.value(id)));
+    const QByteArray n = qCompress(kompakt(huelle), 6);
+    QStringList &gestellt = m_gestellt[id];
+    gestellt.append(pruefsumme(teil));
+    if (gestellt.size() > 3)
+        gestellt.removeFirst();
+    m_gestellteAenderungen.insert(id, m_aenderungen.value(id));
+    if (teams != m_teams.end())
+        for (Teamstand &x : *teams)
+            x.gestellt = x.stand;
+    const quint64 nr = m_knoten->auftrag(turnierBereich(id), n, static_cast<qint64>(erwartet));
+    m_unterwegs.insert(id, nr);
+    m_unterwegsTeil.insert(id, teil);
+    m_gesendet.insert(id, j);
+    m_letzteNutzlastBytes = n.size();
+    protokolliere(QStringLiteral("Turnier %1 gestellt: Auftrag %2, %3 Byte (gepackt %4), erwartet %5, %6 ms")
+                      .arg(id)
+                      .arg(nr)
+                      .arg(j.size())
+                      .arg(n.size())
+                      .arg(erwartet)
+                      .arg(uhr.elapsed()));
+}
+
+void Netzbetrieb::apSenden()
+{
+    if (m_modus != Modus::Arbeitsplatz || !m_knoten || !m_knoten->nimmtTeil() || !m_arbeit)
+        return;
+    // Empfangen, aber noch nicht angewandt: zuerst berücksichtigen, sonst ginge der alte Stand als neuer hinaus.
+    if (!m_wendetAn && std::any_of(m_schmutzig.cbegin(), m_schmutzig.cend(), [this](int id) { return fremdGeaendert(id); }))
+        anwenden();
+    if (m_modus != Modus::Arbeitsplatz) // anwenden() kann die Teilnahme beenden
+        return;
+    const Veranstaltung *v = m_arbeit();
+    if (!v)
+        return;
+    QElapsedTimer uhr;
+    uhr.start();
+    QJsonObject kopf;
+    QMap<int, QJsonObject> teile;
+    zerlegen(nachJson(*v), kopf, teile);
+    sendeKopfteile(*v, kopf);
     const QList<QString> kopfFrei = m_kopfFreigebenNach.values();
     for (const QString &b : kopfFrei)
         if (!m_kopfUnterwegs.contains(b) && !m_kopfSchmutzig.contains(b)) {
@@ -3254,46 +3300,7 @@ void Netzbetrieb::apSenden()
         m_schmutzig.remove(id);
         if (it == teile.constEnd())
             continue;
-        const QByteArray j = kompakt(it.value());
-        auto teams = m_teams.find(id);
-        const bool teamOffen = teams != m_teams.end() && std::any_of(teams->cbegin(), teams->cend(), [](const Teamstand &x) { return x.bestaetigt == 0; });
-        if (j == m_gesendet.value(id) && !teamOffen) {
-            m_aenderungen.remove(id); // zurückgenommen, der Hauptrechner hat diesen Stand schon
-            loescheLaufend(id);
-            continue;
-        }
-        const quint64 erwartet = m_knoten->protokoll()->bereichsstand(turnierBereich(id));
-        QJsonObject huelle{{QStringLiteral("t"), it.value()},
-                                 {QStringLiteral("bis"), QString::number(m_angewandt.nummer)},
-                                 {QStringLiteral("amtszeit"), QString::number(m_angewandt.amtszeit)},
-                                 {QStringLiteral("basis"), pruefsumme(m_teile.value(id))},
-                                 {QStringLiteral("checkin"), QJsonArray::fromStringList(m_checkinEingetragen.value(id))}};
-        nenneBasis(huelle, id);
-        if (!starter.isEmpty())
-            huelle.insert(QStringLiteral("starter"), starter);
-        if (m_gestellt.contains(id)) // eigene, vielleicht schon übernommene Stände
-            huelle.insert(QStringLiteral("gestellt"), QJsonArray::fromStringList(m_gestellt.value(id)));
-        const QByteArray n = qCompress(kompakt(huelle), 6);
-        QStringList &gestellt = m_gestellt[id];
-        gestellt.append(pruefsumme(it.value()));
-        if (gestellt.size() > 3)
-            gestellt.removeFirst();
-        m_gestellteAenderungen.insert(id, m_aenderungen.value(id));
-        if (teams != m_teams.end())
-            for (Teamstand &x : *teams)
-                x.gestellt = x.stand;
-        const quint64 nr = m_knoten->auftrag(turnierBereich(id), n, static_cast<qint64>(erwartet));
-        m_unterwegs.insert(id, nr);
-        m_unterwegsTeil.insert(id, it.value());
-        m_gesendet.insert(id, j);
-        m_letzteNutzlastBytes = n.size();
-        protokolliere(QStringLiteral("Turnier %1 gestellt: Auftrag %2, %3 Byte (gepackt %4), erwartet %5, %6 ms")
-                          .arg(id)
-                          .arg(nr)
-                          .arg(j.size())
-                          .arg(n.size())
-                          .arg(erwartet)
-                          .arg(uhr.elapsed()));
+        sendeTurnier(id, it.value(), starter, uhr);
     }
     const QList<int> frei = m_freigebenNach.values();
     for (int id : frei)
@@ -3313,102 +3320,121 @@ bool Netzbetrieb::fremdGeaendert(int turnierId) const
     return m_nachpruefen.contains(turnierId) || dort != m_grundlage.value(turnierId, dort);
 }
 
+void Netzbetrieb::zahlungErledigt(quint64 auftragNr, const Zahlung &zahlung, const QString &ungesichert)
+{
+    const QString kennung = QString::fromStdString(zahlung.kennung);
+    protokolliere(QStringLiteral("Zahlung bestätigt: Auftrag %1 (%2)").arg(auftragNr).arg(kennung));
+    merke(kPruefStartgeld, {{QStringLiteral("zahlung"), zahlungNachJson(zahlung)}, {QStringLiteral("starter"), starterFuerMerkliste(zahlung.starterId)}});
+    m_zahlungUnterwegs.remove(auftragNr);
+    if (!zahlungBeantwortet(kennung, true, {}))
+        emit zahlungBestaetigt(kennung);
+    if (!ungesichert.isEmpty()) {
+        protokolliere(QStringLiteral("HINWEIS Zahlung %1: am Hauptrechner nicht gespeichert (%2)").arg(kennung, ungesichert));
+        emit zahlungUngesichert(zahlung, ungesichert);
+    }
+    emit uebertragungGeaendert();
+}
+
+void Netzbetrieb::checkinErledigt(quint64 auftragNr, const Checkinbuchung &b, const QString &ungesichert)
+{
+    const QString kennung = QString::fromStdString(b.kennung);
+    protokolliere(QStringLiteral("Check-in bestätigt: Auftrag %1 (%2)").arg(auftragNr).arg(kennung));
+    merkeCheckin(b, auftragNr);
+    if (!ungesichert.isEmpty())
+        protokolliere(QStringLiteral("HINWEIS Check-in %1: am Hauptrechner nicht gespeichert (%2)").arg(kennung, ungesichert));
+    checkinBeantwortet(kennung, true, ungesichert);
+    emit uebertragungGeaendert();
+}
+
+void Netzbetrieb::kopfteilErledigt(quint64 auftragNr, const QString &b)
+{
+    protokolliere(QStringLiteral("%1: Auftrag %2 bestätigt").arg(b).arg(auftragNr));
+    if (b == kSperreTurniere) // hier angelegt: fehlt es nach einem Wechsel auf eine ältere Fassung, fällt das auf
+        for (const QJsonValue t : QJsonDocument::fromJson(m_kopfGesendet.value(b)).object().value(QStringLiteral("neu")).toObject())
+            merke(kSperreTurniere, {{QStringLiteral("turnier"), t.toObject()}});
+    // Sofort merken: Der Hauptrechner kann ausfallen, bevor er den neuen Kopf verteilt.
+    if (const auto e = m_kopfverlauf.constFind(b); e != m_kopfverlauf.cend() && m_kopfverlaufVeranstaltung == m_kennung && m_kopfverlaufBei == bereitstellungJetzt())
+        if (const QJsonObject teil = QJsonDocument::fromJson(m_kopfGesendet.value(b)).object(); teil != e->teil && !e->verlauf.contains(kurzsumme(teil))) {
+            merkeKopfteil(b, teil);
+            schreibeKopfverlauf();
+        }
+    if (!m_kopfSchmutzig.contains(b)) {
+        loescheKopfLaufend(b);
+        pruefeintragFrei(b);
+    }
+    if (m_kopfSchmutzig.contains(b) || m_kopfFreigebenNach.contains(b))
+        apSenden();
+    emit uebertragungGeaendert();
+}
+
+// Nach diesem Auftrag hat der Hauptrechner das Turnier schon wieder geändert (die Bestätigung war verloren gegangen):
+// erst vergleichen. Sonst stellte die nächste Eingabe den alten Stand als neuen und überschriebe das still.
+void Netzbetrieb::merkeGrundlage(int id, quint64 nummer)
+{
+    const quint64 dort = m_knoten->protokoll()->bereichsstand(turnierBereich(id));
+    if (dort == nummer) {
+        m_grundlage.insert(id, dort);
+        m_nachpruefen.remove(id);
+    } else {
+        m_nachpruefen.insert(id);
+        if (!m_wendetAn)
+            anwenden();
+    }
+}
+
+void Netzbetrieb::turnierErledigt(quint64 auftragNr, int id, quint64 nummer)
+{
+    protokolliere(QStringLiteral("Turnier %1: Auftrag %2 bestätigt").arg(id).arg(auftragNr));
+    m_bestaetigt.insert(id, {m_unterwegsTeil.take(id), bereitstellungJetzt(), auftragNr});
+    if (const auto teams = m_teams.find(id); teams != m_teams.end())
+        for (Teamstand &x : *teams)
+            if (x.bestaetigt == 0 && x.gestellt == x.stand) {
+                x.bestaetigt = nummer;
+                x.amtszeit = amtszeitJetzt();
+                x.auftrag = auftragNr;
+            }
+    // Der Kopf danach kann schon vor der Bestätigung da gewesen sein.
+    if (!m_wendetAn && m_angewandt.nummer >= m_knoten->protokoll()->bereichsstand(QLatin1String(kBereichKopf)))
+        if (schliesseTeamsAb(false))
+            QTimer::singleShot(0, this, &Netzbetrieb::zeigeEmpfangenes);
+    if (!m_halte.contains(id)) // Sperre schon weg
+        hebeBestaetigtAuf(id);
+    m_verlustGesichert.remove(id);
+    if (int &offen = m_aenderungen[id]; (offen -= m_gestellteAenderungen.take(id)) <= 0)
+        m_aenderungen.remove(id);
+    if (!m_schmutzig.contains(id) && !m_teams.contains(id)) // sonst, wenn feststeht, dass das Team dort eingetragen ist
+        loescheLaufend(id);
+    if (!m_schmutzig.contains(id))
+        pruefeintragFrei(netz::turnierSperrbereich(id));
+    if (m_halte.value(id, Halt::Angefragt) == Halt::Gehalten)
+        merkeGrundlage(id, nummer);
+    if (m_schmutzig.contains(id) || m_freigebenNach.contains(id))
+        apSenden();
+    emit uebertragungGeaendert();
+}
+
 void Netzbetrieb::apErledigt(quint64 auftragNr, quint64 nummer, const QString &ungesichert)
 {
     if (const auto z = m_zahlungUnterwegs.constFind(auftragNr); z != m_zahlungUnterwegs.constEnd()) {
-        const QString kennung = QString::fromStdString(z->kennung);
-        protokolliere(QStringLiteral("Zahlung bestätigt: Auftrag %1 (%2)").arg(auftragNr).arg(kennung));
-        const Zahlung zahlung = *z;
-        merke(kPruefStartgeld, {{QStringLiteral("zahlung"), zahlungNachJson(*z)}, {QStringLiteral("starter"), starterFuerMerkliste(z->starterId)}});
-        m_zahlungUnterwegs.remove(auftragNr);
-        if (!zahlungBeantwortet(kennung, true, {}))
-            emit zahlungBestaetigt(kennung);
-        if (!ungesichert.isEmpty()) {
-            protokolliere(QStringLiteral("HINWEIS Zahlung %1: am Hauptrechner nicht gespeichert (%2)").arg(kennung, ungesichert));
-            emit zahlungUngesichert(zahlung, ungesichert);
-        }
-        emit uebertragungGeaendert();
+        zahlungErledigt(auftragNr, Zahlung(*z), ungesichert);
         return;
     }
     if (const Checkinbuchung b = m_checkinUnterwegs.take(auftragNr); !b.kennung.empty()) {
-        const QString kennung = QString::fromStdString(b.kennung);
-        protokolliere(QStringLiteral("Check-in bestätigt: Auftrag %1 (%2)").arg(auftragNr).arg(kennung));
-        merkeCheckin(b, auftragNr);
-        if (!ungesichert.isEmpty())
-            protokolliere(QStringLiteral("HINWEIS Check-in %1: am Hauptrechner nicht gespeichert (%2)").arg(kennung, ungesichert));
-        checkinBeantwortet(kennung, true, ungesichert);
-        emit uebertragungGeaendert();
+        checkinErledigt(auftragNr, b, ungesichert);
         return;
     }
-    for (auto it = m_kopfUnterwegs.begin(); it != m_kopfUnterwegs.end(); ++it) {
-        if (it.value() != auftragNr)
-            continue;
-        const QString b = it.key();
-        m_kopfUnterwegs.erase(it);
-        protokolliere(QStringLiteral("%1: Auftrag %2 bestätigt").arg(b).arg(auftragNr));
-        if (b == kSperreTurniere) // hier angelegt: fehlt es nach einem Wechsel auf eine ältere Fassung, fällt das auf
-            for (const QJsonValue t : QJsonDocument::fromJson(m_kopfGesendet.value(b)).object().value(QStringLiteral("neu")).toObject())
-                merke(kSperreTurniere, {{QStringLiteral("turnier"), t.toObject()}});
-        // Sofort merken: Der Hauptrechner kann ausfallen, bevor er den neuen Kopf verteilt.
-        if (const auto e = m_kopfverlauf.constFind(b); e != m_kopfverlauf.cend() && m_kopfverlaufVeranstaltung == m_kennung && m_kopfverlaufBei == bereitstellungJetzt())
-            if (const QJsonObject teil = QJsonDocument::fromJson(m_kopfGesendet.value(b)).object(); teil != e->teil && !e->verlauf.contains(kurzsumme(teil))) {
-                merkeKopfteil(b, teil);
-                schreibeKopfverlauf();
-            }
-        if (!m_kopfSchmutzig.contains(b)) {
-            loescheKopfLaufend(b);
-            pruefeintragFrei(b);
+    if (const QString b = m_kopfUnterwegs.key(auftragNr); !b.isNull()) {
+        m_kopfUnterwegs.remove(b);
+        kopfteilErledigt(auftragNr, b);
+        return;
+    }
+    for (auto it = m_unterwegs.begin(); it != m_unterwegs.end(); ++it)
+        if (it.value() == auftragNr) {
+            const int id = it.key();
+            m_unterwegs.erase(it);
+            turnierErledigt(auftragNr, id, nummer);
+            return;
         }
-        if (m_kopfSchmutzig.contains(b) || m_kopfFreigebenNach.contains(b))
-            apSenden();
-        emit uebertragungGeaendert();
-        return;
-    }
-    for (auto it = m_unterwegs.begin(); it != m_unterwegs.end(); ++it) {
-        if (it.value() != auftragNr)
-            continue;
-        const int id = it.key();
-        m_unterwegs.erase(it);
-        protokolliere(QStringLiteral("Turnier %1: Auftrag %2 bestätigt").arg(id).arg(auftragNr));
-        m_bestaetigt.insert(id, {m_unterwegsTeil.take(id), bereitstellungJetzt(), auftragNr});
-        if (const auto teams = m_teams.find(id); teams != m_teams.end())
-            for (Teamstand &x : *teams)
-                if (x.bestaetigt == 0 && x.gestellt == x.stand) {
-                    x.bestaetigt = nummer;
-                    x.amtszeit = amtszeitJetzt();
-                    x.auftrag = auftragNr;
-                }
-        // Der Kopf danach kann schon vor der Bestätigung da gewesen sein.
-        if (!m_wendetAn && m_angewandt.nummer >= m_knoten->protokoll()->bereichsstand(QLatin1String(kBereichKopf)))
-            if (schliesseTeamsAb(false))
-                QTimer::singleShot(0, this, &Netzbetrieb::zeigeEmpfangenes);
-        if (!m_halte.contains(id)) // Sperre schon weg
-            hebeBestaetigtAuf(id);
-        m_verlustGesichert.remove(id);
-        if (int &offen = m_aenderungen[id]; (offen -= m_gestellteAenderungen.take(id)) <= 0)
-            m_aenderungen.remove(id);
-        if (!m_schmutzig.contains(id) && !m_teams.contains(id)) // sonst, wenn feststeht, dass das Team dort eingetragen ist
-            loescheLaufend(id);
-        if (!m_schmutzig.contains(id))
-            pruefeintragFrei(netz::turnierSperrbereich(id));
-        // Nach diesem Auftrag hat der Hauptrechner das Turnier schon wieder geändert (die Bestätigung war verloren gegangen):
-        // erst vergleichen. Sonst stellte die nächste Eingabe den alten Stand als neuen und überschriebe das still.
-        if (m_halte.value(id, Halt::Angefragt) == Halt::Gehalten) {
-            const quint64 dort = m_knoten->protokoll()->bereichsstand(turnierBereich(id));
-            if (dort == nummer) {
-                m_grundlage.insert(id, dort);
-                m_nachpruefen.remove(id);
-            } else {
-                m_nachpruefen.insert(id);
-                if (!m_wendetAn)
-                    anwenden();
-            }
-        }
-        if (m_schmutzig.contains(id) || m_freigebenNach.contains(id))
-            apSenden();
-        emit uebertragungGeaendert();
-        return;
-    }
 }
 
 void Netzbetrieb::apAbgelehnt(const netz::Auftrag &a, const QString &grund)
@@ -3482,51 +3508,44 @@ void Netzbetrieb::apAbgelehnt(const netz::Auftrag &a, const QString &grund)
     emit uebertragungGeaendert();
 }
 
+// Welche der eigenen Sperren führt der Hauptrechner nicht mehr?
+void Netzbetrieb::pruefeEigeneSperren()
+{
+    const QList<netz::Sperre> liste = m_knoten->sperren();
+    const QList<int> gehalten = m_halte.keys();
+    for (int id : gehalten) {
+        if (m_halte.value(id) != Halt::Gehalten || m_neuAngefragt.contains(id))
+            continue;
+        const auto [meins, bei] = inhaberVon(netz::turnierSperrbereich(id), liste);
+        if (meins)
+            continue;
+        verliereTurnier(id,
+                        bei.isEmpty() ? tr("Der Hauptrechner hat das Bearbeiten an diesem Rechner beendet (dort freigegeben).")
+                                      : tr("Das Turnier ist inzwischen an Rechner „%1“ geöffnet.").arg(bei),
+                        tr("Sperre aufgehoben"));
+    }
+    // Kopf-Ausschnitte (2026-12-21)
+    const QList<QString> kopfGehalten = m_kopfHalte.keys();
+    for (const QString &b : kopfGehalten) {
+        if (m_kopfHalte.value(b) != Halt::Gehalten || m_kopfNeuAngefragt.contains(b))
+            continue;
+        const auto [meins, bei] = inhaberVon(b, liste);
+        if (meins)
+            continue;
+        const QString name = sperrbereichName(m_empfangen.value_or(Veranstaltung()), b);
+        const QString grund = bei.isEmpty()
+                                  ? tr("Der Hauptrechner hat das Bearbeiten von „%1“ an diesem Rechner beendet (dort "
+                                       "freigegeben oder nach längerer Unterbrechung der Verbindung verfallen).")
+                                        .arg(name)
+                                  : tr("„%1“ wird inzwischen an Rechner „%2“ bearbeitet.").arg(name, bei);
+        kopfVerlieren(b, grund, sichereKopfteil(b, tr("Sperre aufgehoben")));
+    }
+}
+
 void Netzbetrieb::sperrenPruefen()
 {
-    if (m_modus == Modus::Arbeitsplatz && m_knoten && m_knoten->verbindung() && m_knoten->verbindung()->angemeldet()) {
-        const QList<netz::Sperre> liste = m_knoten->sperren();
-        const QList<int> gehalten = m_halte.keys();
-        for (int id : gehalten) {
-            if (m_halte.value(id) != Halt::Gehalten || m_neuAngefragt.contains(id))
-                continue;
-            QString bei;
-            bool meins = false;
-            for (const netz::Sperre &s : liste)
-                if (s.turnier == id) {
-                    meins = s.inhaber == m_e.rechnerKennung;
-                    bei = s.inhaberName;
-                }
-            if (meins)
-                continue;
-            verliereTurnier(id,
-                            bei.isEmpty() ? tr("Der Hauptrechner hat das Bearbeiten an diesem Rechner beendet (dort freigegeben).")
-                                          : tr("Das Turnier ist inzwischen an Rechner „%1“ geöffnet.").arg(bei),
-                            tr("Sperre aufgehoben"));
-        }
-        // Kopf-Ausschnitte (2026-12-21)
-        const QList<QString> kopfGehalten = m_kopfHalte.keys();
-        for (const QString &b : kopfGehalten) {
-            if (m_kopfHalte.value(b) != Halt::Gehalten || m_kopfNeuAngefragt.contains(b))
-                continue;
-            QString bei;
-            bool meins = false;
-            for (const netz::Sperre &s : liste)
-                if (s.bereich == b) {
-                    meins = s.inhaber == m_e.rechnerKennung;
-                    bei = s.inhaberName;
-                }
-            if (meins)
-                continue;
-            const QString name = sperrbereichName(m_empfangen.value_or(Veranstaltung()), b);
-            const QString grund = bei.isEmpty()
-                                      ? tr("Der Hauptrechner hat das Bearbeiten von „%1“ an diesem Rechner beendet (dort "
-                                           "freigegeben oder nach längerer Unterbrechung der Verbindung verfallen).")
-                                            .arg(name)
-                                      : tr("„%1“ wird inzwischen an Rechner „%2“ bearbeitet.").arg(name, bei);
-            kopfVerlieren(b, grund, sichereKopfteil(b, tr("Sperre aufgehoben")));
-        }
-    }
+    if (m_modus == Modus::Arbeitsplatz && m_knoten && m_knoten->verbindung() && m_knoten->verbindung()->angemeldet())
+        pruefeEigeneSperren();
     for (auto it = m_checkinEingetragen.begin(); it != m_checkinEingetragen.end();)
         it = m_halte.contains(it.key()) ? std::next(it) : m_checkinEingetragen.erase(it);
     // Hauptrechner: Der Sperrinhaber ist weg, seine Buchungen verteilt jetzt dieser Rechner.
@@ -4000,50 +4019,46 @@ void Netzbetrieb::beenden(const QString &grund)
     beendeTeilnahme(grund, false);
 }
 
-void Netzbetrieb::beendeTeilnahme(const QString &grund, bool wechsel)
+// Ohne Verbindung oder beim Wechsel des Hauptrechners kann drüben ein älterer Stand warten. Was hier geführt wird, bleibt
+// deshalb auch bestätigt auf der Platte; das nächste Verbinden vergleicht (nimmLaufendAuf) und löscht es, wenn es gleich ist.
+void Netzbetrieb::schreibeBestaetigteLaufend()
 {
-    const Modus vorher = m_modus;
-    // Verabschieden nur, wenn seit dem Bereitstellen nichts dazukam: Dann darf ein gleichzeitig gestarteter Hauptrechner von
-    // selbst weitermachen (pruefen). Sonst hätte er einen älteren Stand, und das entscheidet ein Mensch.
-    if (vorher == Modus::Hauptrechner && m_knoten && m_knoten->protokoll() && !m_sendeTakt.isActive()
-        && m_knoten->protokoll()->position().nummer == m_beginnNummer)
-        m_knoten->verabschieden();
-    m_sendeTakt.stop();
-    m_apTakt.stop();
-    // Ohne Verbindung oder beim Wechsel des Hauptrechners kann drüben ein älterer Stand warten. Was hier geführt wird, bleibt
-    // deshalb auch bestätigt auf der Platte; das nächste Verbinden vergleicht (nimmLaufendAuf) und löscht es, wenn es gleich ist.
-    if (vorher == Modus::Arbeitsplatz && (wechsel || !kannBuchen()) && m_arbeit && m_arbeit())
-        for (const Turnier &x : m_arbeit()->turniere)
-            if (m_halte.value(x.id, Halt::Angefragt) == Halt::Gehalten && !m_schmutzig.contains(x.id) && !m_unterwegs.contains(x.id)) {
-                const QJsonObject teil = turnierTeil(x);
-                Veranstaltung nurKopf = *m_arbeit();
-                nurKopf.turniere.clear();
-                schreibeLaufend(x.id, teil, starterImAuftrag(x.id, nachJson(nurKopf), teil), true);
-                m_bestaetigt.remove(x.id);
-            }
-    if (vorher == Modus::Arbeitsplatz)
-        for (int id : m_bestaetigt.keys())
-            hebeBestaetigtAuf(id);
-    QList<QPair<int, QString>> verloren;
-    if (vorher == Modus::Arbeitsplatz && nichtUebertragen() > 0 && m_arbeit && m_arbeit()) {
-        QSet<int> offen = m_schmutzig;
-        for (auto it = m_unterwegs.constBegin(); it != m_unterwegs.constEnd(); ++it)
-            offen.insert(it.key());
-        for (const Turnier &x : m_arbeit()->turniere) {
-            if (!offen.contains(x.id))
-                continue;
-            // Der Stand bleibt auf der Platte. Das nächste Verbinden überträgt ihn oder legt ihn mit Meldung in die Prüfliste.
+    for (const Turnier &x : m_arbeit()->turniere)
+        if (m_halte.value(x.id, Halt::Angefragt) == Halt::Gehalten && !m_schmutzig.contains(x.id) && !m_unterwegs.contains(x.id)) {
             const QJsonObject teil = turnierTeil(x);
             Veranstaltung nurKopf = *m_arbeit();
             nurKopf.turniere.clear();
-            // Aus der Prüfliste übernommen und noch nicht bestätigt: Der Eintrag dort bleibt der einzige.
-            if (!m_pruefOffen.contains(netz::turnierSperrbereich(x.id)) && schreibeLaufend(x.id, teil, starterImAuftrag(x.id, nachJson(nurKopf), teil)))
-                verloren.emplaceBack(x.id, QString());
-            else
-                verloren.emplaceBack(x.id, sichereEingabe(x.id, kompakt(teil), tr("Verbindung beendet")));
+            schreibeLaufend(x.id, teil, starterImAuftrag(x.id, nachJson(nurKopf), teil), true);
+            m_bestaetigt.remove(x.id);
         }
+}
+
+// Je Turnier die Datei der Prüfliste; leer: Der Stand liegt auf der Platte und geht beim nächsten Verbinden hinaus.
+QList<QPair<int, QString>> Netzbetrieb::sichereOffeneTurniere()
+{
+    QList<QPair<int, QString>> verloren;
+    QSet<int> offen = m_schmutzig;
+    for (auto it = m_unterwegs.constBegin(); it != m_unterwegs.constEnd(); ++it)
+        offen.insert(it.key());
+    for (const Turnier &x : m_arbeit()->turniere) {
+        if (!offen.contains(x.id))
+            continue;
+        // Der Stand bleibt auf der Platte. Das nächste Verbinden überträgt ihn oder legt ihn mit Meldung in die Prüfliste.
+        const QJsonObject teil = turnierTeil(x);
+        Veranstaltung nurKopf = *m_arbeit();
+        nurKopf.turniere.clear();
+        // Aus der Prüfliste übernommen und noch nicht bestätigt: Der Eintrag dort bleibt der einzige.
+        if (!m_pruefOffen.contains(netz::turnierSperrbereich(x.id)) && schreibeLaufend(x.id, teil, starterImAuftrag(x.id, nachJson(nurKopf), teil)))
+            verloren.emplaceBack(x.id, QString());
+        else
+            verloren.emplaceBack(x.id, sichereEingabe(x.id, kompakt(teil), tr("Verbindung beendet")));
     }
-    // Nichts still verlieren: im Protokoll vermerken und der Oberfläche melden.
+    return verloren;
+}
+
+// Nichts still verlieren: im Protokoll vermerken und der Oberfläche melden.
+void Netzbetrieb::meldeUnbestaetigteBuchungen()
+{
     const QList<Zahlung> unbestaetigt = m_zahlungUnterwegs.values();
     m_zahlungUnterwegs.clear();
     for (const Zahlung &z : unbestaetigt) {
@@ -4056,23 +4071,26 @@ void Netzbetrieb::beendeTeilnahme(const QString &grund, bool wechsel)
     m_checkinUnterwegs.clear();
     for (const Checkinbuchung &b : checkins)
         checkinBeantwortet(QString::fromStdString(b.kennung), false, tr("Die Verbindung wurde beendet, bevor der Hauptrechner bestätigt hat. Bitte dort prüfen."));
-    m_checkinOffen.clear();
-    m_checkinEingetragen.clear();
-    if (vorher == Modus::Arbeitsplatz) {
-        // Nicht übertragene Kopf-Ausschnitte sichern, dann alle Sperren
-        // ausdrücklich freigeben (sonst hingen sie bis zum Verfall).
-        for (const QString &b : gehalteneKopfbereiche())
-            if (m_kopfSchmutzig.contains(b) || m_kopfUnterwegs.contains(b)) {
-                const QString pfad = sichereKopfteil(b, tr("Verbindung beendet"), true);
-                emit bereichVerloren(b, tr("Die Verbindung zum Hauptrechner wurde beendet."), pfad);
-            }
-        if (m_knoten && m_knoten->verbindung() && m_knoten->verbindung()->angemeldet()) {
-            for (auto it = m_kopfHalte.constBegin(); it != m_kopfHalte.constEnd(); ++it)
-                m_knoten->sperreFreigeben(it.key());
-            for (auto it = m_halte.constBegin(); it != m_halte.constEnd(); ++it)
-                m_knoten->sperreFreigeben(it.key());
+}
+
+// Nicht übertragene Kopf-Ausschnitte sichern, dann alle Sperren ausdrücklich freigeben (sonst hingen sie bis zum Verfall).
+void Netzbetrieb::gebeAllesFrei()
+{
+    for (const QString &b : gehalteneKopfbereiche())
+        if (m_kopfSchmutzig.contains(b) || m_kopfUnterwegs.contains(b)) {
+            const QString pfad = sichereKopfteil(b, tr("Verbindung beendet"), true);
+            emit bereichVerloren(b, tr("Die Verbindung zum Hauptrechner wurde beendet."), pfad);
         }
+    if (m_knoten && m_knoten->verbindung() && m_knoten->verbindung()->angemeldet()) {
+        for (auto it = m_kopfHalte.constBegin(); it != m_kopfHalte.constEnd(); ++it)
+            m_knoten->sperreFreigeben(it.key());
+        for (auto it = m_halte.constBegin(); it != m_halte.constEnd(); ++it)
+            m_knoten->sperreFreigeben(it.key());
     }
+}
+
+void Netzbetrieb::vergissTeilnahme()
+{
     m_halte.clear();
     m_neuAngefragt.clear();
     m_freigebenNach.clear();
@@ -4097,6 +4115,32 @@ void Netzbetrieb::beendeTeilnahme(const QString &grund, bool wechsel)
     m_pruefOffen.clear();
     m_pruefStand.clear();
     m_kopfBasis = {};
+}
+
+void Netzbetrieb::beendeTeilnahme(const QString &grund, bool wechsel)
+{
+    const Modus vorher = m_modus;
+    // Verabschieden nur, wenn seit dem Bereitstellen nichts dazukam: Dann darf ein gleichzeitig gestarteter Hauptrechner von
+    // selbst weitermachen (pruefen). Sonst hätte er einen älteren Stand, und das entscheidet ein Mensch.
+    if (vorher == Modus::Hauptrechner && m_knoten && m_knoten->protokoll() && !m_sendeTakt.isActive()
+        && m_knoten->protokoll()->position().nummer == m_beginnNummer)
+        m_knoten->verabschieden();
+    m_sendeTakt.stop();
+    m_apTakt.stop();
+    if (vorher == Modus::Arbeitsplatz && (wechsel || !kannBuchen()) && m_arbeit && m_arbeit())
+        schreibeBestaetigteLaufend();
+    if (vorher == Modus::Arbeitsplatz)
+        for (int id : m_bestaetigt.keys())
+            hebeBestaetigtAuf(id);
+    QList<QPair<int, QString>> verloren;
+    if (vorher == Modus::Arbeitsplatz && nichtUebertragen() > 0 && m_arbeit && m_arbeit())
+        verloren = sichereOffeneTurniere();
+    meldeUnbestaetigteBuchungen();
+    m_checkinOffen.clear();
+    m_checkinEingetragen.clear();
+    if (vorher == Modus::Arbeitsplatz)
+        gebeAllesFrei();
+    vergissTeilnahme();
     if (m_knoten && m_knoten->nimmtTeil())
         m_knoten->verlassen();
     m_modus = Modus::Aus;
@@ -4228,16 +4272,8 @@ QList<Netzbetrieb::Rechnerzeile> Netzbetrieb::rechnerliste() const
     return tz::rechnerliste(l, m_quelle ? m_quelle() : nullptr);
 }
 
-void Netzbetrieb::pruefen()
+bool Netzbetrieb::loeseKonflikt()
 {
-    if (m_modus == Modus::Hauptrechner && (!m_sperrenMerkUhr.isValid() || m_sperrenMerkUhr.elapsed() > 600'000)) {
-        m_sperrenMerkUhr.start();
-        merkeTurniersperren();
-    }
-    if (!m_knoten)
-        return;
-    merkeAmtszeiten();
-    verbindungVerknuepfen();
     // Ohne Kopplungscode tragen Kopien derselben Veranstaltung denselben Wert;
     // ein Konflikt zweier Hauptrechner ist dann echt und bleibt im Netzmodul
     // stehen. Ist der andere weg (keine Ankündigung mehr), stellt dieser
@@ -4256,55 +4292,65 @@ void Netzbetrieb::pruefen()
         auto quelle = m_quelle;
         beenden();
         bereitstellen(quelle);
+        return true;
+    }
+    return false;
+}
+
+void Netzbetrieb::folgeAdresse(const Netzziel &z)
+{
+    protokolliere(QStringLiteral("Hauptrechner jetzt unter %1:%2 – verbinde dorthin").arg(z.adresse).arg(z.port));
+    Netzziel neu = m_ziel;
+    neu.adresse = z.adresse;
+    neu.port = z.port;
+    neu.fingerabdruck = z.fingerabdruck;
+    // Nur eine andere Adresse desselben Rechners (LAN/WLAN): Das Netzmodul folgt
+    // ihr selbst, und was noch nicht bestätigt ist, bleibt im Ausgang.
+    if (z.port == m_ziel.port && z.fingerabdruck == m_ziel.fingerabdruck) {
+        m_ziel = neu;
         return;
     }
-    if (m_modus == Modus::Arbeitsplatz) {
-        if (m_knoten->protokoll() && m_knoten->protokoll()->position() != m_angewandt && !m_anwendeTakt.isActive())
-            anwenden(); // auch nach einem Abzug (dafür gibt es kein Signal)
-        const bool angemeldet = m_knoten->verbindung() && m_knoten->verbindung()->angemeldet();
-        // Hauptrechner unter neuer Adresse/neuem Port (Neustart, DHCP): dorthin
-        // verbinden. Verlangt er jetzt einen Code, lehnt er ab -> Codeabfrage.
-        if (!angemeldet && m_warAngemeldet)
-            for (const Netzziel &z : gefunden())
-                if (z.kennung == m_kennung && z.hauptrechner == m_ziel.hauptrechner && !z.nurAnzeige()
-                    && (z.adresse != m_ziel.adresse || z.port != m_ziel.port)) {
-                    protokolliere(QStringLiteral("Hauptrechner jetzt unter %1:%2 – verbinde dorthin").arg(z.adresse).arg(z.port));
-                    Netzziel neu = m_ziel;
-                    neu.adresse = z.adresse;
-                    neu.port = z.port;
-                    neu.fingerabdruck = z.fingerabdruck;
-                    // Nur eine andere Adresse desselben Rechners (LAN/WLAN): Das Netzmodul folgt
-                    // ihr selbst, und was noch nicht bestätigt ist, bleibt im Ausgang.
-                    if (z.port == m_ziel.port && z.fingerabdruck == m_ziel.fingerabdruck) {
-                        m_ziel = neu;
-                        break;
-                    }
-                    const QString code = m_apCode;
-                    // Neu anmelden wie beim ersten Verbinden (gleicher, getesteter Weg).
-                    QTimer::singleShot(0, this, [this, neu, code] {
-                        if (m_modus != Modus::Arbeitsplatz)
-                            return;
-                        m_wechselt = true;
-                        beendeTeilnahme(QStringLiteral("Hauptrechner unter neuer Adresse"), true);
-                        verbinden(neu, code);
-                        m_wechselt = false;
-                        emit zustandGeaendert();
-                    });
-                    break;
-                }
-        if (!angemeldet && !m_warAngemeldet && !m_nichtErreichbarGemeldet
-            && m_seitVerbinden.isValid() && m_seitVerbinden.elapsed() > m_nichtErreichbarMs) {
-            m_nichtErreichbarGemeldet = true;
-            melde(Fehlerart::NichtErreichbar,
-                  tr("Der Hauptrechner „%1“ unter %2:%3 ist nicht erreichbar. Es wird im Hintergrund weiter "
-                     "versucht.\n\nPrüfen: beide Rechner im selben Netz, Firewall am Hauptrechner (Port %3/TCP "
-                     "erlauben), Adresse richtig.")
-                      .arg(m_ziel.hauptrechnerName.isEmpty() ? m_ziel.name : m_ziel.hauptrechnerName, m_ziel.adresse)
-                      .arg(m_ziel.port));
-        }
-    } else if (m_modus == Modus::Hauptrechner && m_ausstehend && rolle() == netz::Rolle::Hauptrechner) {
-        sendeStand();
+    const QString code = m_apCode;
+    // Neu anmelden wie beim ersten Verbinden (gleicher, getesteter Weg).
+    QTimer::singleShot(0, this, [this, neu, code] {
+        if (m_modus != Modus::Arbeitsplatz)
+            return;
+        m_wechselt = true;
+        beendeTeilnahme(QStringLiteral("Hauptrechner unter neuer Adresse"), true);
+        verbinden(neu, code);
+        m_wechselt = false;
+        emit zustandGeaendert();
+    });
+}
+
+void Netzbetrieb::pruefeVerbindung()
+{
+    if (m_knoten->protokoll() && m_knoten->protokoll()->position() != m_angewandt && !m_anwendeTakt.isActive())
+        anwenden(); // auch nach einem Abzug (dafür gibt es kein Signal)
+    const bool angemeldet = m_knoten->verbindung() && m_knoten->verbindung()->angemeldet();
+    // Hauptrechner unter neuer Adresse/neuem Port (Neustart, DHCP): dorthin
+    // verbinden. Verlangt er jetzt einen Code, lehnt er ab -> Codeabfrage.
+    if (!angemeldet && m_warAngemeldet)
+        for (const Netzziel &z : gefunden())
+            if (z.kennung == m_kennung && z.hauptrechner == m_ziel.hauptrechner && !z.nurAnzeige()
+                && (z.adresse != m_ziel.adresse || z.port != m_ziel.port)) {
+                folgeAdresse(z);
+                break;
+            }
+    if (!angemeldet && !m_warAngemeldet && !m_nichtErreichbarGemeldet
+        && m_seitVerbinden.isValid() && m_seitVerbinden.elapsed() > m_nichtErreichbarMs) {
+        m_nichtErreichbarGemeldet = true;
+        melde(Fehlerart::NichtErreichbar,
+              tr("Der Hauptrechner „%1“ unter %2:%3 ist nicht erreichbar. Es wird im Hintergrund weiter "
+                 "versucht.\n\nPrüfen: beide Rechner im selben Netz, Firewall am Hauptrechner (Port %3/TCP "
+                 "erlauben), Adresse richtig.")
+                  .arg(m_ziel.hauptrechnerName.isEmpty() ? m_ziel.name : m_ziel.hauptrechnerName, m_ziel.adresse)
+                  .arg(m_ziel.port));
     }
+}
+
+void Netzbetrieb::meldeUebersicht()
+{
     // Übersicht: nur bei Änderung melden (und neue Einträge protokollieren).
     QStringList sig;
     for (const Netzziel &z : gefunden())
@@ -4321,6 +4367,25 @@ void Netzbetrieb::pruefen()
         m_uebersichtSignatur = s;
         emit uebersichtGeaendert();
     }
+}
+
+void Netzbetrieb::pruefen()
+{
+    if (m_modus == Modus::Hauptrechner && (!m_sperrenMerkUhr.isValid() || m_sperrenMerkUhr.elapsed() > 600'000)) {
+        m_sperrenMerkUhr.start();
+        merkeTurniersperren();
+    }
+    if (!m_knoten)
+        return;
+    merkeAmtszeiten();
+    verbindungVerknuepfen();
+    if (loeseKonflikt())
+        return;
+    if (m_modus == Modus::Arbeitsplatz)
+        pruefeVerbindung();
+    else if (m_modus == Modus::Hauptrechner && m_ausstehend && rolle() == netz::Rolle::Hauptrechner)
+        sendeStand();
+    meldeUebersicht();
     const QString zs = statusText() + konfliktText() + QString::number(static_cast<int>(ampel()));
     if (zs != m_zustandSignatur) {
         m_zustandSignatur = zs;
