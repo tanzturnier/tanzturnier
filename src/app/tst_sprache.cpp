@@ -347,6 +347,20 @@ private slots:
         QVERIFY(fertig > 0);
     }
 
+    // lupdate aus Qt 6.8 (Linux-Bau) hält „template <class X>“ in einer Klasse für den Beginn der Klasse X und findet die
+    // folgenden Klassen der Datei nicht mehr. Neuere Fassungen können das, auf dem Mac fiele es deshalb nicht auf.
+    void vorlagenMitTypename()
+    {
+        static const QRegularExpression muster(QStringLiteral("template\\s*<[^>]*\\bclass\\b"));
+        int n = 0;
+        for (QDirIterator it(QStringLiteral(TZ_QUELLEN) + QStringLiteral("/app"), {QStringLiteral("*.h")}, QDir::Files, QDirIterator::Subdirectories); it.hasNext(); ++n) {
+            QFile f(it.next());
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            QVERIFY2(!QString::fromUtf8(f.readAll()).contains(muster), qPrintable(f.fileName()));
+        }
+        QVERIFY(n > 50);
+    }
+
     // Die mitgelieferten Tasten der Videoausgabe: 20 Stück, jede nur einmal, in beiden Sprachen.
     void videotasten()
     {

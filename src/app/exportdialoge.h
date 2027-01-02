@@ -151,7 +151,7 @@ private:
     void meldeHochladefehler(const UploadAbgleich &a, const QString &ziel, const QString &ordner, const QString &fpVorher);
     void setzeBeschaeftigt(bool an, const QString &text);
     // Arbeit im Hintergrund-Thread, Ergebnis zurück im Thread der Oberfläche.
-    template <class Arbeit, class Danach> void imHintergrund(Arbeit arbeit, Danach danach);
+    template <typename Arbeit, typename Danach> void imHintergrund(Arbeit arbeit, Danach danach);
 
     const Veranstaltung &m_v;
     int m_turnier;

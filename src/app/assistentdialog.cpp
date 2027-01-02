@@ -652,8 +652,7 @@ static QString pruefungsteil(const Vorbereitungsvorschlag &x, const Vorbereitung
     return s;
 }
 
-// Was die Kürzel heißen, jedes einmal. Bewusst keine Struktur und kein anonymer Namensraum mitten in der Datei: Damit
-// meldete lupdate aus Qt 6.8 für die Klassen danach „unknown namespace“ (Test uebersetzungskontexte).
+// Was die Kürzel heißen, jedes einmal.
 static void merke(QStringList &legende, const QString &kurz, const QString &lang)
 {
     if (const QString x = kurz + QStringLiteral(" = ") + lang; !kurz.isEmpty() && !lang.isEmpty() && kurz != lang && !legende.contains(x))

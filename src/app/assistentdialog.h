@@ -30,7 +30,7 @@ public:
 
 private:
     struct Programmstand;
-    template <class Lesen> static Programmstand programmstand(const QStringList &dateien, Lesen lies);
+    template <typename Lesen> static Programmstand programmstand(const QStringList &dateien, Lesen lies);
     void baueEinleitung(QVBoxLayout *l);
     QWidget *baueBereiche();
     QPushButton *baueAngabenKnopf();
