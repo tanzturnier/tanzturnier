@@ -117,6 +117,9 @@ public:
     // Schließen während des Hochladens: erst nach Rückfrage.
     void reject() override;
 
+    // Selbsttest: Klick auf „Abbrechen“ beim Hochladen ist angekommen.
+    bool hochladenAbgebrochen() const { return m_abbruch; }
+
 private:
     struct Aufbau;
     struct Hochladeaufbau;

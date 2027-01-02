@@ -242,11 +242,6 @@ public:
                 if (const auto k = geheimspeicher().lies(z.konto(), false))
                     geheimspeicher().schreibe(z.konto(), *k, false, nullptr);
         });
-        QObject::connect(d->m_abbrechen, &QPushButton::clicked, d, [d] {
-            d->m_abbruch = true;
-            if (d->m_abbrechenAktion)
-                d->m_abbrechenAktion();
-        });
     }
 };
 

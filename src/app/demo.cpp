@@ -2374,6 +2374,11 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
         rueckfragen = 0;
         h.setzeZielordner(htmlOrdner);
         pruefe(h.exportiere() && rueckfragen == 0, QStringLiteral("HTML-Export: eigener Ordner ohne Warnung"));
+        // War wirkungslos: Der Knopf wurde verbunden, bevor es ihn gab.
+        for (QPushButton *k : h.findChildren<QPushButton *>())
+            if (k->text().remove(QLatin1Char('&')) == HtmlExportDialog::tr("Abbrechen"))
+                k->click();
+        pruefe(h.hochladenAbgebrochen(), QStringLiteral("HTML-Export: „Abbrechen“ hält das Hochladen an"));
     }
 
     // Ablauf, Turnierende: Knopf öffnet denselben Dialog mit „dieses Turnier“

@@ -384,6 +384,11 @@ public:
         d->m_exportieren->setDefault(true);
         d->m_abbrechen = knoepfe->addButton(tr("Abbrechen"), QDialogButtonBox::ActionRole);
         d->m_abbrechen->setVisible(false);
+        QObject::connect(d->m_abbrechen, &QPushButton::clicked, d, [d] {
+            d->m_abbruch = true;
+            if (d->m_abbrechenAktion)
+                d->m_abbrechenAktion();
+        });
         d->m_ordnerOeffnen = knoepfe->addButton(tr("Ordner öffnen"), QDialogButtonBox::ActionRole);
         d->m_browser = knoepfe->addButton(tr("Lokale Kopie ansehen"), QDialogButtonBox::ActionRole);
         knoepfe->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
