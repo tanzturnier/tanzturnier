@@ -89,6 +89,9 @@ private:
     void fuelleFilter();
     void fuelleBetraege();
     void filtere();
+    QStringList zeilenhinweise(const Turnier &t, const Zeile &z, const QString &bei, const Startgeldfolgen &folgen) const;
+    void fuelleZeile(int r, int index, const Zeile &z, const QString &bei, int meldungen, const Startgeldfolgen &folgen);
+    QString standtext(std::size_t vorgemerkt, const Startgeldfolgen &folgen) const;
     void fuelle();
     static QString differenz(const Startgeldfolgen &f);
     bool betragOffen() const;

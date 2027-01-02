@@ -111,6 +111,11 @@ protected:
     bool eventFilter(QObject *o, QEvent *e) override;
 
 private:
+    void meldeAenderung(const StartgeldStarter &s);
+    void zeigeAnteile(const StartgeldStarter &s);
+    void fuelleZahlungen(const std::vector<const Zahlung *> &liste);
+    QString buchungshindernis(const std::optional<Cent> &betrag) const;
+    QString frageUeberzahlung(const StartgeldStarter &davor, Cent betrag);
     std::string jetzt() const;
     void sperreBisBestaetigt(const std::string &kennung);
     void belegeVor(Cent offen);

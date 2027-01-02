@@ -397,6 +397,78 @@ void StartgeldzuweisungDialog::filtere()
         melde(tr("%n Kreuz(e) entfernt: Das Turnier ist nicht mehr in der Liste.", nullptr, weg), "hinweis");
 }
 
+QString StartgeldzuweisungDialog::standtext(std::size_t vorgemerkt, const Startgeldfolgen &folgen) const
+{
+    QString text;
+    if (vorgemerkt == 0) {
+        text = tr("Turniere ankreuzen, Betrag eintragen, zuweisen. Gespeichert wird erst mit „Übernehmen“.");
+    } else {
+        text = tr("<b>Vorgemerkt: %1</b>, noch nicht übernommen.").arg(vorgemerkt);
+        if (folgen.starter > 0) {
+            const QString summe = differenz(folgen);
+            text += QStringLiteral("<br><span style=\"color:%1\"><b>%2</b></span> ")
+                        .arg(htmlFarbe(Farbrolle::Wartet),
+                             tr("%n Paar(e) haben schon bezahlt, ihr Soll ändert sich.", nullptr, folgen.starter))
+                    + (summe.isEmpty() ? QString() : tr("Zusammen %1.").arg(summe) + QLatin1Char(' ')) + tr("Gebuchte Zahlungen bleiben.");
+        }
+        if (folgen.eigeneGebuehr > 0)
+            text += QStringLiteral("<br>")
+                    + tr("%n Meldung(en) mit Befreiung oder eigenem Betrag bleiben, wie sie sind.", nullptr, folgen.eigeneGebuehr);
+    }
+    return text;
+}
+
+QStringList StartgeldzuweisungDialog::zeilenhinweise(const Turnier &t, const Zeile &z, const QString &bei, const Startgeldfolgen &folgen) const
+{
+    const Startgeldsatz neu = z.neu.value_or(z.gesehen);
+    QStringList hinweise;
+    if (!bei.isEmpty())
+        hinweise << tr("wird an „%1“ bearbeitet").arg(bei);
+    if (z.fremdGeaendert)
+        hinweise << tr("inzwischen geändert");
+    if ((z.gesehen.startgeld > 0 && neu.startgeld != z.gesehen.startgeld) || (z.gesehen.zuschlag > 0 && neu.zuschlag != z.gesehen.zuschlag))
+        hinweise << tr("ersetzt Betrag");
+    if (const auto g = startgeldgrenze(t); g && neu.startgeld > g->jeTurnier)
+        hinweise << tr("mehr als %1 (%2)").arg(betrag(g->jeTurnier), QString::fromStdString(g->fundstelle));
+    if (const auto b = folgen.bezahlteMeldungen.find(t.id); b != folgen.bezahlteMeldungen.end())
+        hinweise << tr("%n schon bezahlt", nullptr, b->second);
+    return hinweise;
+}
+
+// `meldungen`: gemeinsam getanzte zählen beim Ursprungsturnier.
+void StartgeldzuweisungDialog::fuelleZeile(int r, int index, const Zeile &z, const QString &bei, int meldungen, const Startgeldfolgen &folgen)
+{
+    const Turnier &t = m_v.turniere[static_cast<std::size_t>(index)];
+    auto *erste = zelle(m_u.titel(t, index));
+    erste->setData(RolleId, t.id);
+    erste->setToolTip(erste->text());
+    if (bei.isEmpty())
+        erste->setFlags(erste->flags() | Qt::ItemIsUserCheckable);
+    else
+        erste->setFlags(Qt::ItemIsSelectable); // Name und Kästchen grau
+    erste->setCheckState(z.gewaehlt ? Qt::Checked : Qt::Unchecked);
+    m_tabelle->setItem(r, SpTurnier, erste);
+    m_tabelle->setItem(r, SpBeginn, zelle(beginnText(t)));
+    m_tabelle->setItem(r, SpMeldungen, zelle(QString::number(meldungen), Qt::AlignCenter));
+    const Startgeldsatz neu = z.neu.value_or(z.gesehen);
+    auto geld = [&](Spalte sp, Cent vorher, Cent nachher) {
+        auto *g = zelle(vorher == nachher ? betrag(vorher) : QStringLiteral("%1 → %2").arg(betrag(vorher), betrag(nachher)),
+                        Qt::AlignRight | Qt::AlignVCenter);
+        if (vorher != nachher) {
+            QFont f = g->font();
+            f.setBold(true);
+            g->setFont(f);
+            g->setBackground(markierung(vorher > 0 ? Farbrolle::Wartet : Farbrolle::Erfolg, 50));
+        }
+        m_tabelle->setItem(r, sp, g);
+    };
+    geld(SpStartgeld, z.gesehen.startgeld, neu.startgeld);
+    geld(SpZuschlag, z.gesehen.zuschlag, neu.zuschlag);
+    auto *h = zelle(zeilenhinweise(t, z, bei, folgen).join(QStringLiteral(" · ")));
+    h->setToolTip(h->text());
+    m_tabelle->setItem(r, SpHinweis, h);
+}
+
 void StartgeldzuweisungDialog::fuelle()
 {
     m_fuellt = true;
@@ -422,46 +494,7 @@ void StartgeldzuweisungDialog::fuelle()
         m_tabelle->insertRow(r);
         if (t.id == gemerkt)
             aktuell = r;
-        auto *erste = zelle(m_u.titel(t, static_cast<int>(i)));
-        erste->setData(RolleId, t.id);
-        erste->setToolTip(erste->text());
-        if (bei.isEmpty())
-            erste->setFlags(erste->flags() | Qt::ItemIsUserCheckable);
-        else
-            erste->setFlags(Qt::ItemIsSelectable); // Name und Kästchen grau
-        erste->setCheckState(z.gewaehlt ? Qt::Checked : Qt::Unchecked);
-        m_tabelle->setItem(r, SpTurnier, erste);
-        m_tabelle->setItem(r, SpBeginn, zelle(beginnText(t)));
-        const int meldungen = abrechnung.turniere[i].meldungen; // gemeinsam getanzte beim Ursprungsturnier
-        m_tabelle->setItem(r, SpMeldungen, zelle(QString::number(meldungen), Qt::AlignCenter));
-        const Startgeldsatz neu = z.neu.value_or(z.gesehen);
-        auto geld = [&](Spalte sp, Cent vorher, Cent nachher) {
-            auto *g = zelle(vorher == nachher ? betrag(vorher) : QStringLiteral("%1 → %2").arg(betrag(vorher), betrag(nachher)),
-                            Qt::AlignRight | Qt::AlignVCenter);
-            if (vorher != nachher) {
-                QFont f = g->font();
-                f.setBold(true);
-                g->setFont(f);
-                g->setBackground(markierung(vorher > 0 ? Farbrolle::Wartet : Farbrolle::Erfolg, 50));
-            }
-            m_tabelle->setItem(r, sp, g);
-        };
-        geld(SpStartgeld, z.gesehen.startgeld, neu.startgeld);
-        geld(SpZuschlag, z.gesehen.zuschlag, neu.zuschlag);
-        QStringList hinweise;
-        if (!bei.isEmpty())
-            hinweise << tr("wird an „%1“ bearbeitet").arg(bei);
-        if (z.fremdGeaendert)
-            hinweise << tr("inzwischen geändert");
-        if ((z.gesehen.startgeld > 0 && neu.startgeld != z.gesehen.startgeld) || (z.gesehen.zuschlag > 0 && neu.zuschlag != z.gesehen.zuschlag))
-            hinweise << tr("ersetzt Betrag");
-        if (const auto g = startgeldgrenze(t); g && neu.startgeld > g->jeTurnier)
-            hinweise << tr("mehr als %1 (%2)").arg(betrag(g->jeTurnier), QString::fromStdString(g->fundstelle));
-        if (const auto b = folgen.bezahlteMeldungen.find(t.id); b != folgen.bezahlteMeldungen.end())
-            hinweise << tr("%n schon bezahlt", nullptr, b->second);
-        auto *h = zelle(hinweise.join(QStringLiteral(" · ")));
-        h->setToolTip(h->text());
-        m_tabelle->setItem(r, SpHinweis, h);
+        fuelleZeile(r, static_cast<int>(i), z, bei, abrechnung.turniere[i].meldungen, folgen);
     }
     if (aktuell >= 0)
         m_tabelle->setCurrentCell(aktuell, SpTurnier);
@@ -471,23 +504,7 @@ void StartgeldzuweisungDialog::fuelle()
     m_leer->setText(m_v.turniere.empty() ? tr("Noch keine Turniere. Zuerst auf der Seite „Turniere“ anlegen.")
                                          : tr("Kein Turnier passt zu Suche und Filter."));
 
-    QString text;
-    if (plan.empty()) {
-        text = tr("Turniere ankreuzen, Betrag eintragen, zuweisen. Gespeichert wird erst mit „Übernehmen“.");
-    } else {
-        text = tr("<b>Vorgemerkt: %1</b>, noch nicht übernommen.").arg(plan.size());
-        if (folgen.starter > 0) {
-            const QString summe = differenz(folgen);
-            text += QStringLiteral("<br><span style=\"color:%1\"><b>%2</b></span> ")
-                        .arg(htmlFarbe(Farbrolle::Wartet),
-                             tr("%n Paar(e) haben schon bezahlt, ihr Soll ändert sich.", nullptr, folgen.starter))
-                    + (summe.isEmpty() ? QString() : tr("Zusammen %1.").arg(summe) + QLatin1Char(' ')) + tr("Gebuchte Zahlungen bleiben.");
-        }
-        if (folgen.eigeneGebuehr > 0)
-            text += QStringLiteral("<br>")
-                    + tr("%n Meldung(en) mit Befreiung oder eigenem Betrag bleiben, wie sie sind.", nullptr, folgen.eigeneGebuehr);
-    }
-    m_stand->setText(text);
+    m_stand->setText(standtext(plan.size(), folgen));
     m_stand->setVisible(!plan.empty() || m_meldung->isHidden()); // Anleitung weicht der Meldung
     zeigeKnoepfe();
 }

@@ -89,6 +89,27 @@ void zahlartenEintragen(QComboBox *b)
         b->addItem(kernText(zahlartText(a)), static_cast<int>(a));
 }
 
+QString vermerktext(const Veranstaltung &v, const Zahlung &x, bool zurueckgenommen)
+{
+    if (!x.ruecknahmeVon.empty()) {
+        const Zahlung *o = findeZahlung(v, x.ruecknahmeVon);
+        const QString art = o && -x.betrag < o->betrag ? StartgeldBereich::tr("Teilerstattung") : StartgeldBereich::tr("Rücknahme");
+        return x.vermerk.empty() ? art : StartgeldBereich::tr("%1: %2").arg(art, qs(x.vermerk));
+    }
+    if (zurueckgenommen)
+        return StartgeldBereich::tr("zurückgenommen");
+    return nochRuecknehmbar(v, x.kennung) < x.betrag ? StartgeldBereich::tr("teilweise erstattet") : qs(x.vermerk);
+}
+
+QStringList startnummern(const StartgeldStarter &s)
+{
+    QStringList nr;
+    for (const StartgeldMeldung &m : s.meldungen)
+        if (m.status != Meldestatus::Abgemeldet && !nr.contains(QString::number(m.startnummer)))
+            nr << QString::number(m.startnummer);
+    return nr;
+}
+
 } // namespace
 
 Kasse Kasse::diesesRechners(const QString &rechnerName)
@@ -305,9 +326,9 @@ void StartgeldBereich::setzeArbeitsbereich(std::vector<int> turnierIds)
     aktualisiereStand();
 }
 
-void StartgeldBereich::aktualisiereStand()
+// Was sich seit dem letzten Blick getan hat: eigene Buchung bestätigt oder offener Betrag anders.
+void StartgeldBereich::meldeAenderung(const StartgeldStarter &s)
 {
-    const StartgeldStarter s = startgeldDesStarters(m_v, m_starter);
     if (wartet() && findeZahlung(m_v, m_wartetAuf)) {
         m_wartetAuf.clear();
         m_buchen->setEnabled(true);
@@ -326,13 +347,10 @@ void StartgeldBereich::aktualisiereStand()
             melde(neu, "hinweis");
         }
     }
-    m_offen = s.offen;
-    QString text = tr("Soll <b>%1</b> · bezahlt %2 · <b>offen %3</b>").arg(euro(s.soll), euro(s.bezahlt), euro(s.offen));
-    if (s.ueberzahlt > 0)
-        text += tr(" · überzahlt %1").arg(euro(s.ueberzahlt));
-    if (wartet())
-        text += tr("<br>Buchung übertragen – wartet auf Bestätigung des Hauptrechners …");
-    m_stand->setText(text);
+}
+
+void StartgeldBereich::zeigeAnteile(const StartgeldStarter &s)
+{
     QStringList anteile;
     bool auchAndere = false;
     for (const StartgeldMeldung &m : s.meldungen) {
@@ -347,8 +365,10 @@ void StartgeldBereich::aktualisiereStand()
     }
     m_anteile->setText(auchAndere ? tr("Enthält auch Turniere außerhalb des Arbeitsbereichs:") + QLatin1Char('\n') + anteile.join(QLatin1Char('\n')) : QString());
     m_anteile->setVisible(auchAndere);
-    m_stand->setProperty("zustand", s.offen > 0 ? QStringLiteral("wartet") : QStringLiteral("erledigt"));
-    const auto liste = zahlungenDesStarters(m_v, m_starter);
+}
+
+void StartgeldBereich::fuelleZahlungen(const std::vector<const Zahlung *> &liste)
+{
     const Tabellenaufbau aufbau(m_tabelle);
     m_tabelle->setRowCount(static_cast<int>(liste.size()));
     for (int z = 0; z < static_cast<int>(liste.size()); ++z) {
@@ -364,18 +384,25 @@ void StartgeldBereich::aktualisiereStand()
         if (!x.benutzer.empty())
             wer += QStringLiteral(" (%1)").arg(qs(x.benutzer));
         m_tabelle->setItem(z, 3, fest(wer));
-        QString vermerk = qs(x.vermerk);
-        if (!x.ruecknahmeVon.empty()) {
-            const Zahlung *o = findeZahlung(m_v, x.ruecknahmeVon);
-            const QString art = o && -x.betrag < o->betrag ? tr("Teilerstattung") : tr("Rücknahme");
-            vermerk = x.vermerk.empty() ? art : tr("%1: %2").arg(art, vermerk);
-        } else if (zurueckgenommen) {
-            vermerk = tr("zurückgenommen");
-        } else if (nochRuecknehmbar(m_v, x.kennung) < x.betrag) {
-            vermerk = tr("teilweise erstattet");
-        }
-        m_tabelle->setItem(z, 4, fest(vermerk));
+        m_tabelle->setItem(z, 4, fest(vermerktext(m_v, x, zurueckgenommen)));
     }
+}
+
+void StartgeldBereich::aktualisiereStand()
+{
+    const StartgeldStarter s = startgeldDesStarters(m_v, m_starter);
+    meldeAenderung(s);
+    m_offen = s.offen;
+    QString text = tr("Soll <b>%1</b> · bezahlt %2 · <b>offen %3</b>").arg(euro(s.soll), euro(s.bezahlt), euro(s.offen));
+    if (s.ueberzahlt > 0)
+        text += tr(" · überzahlt %1").arg(euro(s.ueberzahlt));
+    if (wartet())
+        text += tr("<br>Buchung übertragen – wartet auf Bestätigung des Hauptrechners …");
+    m_stand->setText(text);
+    zeigeAnteile(s);
+    m_stand->setProperty("zustand", s.offen > 0 ? QStringLiteral("wartet") : QStringLiteral("erledigt"));
+    const auto liste = zahlungenDesStarters(m_v, m_starter);
+    fuelleZahlungen(liste);
     m_tabelle->setVisible(!liste.empty());
     m_zurueck->setVisible(!liste.empty());
     m_zurueck->setEnabled(false);
@@ -389,27 +416,38 @@ void StartgeldBereich::aktualisiereStand()
     }
 }
 
+// Warum sich der eingegebene Betrag nicht buchen lässt; leer = geht.
+QString StartgeldBereich::buchungshindernis(const std::optional<Cent> &betrag) const
+{
+    if (m_leerNachBuchung && m_betrag->text().trimmed().isEmpty())
+        return m_unbestaetigt ? tr("Ob die letzte Zahlung gebucht ist, ist offen. Bitte am Hauptrechner prüfen; für eine weitere den Betrag eingeben.")
+                           : tr("Die Zahlung ist schon gebucht. Für eine weitere bitte den Betrag eingeben.");
+    if (!betrag || *betrag <= 0)
+        return tr("Bitte einen Betrag größer als 0 eingeben (z. B. 12,50).");
+    if (!m_weg)
+        return tr("Buchen ist hier nicht möglich.");
+    return {};
+}
+
+QString StartgeldBereich::frageUeberzahlung(const StartgeldStarter &davor, Cent betrag)
+{
+    // Überzahlen bleibt möglich (z. B. ein Verein zahlt eine runde Summe), aber nicht aus Versehen.
+    const QString frage = tr("Offen sind %1. Trotzdem %2 buchen? Danach sind %3 überzahlt.")
+                              .arg(euro(davor.offen), euro(betrag), euro(davor.ueberzahlt + betrag - davor.offen));
+    if (!(m_rueckfrage ? m_rueckfrage(frage) : Systemmeldung::bestaetige(this, tr("Mehr als offen"), frage, tr("Trotzdem buchen"))))
+        return tr("Nicht gebucht: Der Betrag ist höher als der offene.");
+    if (const StartgeldStarter s = startgeldDesStarters(m_v, m_starter); s.offen != davor.offen || s.ueberzahlt != davor.ueberzahlt || wartet())
+        return tr("Nicht gebucht: Während der Rückfrage hat sich der Stand geändert. Bitte den Betrag prüfen.");
+    return {};
+}
+
 bool StartgeldBereich::buche(QString *fehler)
 {
     const auto betrag = leseBetrag(m_betrag->text().toStdString());
-    QString f;
-    if (m_leerNachBuchung && m_betrag->text().trimmed().isEmpty())
-        f = m_unbestaetigt ? tr("Ob die letzte Zahlung gebucht ist, ist offen. Bitte am Hauptrechner prüfen; für eine weitere den Betrag eingeben.")
-                           : tr("Die Zahlung ist schon gebucht. Für eine weitere bitte den Betrag eingeben.");
-    else if (!betrag || *betrag <= 0)
-        f = tr("Bitte einen Betrag größer als 0 eingeben (z. B. 12,50).");
-    else if (!m_weg)
-        f = tr("Buchen ist hier nicht möglich.");
     const StartgeldStarter davor = startgeldDesStarters(m_v, m_starter);
-    if (f.isEmpty() && *betrag > davor.offen) {
-        // Überzahlen bleibt möglich (z. B. ein Verein zahlt eine runde Summe), aber nicht aus Versehen.
-        const QString frage = tr("Offen sind %1. Trotzdem %2 buchen? Danach sind %3 überzahlt.")
-                                  .arg(euro(davor.offen), euro(*betrag), euro(davor.ueberzahlt + *betrag - davor.offen));
-        if (!(m_rueckfrage ? m_rueckfrage(frage) : Systemmeldung::bestaetige(this, tr("Mehr als offen"), frage, tr("Trotzdem buchen"))))
-            f = tr("Nicht gebucht: Der Betrag ist höher als der offene.");
-        else if (const StartgeldStarter s = startgeldDesStarters(m_v, m_starter); s.offen != davor.offen || s.ueberzahlt != davor.ueberzahlt || wartet())
-            f = tr("Nicht gebucht: Während der Rückfrage hat sich der Stand geändert. Bitte den Betrag prüfen.");
-    }
+    QString f = buchungshindernis(betrag);
+    if (f.isEmpty() && *betrag > davor.offen)
+        f = frageUeberzahlung(davor, *betrag);
     if (f.isEmpty()) {
         const QScopedValueRollback<bool> eigene(m_bucht, true); // m_weg zieht den Stand schon nach
         const Zahlung z = neueZahlung(m_starter, *betrag, static_cast<Zahlart>(m_zahlart->currentData().toInt()), m_kasse, jetzt());
@@ -762,10 +800,7 @@ void StartgeldFenster::aktualisiere()
         if (m_nurOffene->isChecked() && s.offen == 0)
             continue;
         const Starter *st = findeStarter(m_v, s.starterId);
-        QStringList nr;
-        for (const StartgeldMeldung &m : s.meldungen)
-            if (m.status != Meldestatus::Abgemeldet && !nr.contains(QString::number(m.startnummer)))
-                nr << QString::number(m.startnummer);
+        const QStringList nr = startnummern(s);
         const QString name = st ? paarName(*st) : QString();
         const QString verein = st ? qs(vereinOderNation(st->verein)) : QString();
         if (!such.isEmpty() && !name.contains(such, Qt::CaseInsensitive) && !verein.contains(such, Qt::CaseInsensitive)
