@@ -73,6 +73,7 @@ Womit das Programm rechnet, steht in `regelwerk/*.json`, samt Lücken unter `nic
 | `pruefung-regelkern.md` | unabhängige Prüfung der Auswertung, Quelle der Testfälle |
 | `pruefer-personas.md` | die Prüfer unter `.claude/agents/` |
 | `pruefstatistik.md` | Zahl der Befunde je Prüfrunde, nach jeder Runde fortschreiben |
+| `pruefung-2027-01-02-runde-5.md`, `pruefung-2027-01-02-runde-5-einzelberichte.md` | Prüfrunde 5: alle Befunde mit Gegenprüfung und Abgleich, noch nichts behoben; dazu die Berichte im Wortlaut |
 | `pruefung-2027-01-01.md` | Prüfrunde 3: alle Befunde mit Status und Fundstellen, Stand der Zweige, Übergabe |
 | `pruefung-2026-12-31-runde-2.md` | Prüferlauf mit 28 Prüfern nach den Korrekturen vom selben Tag, noch nicht behoben |
 | `pruefung-2026-12-31.md` | Prüferlauf mit 22 Prüfern und was daraus behoben wurde |
