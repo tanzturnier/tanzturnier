@@ -1,4 +1,5 @@
 #include "digidienst.h"
+#include "digiauftrag.h"
 #include "digibogen.h"
 #include "digifilm.h"
 #include "digihilfen.h"
@@ -1558,217 +1559,6 @@ bool DigiDienst::leseAjsWerte(const DigiFreigabe &f, int wertungsrichterId, cons
     return true;
 }
 
-QJsonObject DigiDienst::rundeFuerGeraet(const DigiFreigabe &f, int wertungsrichterId) const
-{
-    const Turnier *t = nullptr;
-    const Runde *r = findeRunde(m_stand.veranstaltung, f.turnierId, f.rundenIndex, &t);
-    QJsonObject o{{"freigabe", f.id},
-                  {"turnierId", f.turnierId},
-                  {"runde", f.rundenIndex},
-                  {"passt", f.passt},
-                  {"rundeFertig", rundeFertig(f.turnierId, f.rundenIndex, wertungsrichterId)},
-                  {"startnummern", alsJson(f.startnummern)}};
-    if (!f.passt || !r)
-        return o;
-    if (istAjs(f)) {
-        const AjsAufgabe v = ajsVorgabe(m_stand.veranstaltung, f, wertungsrichterId);
-        const QString name = q(f.taenze[static_cast<std::size_t>(f.tanz)]);
-        // Heats der Auslosung: das Gerät zeigt nur den laufenden (Handbook 4.1).
-        // Einzelvorträge (Formation) in Auftrittsfolge (WDSF CR F.7.6), eine Liste.
-        QJsonArray gruppen;
-        const std::vector<int> folge = r->einzelvortrag ? startfolge(*t, *r) : std::vector<int>{};
-        if (folge.empty() && !r->auslosung.gruppen.empty() && auslosungPasst(*t, *r)) {
-            const auto &g = r->auslosung.gruppen[std::min(static_cast<std::size_t>(f.tanz), r->auslosung.gruppen.size() - 1)];
-            std::set<int> da;
-            std::vector<std::vector<int>> heats;
-            for (const auto &heat : g) {
-                heats.emplace_back();
-                for (int nr : heat)
-                    if (spalte(r->startnummern, nr) >= 0 && da.insert(nr).second)
-                        heats.back().push_back(nr);
-                if (heats.back().empty())
-                    heats.pop_back();
-            }
-            if (heats.empty())
-                heats.emplace_back();
-            for (int nr : r->startnummern) // nie ein Paar verschweigen
-                if (!da.count(nr))
-                    heats.back().push_back(nr);
-            for (const auto &heat : heats)
-                gruppen.append(alsJson(heat));
-        } else {
-            gruppen.append(alsJson(folge.empty() ? r->startnummern : folge));
-        }
-        QJsonArray ausgefallen;
-        for (const Rundenausfall &a : r->ausfaelle)
-            if (a.abTanz <= f.tanz)
-                ausgefallen.append(a.startnummer);
-        QJsonArray komponenten;
-        for (const QString &x : v.komponenten)
-            komponenten.append(x);
-        QJsonObject aj{{"fassung", q(r->ajs.regeln.fassung)}, {"verfahren", q(r->ajs.regeln.verfahren)},
-                       {"gruppe", v.gruppe}, {"komponenten", komponenten}, {"solo", v.solo}, {"werte", v.werte},
-                       {"min", r->ajs.regeln.wertMin}, {"max", r->ajs.regeln.wertMax}, {"schritt", r->ajs.regeln.schritt}};
-        if (v.skating) { // AJS 24: im Finale jeder Wert nur einmal, sonst so viele Kreuze je Wert
-            aj["skating"] = true;
-            aj["finale"] = istPlatzierungsrunde(*r);
-            aj["verlangt"] = istPlatzierungsrunde(*r) ? 0 : r->zuQualifizieren;
-        }
-        // Volle Namen je Wert ([[{kuerzel, name}, …], …]); „nur Presentation“ gilt
-        // für CP in den Gruppentänzen vor dem Finale (Handbook 4.1).
-        QJsonArray namen;
-        bool cp = false;
-        for (const QString &x : v.komponenten) {
-            QJsonArray eintrag;
-            for (const QString &k : x.split(QStringLiteral(" + "), Qt::SkipEmptyParts)) {
-                cp = cp || k == QLatin1String("CP");
-                for (const AjsKomponentenregel &regel : r->ajs.regeln.komponenten)
-                    if (q(regel.kuerzel) == k)
-                        eintrag.append(QJsonObject{{"kuerzel", k}, {"name", q(regel.name)}});
-            }
-            namen.append(eintrag);
-        }
-        aj["komponentenNamen"] = namen;
-        aj["nurPraesentation"] = cp && !v.solo && !istPlatzierungsrunde(*r);
-        const DigiBogen *b = bogen(f.turnierId, f.rundenIndex, wertungsrichterId, f.tanz);
-        QJsonObject bj{{"fest", b ? alsJson(b->fest) : QJsonArray()},
-                       {"wdsf", b ? b->wdsfPruefsumme : -1},
-                       {"revision", b ? b->revision : 0},
-                       {"werte", b ? alsJson(b->werte) : QJsonArray{QJsonValue(QJsonArray())}},
-                       {"abgesendet", b && b->abgesendet},
-                       {"korrektur", b && b->korrektur},
-                       {"fertig", b && fehlendeAjsWerte(m_stand.veranstaltung, f, *b) == 0},
-                       {"fehlend", b ? fehlendeAjsWerte(m_stand.veranstaltung, f, *b) : static_cast<int>(f.startnummern.size()) * v.werte},
-                       {"pruefsumme", b ? b->pruefsumme : QString()},
-                       {"kurz", b ? kurzePruefsumme(b->pruefsumme) : QString()},
-                       {"verworfen", b ? b->verworfen : 0}};
-        if (v.werte > 1) // bei einem Wert je Paar nähme die Prüfung eine zweite Zeile nicht an
-            bj["werte2"] = b ? alsJson(b->werte2) : QJsonArray{QJsonValue(QJsonArray())};
-        QJsonObject tanz{{"name", name}, {"nameEn", tanzEnglisch(f.taenze[static_cast<std::size_t>(f.tanz)])}, {"gruppen", gruppen}, {"ausgefallen", ausgefallen}};
-        QJsonObject a{{"freigabe", f.id}, {"turnierId", f.turnierId}, {"runde", f.rundenIndex}, {"passt", f.passt}, {"rundeFertig", o["rundeFertig"]},
-                      {"art", "ajs"}, {"tanz", f.tanz}, {"tanzName", name}, {"startnummern", alsJson(f.startnummern)},
-                      {"taenze", QJsonArray{tanz}}, {"ajs", aj}, {"bogen", bj}};
-        const int anzahl = static_cast<int>(f.taenze.size());
-        a["taenzeGesamt"] = anzahl;
-        // Unterschrift einmal je Runde: beim letzten Tanz und nach jeder Korrektur.
-        a["unterschrift"] = f.tanz == anzahl - 1 || (b && b->korrektur);
-        if (const auto rest = uhrRest(f.turnierId, f.rundenIndex, f.tanz))
-            a["uhr"] = QJsonObject{{"restMs", double(*rest)}, {"dauerMs", double(m_countdowns.at({f.turnierId, f.rundenIndex, f.tanz}).dauer)}};
-        setzeNamen(a, m_stand.veranstaltung, *t, f.rundenIndex);
-        return a;
-    }
-    // Freigaben je Tanz (AJS) sind oben behandelt: hier Plätze oder Kreuze.
-    const bool plaetze = istPlatzierungsrunde(*r);
-    setzeNamen(o, m_stand.veranstaltung, *t, f.rundenIndex);
-    o["art"] = plaetze ? "plaetze" : "kreuze";
-    o["kreuzvorgabe"] = plaetze ? 0 : r->zuQualifizieren;
-    if (kreuzzahlFest(m_stand.veranstaltung, f))
-        o["kreuzzahlFest"] = true;
-    if (!plaetze && r->begegnungen)
-        o["begegnungen"] = true; // die Gruppen sind Paarungen: Ein Kreuz löst das des Gegners ab
-    if (plaetze)
-        o["mehrereLetzte"] = true; // Paare, die aufgehört haben zu tanzen, teilen sich den letzten Platz (WDSF 7.20, TSO F I 6.7.5)
-    if (liftErlaubt(m_stand.veranstaltung, f))
-        o["lift"] = true;
-    if (meldetPaare(m_stand.veranstaltung, f) && !plaetze && !r->einzelvortrag)
-        o["paarMelden"] = true;
-
-    std::vector<int> sortiert = r->startnummern;
-    std::sort(sortiert.begin(), sortiert.end());
-    const bool mitAuslosung = !plaetze && auslosungPasst(*t, *r);
-    QJsonArray taenze;
-    for (std::size_t i = 0; i < f.taenze.size(); ++i) {
-        QJsonArray gruppen;
-        if (r->einzelvortrag) { // jeder tanzt allein: eine Liste in Startfolge statt Gruppen zu je einem Starter
-            const std::vector<int> folge = startfolge(*t, *r);
-            gruppen.append(alsJson(folge.size() == sortiert.size() ? folge : sortiert));
-        } else if (mitAuslosung && !r->auslosung.gruppen.empty()) {
-            const auto &g = r->auslosung.gruppen[std::min(i, r->auslosung.gruppen.size() - 1)];
-            for (const auto &gruppe : g)
-                gruppen.append(alsJson(gruppe));
-        } else {
-            gruppen.append(alsJson(sortiert));
-        }
-        QJsonArray ausgefallen;
-        for (const Rundenausfall &a : r->ausfaelle)
-            if (a.abTanz <= static_cast<int>(i))
-                ausgefallen.append(a.startnummer);
-        QJsonObject tz{{"name", q(f.taenze[i])}, {"nameEn", tanzEnglisch(f.taenze[i])}, {"gruppen", gruppen}, {"ausgefallen", ausgefallen}, {"stand", festStand(m_stand.veranstaltung, f, static_cast<int>(i))}};
-        if (istSolotanz(*t, *r, static_cast<int>(i))) { // „Revised Format“ der WDSF: erst solo, dann in der Gruppe, eine Wertung
-            tz["solo"] = true;
-            if (const std::vector<int> folge = solofolge(*t, *r, static_cast<int>(i)); !folge.empty())
-                tz["solofolge"] = alsJson(folge);
-        }
-        taenze.append(tz);
-    }
-    o["unterschrift"] = true;
-    o["taenze"] = taenze;
-    const std::vector<std::string> punktgebiete = gebieteVon(m_stand.veranstaltung, f, wertungsrichterId);
-    if (punktgebiete.empty()) { // mit Punkten je Gebiet braucht niemand eine zweite Gedächtnisstütze
-        o["merkpunkte"] = true;
-        // Der Wertungsrichter darf Vorgemerkte auf einmal ankreuzen, auch bei der WDSF: 7.7 verbietet nur, dass sie von selbst
-        // zu Kreuzen werden (Auslegung, Entscheidung des Nutzers 2027-01-01). Im Battle entscheidet jede Paarung für sich.
-        if (!plaetze && !r->begegnungen)
-            o["merkKreuze"] = true;
-    } else {
-        QJsonArray g;
-        const Regelwerk &regeln = regelnDesTurniers(m_stand.veranstaltung, *t);
-        for (const std::string &k : punktgebiete)
-            g.append(QJsonObject{{"kuerzel", q(k)}, {"name", q(gebietsname(k))}, {"null", nullErlaubt(k, *t, regeln)}});
-        o["gebiete"] = g;
-        o["punkteMax"] = kPunkteMax;
-        const std::vector<int> folge = r->einzelvortrag ? startfolge(*t, *r) : std::vector<int>{};
-        o["folge"] = alsJson(folge.size() == r->startnummern.size() ? folge : sortiert);
-    }
-    if (const DigiBogen *b = bogen(f.turnierId, f.rundenIndex, wertungsrichterId); b && b->freigabeId == f.id)
-        o["bogen"] = QJsonObject{{"revision", b->revision},
-                                 {"werte", alsJson(b->werte)},
-                                 {"abgesendet", b->abgesendet},
-                                 {"korrektur", b->korrektur},
-                                 {"fest", alsJson(b->fest)},
-                                 {"wdsf", b->wdsfPruefsumme},
-                                 {"verworfen", b->verworfen},
-                                 {"fertig", fertigeTaenze(m_stand.veranstaltung, f, b->werte, b->lifts)},
-                                 {"lifts", alsJson(b->lifts)}};
-    else
-        o["bogen"] = QJsonValue();
-    if (const DigiBogen *b = bogen(f.turnierId, f.rundenIndex, wertungsrichterId);
-        b && b->freigabeId == f.id && !punktgebiete.empty() && b->gebiete == punktgebiete) {
-        QJsonObject bj = o["bogen"].toObject();
-        bj["punkte"] = alsJson(b->punkte);
-        o["bogen"] = bj;
-    }
-    return o;
-}
-
-QString DigiDienst::vorgabe(int wertungsrichterId) const
-{
-    enum Rang { Begonnen, Korrektur, Offen, Geaendert, Erledigt, Keine };
-    QString id;
-    Rang bester = Keine;
-    for (const DigiFreigabe &f : m_stand.freigaben) {
-        const Turnier *t = nullptr;
-        const Runde *r = findeRunde(m_stand.veranstaltung, f.turnierId, f.rundenIndex, &t);
-        if (spalte(f.wertungsrichterIds, wertungsrichterId) < 0 || wertetNicht(r, wertungsrichterId))
-            continue;
-        const DigiBogen *b = bogen(f.turnierId, f.rundenIndex, wertungsrichterId, f.tanz);
-        Rang rang = Offen;
-        if (b && b->abgesendet)
-            rang = Erledigt;
-        else if (!f.passt)
-            rang = Geaendert;
-        else if (b && b->revision > 0)
-            rang = b->korrektur ? Korrektur : Begonnen;
-        else if (r && !istAjsRunde(*r) && zettelErfasst(*t, *r, wertungsrichterId))
-            rang = Erledigt; // vom Papier erfasst
-        if (rang < bester || (rang == Erledigt && bester == Erledigt)) {
-            bester = rang;
-            id = f.id;
-        }
-    }
-    return id;
-}
-
 DigiDienst::Antwort DigiDienst::auftrag(const QString &token, int akku, int laedt)
 {
     Antwort fehler;
@@ -1781,40 +1571,19 @@ DigiDienst::Antwort DigiDienst::auftrag(const QString &token, int akku, int laed
         s->laedt = laedt >= 0 ? laedt : s->laedt;
         emit statusGeaendert();
     }
-    QJsonArray runden;
-    for (const DigiFreigabe &f : m_stand.freigaben)
-        if (spalte(f.wertungsrichterIds, wrId) >= 0 && !wertetNicht(findeRunde(m_stand.veranstaltung, f), wrId)) {
-            QJsonObject r = rundeFuerGeraet(f, wrId);
-            // Stammt der Stand von diesem Gerät? Sonst hat ein anderes weitergewertet
-            // (Tausch), und dessen Stand geht älteren Eingaben von hier vor.
-            if (const DigiBogen *b = bogen(f.turnierId, f.rundenIndex, wrId, f.tanz); b && r["bogen"].isObject()) {
-                QJsonObject o = r["bogen"].toObject();
-                o["eigen"] = b->geraet == s->geraet;
-                r["bogen"] = o;
-            }
-            runden.append(r);
-        }
-    // WDSF 7.23: Prüfsummen aller abgegebenen Runden, auch nach einem Gerätetausch und nach dem Ende der Freigabe.
-    std::map<std::pair<int, int>, int> summen;
-    for (const auto &[schluessel, b] : m_stand.boegen)
-        if (b.wertungsrichterId == wrId && b.abgesendet && b.wdsfPruefsumme >= 0)
-            summen[{b.turnierId, b.rundenIndex}] = b.wdsfPruefsumme;
-    QJsonArray pruefsummen;
-    for (const auto &[ort, zahl] : summen) {
-        const Turnier *t = findeTurnier(m_stand.veranstaltung, ort.first);
-        if (!t || ort.second < 0 || static_cast<std::size_t>(ort.second) >= t->runden.size())
-            continue;
-        QJsonObject o{{"turnierId", ort.first}, {"runde", ort.second}, {"zahl", zahl}};
-        setzeNamen(o, m_stand.veranstaltung, *t, ort.second);
-        pruefsummen.append(o);
-    }
+    const auto uhr = [this](const DigiFreigabe &f) -> std::optional<Uhrstand> {
+        const auto rest = uhrRest(f.turnierId, f.rundenIndex, f.tanz);
+        if (!rest)
+            return std::nullopt;
+        return Uhrstand{*rest, m_countdowns.at({f.turnierId, f.rundenIndex, f.tanz}).dauer};
+    };
     return {200, QJsonObject{{"version", kDigiSchnittstelle},
-                             {"pruefsummen", pruefsummen},
+                             {"pruefsummen", wdsfPruefsummen(m_stand, wrId)},
                              {"wertungsrichter", wrJson(m_stand.veranstaltung, wrId)},
                              {"veranstaltung", q(m_stand.veranstaltung.titel)},
                              {"veranstaltungskennung", q(m_stand.veranstaltung.kennung.empty() ? m_stand.veranstaltung.datumVon : m_stand.veranstaltung.kennung)}, // unterscheidet liegen gebliebene Bögen früherer Turniere
                              {"vorgabe", vorgabe(wrId)}, // nur diese Runde zeigt das Gerät; die übrigen braucht es zum Nachsenden und für die Prüfsumme
-                             {"runden", runden}}};
+                             {"runden", rundenFuerGeraet(m_stand, wrId, s->geraet, uhr)}}};
 }
 
 bool DigiDienst::lesePunkte(const DigiFreigabe &f, const QJsonObject &anfrage, const std::vector<std::string> &gebiete,

@@ -22,6 +22,7 @@
 #include "summenschutz.h"
 #include "kern/digivergleich.h"
 #include "kern/modell.h"
+#include "server/digiauftrag.h"
 #include "server/digibogen.h"
 #include "server/digidaten.h"
 #include "server/digiprotokoll.h"
@@ -279,7 +280,7 @@ public:
     // danach folgt eine zur Korrektur geöffnete, dann die am längsten freigegebene offene.
     // Hat der Turnierrechner die Wertung schon vom Papier, wird die Runde übergangen.
     // Ist alles abgesendet, bleibt es bei der zuletzt freigegebenen (Quittung).
-    QString vorgabe(int wertungsrichterId) const;
+    QString vorgabe(int wertungsrichterId) const { return digi::vorgabe(m_stand, wertungsrichterId); }
     // Der Wertungsrichter sieht ein Paar auf der Fläche, das auf seinem Bogen fehlt
     // (WDSF-Zertifizierung 7.21): {startnummer}. Aufgenommen wird es am Turnierrechner (paarFehlt).
     Antwort meldePaar(const QString &sitzung, const QString &freigabeId, const QJsonObject &anfrage);
@@ -345,7 +346,6 @@ private:
     Sitzung *sitzung(const QString &token, Antwort *fehler);
     const DigiFreigabe *freigabe(const QString &id) const;
     void oeffneLaufendeRunden();
-    QJsonObject rundeFuerGeraet(const DigiFreigabe &f, int wertungsrichterId) const;
     // Werte aus der Anfrage lesen und auf Form/Wertebereich prüfen.
     bool lesePunkte(const DigiFreigabe &f, const QJsonObject &anfrage, const std::vector<std::string> &gebiete,
                     std::vector<std::vector<int>> *punkte) const;
