@@ -3,6 +3,7 @@
 #include "diagnoseanbindung.h"
 
 #include "anzeigenamen.h"
+#include "digistand.h"
 #include "digiuebersicht.h"
 #include "gestaltung.h"
 #include "sprache.h"
@@ -268,24 +269,9 @@ public:
         m_adresse->setObjectName(QStringLiteral("leitungsAdresse"));
         m_adresse->setTextInteractionFlags(Qt::TextSelectableByMouse);
         l->addWidget(m_adresse);
-        m_code = new QLabel;
-        m_code->setObjectName(QStringLiteral("leitungsCode"));
-        QFont f = m_code->font();
-        f.setPointSize(f.pointSize() * 2 + 6);
-        f.setBold(true);
-        f.setLetterSpacing(QFont::AbsoluteSpacing, 6);
-        m_code->setFont(f);
-        m_code->setAlignment(Qt::AlignCenter);
-        m_code->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        schwaerzeImBericht(m_code);
+        baueCode();
         l->addWidget(m_code);
-        m_liste = new QTableWidget(0, 5);
-        m_liste->setObjectName(QStringLiteral("leitungsSitzungen"));
-        m_liste->setHorizontalHeaderLabels({tr("Nr."), tr("Gerät"), tr("Adresse"), tr("Gekoppelt"), tr("Letzter Kontakt")});
-        m_liste->verticalHeader()->hide();
-        m_liste->setEditTriggers(QAbstractItemView::NoEditTriggers);
-        m_liste->setSelectionBehavior(QAbstractItemView::SelectRows);
-        m_liste->horizontalHeader()->setStretchLastSection(true);
+        baueSitzungen();
         l->addWidget(m_liste, 1);
         auto *knoepfe = new QHBoxLayout;
         auto *einzeln = new QPushButton(tr("Ausgewähltes Gerät widerrufen"));
@@ -339,6 +325,31 @@ public:
     }
 
 private:
+    void baueCode()
+    {
+        m_code = new QLabel;
+        m_code->setObjectName(QStringLiteral("leitungsCode"));
+        QFont f = m_code->font();
+        f.setPointSize(f.pointSize() * 2 + 6);
+        f.setBold(true);
+        f.setLetterSpacing(QFont::AbsoluteSpacing, 6);
+        m_code->setFont(f);
+        m_code->setAlignment(Qt::AlignCenter);
+        m_code->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        schwaerzeImBericht(m_code);
+    }
+
+    void baueSitzungen()
+    {
+        m_liste = new QTableWidget(0, 5);
+        m_liste->setObjectName(QStringLiteral("leitungsSitzungen"));
+        m_liste->setHorizontalHeaderLabels({tr("Nr."), tr("Gerät"), tr("Adresse"), tr("Gekoppelt"), tr("Letzter Kontakt")});
+        m_liste->verticalHeader()->hide();
+        m_liste->setEditTriggers(QAbstractItemView::NoEditTriggers);
+        m_liste->setSelectionBehavior(QAbstractItemView::SelectRows);
+        m_liste->horizontalHeader()->setStretchLastSection(true);
+    }
+
     // Was Paare am Terminal dürfen; gilt sofort und bleibt am Rechner gespeichert.
     void baueTerminal(QVBoxLayout *l)
     {
@@ -445,6 +456,34 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     baueEinrichtung();
     auto *l = new QVBoxLayout(this);
     l->setContentsMargins(0, 0, 0, 0);
+    baueKopf(l);
+    baueListe();
+    auto *teilung = new QSplitter(Qt::Horizontal);
+    teilung->addWidget(m_liste);
+    auto *rechts = new QWidget;
+    auto *bogen = new QVBoxLayout(rechts);
+    bogen->setContentsMargins(abstand::kKlein, 0, 0, 0);
+    baueTanzwahl(bogen);
+    baueUhr(bogen);
+    baueBogen(bogen);
+    teilung->addWidget(rechts);
+    teilung->setSizes({430, 420});
+    teilung->setChildrenCollapsible(false);
+    l->addWidget(teilung, 1);
+    baueKnoepfe(l);
+    m_takt = new QTimer(this);
+    connect(m_takt, &QTimer::timeout, this, [this] {
+        if (sichtbar())
+            aktualisiere();
+        else
+            m_takt->stop();
+    });
+    verbindeBedienung();
+    verbindeDienst();
+}
+
+void DigiSeite::baueKopf(QVBoxLayout *l)
+{
     auto *oben = new QHBoxLayout;
     m_hinweis = new QLabel;
     m_hinweis->setWordWrap(true);
@@ -453,6 +492,10 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     m_frei->setObjectName(QStringLiteral("digiTanzFrei"));
     oben->addWidget(m_frei);
     l->addLayout(oben);
+}
+
+void DigiSeite::baueListe()
+{
     m_liste = new QTableWidget(0, 6);
     m_liste->setHorizontalHeaderLabels({tr("Wertungsrichter"), tr("Verbindung"), tr("Kontakt"), tr("Akku"),
                                        tr("Tänze"), tr("Bogen")});
@@ -462,11 +505,10 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     m_liste->setSelectionMode(QAbstractItemView::SingleSelection);
     m_liste->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     m_liste->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    auto *teilung = new QSplitter(Qt::Horizontal);
-    teilung->addWidget(m_liste);
-    auto *rechts = new QWidget;
-    auto *bogen = new QVBoxLayout(rechts);
-    bogen->setContentsMargins(abstand::kKlein, 0, 0, 0);
+}
+
+void DigiSeite::baueTanzwahl(QVBoxLayout *bogen)
+{
     auto *tanzZeile = new QHBoxLayout;
     m_tanzText = new QLabel(tr("Tanz:"));
     m_tanz = new QComboBox;
@@ -478,6 +520,11 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     tanzZeile->addWidget(m_tanzText);
     tanzZeile->addWidget(m_tanz, 1);
     bogen->addLayout(tanzZeile);
+}
+
+// Countdown, nur für absolut gewertete Runden sichtbar.
+void DigiSeite::baueUhr(QVBoxLayout *bogen)
+{
     m_uhrZeile = new QWidget;
     auto *uhr = new QHBoxLayout(m_uhrZeile);
     uhr->setContentsMargins(0, 0, 0, 0);
@@ -496,6 +543,10 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     uhr->addWidget(m_uhrKnopf);
     uhr->addWidget(m_uhrRest, 1);
     bogen->addWidget(m_uhrZeile);
+}
+
+void DigiSeite::baueBogen(QVBoxLayout *bogen)
+{
     m_akkuwarnung = new QLabel;
     m_akkuwarnung->setObjectName(QStringLiteral("digiAkku"));
     m_akkuwarnung->setTextFormat(Qt::PlainText);
@@ -515,10 +566,10 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     m_vorschau->horizontalHeader()->setStretchLastSection(true);
     m_vorschau->setAlternatingRowColors(true);
     bogen->addWidget(m_vorschau, 1);
-    teilung->addWidget(rechts);
-    teilung->setSizes({430, 420});
-    teilung->setChildrenCollapsible(false);
-    l->addWidget(teilung, 1);
+}
+
+void DigiSeite::baueKnoepfe(QVBoxLayout *l)
+{
     auto *unten = new QHBoxLayout;
     m_korrektur = new QPushButton(tr("Erneut freigeben …"));
     m_korrektur->setObjectName(QStringLiteral("digiErneutFrei"));
@@ -533,13 +584,10 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
     connect(boegen, &QPushButton::clicked, this, [this] { druckeBoegen(false); });
     unten->addStretch();
     l->addLayout(unten);
-    m_takt = new QTimer(this);
-    connect(m_takt, &QTimer::timeout, this, [this] {
-        if (sichtbar())
-            aktualisiere();
-        else
-            m_takt->stop();
-    });
+}
+
+void DigiSeite::verbindeBedienung()
+{
     connect(m_pins, &QCheckBox::toggled, this, &DigiSeite::aktualisiere);
     connect(m_autoWeiter, &QCheckBox::toggled, this, [](bool an) {
         QSettings().setValue(QStringLiteral("digi/automatischZurAuswertung"), an);
@@ -561,21 +609,6 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
             d.starteUhr(m_id, ri, tanz, m_uhrDauer->value());
         aktualisiere();
     });
-    connect(&k.server->digi(), &DigiDienst::entwurfGeaendert, this, [this](int id, int, int) {
-        if (sichtbar() && id == m_id)
-            aktualisiere();
-    }, Qt::QueuedConnection);
-    connect(&k.server->digi(), &DigiDienst::statusGeaendert, this, [this] {
-        if (sichtbar())
-            aktualisiere();
-        emit standGeaendert();
-        pruefeAutomatischeWeiterleitung();
-    }, Qt::QueuedConnection);
-    connect(&k.server->digi(), &DigiDienst::bogenAbgesendet, this,
-            [this](int id, int ri, int, int) {
-                if (id == m_id && ri == (turnier() ? turnier()->ablauf.runde : -1))
-                    QTimer::singleShot(0, this, &DigiSeite::pruefeAutomatischeWeiterleitung);
-            }, Qt::QueuedConnection);
     connect(m_frei, &QPushButton::clicked, this, [this] {
         aktualisiere();
         if (!m_frei->isEnabled())
@@ -595,48 +628,71 @@ DigiSeite::DigiSeite(Kontext &k, int id) : Seite(k), m_id(id)
         aktualisiere();
         emit standGeaendert();
     });
-    connect(m_korrektur, &QPushButton::clicked, this, [this] {
-        const auto *i = m_liste->item(m_liste->currentRow(), 0);
-        const auto *t = turnier();
-        if (!i || !t || t->id != m_id)
-            return;
-        const int wr = i->data(Qt::UserRole).toInt(), ri = t->ablauf.runde;
-        const int tanz = gewaehlterTanz();
-        if (!chairFreigabe(this, *m_k.v, *turnier()))
-            return;
-        // Wer und warum: beides steht im Protokoll, die Begründung ist Pflicht.
-        QDialog frage(this);
-        frage.setWindowTitle(tr("Erneut freigeben"));
-        auto *form = new QFormLayout(&frage);
-        auto *text = new QLabel((tanz < 0 ? tr("Bogen von %1 wieder öffnen? Die bisherige Wertung wird aus der "
-                                               "Auswertung entfernt, bis das Gerät erneut absendet.").arg(i->text())
-                                          : tr("Bogen von %1 für den Tanz „%2“ wieder öffnen? Die bisherige Wertung "
-                                               "dieses Tanzes wird aus der Auswertung entfernt, bis das Gerät "
-                                               "erneut absendet.").arg(i->text(), m_tanz->currentData(Qt::UserRole + 1).toString())));
-        text->setWordWrap(true);
-        form->addRow(text);
-        auto *pin = new QLabel(tr("Ist das Digi schon wieder auf der Startseite, gibt der Wertungsrichter dort seine PIN noch einmal ein."));
-        pin->setWordWrap(true);
-        form->addRow(pin);
-        auto *wer = new QLineEdit(qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME")));
-        auto *grund = new QPlainTextEdit;
-        grund->setPlaceholderText(tr("Pflichtfeld, steht im Protokoll der digitalen Wertung"));
-        form->addRow(tr("Name am Turnierrechner:"), wer);
-        form->addRow(tr("Begründung:"), grund);
-        auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
-        knoepfe->button(QDialogButtonBox::Ok)->setText(tr("Erneut freigeben"));
-        knoepfe->button(QDialogButtonBox::Ok)->setEnabled(false);
-        connect(grund, &QPlainTextEdit::textChanged, &frage, [grund, knoepfe] {
-            knoepfe->button(QDialogButtonBox::Ok)->setEnabled(!grund->toPlainText().trimmed().isEmpty());
-        });
-        connect(knoepfe, &QDialogButtonBox::accepted, &frage, &QDialog::accept);
-        connect(knoepfe, &QDialogButtonBox::rejected, &frage, &QDialog::reject);
-        form->addRow(knoepfe);
-        if (frage.exec() == QDialog::Accepted
-            && !m_k.server->digi().entsperreBogen(m_id, ri, wr, grund->toPlainText(), wer->text(), tanz))
-            Systemmeldung::information(this, tr("Korrektur"), tr("Runde oder Bogen wurde inzwischen geändert."));
-        aktualisiere();
+    connect(m_korrektur, &QPushButton::clicked, this, &DigiSeite::gibBogenErneutFrei);
+}
+
+void DigiSeite::verbindeDienst()
+{
+    connect(&m_k.server->digi(), &DigiDienst::entwurfGeaendert, this, [this](int id, int, int) {
+        if (sichtbar() && id == m_id)
+            aktualisiere();
+    }, Qt::QueuedConnection);
+    connect(&m_k.server->digi(), &DigiDienst::statusGeaendert, this, [this] {
+        if (sichtbar())
+            aktualisiere();
+        emit standGeaendert();
+        pruefeAutomatischeWeiterleitung();
+    }, Qt::QueuedConnection);
+    connect(&m_k.server->digi(), &DigiDienst::bogenAbgesendet, this,
+            [this](int id, int ri, int, int) {
+                if (id == m_id && ri == (turnier() ? turnier()->ablauf.runde : -1))
+                    QTimer::singleShot(0, this, &DigiSeite::pruefeAutomatischeWeiterleitung);
+            }, Qt::QueuedConnection);
+}
+
+void DigiSeite::gibBogenErneutFrei()
+{
+    const auto *i = m_liste->item(m_liste->currentRow(), 0);
+    const auto *t = turnier();
+    if (!i || !t || t->id != m_id)
+        return;
+    const int wr = i->data(Qt::UserRole).toInt(), ri = t->ablauf.runde;
+    const int tanz = gewaehlterTanz();
+    const QString name = i->text(); // die Liste lädt neu, solange ein Fenster offen ist
+    if (!chairFreigabe(this, *m_k.v, *turnier()))
+        return;
+    // Wer und warum: beides steht im Protokoll, die Begründung ist Pflicht.
+    QDialog frage(this);
+    frage.setWindowTitle(tr("Erneut freigeben"));
+    auto *form = new QFormLayout(&frage);
+    auto *text = new QLabel((tanz < 0 ? tr("Bogen von %1 wieder öffnen? Die bisherige Wertung wird aus der "
+                                           "Auswertung entfernt, bis das Gerät erneut absendet.").arg(name)
+                                      : tr("Bogen von %1 für den Tanz „%2“ wieder öffnen? Die bisherige Wertung "
+                                           "dieses Tanzes wird aus der Auswertung entfernt, bis das Gerät "
+                                           "erneut absendet.").arg(name, m_tanz->currentData(Qt::UserRole + 1).toString())));
+    text->setWordWrap(true);
+    form->addRow(text);
+    auto *pin = new QLabel(tr("Ist das Digi schon wieder auf der Startseite, gibt der Wertungsrichter dort seine PIN noch einmal ein."));
+    pin->setWordWrap(true);
+    form->addRow(pin);
+    auto *wer = new QLineEdit(qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME")));
+    auto *grund = new QPlainTextEdit;
+    grund->setPlaceholderText(tr("Pflichtfeld, steht im Protokoll der digitalen Wertung"));
+    form->addRow(tr("Name am Turnierrechner:"), wer);
+    form->addRow(tr("Begründung:"), grund);
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
+    knoepfe->button(QDialogButtonBox::Ok)->setText(tr("Erneut freigeben"));
+    knoepfe->button(QDialogButtonBox::Ok)->setEnabled(false);
+    connect(grund, &QPlainTextEdit::textChanged, &frage, [grund, knoepfe] {
+        knoepfe->button(QDialogButtonBox::Ok)->setEnabled(!grund->toPlainText().trimmed().isEmpty());
     });
+    connect(knoepfe, &QDialogButtonBox::accepted, &frage, &QDialog::accept);
+    connect(knoepfe, &QDialogButtonBox::rejected, &frage, &QDialog::reject);
+    form->addRow(knoepfe);
+    if (frage.exec() == QDialog::Accepted
+        && !m_k.server->digi().entsperreBogen(m_id, ri, wr, grund->toPlainText(), wer->text(), tanz))
+        Systemmeldung::information(this, tr("Korrektur"), tr("Runde oder Bogen wurde inzwischen geändert."));
+    aktualisiere();
 }
 
 // Gilt für das ganze Turnier und wird schon vor der ersten Runde gebraucht.
@@ -651,6 +707,22 @@ void DigiSeite::baueEinrichtung()
     m_qr = new QLabel;
     oben->addWidget(m_qr);
     auto *info = new QVBoxLayout;
+    baueZugangsangaben(info);
+    oben->addLayout(info, 1);
+    l->addLayout(oben);
+    baueZugangsliste();
+    l->addWidget(m_zugang, 1);
+    baueEinrichtungsknoepfe(l);
+    connect(m_adresse, &QComboBox::currentTextChanged, this, [this](const QString &url) {
+        QPixmap bild;
+        if (!url.isEmpty())
+            bild.loadFromData(qr::alsPng(qr::erzeuge(url.toUtf8()), 5));
+        m_qr->setPixmap(bild);
+    });
+}
+
+void DigiSeite::baueZugangsangaben(QVBoxLayout *info)
+{
     m_info = new QLabel;
     m_info->setObjectName(QStringLiteral("digiInfo"));
     m_info->setWordWrap(true);
@@ -686,8 +758,10 @@ void DigiSeite::baueEinrichtung()
     connect(pruefen, &QPushButton::clicked, this, [this] { zeigeVerbindungspruefung(m_einrichtung->parentWidget()->window()); });
     aktionen->addStretch();
     info->addLayout(aktionen);
-    oben->addLayout(info, 1);
-    l->addLayout(oben);
+}
+
+void DigiSeite::baueZugangsliste()
+{
     m_zugang = new QTableWidget(0, 4);
     m_zugang->setObjectName(QStringLiteral("digiZugang"));
     schwaerzeImBericht(m_zugang, 1);
@@ -697,7 +771,10 @@ void DigiSeite::baueEinrichtung()
     m_zugang->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_zugang->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     m_zugang->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    l->addWidget(m_zugang, 1);
+}
+
+void DigiSeite::baueEinrichtungsknoepfe(QVBoxLayout *l)
+{
     auto *unten = new QHBoxLayout;
     // Auch bei Papierwertung gebraucht. Der Name grenzt es von den Tablets der Wertungsrichter ab.
     auto *tablet = new QPushButton(tr("Tablet der Turnierleitung …"));
@@ -727,41 +804,38 @@ void DigiSeite::baueEinrichtung()
     connect(zu, &QPushButton::clicked, m_einrichtung, &QDialog::close);
     connect(m_einrichtung, &QDialog::finished, this, [this] { m_pins->setChecked(false); });
     l->addLayout(unten);
-    connect(pinListe, &QPushButton::clicked, this, [this] {
-        // Persönlicher QR-Code je Wertungsrichter: Adresse mit Einmal-Token.
-        auto &d = m_k.server->digi();
-        d.setzeVeranstaltung(*m_k.v);
-        const bool browser = m_k.server->browserwertung();
-        const QString basis = !browser ? QString() : m_adresse->currentText().isEmpty()
-                                  ? (m_k.server->port() ? QStringLiteral("http://localhost:%1/digi").arg(m_k.server->port())
-                                                        : QString())
-                                  : m_adresse->currentText();
-        QList<WrPinEintrag> liste;
-        for (const QJsonValue &w : d.pinListe()) {
-            const QJsonObject o = w.toObject();
-            WrPinEintrag e{o["kennung"].toString(), o["name"].toString(), o["pin"].toString(), {}, {}};
-            if (!basis.isEmpty()) {
-                e.anmeldeUrl = basis + QStringLiteral("#t=") + d.anmeldeToken(o["id"].toInt());
-                if (const auto code = qr::erzeuge(e.anmeldeUrl.toUtf8()); code.gueltig())
-                    e.qr = code.module;
-            }
-            liste << e;
-        }
-        d.speichereAblage(); // Tokens der gedruckten QR-Codes sofort sichern
-        const QStringList app = browser ? QStringList() : digiAdressen(m_k.server->appPort());
-        const QString adresse = app.isEmpty() ? basis : QUrl(app.first()).authority();
-        zeigeVorschau({wrPinListe(*m_k.v, liste, adresse, druckSprache(), !browser)}, m_einrichtung, {}, {}, true);
-    });
+    connect(pinListe, &QPushButton::clicked, this, &DigiSeite::druckePinListe);
     connect(protokoll, &QPushButton::clicked, this, [this] {
         const Turnier *t = turnier();
         (new DigiProtokollDialog(m_k, m_id, t ? t->ablauf.runde : -1, m_einrichtung))->show();
     });
-    connect(m_adresse, &QComboBox::currentTextChanged, this, [this](const QString &url) {
-        QPixmap bild;
-        if (!url.isEmpty())
-            bild.loadFromData(qr::alsPng(qr::erzeuge(url.toUtf8()), 5));
-        m_qr->setPixmap(bild);
-    });
+}
+
+// Persönlicher QR-Code je Wertungsrichter: Adresse mit Einmal-Token.
+void DigiSeite::druckePinListe()
+{
+    auto &d = m_k.server->digi();
+    d.setzeVeranstaltung(*m_k.v);
+    const bool browser = m_k.server->browserwertung();
+    const QString basis = !browser ? QString() : m_adresse->currentText().isEmpty()
+                              ? (m_k.server->port() ? QStringLiteral("http://localhost:%1/digi").arg(m_k.server->port())
+                                                    : QString())
+                              : m_adresse->currentText();
+    QList<WrPinEintrag> liste;
+    for (const QJsonValue &w : d.pinListe()) {
+        const QJsonObject o = w.toObject();
+        WrPinEintrag e{o["kennung"].toString(), o["name"].toString(), o["pin"].toString(), {}, {}};
+        if (!basis.isEmpty()) {
+            e.anmeldeUrl = basis + QStringLiteral("#t=") + d.anmeldeToken(o["id"].toInt());
+            if (const auto code = qr::erzeuge(e.anmeldeUrl.toUtf8()); code.gueltig())
+                e.qr = code.module;
+        }
+        liste << e;
+    }
+    d.speichereAblage(); // Tokens der gedruckten QR-Codes sofort sichern
+    const QStringList app = browser ? QStringList() : digiAdressen(m_k.server->appPort());
+    const QString adresse = app.isEmpty() ? basis : QUrl(app.first()).authority();
+    zeigeVorschau({wrPinListe(*m_k.v, liste, adresse, druckSprache(), !browser)}, m_einrichtung, {}, {}, true);
 }
 
 void DigiSeite::zeigeEinrichtung(int turnier)
@@ -862,55 +936,52 @@ int DigiSeite::gewaehlterTanz() const
     return !m_tanz->isHidden() && m_tanz->currentIndex() >= 0 ? m_tanz->currentIndex() : -1;
 }
 
+// Bogen eines Wertungsrichters für den Ausdruck; ohne Uhrzeit, wenn er noch nichts abgegeben hat.
+DigiWertungsbogen DigiSeite::druckbogen(const Turnier &t, int ri, int wertungsrichter) const
+{
+    const Runde &r = t.runden[static_cast<size_t>(ri)];
+    const bool ajs = istAjsRunde(r);
+    DigiWertungsbogen b;
+    b.art = ajs ? DigiWertungsbogen::Art::Absolut
+                : istPlatzierungsrunde(r) ? DigiWertungsbogen::Art::Plaetze : DigiWertungsbogen::Art::Kreuze;
+    if (const Wertungsrichter *w = findeWertungsrichter(*m_k.v, wertungsrichter))
+        b.wertungsrichter = QString::fromStdString(w->kennung + "  " + w->name);
+    for (const int nr : r.startnummern)
+        b.startnummern << nr;
+    qint64 zeit = 0;
+    const auto taenze = effektiveTaenze(t, r);
+    for (int i = 0; i < static_cast<int>(taenze.size()); ++i) {
+        const DigiBogen *bogen = m_k.server->digi().bogen(m_id, ri, wertungsrichter, ajs ? i : -1);
+        b.taenze << QString::fromStdString(taenze[static_cast<size_t>(i)]);
+        b.werte << QStringList();
+        const size_t zeile = ajs ? 0 : static_cast<size_t>(i);
+        if (!bogen || !bogen->abgesendet || bogen->startnummern != r.startnummern || zeile >= bogen->werte.size())
+            continue;
+        b.werte.last() = digiDruckwerte(*bogen, zeile, r);
+        if (!bogen->punkte.empty()) {
+            for (const std::string &g : bogen->gebiete)
+                b.gebiete << QString::fromStdString(g);
+            b.punkte = bogen->punkte;
+        }
+        zeit = std::max(zeit, bogen->zeitpunkt);
+        b.pruefsumme = std::max(b.pruefsumme, bogen->wdsfPruefsumme);
+        if (!bogen->unterschrift.empty())
+            b.unterschrift = bogen->unterschrift;
+    }
+    if (zeit)
+        b.abgegeben = QDateTime::fromMSecsSinceEpoch(zeit).toString(QStringLiteral("HH:mm:ss"));
+    return b;
+}
+
 QList<DigiWertungsbogen> DigiSeite::boegen(int ri) const
 {
     const Turnier *t = meinTurnier();
     if (!t || ri < 0 || ri >= static_cast<int>(t->runden.size()))
         return {};
-    const Runde &r = t->runden[static_cast<size_t>(ri)];
-    const auto taenze = effektiveTaenze(*t, r);
-    const bool ajs = istAjsRunde(r);
     QList<DigiWertungsbogen> liste;
-    for (const int id : effektiveWertungsrichter(*t, r)) {
-        DigiWertungsbogen b;
-        b.art = ajs ? DigiWertungsbogen::Art::Absolut
-                    : istPlatzierungsrunde(r) ? DigiWertungsbogen::Art::Plaetze : DigiWertungsbogen::Art::Kreuze;
-        if (const Wertungsrichter *w = findeWertungsrichter(*m_k.v, id))
-            b.wertungsrichter = QString::fromStdString(w->kennung + "  " + w->name);
-        for (const int nr : r.startnummern)
-            b.startnummern << nr;
-        qint64 zeit = 0;
-        for (int i = 0; i < static_cast<int>(taenze.size()); ++i) {
-            const DigiBogen *bogen = m_k.server->digi().bogen(m_id, ri, id, ajs ? i : -1);
-            b.taenze << QString::fromStdString(taenze[static_cast<size_t>(i)]);
-            b.werte << QStringList();
-            const size_t zeile = ajs ? 0 : static_cast<size_t>(i);
-            if (!bogen || !bogen->abgesendet || bogen->startnummern != r.startnummern || zeile >= bogen->werte.size())
-                continue;
-            for (size_t s = 0; s < bogen->werte[zeile].size(); ++s) {
-                const int wert = bogen->werte[zeile][s];
-                QString text = ajs ? (wert < 0 ? QString() : QString::fromStdString(ajsWertText(wert, r.ajs.regeln)))
-                                   : wert ? QString::number(wert) : QString();
-                for (const auto &weitere : ajs ? bogen->werte2 : std::vector<std::vector<int>>())
-                    if (s < weitere.size() && weitere[s] >= 0)
-                        text += QStringLiteral(" / ") + QString::fromStdString(ajsWertText(weitere[s], r.ajs.regeln));
-                b.werte.last() << text;
-            }
-            if (!bogen->punkte.empty()) {
-                for (const std::string &g : bogen->gebiete)
-                    b.gebiete << QString::fromStdString(g);
-                b.punkte = bogen->punkte;
-            }
-            zeit = std::max(zeit, bogen->zeitpunkt);
-            b.pruefsumme = std::max(b.pruefsumme, bogen->wdsfPruefsumme);
-            if (!bogen->unterschrift.empty())
-                b.unterschrift = bogen->unterschrift;
-        }
-        if (!zeit)
-            continue;
-        b.abgegeben = QDateTime::fromMSecsSinceEpoch(zeit).toString(QStringLiteral("HH:mm:ss"));
-        liste << b;
-    }
+    for (const int id : effektiveWertungsrichter(*t, t->runden[static_cast<size_t>(ri)]))
+        if (const DigiWertungsbogen b = druckbogen(*t, ri, id); !b.abgegeben.isEmpty())
+            liste << b;
     return liste;
 }
 
@@ -979,239 +1050,143 @@ void DigiSeite::aktualisiere()
     m_korrektur->setEnabled(false);
     if (!t || t->id != m_id)
         return;
-    const int ri = t->ablauf.runde;
-    const auto *r = ri >= 0 && ri < static_cast<int>(t->runden.size()) ? &t->runden[ri] : nullptr;
-    auto &d = m_k.server->digi();
-    const auto status = d.status();
-    const auto taenze = r ? effektiveTaenze(*t, *r) : std::vector<std::string>{};
-    const bool ajs = r && istAjsRunde(*r);
-    // Freigaben der Runde je Tanz (Kreuze und Plätze: eine Freigabe unter -1).
-    QHash<int, QJsonObject> jeTanz;
-    for (const auto &eintrag : status["freigaben"].toArray()) {
-        const auto o = eintrag.toObject();
-        if (o["turnierId"].toInt() == m_id && o["runde"].toInt() == ri)
-            jeTanz.insert(o["tanz"].toInt(-1), o);
-    }
-    // AJS: Tanzwahl füllen; ohne Wahl von Hand steht sie auf dem zuletzt freigegebenen Tanz.
-    const int nTaenze = static_cast<int>(taenze.size());
-    int naechster = -1, letzterFreier = -1, freieTaenze = 0;
-    for (int i = 0; ajs && i < nTaenze; ++i) {
-        const bool passt = jeTanz.value(i)["passt"].toBool();
-        freieTaenze += passt;
-        if (passt)
-            letzterFreier = i;
-        else if (naechster < 0)
-            naechster = i;
-    }
-    m_tanz->setVisible(ajs);
-    m_tanzText->setVisible(ajs);
-    if (ajs) {
-        const QSignalBlocker ruhe(m_tanz);
-        int wahl = m_tanzVonHand ? m_tanz->currentIndex() : std::max(0, letzterFreier);
-        if (m_tanz->count() != nTaenze) {
-            m_tanz->clear();
-            for (int i = 0; i < nTaenze; ++i)
-                m_tanz->addItem(QString(), i);
-        }
-        for (int i = 0; i < nTaenze; ++i) {
-            const QString name = anzeigeTanz(taenze[static_cast<size_t>(i)]);
-            const QJsonObject f = jeTanz.value(i);
-            m_tanz->setItemText(i, tr("%1. %2 – %3").arg(i + 1).arg(name, f.isEmpty() ? tr("noch nicht freigegeben")
-                                                                         : f["passt"].toBool() ? tr("freigegeben")
-                                                                                               : tr("Runde geändert")));
-            m_tanz->setItemData(i, name, Qt::UserRole + 1);
-        }
-        m_tanz->setCurrentIndex(std::clamp(wahl, 0, std::max(0, nTaenze - 1)));
-    } else {
-        m_tanzVonHand = false;
-    }
-    const int tanz = ajs && m_tanz->currentIndex() >= 0 ? m_tanz->currentIndex() : -1;
-    const QJsonObject aktiv = jeTanz.value(tanz);
-    const bool frei = aktiv["passt"].toBool();
-    const bool bereit = r && t->ablauf.schritt == Ablaufschritt::Wertung && turnierstand(*t).zustand == Turnierzustand::Laeuft;
-    const auto &ids = r ? effektiveWertungsrichter(*t, *r) : t->wertungsrichterIds;
-    const auto daten = (frei ? aktiv : status)["wertungsrichter"].toArray();
+    Digistand stand(*m_k.v, *t, m_k.server->digi().status());
+    zeigeTanzwahl(stand);
+    stand.waehle(stand.absolut() && m_tanz->currentIndex() >= 0 ? m_tanz->currentIndex() : -1);
     const QSignalBlocker block(m_liste);
+    const QList<Digizeile> zeilen = zeigeGeraete(stand);
+    const int z = m_liste->currentRow();
+    const Digizeile gewaehlt = z >= 0 && z < zeilen.size() ? zeilen[z] : Digizeile{};
+    m_korrektur->setEnabled(stand.bereit() && gewaehlt.abgesendet);
+    m_stand->setText(gewaehlt.name + digiBogenzeile(gewaehlt.bogen));
+    zeigeUhr(stand);
+    zeigeBogen(stand, gewaehlt.bogen);
+    zeigeFreigabe(stand, static_cast<int>(std::ranges::count(zeilen, true, &Digizeile::erfasst)));
+}
+
+// AJS: ohne Wahl von Hand steht die Tanzwahl auf dem zuletzt freigegebenen Tanz.
+void DigiSeite::zeigeTanzwahl(const Digistand &stand)
+{
+    m_tanz->setVisible(stand.absolut());
+    m_tanzText->setVisible(stand.absolut());
+    if (!stand.absolut()) {
+        m_tanzVonHand = false;
+        return;
+    }
+    const QSignalBlocker ruhe(m_tanz);
+    const int n = stand.tanzzahl(), wahl = m_tanzVonHand ? m_tanz->currentIndex() : stand.tanzVorschlag();
+    if (m_tanz->count() != n) {
+        m_tanz->clear();
+        for (int i = 0; i < n; ++i)
+            m_tanz->addItem(QString(), i);
+    }
+    for (int i = 0; i < n; ++i) {
+        m_tanz->setItemText(i, stand.tanzeintrag(i));
+        m_tanz->setItemData(i, stand.tanzname(i), Qt::UserRole + 1);
+    }
+    m_tanz->setCurrentIndex(std::clamp(wahl, 0, std::max(0, n - 1)));
+}
+
+// Je Wertungsrichter eine Zeile, hier und im Dialog „Digis einrichten“.
+QList<Digizeile> DigiSeite::zeigeGeraete(const Digistand &stand)
+{
+    const auto &d = m_k.server->digi();
+    const auto &ids = stand.wertungsrichter();
     m_liste->setRowCount(static_cast<int>(ids.size()));
     m_zugang->setRowCount(static_cast<int>(ids.size()));
     m_zugang->setColumnHidden(1, !m_pins->isChecked());
-    if (m_liste->currentRow() < 0 && !ids.empty()) {
-        int auswahl = 0;
-        for (const auto &eintrag : daten) {
-            const auto w = eintrag.toObject();
-            const auto it = std::ranges::find(ids, w["id"].toInt());
-            if (w["verbunden"].toBool() && it != ids.end()) {
-                auswahl = static_cast<int>(it - ids.begin());
-                break;
-            }
-        }
-        m_liste->setCurrentCell(auswahl, 0);
-    }
+    if (m_liste->currentRow() < 0 && !ids.empty())
+        m_liste->setCurrentCell(stand.vorauswahl(), 0);
     const QStringList leer = leereAkkus();
     m_akkuwarnung->setText(tr("⚠ Akku fast leer: %1. Bitte ans Ladegerät oder das Gerät tauschen.").arg(leer.join(QStringLiteral(", "))));
     m_akkuwarnung->setVisible(!leer.isEmpty());
-    const DigiBogen *auswahl = nullptr;
-    QString beschriftung;
-    int anzahl = 0;
-    for (int z = 0; z < m_liste->rowCount(); ++z) {
-        const int id = ids[z];
-        QJsonObject w;
-        for (const auto &x : daten)
-            if (x.toObject()["id"].toInt() == id)
-                w = x.toObject();
-        auto setze = [z](QTableWidget *tabelle, int sp, const QString &text) {
-            auto *i = tabelle->item(z, sp);
-            if (!i)
-                tabelle->setItem(z, sp, i = new QTableWidgetItem);
-            i->setText(text);
-            return i;
-        };
-        auto feld = [&](int sp, const QString &text) { return setze(m_liste, sp, text); };
-        // Absolute Wertung: Ein Ausgefallener bleibt in seiner Gruppe stehen, wertet aber nicht mehr.
-        const bool weg = ajs && ajsAusgefallen(r->ajs, id);
-        const Wertungsrichter *wr = findeWertungsrichter(*m_k.v, id);
-        const QString name = w.isEmpty() && wr ? QString::fromStdString(wr->kennung + "  " + wr->name) : w["kennung"].toString() + "  " + w["name"].toString();
-        feld(0, weg ? tr("%1 (ausgefallen)").arg(name) : name)->setData(Qt::UserRole, id);
-        const bool online = w["verbunden"].toBool();
-        const QString verbindung = online ? tr("● Verbunden") : w["angemeldet"].toBool() ? tr("● Getrennt") : tr("Nicht angemeldet");
-        const QBrush farbton = online ? farbe(Farbrolle::Erfolg) : w["angemeldet"].toBool() ? farbe(Farbrolle::Fehler) : palette().text().color();
-        // Fast leer: Text und Farbe, damit rechtzeitig getauscht oder geladen wird (DTV-Zertifizierung 2014, 4.2).
-        const bool akkuDa = w["akku"].isDouble(), akkuLeer = akkuDa && akkuFastLeer(w["akku"].toInt(), w["laedt"].toBool());
-        const QString akku = !akkuDa ? (w["angemeldet"].toBool() ? tr("unbekannt") : tr("–"))
-                             : akkuLeer ? tr("⚠ %1 % – bald leer").arg(w["akku"].toInt())
-                             : w["laedt"].toBool() ? tr("%1 %, lädt").arg(w["akku"].toInt())
-                                                   : tr("%1 %").arg(w["akku"].toInt());
-        const QBrush akkufarbe = akkuLeer ? farbe(Farbrolle::Fehler) : palette().text().color();
-        setze(m_zugang, 0, m_liste->item(z, 0)->text());
-        setze(m_zugang, 1, m_pins->isChecked() ? d.pin(id) : QString());
-        setze(m_zugang, 2, verbindung)->setForeground(farbton);
-        setze(m_zugang, 3, akku)->setForeground(akkufarbe);
-        if (weg) {
-            for (int sp = 1; sp < m_liste->columnCount(); ++sp)
-                feld(sp, QStringLiteral("–"))->setForeground(palette().text().color());
-            if (z == m_liste->currentRow())
-                beschriftung = m_liste->item(z, 0)->text();
-            continue;
-        }
-        feld(1, verbindung)->setForeground(farbton);
-        feld(2, w["angemeldet"].toBool() ? tr("vor %1 s").arg(w["sekundenSeitKontakt"].toInt()) : tr("–"));
-        feld(3, akku)->setForeground(akkufarbe);
-        // AJS: Spalte nennt die offenen Werte des gewählten Tanzes statt fertiger Tänze.
-        feld(4, !frei ? tr("–")
-                : ajs ? (w["fertig"].toBool() ? tr("vollständig") : tr("%1 offen").arg(w["fehlend"].toInt()))
-                      : tr("%1 / %2").arg(w["fertig"].toInt()).arg(w["taenze"].toInt()));
-        const auto *b = d.bogen(m_id, ri, id, tanz);
-        if (!r || (b && (b->startnummern != r->startnummern || b->taenze != taenze)))
-            b = nullptr;
-        // AJS kennt keinen Zettel je Runde: erfasst ist der Tanz, wenn sein Bogen übernommen wurde.
-        const bool fertig = ajs ? b && b->abgesendet && b->uebernommen : r && zettelzustand(*t, *r, id) != Zettelzustand::Offen;
-        anzahl += fertig;
-        feld(5, fertig ? (w["warnungBestaetigt"].toBool() ? tr("Abweichung bestätigt") : tr("Erfasst"))
-                       : b && !b->abgesendet ? tr("Entwurf") : ajs && b ? tr("Abgesendet") : tr("Offen"));
-        if (z == m_liste->currentRow()) {
-            auswahl = b;
-            beschriftung = m_liste->item(z, 0)->text();
-        }
-        if (z == m_liste->currentRow() && bereit && w["abgesendet"].toBool())
-            m_korrektur->setEnabled(true);
+    QList<Digizeile> zeilen;
+    for (const int id : ids) {
+        const Digizeile w = stand.zeile(id, [&](int wr, int tanz) { return d.bogen(m_id, stand.rundenIndex(), wr, tanz); });
+        setzeZeile(static_cast<int>(zeilen.size()), w, m_pins->isChecked() ? d.pin(id) : QString());
+        zeilen << w;
     }
-    if (auswahl) {
-        const auto zeit = QDateTime::fromMSecsSinceEpoch(auswahl->zeitpunkt).toString("HH:mm:ss");
-        beschriftung += "\n" + (auswahl->abgesendet ? tr("Digi-Abgabe · %1") : tr("Entwurf am Rechner · %1")).arg(zeit);
-        if (auswahl->abgesendet && auswahl->wdsfPruefsumme >= 0)
-            beschriftung += tr(" · WDSF-Prüfsumme %1").arg(auswahl->wdsfPruefsumme, 4, 10, QLatin1Char('0'));
-        if (auswahl->abgesendet && !auswahl->unterschrift.empty())
-            beschriftung += tr(" · unterschrieben");
-    } else {
-        beschriftung += tr("\nNoch keine Digi-Eingabe");
+    return zeilen;
+}
+
+void DigiSeite::setzeZeile(int z, const Digizeile &w, const QString &pin)
+{
+    const auto setze = [z](QTableWidget *tabelle, int sp, const QString &text) {
+        auto *i = tabelle->item(z, sp);
+        if (!i)
+            tabelle->setItem(z, sp, i = new QTableWidgetItem);
+        i->setText(text);
+        return i;
+    };
+    const QColor neutral = palette().text().color();
+    const auto tonfarbe = [&neutral](Digiton ton) { return QBrush(ton == Digiton::Gut ? farbe(Farbrolle::Erfolg) : ton == Digiton::Schlecht ? farbe(Farbrolle::Fehler) : neutral); };
+    setze(m_liste, 0, w.name)->setData(Qt::UserRole, w.id);
+    setze(m_zugang, 0, w.name);
+    setze(m_zugang, 1, pin);
+    setze(m_zugang, 2, w.verbindung)->setForeground(tonfarbe(w.verbindungston));
+    setze(m_zugang, 3, w.akku)->setForeground(tonfarbe(w.akkuton));
+    if (w.ausgefallen) {
+        for (int sp = 1; sp < m_liste->columnCount(); ++sp)
+            setze(m_liste, sp, QStringLiteral("–"))->setForeground(neutral);
+        return;
     }
-    m_stand->setText(beschriftung);
-    m_uhrZeile->setVisible(ajs);
-    if (ajs) {
-        if (m_uhrFuer != std::pair{ri, tanz}) {
-            m_uhrFuer = {ri, tanz};
-            m_uhrDauer->setValue(ajsMusikdauer(*r, tanz));
-        }
-        const auto rest = d.uhrRest(m_id, ri, tanz);
-        const int s = rest ? static_cast<int>(std::max<qint64>(0, (*rest + 999) / 1000)) : 0;
-        m_uhrKnopf->setText(rest ? tr("Stoppen") : tr("Starten"));
-        m_uhrKnopf->setEnabled(rest || frei);
-        m_uhrDauer->setEnabled(!rest);
-        m_uhrRest->setText(rest ? QStringLiteral("%1:%2").arg(s / 60).arg(s % 60, 2, 10, QLatin1Char('0')) : QString());
+    setze(m_liste, 1, w.verbindung)->setForeground(tonfarbe(w.verbindungston));
+    setze(m_liste, 2, w.kontakt);
+    setze(m_liste, 3, w.akku)->setForeground(tonfarbe(w.akkuton));
+    setze(m_liste, 4, w.taenze);
+    setze(m_liste, 5, w.bogenstand);
+}
+
+void DigiSeite::zeigeUhr(const Digistand &stand)
+{
+    m_uhrZeile->setVisible(stand.absolut());
+    if (!stand.absolut())
+        return;
+    const int ri = stand.rundenIndex(), tanz = stand.tanz();
+    if (m_uhrFuer != std::pair{ri, tanz}) {
+        m_uhrFuer = {ri, tanz};
+        m_uhrDauer->setValue(ajsMusikdauer(*stand.runde(), tanz));
     }
-    m_vorschau->setRowCount(auswahl ? static_cast<int>(auswahl->startnummern.size()) : 0);
-    // AJS: ein Bogen je Tanz mit einem bis vier Werten je Paar.
-    const int ajsWerte = ajs && auswahl ? static_cast<int>(ajsSpalten(r->ajs, tanz, std::max(0, ajsGruppeVon(r->ajs, auswahl->wertungsrichterId))).size()) : 1;
-    m_vorschau->setColumnCount(!auswahl ? 0 : ajs ? ajsWerte : static_cast<int>(taenze.size()));
-    if (auswahl) {
-        QStringList spalten, nummern;
-        if (ajs && ajsMitSkating(r->ajs.regeln))
-            for (const AjsSpalte &x : ajsSpalten(r->ajs, tanz))
-                spalten << QString::fromStdString(x.kuerzel);
-        else if (ajs)
-            spalten = ajsWerte > 1 ? QStringList{tr("Wert 1"), tr("Wert 2")} : QStringList{tr("Wert")};
-        for (const auto &name : taenze)
-            if (!ajs)
-                spalten << QString::fromStdString(name);
-        for (int nr : auswahl->startnummern)
-            nummern << QString::number(nr);
-        m_vorschau->setHorizontalHeaderLabels(spalten);
-        m_vorschau->setVerticalHeaderLabels(nummern);
-        for (int z = 0; z < m_vorschau->rowCount(); ++z)
-            for (int sp = 0; sp < m_vorschau->columnCount(); ++sp) {
-                auto *feld = m_vorschau->item(z, sp);
-                if (!feld) {
-                    feld = new QTableWidgetItem;
-                    feld->setTextAlignment(Qt::AlignCenter);
-                    m_vorschau->setItem(z, sp, feld);
-                }
-                if (ajs) { // Hundertstel, -1 = offen
-                    const auto &reihen = sp == 0 ? auswahl->werte : auswahl->werte2;
-                    const size_t k = sp == 0 ? 0 : static_cast<size_t>(sp - 1);
-                    const int wert = k < reihen.size() && z < static_cast<int>(reihen[k].size()) ? reihen[k][static_cast<size_t>(z)] : -1;
-                    feld->setText(wert < 0 ? QString() : QString::fromStdString(ajsWertText(wert, r->ajs.regeln)));
-                    continue;
-                }
-                const int wert = auswahl->werte[sp][z];
-                feld->setText(!wert ? QString() : istPlatzierungsrunde(*r) ? QString::number(wert) : tr("×"));
+    const auto rest = m_k.server->digi().uhrRest(m_id, ri, tanz);
+    m_uhrKnopf->setText(rest ? tr("Stoppen") : tr("Starten"));
+    m_uhrKnopf->setEnabled(rest || stand.frei());
+    m_uhrDauer->setEnabled(!rest);
+    m_uhrRest->setText(digiRestzeit(rest));
+}
+
+void DigiSeite::zeigeBogen(const Digistand &stand, const DigiBogen *bogen)
+{
+    const Digitabelle inhalt = bogen ? stand.tabelle(*bogen) : Digitabelle{};
+    m_vorschau->setRowCount(static_cast<int>(inhalt.zellen.size()));
+    m_vorschau->setColumnCount(inhalt.breite);
+    if (!bogen)
+        return;
+    m_vorschau->setHorizontalHeaderLabels(inhalt.spalten);
+    m_vorschau->setVerticalHeaderLabels(inhalt.paare);
+    for (int z = 0; z < m_vorschau->rowCount(); ++z)
+        for (int sp = 0; sp < m_vorschau->columnCount(); ++sp) {
+            auto *feld = m_vorschau->item(z, sp);
+            if (!feld) {
+                feld = new QTableWidgetItem;
+                feld->setTextAlignment(Qt::AlignCenter);
+                m_vorschau->setItem(z, sp, feld);
             }
-    }
+            feld->setText(inhalt.zellen[z][sp]);
+        }
+}
+
+void DigiSeite::zeigeFreigabe(const Digistand &stand, int erfasst)
+{
+    const auto &d = m_k.server->digi();
     const bool pins = d.pinsFrei(m_id);
-    m_frei->setVisible(ajs);
-    m_frei->setText(naechster < 0 ? tr("Alle Tänze freigegeben")
-                                  : tr("Tanz freigeben: %1").arg(anzeigeTanz(taenze[static_cast<size_t>(naechster)])));
+    m_frei->setVisible(stand.absolut());
+    m_frei->setText(stand.freigabeknopf());
     m_pinFrei->setText(pins ? tr("PIN-Freigabe zurücknehmen") : tr("PINs freigeben"));
-    const Turnierzustand zustand = turnierstand(*t).zustand;
+    const Turnierzustand zustand = turnierstand(*turnier()).zustand;
     m_pinFrei->setEnabled(m_k.server->port() && zustand != Turnierzustand::Abgeschlossen && zustand != Turnierzustand::Ausgefallen);
-    QString grund;
-    if (!m_k.server->port())
-        grund = tr("Webserver nicht gestartet.");
-    else if (turnierstand(*t).zustand == Turnierzustand::Abgeschlossen)
-        grund = tr("Turnier abgeschlossen. Keine Freigabe möglich.");
-    else if (turnierstand(*t).zustand == Turnierzustand::Ausgefallen)
-        grund = tr("Turnier ausgefallen. Keine Freigabe möglich.");
-    else if (!bereit)
-        grund = pins ? tr("PINs freigegeben. Die Runde öffnet sich auf den Digis, sobald sie bei „Wertungen erfassen“ steht.")
-                     : tr("PINs nicht freigegeben.");
-    else if (r->eingabeart == Eingabeart::Kreuzsumme)
-        grund = tr("Für Digis in der Rundenermittlung Einzelkreuze auswählen.");
-    else if (!pins)
-        grund = tr("PINs nicht freigegeben. Mit der Freigabe öffnet sich die Runde auf den Digis.");
-    else if (ajs) {
-        // Je Tanz eine Freigabe: der erste öffnet sich von selbst, der Knopf gibt den nächsten frei, solange einer fehlt.
-        m_frei->setEnabled(naechster >= 0);
-        grund = tr("%1 von %2 Tänzen freigegeben").arg(freieTaenze).arg(nTaenze);
-        if (frei)
-            grund += tr(" · %1: %2 von %3 Bögen erfasst")
-                         .arg(m_tanz->currentData(Qt::UserRole + 1).toString()).arg(anzahl)
-                         .arg(std::count_if(ids.begin(), ids.end(), [&](int id) { return !ajsAusgefallen(r->ajs, id); }));
-        else if (!aktiv.isEmpty())
-            grund += tr(" · Runde geändert – Tanz erneut freigeben");
-    } else {
-        const QString hindernis = frei ? QString() : d.freigabeHindernis(m_id, ri, -1);
-        grund = frei ? tr("Runde offen") : hindernis.isEmpty() ? tr("Runde wird geöffnet …") : kernText(hindernis);
-        grund += tr(" · %1 von %2 Bögen erfasst").arg(anzahl).arg(ids.size());
-    }
+    const Digihinweis h = stand.hinweis(m_k.server->port() != 0, pins, erfasst, [&] { return d.freigabeHindernis(m_id, stand.rundenIndex(), -1); });
+    m_frei->setEnabled(h.tanzFreizugeben);
+    QString grund = h.text;
     if (const QString f = d.ablageFehler(); !f.isEmpty())
         grund += QStringLiteral("\n⚠ ") + f;
     m_hinweis->setText(kernText(grund));

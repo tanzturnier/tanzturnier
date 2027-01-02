@@ -316,6 +316,9 @@ target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten esv netz Qt6::
 add_library(ablauflogik STATIC regelstandabgleich.h regelstandabgleich.cpp seitensperre.h seitensperre.cpp turnierfilter.h turnierfilter.cpp)
 target_include_directories(ablauflogik PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(ablauflogik PUBLIC kern daten texte sprache Qt6::Core)
+# Anzeige der digitalen Wertung ohne Fenster.
+target_sources(ablauflogik PRIVATE digistand.h digistand.cpp)
+target_link_libraries(ablauflogik PUBLIC server diagnose)
 
 target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand upload online wdsf lizenz updatespiegel esv esvnetz esvattrappe wdsfattrappe netzbetrieb ablauflogik sprache systemfarben videoszene Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
@@ -360,6 +363,11 @@ if(BUILD_TESTING)
         target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)
         target_compile_definitions(${t} PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk"
             TZ_REVISION8="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision8/wdsf-2027.json")
+        add_test(NAME ${t} COMMAND ${t})
+    endforeach()
+    foreach(t tst_digistand)
+        add_executable(${t} ${t}.cpp)
+        target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)
         add_test(NAME ${t} COMMAND ${t})
     endforeach()
     # Auskunft auf der Befehlszeile, auch ohne Bildschirm.

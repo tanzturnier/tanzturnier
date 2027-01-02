@@ -7,9 +7,13 @@ class QSpinBox;
 class QComboBox;
 class QTimer;
 class QDialog;
+class QVBoxLayout;
 
 namespace tz {
+struct DigiBogen;
 struct DigiWertungsbogen;
+struct Digizeile;
+class Digistand;
 // Dialog „Tablet der Turnierleitung“ (Kopplungscode, gekoppelte Geräte) öffnen;
 // nicht modal, schließt sich selbst. Aufruf aus „Digis einrichten …“ des
 // Turnierfensters (B6).
@@ -42,12 +46,34 @@ signals:
     void standGeaendert();
     void weitergegangen(); // nach vollständiger Abgabe selbst zur Auswertung
 private:
+    // Aufbau
+    void baueKopf(QVBoxLayout *l);
+    void baueListe();
+    void baueTanzwahl(QVBoxLayout *bogen);
+    void baueUhr(QVBoxLayout *bogen);
+    void baueBogen(QVBoxLayout *bogen);
+    void baueKnoepfe(QVBoxLayout *l);
+    void verbindeBedienung();
+    void verbindeDienst();
+    void baueZugangsangaben(QVBoxLayout *info);
+    void baueZugangsliste();
+    void baueEinrichtungsknoepfe(QVBoxLayout *l);
+    // Anzeige; gerechnet wird in digistand.h
     void aktualisiere();
+    void zeigeTanzwahl(const Digistand &stand);
+    QList<Digizeile> zeigeGeraete(const Digistand &stand);
+    void setzeZeile(int z, const Digizeile &w, const QString &pin);
+    void zeigeUhr(const Digistand &stand);
+    void zeigeBogen(const Digistand &stand, const DigiBogen *bogen);
+    void zeigeFreigabe(const Digistand &stand, int erfasst);
+    void gibBogenErneutFrei();
+    void druckePinListe();
     void pruefeAutomatischeWeiterleitung();
     void showEvent(QShowEvent *e) override;
     void baueEinrichtung();
     bool sichtbar() const;
     const Turnier *meinTurnier() const;
+    DigiWertungsbogen druckbogen(const Turnier &t, int ri, int wertungsrichter) const;
     QList<DigiWertungsbogen> boegen(int ri) const;
     void druckeBoegen(bool alleRunden);
     void stelleBrowserUm(bool an);
