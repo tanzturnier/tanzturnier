@@ -49,6 +49,7 @@
 #include "systemmeldung.h"
 #include "uebersicht.h"
 #include "zettelleiste.h"
+#include "webadresseselbsttest.h"
 #include "kern/regelfassung.h"
 #include "kern/auslosung.h"
 #include "kern/skating.h"
@@ -6241,6 +6242,11 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         else
             pruefe(!QFileInfo::exists(pfad) && !QFileInfo::exists(sich),
                    QStringLiteral("Papierkorb: Veranstaltung samt Ordner mit den Sicherungen entfernt %1").arg(fehler));
+    }
+    if (const QString teil = qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL"); teil.isEmpty() || teil == QLatin1String("webadresse")) {
+        webadresseTest(f, teil.isEmpty() ? QString() : bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
+        if (!teil.isEmpty())
+            return fehlerzahl ? 1 : 0;
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("erfassung")) { // nur Papierzettel, in Sekunden
         erfassungTest(f, bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });

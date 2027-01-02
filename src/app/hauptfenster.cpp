@@ -79,6 +79,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QStackedWidget>
+#include <QPushButton>
 #include <QStatusBar>
 #include <QTimer>
 #include <QResizeEvent>

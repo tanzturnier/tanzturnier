@@ -224,6 +224,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     assistentvorbereitungselbsttest.cpp
     erfassungsselbsttest.cpp
     schutzselbsttest.cpp
+    webadresseselbsttest.cpp
     eingabetabelle.h
     eingabetabelle.cpp
     startgeld.h
@@ -542,6 +543,9 @@ if(BUILD_TESTING)
     # Übersicht der Abläufe: beide Senioren-Cups mit Namen, Spalte „Danach“ ganz zu lesen.
     add_test(NAME app_ablaufuebersicht COMMAND tanzturnier --selbsttest)
     set_tests_properties(app_ablaufuebersicht PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=ablaufuebersicht")
+    # Webserver-Adresse in der Statuszeile öffnet die Seite im Browser.
+    add_test(NAME app_webadresse COMMAND tanzturnier --selbsttest)
+    set_tests_properties(app_webadresse PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=webadresse")
     # Serienwertung der Senioren-Cups: Fenster, Dateien, Abschluss doppelt, Druck.
     add_test(NAME app_serienwertung COMMAND tanzturnier --selbsttest)
     set_tests_properties(app_serienwertung PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=serienwertung")

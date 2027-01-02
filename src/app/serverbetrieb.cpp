@@ -8,10 +8,12 @@
 
 #include <QCoreApplication>
 #include <QDebug>
+#include <QDesktopServices>
 #include <QHostAddress>
-#include <QLabel>
 #include <QNetworkInterface>
+#include <QPushButton>
 #include <QTimer>
+#include <QUrl>
 
 namespace tz {
 
@@ -36,8 +38,11 @@ QString lokaleAdresse()
 } // namespace
 
 Serverbetrieb::Serverbetrieb(const Fensterzugang &fenster, Webserver &server)
-    : m_f(fenster), m_server(server), m_adresse(new QLabel(Texte::tr("Webserver: nicht gestartet"))), m_takt(new QTimer(fenster.fenster))
+    : m_f(fenster), m_server(server), m_adresse(new QPushButton(Texte::tr("Webserver: nicht gestartet"))), m_takt(new QTimer(fenster.fenster))
 {
+    m_adresse->setObjectName(QStringLiteral("webserveradresse"));
+    m_adresse->setEnabled(false); // bis der Server läuft
+    QObject::connect(m_adresse, &QPushButton::clicked, m_adresse, [this] { QDesktopServices::openUrl(QUrl(webadresse(m_server))); });
     m_takt->setSingleShot(true);
     m_takt->setInterval(300);
     QObject::connect(m_takt, &QTimer::timeout, m_f.fenster, [this] { m_server.setzeVeranstaltung(m_f.v); });
@@ -82,6 +87,9 @@ bool Serverbetrieb::starte()
                     m_digiSuche.starte(m_server.appPort(), m_server.kennung());
             }
             m_adresse->setText(Texte::tr("Webserver: http://%1:%2/").arg(lokaleAdresse()).arg(port));
+            m_adresse->setToolTip(Texte::tr("Seite im Browser öffnen"));
+            m_adresse->setCursor(Qt::PointingHandCursor);
+            m_adresse->setEnabled(true);
             Flugschreiber::vermerke(QStringLiteral("Webserver an Port %1, Digi-App an %2").arg(port).arg(m_server.appPort()));
             return true;
         }

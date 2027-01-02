@@ -5,7 +5,7 @@
 #include "fensterzugang.h"
 #include "server/digisuche.h"
 
-class QLabel;
+class QPushButton;
 class QTimer;
 
 namespace tz {
@@ -16,7 +16,7 @@ class Serverbetrieb {
 public:
     Serverbetrieb(const Fensterzugang &fenster, Webserver &server);
 
-    QLabel *anzeige() const { return m_adresse; } // für die Statuszeile
+    QPushButton *anzeige() const { return m_adresse; } // für die Statuszeile, öffnet die Seite im Browser
     bool starte();                                // false = kein Port frei
     void reicheWeiter();                          // entprellt
     void reicheSofortWeiter();                    // und verwirft, was noch ansteht
@@ -27,7 +27,7 @@ private:
     Fensterzugang m_f;
     Webserver &m_server;
     DigiSuche m_digiSuche; // die Digi-App findet diesen Rechner von selbst
-    QLabel *m_adresse;
+    QPushButton *m_adresse;
     QTimer *m_takt;
 };
 
