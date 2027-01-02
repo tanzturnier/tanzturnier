@@ -137,6 +137,7 @@ set_tests_properties(tst_serienwertung PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=o
 tz_test(tst_solosynchro esvnetz esv daten)
 tz_test(tst_einzelzulassung daten)
 tz_test(tst_gerichtswechsel kern)
+tz_test(tst_rundenvermerk kern)
 tz_test(tst_gruppenregeln daten)
 # Zertifizierung: jeder erfüllte Punkt der Anforderungen nennt einen Test, den es gibt
 tz_test(tst_nachweis Qt6::Core)
