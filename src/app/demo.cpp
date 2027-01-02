@@ -6635,6 +6635,17 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     {
         const int ri = rs->aktuelleRunde();
         auto gespeichert = [&] { return f.veranstaltung().turniere[0].runden[static_cast<size_t>(ri)].auslosung; };
+        // Neu gelost wird nur vor der ersten Wertung (R5-TL-1); am Ende des Blocks steht wieder die Demo.
+        {
+            Runde &offen = const_cast<Veranstaltung &>(f.veranstaltung()).turniere[0].runden[static_cast<size_t>(ri)];
+            offen.beendet.clear();
+            offen.erfassteZettel.clear();
+            offen.kreuzsummen.clear();
+            offen.lifts.clear();
+            for (auto &tanz : offen.wertungen)
+                for (auto &zeile : tanz)
+                    std::fill(zeile.begin(), zeile.end(), 0);
+        }
         pruefe(!hatAuslosung(f.veranstaltung().turniere[0].runden[static_cast<size_t>(ri)])
                    && rs->losKnopf()->text() == QStringLiteral("Auslosen") && rs->auslosung()->rowCount() == 0,
                QStringLiteral("Ohne Auslosung: Knopf „Auslosen“, keine Gruppen angezeigt (nichts automatisch gelost)"));
@@ -6663,6 +6674,15 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         rs->startwert()->setValue(7);
         pruefe(!rs->lose() && fragen == 1 && gespeichert().gruppen == los,
                QStringLiteral("„Neu auslosen“ fragt nach; abgelehnt bleibt die Auslosung unverändert"));
+        {
+            int &wertung = const_cast<Veranstaltung &>(f.veranstaltung()).turniere[0].runden[static_cast<size_t>(ri)].wertungen[0][0][0];
+            wertung = 1;
+            rs->setzeRueckfrage([&](const QString &, const QString &) { ++fragen; return true; });
+            pruefe(!rs->lose() && fragen == 1 && gespeichert().gruppen == los,
+                   QStringLiteral("R5-TL-1: Mit einer Wertung lost auch die Rundenseite nicht neu aus"));
+            wertung = 0;
+            rs->setzeRueckfrage([&](const QString &, const QString &) { ++fragen; return false; });
+        }
         // Erneutes Öffnen und Drucken verwenden die gespeicherte Auslosung
         rs->waehleRunde(ri);
         pruefe(gespeichert().gruppen == los && rs->startwert()->value() == 42,
