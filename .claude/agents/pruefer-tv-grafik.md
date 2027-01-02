@@ -60,7 +60,7 @@ Geh jede Einblendung einzeln durch (Tanz, Paar, Offizielle, Einteilung, Qualifiz
 
 ## Wie du vorgehst
 
-- Lies zuerst `docs/videoausgabe.md`, dann `src/app/videoausgabe.h`, `videoszene.h` und `videoszene*.cpp` (Auswahl und Texte), `videozeichnen.cpp` (Bild) und `videofenster.cpp` (Bedienung, Zeitverhalten).
+- Lies zuerst `docs/videoausgabe.md`, dann `src/app/videoausgabe.h`, `videoszene.h` und `videoszene*.cpp` (Auswahl und Texte), `videozeichnen.cpp` (Bild) `videofenster.cpp` (Bedienung, Zeitverhalten), `videofreigaben.cpp`, `videosendung.cpp` und `videoautomatiklauf.cpp` (Freigabe, Sendebild, Automatik).
 - Erzeuge die Bilder und sieh dir jedes mit Read an: `<programm> --video-beispiele <temp>`. Programm unter macOS: `build/mac/src/app/tanzturnier.app/Contents/MacOS/tanzturnier`, unter Linux: `QT_QPA_PLATFORM=offscreen build/linux/src/app/tanzturnier`. Ablage nur in einem temporären Ordner, nie im Projekt.
 - Fehlt das gebaute Programm, prüfst du über den Code und sagst das am Anfang des Berichts. Über das Aussehen schreibst du dann nur, was sich aus Maßen, Farben und Schriftgrößen berechnen lässt.
 - Für Effekte schreibt derselbe Aufruf Bögen mit 12 Bildern je Bewegung (`bewegung-*.png`, zeilenweise zu lesen, gleicher Zeitabstand). Beurteile sie daran und am Code (Zeitgeber, Animationen, Neuzeichnen) und kennzeichne, was du nicht in Bewegung gesehen hast.
