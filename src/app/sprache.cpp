@@ -1,11 +1,8 @@
 #include "sprache.h"
 
-#include <QActionGroup>
 #include <QCoreApplication>
 #include <QFile>
 #include <QLibraryInfo>
-#include <QMenu>
-#include <QMessageBox>
 #include <QSettings>
 #include <QTranslator>
 
@@ -125,36 +122,6 @@ QString datumsmuster(const QString &deutsch)
     m.replace(QStringLiteral("dd.MM."), QStringLiteral("d MMM"));
     m.replace(QStringLiteral("d."), QStringLiteral("d")); // „d. MMMM“ → „d MMMM“
     return m;
-}
-
-void baueSprachmenue(QMenu *menue, QWidget *fenster, const std::function<bool()> &sofort)
-{
-    // Beide Sprachen im Namen und Sprachnamen in der eigenen Sprache, damit
-    // man auch aus einer fremden Oberfläche zurückfindet.
-    QMenu *m = menue->addMenu(QStringLiteral("Sprache / Language"));
-    m->setObjectName(QStringLiteral("sprachmenue"));
-    auto *gruppe = new QActionGroup(m);
-    const auto eintrag = [&](const QString &text, Oberflaechensprache s) {
-        QAction *a = m->addAction(text);
-        a->setCheckable(true);
-        a->setChecked(gewaehlteSprache() == s);
-        a->setData(kennung(s));
-        gruppe->addAction(a);
-        QObject::connect(a, &QAction::triggered, fenster, [s, fenster, sofort] {
-            if (s == gewaehlteSprache())
-                return;
-            setzeGewaehlteSprache(s);
-            if (s == aktiveSprache() || (sofort && sofort()))
-                return;
-            QMessageBox::information(fenster, QStringLiteral("Sprache / Language"),
-                                     QStringLiteral("Die Sprache wechselt beim nächsten Programmstart.\n\n"
-                                                    "The language changes the next time the program starts."));
-        });
-        return a;
-    };
-    eintrag(QStringLiteral("Deutsch"), Oberflaechensprache::Deutsch);
-    eintrag(QStringLiteral("English"), Oberflaechensprache::Englisch)
-        ->setEnabled(englischVerfuegbar());
 }
 
 } // namespace tz

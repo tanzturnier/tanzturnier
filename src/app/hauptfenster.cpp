@@ -10,7 +10,9 @@
 #include "anzeigenamen.h"
 
 #include "gestaltung.h"
+#include "regelstandabgleich.h"
 #include "sprache.h"
+#include "sprachmenue.h"
 #include "daten/regelwerkdatei.h"
 
 #include "daten/speicher.h"
@@ -61,6 +63,7 @@
 #include "daten/sicherung.h"
 #include "sicherungsdialog.h"
 #include "systemfarben.h"
+#include "turnierfilter.h"
 #include "umbruchzeile.h"
 #include "fenstergroesse.h"
 #include "chairfreigabe.h"
@@ -417,26 +420,6 @@ QString turnierNavigationsTitel(const Turnier &t, int i)
     return result.isEmpty() ? original : result;
 }
 
-// Jedes Turnier hat einen Tag: fehlt er (ältere Importe), zuerst „TT.MM.“ am
-// Titelanfang, sonst der Veranstaltungsbeginn, ohne diesen der heutige Tag.
-void ergaenzeTurniertageAusTiteln(Veranstaltung &v)
-{
-    QDate veranstaltungsdatum = QDate::fromString(QString::fromStdString(v.datumVon), Qt::ISODate);
-    if (!veranstaltungsdatum.isValid())
-        veranstaltungsdatum = QDate::currentDate();
-    const std::string rueckfall = veranstaltungsdatum.toString(Qt::ISODate).toStdString();
-    const QRegularExpression muster(QStringLiteral(R"(^\s*(\d{1,2})\.(\d{1,2})\.)"));
-    for (Turnier &t : v.turniere) {
-        if (!t.datum.empty())
-            continue;
-        const auto match = muster.match(QString::fromStdString(t.titel));
-        const QDate datum = match.hasMatch()
-                                ? QDate(veranstaltungsdatum.year(), match.captured(2).toInt(), match.captured(1).toInt())
-                                : QDate();
-        t.datum = datum.isValid() ? datum.toString(Qt::ISODate).toStdString() : rueckfall;
-    }
-}
-
 QString turnierSuchtext(const Turnier &t, int i)
 {
     return turnierNavigationsTitel(t, i) + QLatin1Char(' ') + anzeigeTitel(t, i) + QLatin1Char(' ')
@@ -500,32 +483,28 @@ void klappe(QTreeWidgetItem *i, bool offen)
     i->setExpanded(offen);
 }
 
-// Tageszeile kurz: „Sa 19.12. · 45“, gefiltert „Sa 19.12. · 3 von 45“.
-QString tagesZeile(const QString &tag, int sichtbar, int gesamt, bool gefiltert)
+// Was für den Zettel eines Wertungsrichters schon in der Runde steht.
+bool ajsErfasst(const Runde &r, int tanz, int wr)
 {
-    const QDate d = QDate::fromString(tag, Qt::ISODate);
-    QString datum = QCoreApplication::translate("tz::Hauptfenster", "Ohne Datum");
-    if (d.isValid()) {
-        const QLocale gebiet = anzeigeLocale();
-        QString wochentag = gebiet.dayName(d.dayOfWeek(), QLocale::ShortFormat);
-        if (wochentag.endsWith(QLatin1Char('.')))
-            wochentag.chop(1);
-        datum = wochentag + QLatin1Char(' ') + gebiet.toString(d, datumsmuster(QStringLiteral("dd.MM.")));
-    }
-    const QString anzahl = gefiltert ? QCoreApplication::translate("tz::Hauptfenster", "%1 von %2").arg(sichtbar).arg(gesamt)
-                                     : QString::number(gesamt);
-    return datum + QStringLiteral(" · ") + anzahl;
+    return std::ranges::any_of(r.ajs.wertungen, [&](const AjsEintrag &e) {
+        return e.tanz == tanz && e.wertungsrichterId == wr && (e.wert1 >= 0 || e.wert2 >= 0);
+    });
 }
 
-QString gruppenZeile(const QString &schluessel, int sichtbar, int gesamt, bool gefiltert)
+bool zettelErfasst(const Runde &r, int wr)
 {
-    if (schluessel == QLatin1String("laeuft"))
-        return QCoreApplication::translate("tz::Hauptfenster", "Läuft");
-    if (schluessel == QLatin1String("naechste"))
-        return QCoreApplication::translate("tz::Hauptfenster", "Als Nächstes");
-    if (schluessel == QLatin1String("erledigt"))
-        return QCoreApplication::translate("tz::Hauptfenster", "Erledigt · %1").arg(sichtbar);
-    return tagesZeile(schluessel, sichtbar, gesamt, gefiltert);
+    return std::ranges::count(r.erfassteZettel, wr)
+           || std::ranges::count(r.erfassteTanzzettel, wr, &Tanzzettel::wertungsrichterId)
+           || std::ranges::any_of(r.lifts, [wr](const auto &l) { return l.wertungsrichterId == wr; });
+}
+
+bool spalteBewertet(const Runde &r, std::ptrdiff_t j)
+{
+    for (const auto &tanz : r.wertungen)
+        for (const auto &paar : tanz)
+            if (j < static_cast<int>(paar.size()) && paar[j])
+                return true;
+    return false;
 }
 
 } // namespace
@@ -534,209 +513,278 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     : QMainWindow(eltern)
     , m_server(this)
 {
-    // Regeldaten (ADR „Regelwerk als Daten“): mitgelieferte Ressourcen und
-    // eigene Fassungen aus dem Benutzerordner anmelden; es gilt die Fassung der
-    // Veranstaltung. Abgelehnte Dateien werden gemeldet, nie ersetzt.
-    {
-        QStringList meldungen;
-        meldeMitgelieferteRegelwerkeAn(&meldungen, QStringLiteral(":/regelwerk"), &m_regelwerkWarnungen);
-        meldeEigeneRegelwerkeAn(&meldungen, &m_regelwerkWarnungen);
-        for (const QString &m : meldungen)
-            qWarning("Regelwerk: %s", qPrintable(m));
-        // Unbekannte Zusatzfelder: sichtbar (Protokoll, Statuszeile, Veranstaltungsdaten), nicht still.
-        for (const QString &w : m_regelwerkWarnungen)
-            qWarning("Regelwerk: Warnung %s", qPrintable(w));
-        if (!m_regelwerkWarnungen.isEmpty())
-            statusBar()->showMessage(tr("Regeldateien mit Hinweisen beim Laden (%1), siehe Stammdaten → "
-                                        "Veranstaltung → Regelwerke verwalten.")
-                                         .arg(m_regelwerkWarnungen.size()),
-                                     20000);
-    }
+    meldeRegelwerkeAn();
     waehleRegelwerk();
 
+    richteServerEin();
+    verbindeDigis();
+    verbindeKontext();
+    verbindeDruckUndCheckin();
+    baueAusgaben();
+    verbindeAblaufaktionen();
+    setzeProgrammstil();
+    QWidget *leiste = baueLeiste();
+    baueSeiten();
+    QWidget *seitenRahmen = baueSeitenrahmen();
+    baueArbeitsteiler(leiste, seitenRahmen);
+    baueAuswahl();
+    baueZentral(seitenRahmen);
+
+    baueStatusanzeigen();
+    baueTakte();
+
+    baueDateimenue();
+    baueBearbeitenMenue();
+    baueTurniermenue();
+    baueDruckmenue();
+
+    m_netz = new NetzAnbindung(this); // Menü „Netzwerk“, Ampel (Mehrplatz Stufe 2a)
+
+    baueFensterMenue();
+
+    baueHilfemenue();
+    resize(1280, 800);
+#ifdef Q_OS_MACOS
+    setUnifiedTitleAndToolBarOnMac(true); // Werkzeugleiste „Netzwerk“ verschmilzt mit der Titelleiste
+#endif
+    fuelleOffeneListe();
+    baueNavigation(Seitenart::Veranstaltung, -1);
+    aktualisiereTitel();
+}
+
+// Regeldaten (ADR „Regelwerk als Daten“): mitgelieferte Ressourcen und
+// eigene Fassungen aus dem Benutzerordner anmelden; es gilt die Fassung der
+// Veranstaltung. Abgelehnte Dateien werden gemeldet, nie ersetzt.
+void Hauptfenster::meldeRegelwerkeAn()
+{
+    QStringList meldungen;
+    meldeMitgelieferteRegelwerkeAn(&meldungen, QStringLiteral(":/regelwerk"), &m_regelwerkWarnungen);
+    meldeEigeneRegelwerkeAn(&meldungen, &m_regelwerkWarnungen);
+    for (const QString &m : meldungen)
+        qWarning("Regelwerk: %s", qPrintable(m));
+    // Unbekannte Zusatzfelder: sichtbar (Protokoll, Statuszeile, Veranstaltungsdaten), nicht still.
+    for (const QString &w : m_regelwerkWarnungen)
+        qWarning("Regelwerk: Warnung %s", qPrintable(w));
+    if (!m_regelwerkWarnungen.isEmpty())
+        statusBar()->showMessage(tr("Regeldateien mit Hinweisen beim Laden (%1), siehe Stammdaten → "
+                                    "Veranstaltung → Regelwerke verwalten.")
+                                     .arg(m_regelwerkWarnungen.size()),
+                                 20000);
+}
+
+void Hauptfenster::richteServerEin()
+{
     m_kontext.server = &m_server;
-    auto aktuelleRunde = [this](int id, int ri) -> Runde * {
-        for (auto &t : m_veranstaltung.turniere)
-            if (t.id == id && t.ablauf.schritt == Ablaufschritt::Wertung
-                && turnierstand(t).zustand == Turnierzustand::Laeuft && t.ablauf.runde == ri
-                && ri >= 0 && ri < static_cast<int>(t.runden.size()))
-                return &t.runden[ri];
-        return nullptr;
-    };
     m_server.setzeSprache(aktiveSprache() == Oberflaechensprache::Englisch ? QStringLiteral("en") : QStringLiteral("de"));
     new Wachbedarf([this] { // D3-1
         const Netzbetrieb *nb = aktiverNetzbetrieb();
         return mussWachBleiben(m_server, nb ? nb->arbeitsplatzAnzahl() : 0);
     }, this);
+}
+
+void Hauptfenster::verbindeDigis()
+{
     auto &digi = m_server.digi();
-    digi.pruefeAbgabe = [this, aktuelleRunde](const DigiFreigabe &f, int wr) -> QString {
-        const Runde *r = aktuelleRunde(f.turnierId, f.rundenIndex);
-        if (!r || r->eingabeart == Eingabeart::Kreuzsumme)
-            return tr("Die Runde ist nicht mehr zur Einzelwertung geöffnet.");
-        for (const auto &t : m_veranstaltung.turniere) {
-            if (t.id != f.turnierId)
-                continue;
-            const auto &ids = effektiveWertungsrichter(t, *r);
-            if (ids != f.wertungsrichterIds || effektiveTaenze(t, *r) != f.taenze || r->startnummern != f.startnummern)
-                return tr("Die Runde wurde geändert. Bitte gleich noch einmal versuchen.");
-            const auto j = std::find(ids.begin(), ids.end(), wr) - ids.begin();
-            if (f.tanz >= 0) { // AJS: ein Bogen je Tanz
-                if (std::ranges::any_of(r->ajs.wertungen, [&](const AjsEintrag &e) {
-                        return e.tanz == f.tanz && e.wertungsrichterId == wr && (e.wert1 >= 0 || e.wert2 >= 0);
-                    }))
-                    return tr("Für diesen Zettel liegen bereits manuelle Eingaben vor.");
-                continue;
-            }
-            if (std::ranges::count(r->erfassteZettel, wr)
-                || std::ranges::count(r->erfassteTanzzettel, wr, &Tanzzettel::wertungsrichterId)
-                || std::ranges::any_of(r->lifts, [wr](const auto &l) { return l.wertungsrichterId == wr; }))
-                return tr("Für diesen Zettel liegt bereits eine Wertung vor.");
-            for (const auto &tanz : r->wertungen)
-                for (const auto &paar : tanz)
-                    if (j < static_cast<int>(paar.size()) && paar[j])
-                        return tr("Für diesen Zettel liegen bereits manuelle Eingaben vor.");
-        }
-        return {};
-    };
-    connect(&digi, &DigiDienst::bogenAbgesendet, this, [this, aktuelleRunde](int id, int ri, int wr, int tanz) {
-        const auto *b = m_server.digi().bogen(id, ri, wr, tanz);
-        auto *r = aktuelleRunde(id, ri);
-        const bool uebernommen = r && b && trageBogenEin(m_veranstaltung, *b);
-        m_server.digi().meldeUebernahme(id, ri, wr, uebernommen, tanz); // Protokoll der digitalen Wertung
-        if (uebernommen) {
-            // Bei Importen ist „läuft“ zunächst nur aus der Runde abgeleitet.
-            // Auch nach dem letzten Finalbogen muss die Korrektur möglich bleiben.
-            for (auto &t : m_veranstaltung.turniere)
-                if (t.id == id)
-                    t.ablauf.zustand = Ablaufzustand::Laeuft;
-            r->eingabe = Eingabeweg::Digital;
-            bearbeitet();
-            m_abgleichQuellen.clear();
-            navigationGewaehlt();
-        }
-    });
+    digi.pruefeAbgabe = [this](const DigiFreigabe &f, int wr) { return digiAbgabeHindernis(f, wr); };
+    connect(&digi, &DigiDienst::bogenAbgesendet, this, &Hauptfenster::uebernehmeDigiBogen);
     // Öffnen der Runde für die Wertungsrichter = Startsignal im Zeitplan. Eingereiht: Der
     // Dienst ist sonst noch mitten in der Freigabe.
-    connect(&digi, &DigiDienst::rundeFreigegeben, this, [this, aktuelleRunde](int id, int ri, int tanz) {
-        if (!aktuelleRunde(id, ri)
-            || !meldeRundenstart(m_veranstaltung, id, ri, tanz, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString()))
-            return;
-        bearbeitet();
-        m_abgleichQuellen.clear(); // auch das Turnierfenster zeigt „läuft seit“
-        if (m_stapel->currentWidget() == m_zeitplan)
-            m_zeitplan->nachziehen();
-    }, Qt::QueuedConnection);
+    connect(&digi, &DigiDienst::rundeFreigegeben, this, &Hauptfenster::digiRundeFreigegeben, Qt::QueuedConnection);
     // Tablet der Turnierleitung: „Läuft jetzt“ und Rücknahme im Zeitplan, mit
     // denselben Prüfungen wie auf der Seite „Zeitplan“.
-    m_server.starteBlock = [this](int id, bool zurueck) -> QString {
-        if (m_nurAnsicht)
-            return tr("Geplant wird am Hauptrechner, dieser Rechner zeigt nur an.");
-        const Zeitplanposition *p = findePosition(m_veranstaltung.zeitplan, id);
-        if (!p)
-            return tr("Der Block steht nicht mehr im Zeitplan.");
-        if (p->art != Positionsart::FreierBlock)
-            if (const QString bei = m_kontext.turnierBearbeitetVon(p->turnierId); !bei.isEmpty())
-                return tr("Das Turnier wird gerade an Rechner „%1“ bearbeitet. Den Start dort im Turnierfenster melden oder zurücknehmen.").arg(bei);
-        const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
-        if (!zurueck)
-            if (const std::string grund = startHindernis(m_veranstaltung, id, jetzt); !grund.empty())
-                return kernText(grund);
-        if (!(zurueck ? nimmStartZurueck(m_veranstaltung, id) : startePosition(m_veranstaltung, id, jetzt)))
-            return tr("Der Beginn lässt sich nicht mehr ändern.");
-        bearbeitet();
-        m_abgleichQuellen.clear();
-        m_server.setzeVeranstaltung(m_veranstaltung); // das Tablet lädt gleich nach
-        if (m_stapel->currentWidget() == m_zeitplan)
-            m_zeitplan->nachziehen();
-        return {};
-    };
+    m_server.starteBlock = [this](int id, bool zurueck) { return starteBlockVomTablet(id, zurueck); };
     // Self-Service-Terminal: bucht wie ein Check-in-Arbeitsplatz, auch in Turniere,
     // die gerade ein anderer Rechner hält.
-    m_server.bucheCheckin = [this](const Checkinbuchung &b) -> QString {
-        if (m_nurAnsicht || zeigtAuswahl())
-            return tr("Eingecheckt wird am Hauptrechner.");
-        Veranstaltung probe = m_veranstaltung;
-        if (const std::string e = tz::bucheCheckin(probe, b); !e.empty())
-            return kernText(e);
-        if (m_netz && m_netz->hatBetrieb() && !m_netz->betrieb()->checkinEinordnen(b))
-            return tr("Der Check-in konnte im Netz nicht eingeordnet werden.");
-        QString fehler;
-        bucheCheckin(b, &fehler);
-        m_server.setzeVeranstaltung(m_veranstaltung); // die Antwort zeigt den neuen Stand
-        return fehler;
-    };
+    m_server.bucheCheckin = [this](const Checkinbuchung &b) { return bucheCheckinVomTerminal(b); };
     m_kontext.webadresse = [this] {
         return m_server.port() ? QStringLiteral("http://%1:%2").arg(lokaleAdresse()).arg(m_server.port()) : QString();
     };
     m_kontext.anzeigebilderGewaehlt = [this] { ladeAnzeigebilderNeu(); };
-    digi.darfEntsperren = [this, aktuelleRunde](const DigiBogen &b) {
-        const auto *r = aktuelleRunde(b.turnierId, b.rundenIndex);
-        if (!r || r->eingabeart == Eingabeart::Kreuzsumme)
-            return false;
-        // Nur den unveränderten Originalbogen zur Korrektur zurückgeben.
-        const auto &ts = m_veranstaltung.turniere;
-        const auto t = std::ranges::find(ts, b.turnierId, &Turnier::id);
-        if (b.tanz >= 0)
-            return effektiveTaenze(*t, *r) == b.taenze && ajsBogenStehtImModell(*r, b);
-        if (r->startnummern != b.startnummern || effektiveTaenze(*t, *r) != b.taenze
-            || r->wertungen.size() != b.werte.size()
-            || !std::ranges::count(r->erfassteZettel, b.wertungsrichterId))
-            return false;
-        std::set<std::pair<std::string, int>> liftsImModell, liftsAufDemBogen;
-        for (const auto &l : r->lifts)
-            if (l.wertungsrichterId == b.wertungsrichterId)
-                liftsImModell.emplace(l.tanz, l.startnummer);
-        for (size_t d = 0; d < b.lifts.size() && d < b.taenze.size(); ++d)
-            for (int nr : b.lifts[d])
-                liftsAufDemBogen.emplace(b.taenze[d], nr);
-        if (liftsImModell != liftsAufDemBogen)
-            return false;
-        const auto &ids = effektiveWertungsrichter(*t, *r);
-        const size_t j = std::find(ids.begin(), ids.end(), b.wertungsrichterId) - ids.begin();
-        if (j == ids.size())
-            return false;
-        for (size_t d = 0; d < b.werte.size(); ++d) {
-            if (r->wertungen[d].size() != b.werte[d].size())
-                return false;
-            for (size_t i = 0; i < b.werte[d].size(); ++i)
-                if (r->wertungen[d][i].size() <= j || r->wertungen[d][i][j] != b.werte[d][i])
-                    return false;
-        }
-        return true;
-    };
-    connect(&digi, &DigiDienst::bogenEntsperrt, this,
-            [this, aktuelleRunde](int id, int ri, int wr, int tanz, const QString &begruendung, const QString &wer) {
-                if (!aktuelleRunde(id, ri))
-                    return;
-                nimmBogenHeraus(m_veranstaltung, id, ri, wr, tanz, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(),
-                                begruendung.toStdString(), wer.toStdString());
-                bearbeitet();
-                m_abgleichQuellen.clear();
-                navigationGewaehlt();
-            });
+    digi.darfEntsperren = [this](const DigiBogen &b) { return darfDigiEntsperren(b); };
+    connect(&digi, &DigiDienst::bogenEntsperrt, this, &Hauptfenster::digiBogenEntsperrt);
     // Ein Wertungsrichter meldet ein Paar, das auf den Bögen fehlt (WDSF 7.21). Eingereiht: Der Dienst
     // beantwortet noch die Anfrage des Geräts.
-    connect(&digi, &DigiDienst::paarFehlt, this, [this, aktuelleRunde](int id, int ri, int wr, int nr) {
-        const Runde *r = aktuelleRunde(id, ri);
-        const auto t = std::ranges::find(m_veranstaltung.turniere, id, &Turnier::id);
-        if (!r || t == m_veranstaltung.turniere.end())
-            return;
-        const auto w = std::ranges::find(m_veranstaltung.wertungsrichter, wr, &Wertungsrichter::id);
-        const QString wer = w == m_veranstaltung.wertungsrichter.end() ? QString::number(wr) : QString::fromStdString(w->kennung.empty() ? w->name : w->kennung);
-        if (const std::string grund = paarFehltHindernis(*t, ri, nr); !grund.empty()) { // inzwischen disqualifiziert oder aufgenommen
-            Systemmeldung::information(this, tr("Paar fehlt auf dem Bogen"), kernText(grund));
-            return;
-        }
-        const std::string raus = paarFehltHinweis(*t, ri, nr);
-        if (Systemmeldung::bestaetige(this, tr("Paar fehlt auf dem Bogen"),
-                                      (raus.empty() ? QString() : kernText(raus) + QStringLiteral("\n\n")) +
-                                      tr("Wertungsrichter %1 meldet in %2: Nr. %3 tanzt, steht aber nicht auf dem Bogen.\n\nIn die Runde aufnehmen? Alle Geräte bekommen das "
-                                         "Paar, die bisherigen Wertungen bleiben. Schon bestätigte Tänze bestätigen die Wertungsrichter noch einmal.")
-                                          .arg(wer, QString::fromStdString(rundenName(*t, ri))).arg(nr),
-                                      tr("Aufnehmen")))
-            nimmFehlendesPaarAuf(id, ri, nr, wer);
-    }, Qt::QueuedConnection);
+    connect(&digi, &DigiDienst::paarFehlt, this, &Hauptfenster::digiPaarFehlt, Qt::QueuedConnection);
     connect(&digi, &DigiDienst::statusGeaendert, this, &Hauptfenster::gleicheDigiSperrenAb);
+}
+
+// Laufende Runde des Turniers, wenn sie gerade gewertet wird.
+Runde *Hauptfenster::aktuelleRunde(int id, int ri)
+{
+    for (auto &t : m_veranstaltung.turniere)
+        if (t.id == id && t.ablauf.schritt == Ablaufschritt::Wertung
+            && turnierstand(t).zustand == Turnierzustand::Laeuft && t.ablauf.runde == ri
+            && ri >= 0 && ri < static_cast<int>(t.runden.size()))
+            return &t.runden[ri];
+    return nullptr;
+}
+
+QString Hauptfenster::digiAbgabeHindernis(const DigiFreigabe &f, int wr)
+{
+    const Runde *r = aktuelleRunde(f.turnierId, f.rundenIndex);
+    if (!r || r->eingabeart == Eingabeart::Kreuzsumme)
+        return tr("Die Runde ist nicht mehr zur Einzelwertung geöffnet.");
+    for (const auto &t : m_veranstaltung.turniere) {
+        if (t.id != f.turnierId)
+            continue;
+        const auto &ids = effektiveWertungsrichter(t, *r);
+        if (ids != f.wertungsrichterIds || effektiveTaenze(t, *r) != f.taenze || r->startnummern != f.startnummern)
+            return tr("Die Runde wurde geändert. Bitte gleich noch einmal versuchen.");
+        const auto j = std::find(ids.begin(), ids.end(), wr) - ids.begin();
+        if (f.tanz >= 0) { // AJS: ein Bogen je Tanz
+            if (ajsErfasst(*r, f.tanz, wr))
+                return tr("Für diesen Zettel liegen bereits manuelle Eingaben vor.");
+            continue;
+        }
+        if (zettelErfasst(*r, wr))
+            return tr("Für diesen Zettel liegt bereits eine Wertung vor.");
+        if (spalteBewertet(*r, j))
+            return tr("Für diesen Zettel liegen bereits manuelle Eingaben vor.");
+    }
+    return {};
+}
+
+void Hauptfenster::uebernehmeDigiBogen(int id, int ri, int wr, int tanz)
+{
+    const auto *b = m_server.digi().bogen(id, ri, wr, tanz);
+    auto *r = aktuelleRunde(id, ri);
+    const bool uebernommen = r && b && trageBogenEin(m_veranstaltung, *b);
+    m_server.digi().meldeUebernahme(id, ri, wr, uebernommen, tanz); // Protokoll der digitalen Wertung
+    if (uebernommen) {
+        // Bei Importen ist „läuft“ zunächst nur aus der Runde abgeleitet.
+        // Auch nach dem letzten Finalbogen muss die Korrektur möglich bleiben.
+        for (auto &t : m_veranstaltung.turniere)
+            if (t.id == id)
+                t.ablauf.zustand = Ablaufzustand::Laeuft;
+        r->eingabe = Eingabeweg::Digital;
+        bearbeitet();
+        m_abgleichQuellen.clear();
+        navigationGewaehlt();
+    }
+}
+
+void Hauptfenster::digiRundeFreigegeben(int id, int ri, int tanz)
+{
+    if (!aktuelleRunde(id, ri)
+        || !meldeRundenstart(m_veranstaltung, id, ri, tanz, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString()))
+        return;
+    bearbeitet();
+    m_abgleichQuellen.clear(); // auch das Turnierfenster zeigt „läuft seit“
+    if (m_stapel->currentWidget() == m_zeitplan)
+        m_zeitplan->nachziehen();
+}
+
+QString Hauptfenster::starteBlockVomTablet(int id, bool zurueck)
+{
+    if (m_nurAnsicht)
+        return tr("Geplant wird am Hauptrechner, dieser Rechner zeigt nur an.");
+    const Zeitplanposition *p = findePosition(m_veranstaltung.zeitplan, id);
+    if (!p)
+        return tr("Der Block steht nicht mehr im Zeitplan.");
+    if (p->art != Positionsart::FreierBlock)
+        if (const QString bei = m_kontext.turnierBearbeitetVon(p->turnierId); !bei.isEmpty())
+            return tr("Das Turnier wird gerade an Rechner „%1“ bearbeitet. Den Start dort im Turnierfenster melden oder zurücknehmen.").arg(bei);
+    const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
+    if (!zurueck)
+        if (const std::string grund = startHindernis(m_veranstaltung, id, jetzt); !grund.empty())
+            return kernText(grund);
+    if (!(zurueck ? nimmStartZurueck(m_veranstaltung, id) : startePosition(m_veranstaltung, id, jetzt)))
+        return tr("Der Beginn lässt sich nicht mehr ändern.");
+    bearbeitet();
+    m_abgleichQuellen.clear();
+    m_server.setzeVeranstaltung(m_veranstaltung); // das Tablet lädt gleich nach
+    if (m_stapel->currentWidget() == m_zeitplan)
+        m_zeitplan->nachziehen();
+    return {};
+}
+
+QString Hauptfenster::bucheCheckinVomTerminal(const Checkinbuchung &b)
+{
+    if (m_nurAnsicht || zeigtAuswahl())
+        return tr("Eingecheckt wird am Hauptrechner.");
+    Veranstaltung probe = m_veranstaltung;
+    if (const std::string e = tz::bucheCheckin(probe, b); !e.empty())
+        return kernText(e);
+    if (m_netz && m_netz->hatBetrieb() && !m_netz->betrieb()->checkinEinordnen(b))
+        return tr("Der Check-in konnte im Netz nicht eingeordnet werden.");
+    QString fehler;
+    bucheCheckin(b, &fehler);
+    m_server.setzeVeranstaltung(m_veranstaltung); // die Antwort zeigt den neuen Stand
+    return fehler;
+}
+
+bool Hauptfenster::darfDigiEntsperren(const DigiBogen &b)
+{
+    const auto *r = aktuelleRunde(b.turnierId, b.rundenIndex);
+    if (!r || r->eingabeart == Eingabeart::Kreuzsumme)
+        return false;
+    // Nur den unveränderten Originalbogen zur Korrektur zurückgeben.
+    const auto &ts = m_veranstaltung.turniere;
+    const auto t = std::ranges::find(ts, b.turnierId, &Turnier::id);
+    if (b.tanz >= 0)
+        return effektiveTaenze(*t, *r) == b.taenze && ajsBogenStehtImModell(*r, b);
+    if (r->startnummern != b.startnummern || effektiveTaenze(*t, *r) != b.taenze
+        || r->wertungen.size() != b.werte.size()
+        || !std::ranges::count(r->erfassteZettel, b.wertungsrichterId))
+        return false;
+    std::set<std::pair<std::string, int>> liftsImModell, liftsAufDemBogen;
+    for (const auto &l : r->lifts)
+        if (l.wertungsrichterId == b.wertungsrichterId)
+            liftsImModell.emplace(l.tanz, l.startnummer);
+    for (size_t d = 0; d < b.lifts.size() && d < b.taenze.size(); ++d)
+        for (int nr : b.lifts[d])
+            liftsAufDemBogen.emplace(b.taenze[d], nr);
+    if (liftsImModell != liftsAufDemBogen)
+        return false;
+    const auto &ids = effektiveWertungsrichter(*t, *r);
+    const size_t j = std::find(ids.begin(), ids.end(), b.wertungsrichterId) - ids.begin();
+    if (j == ids.size())
+        return false;
+    for (size_t d = 0; d < b.werte.size(); ++d) {
+        if (r->wertungen[d].size() != b.werte[d].size())
+            return false;
+        for (size_t i = 0; i < b.werte[d].size(); ++i)
+            if (r->wertungen[d][i].size() <= j || r->wertungen[d][i][j] != b.werte[d][i])
+                return false;
+    }
+    return true;
+}
+
+void Hauptfenster::digiBogenEntsperrt(int id, int ri, int wr, int tanz, const QString &begruendung, const QString &wer)
+{
+    if (!aktuelleRunde(id, ri))
+        return;
+    nimmBogenHeraus(m_veranstaltung, id, ri, wr, tanz, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(),
+                    begruendung.toStdString(), wer.toStdString());
+    bearbeitet();
+    m_abgleichQuellen.clear();
+    navigationGewaehlt();
+}
+
+void Hauptfenster::digiPaarFehlt(int id, int ri, int wr, int nr)
+{
+    const Runde *r = aktuelleRunde(id, ri);
+    const auto t = std::ranges::find(m_veranstaltung.turniere, id, &Turnier::id);
+    if (!r || t == m_veranstaltung.turniere.end())
+        return;
+    const auto w = std::ranges::find(m_veranstaltung.wertungsrichter, wr, &Wertungsrichter::id);
+    const QString wer = w == m_veranstaltung.wertungsrichter.end() ? QString::number(wr) : QString::fromStdString(w->kennung.empty() ? w->name : w->kennung);
+    if (const std::string grund = paarFehltHindernis(*t, ri, nr); !grund.empty()) { // inzwischen disqualifiziert oder aufgenommen
+        Systemmeldung::information(this, tr("Paar fehlt auf dem Bogen"), kernText(grund));
+        return;
+    }
+    const std::string raus = paarFehltHinweis(*t, ri, nr);
+    if (Systemmeldung::bestaetige(this, tr("Paar fehlt auf dem Bogen"),
+                                  (raus.empty() ? QString() : kernText(raus) + QStringLiteral("\n\n")) +
+                                  tr("Wertungsrichter %1 meldet in %2: Nr. %3 tanzt, steht aber nicht auf dem Bogen.\n\nIn die Runde aufnehmen? Alle Geräte bekommen das "
+                                     "Paar, die bisherigen Wertungen bleiben. Schon bestätigte Tänze bestätigen die Wertungsrichter noch einmal.")
+                                      .arg(wer, QString::fromStdString(rundenName(*t, ri))).arg(nr),
+                                  tr("Aufnehmen")))
+        nimmFehlendesPaarAuf(id, ri, nr, wer);
+}
+
+void Hauptfenster::verbindeKontext()
+{
     m_kontext.v = &m_veranstaltung;
     m_kontext.regelwerk = &m_regelwerk;
     m_kontext.geaendert = [this] { bearbeitet(); };
@@ -780,6 +828,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         Netzbetrieb *nb = aktiverNetzbetrieb();
         return nb ? nb->sperreBei(turnierId) : QString();
     };
+}
+
+void Hauptfenster::verbindeDruckUndCheckin()
+{
     m_kontext.verteile = [this] {
         if (Netzbetrieb *nb = aktiverNetzbetrieb(); nb && nb->modus() == Netzbetrieb::Modus::Hauptrechner)
             nb->standJetztSenden();
@@ -801,6 +853,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             c->setzeWrModus(true);
     };
     m_kontext.htmlExport = [this](int turnier) { oeffneHtmlExport(turnier); };
+}
+
+void Hauptfenster::baueAusgaben()
+{
     m_liveExport = new LiveExport(m_veranstaltung, this);
     connect(m_liveExport, &LiveExport::meldung, this,
             [this](const QString &text, bool fehler) { statusBar()->showMessage(text, fehler ? 20000 : 6000); });
@@ -844,6 +900,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_online = new OnlineSender(m_veranstaltung, this);
     m_online->setzeErlaubnis([this] { return !m_nurAnsicht; });
     connect(this, &Hauptfenster::standGeaendert, m_online, &OnlineSender::aenderung);
+}
+
+void Hauptfenster::verbindeAblaufaktionen()
+{
     m_kontext.onlineTool = [this] { OnlineDialog(m_veranstaltung, *m_online, this).exec(); };
     m_kontext.rundeAbgeschlossen = [this](int turnierId) {
         if (m_nurAnsicht)
@@ -883,45 +943,53 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         const auto *dienst = findChild<Sicherungsdienst *>();
         return dienst && !m_pfad.isEmpty() && anlassAktiv(dienst->einstellungen(), Sicherungsanlass::VorRundenErsetzen);
     };
-    const auto sichereJetzt = [this](Sicherungsanlass anlass, QString *fehler) {
-        if (m_nurAnsicht) { // der Hauptrechner sichert beim Übernehmen; ohne Verbindung hier festhalten
-            Netzbetrieb *nb = aktiverNetzbetrieb();
-            const bool ok = nb && nb->sichereGehaltene(anlass == Sicherungsanlass::VorHerausnehmen ? tr("Vor dem Herausnehmen eines Starters") : tr("Vor dem Ersetzen von Runden"));
-            if (!ok && fehler)
-                *fehler = tr("Der Stand ließ sich an diesem Rechner nicht festhalten.");
-            return ok;
-        }
-        auto *dienst = findChild<Sicherungsdienst *>();
-        if (!dienst) {
-            if (fehler)
-                *fehler = tr("Keine Sicherung eingerichtet.");
-            return false;
-        }
-        const Sicherungsergebnis r = dienst->ereignis(anlass);
-        if (!r.ok && fehler)
-            *fehler = r.fehler.isEmpty() ? tr("Die Sicherung ist ausgeschaltet.") : r.fehler;
-        return r.ok;
-    };
-    m_kontext.sichereVorErsetzen = [sichereJetzt](QString *fehler) { return sichereJetzt(Sicherungsanlass::VorRundenErsetzen, fehler); };
-    m_kontext.sichereVorHerausnehmen = [sichereJetzt](QString *fehler) { return sichereJetzt(Sicherungsanlass::VorHerausnehmen, fehler); };
-    m_kontext.veroeffentlicheSofort = [this]() -> QString {
-        if (m_nurAnsicht)
-            return {};
-        m_server.setzeVeranstaltung(m_veranstaltung);
-        if (m_video)
-            m_video->aktualisiere();
-        m_tvExport->ausloesen();
-        m_feed->ausloesen();
-        m_feedRegie->ausloesen();
-        const auto e = ladeExportEinstellungen(m_veranstaltung);
-        if (!e || e->ordner.trimmed().isEmpty())
-            return {}; // noch nie exportiert
-        if (e->live && !m_liveExport->andereDatei() && m_liveExport->aktualisiere())
-            return {};
-        return tr("Der automatische Webseiten-Export ist aus. Schon veröffentlichte Webseiten ändern sich erst, wenn Sie sie "
-                  "unter „Ergebnisse als Webseiten exportieren“ neu exportieren.");
-    };
+    m_kontext.sichereVorErsetzen = [this](QString *fehler) { return sichereJetzt(Sicherungsanlass::VorRundenErsetzen, fehler); };
+    m_kontext.sichereVorHerausnehmen = [this](QString *fehler) { return sichereJetzt(Sicherungsanlass::VorHerausnehmen, fehler); };
+    m_kontext.veroeffentlicheSofort = [this] { return veroeffentlicheSofort(); };
+}
 
+bool Hauptfenster::sichereJetzt(Sicherungsanlass anlass, QString *fehler)
+{
+    if (m_nurAnsicht) { // der Hauptrechner sichert beim Übernehmen; ohne Verbindung hier festhalten
+        Netzbetrieb *nb = aktiverNetzbetrieb();
+        const bool ok = nb && nb->sichereGehaltene(anlass == Sicherungsanlass::VorHerausnehmen ? tr("Vor dem Herausnehmen eines Starters") : tr("Vor dem Ersetzen von Runden"));
+        if (!ok && fehler)
+            *fehler = tr("Der Stand ließ sich an diesem Rechner nicht festhalten.");
+        return ok;
+    }
+    auto *dienst = findChild<Sicherungsdienst *>();
+    if (!dienst) {
+        if (fehler)
+            *fehler = tr("Keine Sicherung eingerichtet.");
+        return false;
+    }
+    const Sicherungsergebnis r = dienst->ereignis(anlass);
+    if (!r.ok && fehler)
+        *fehler = r.fehler.isEmpty() ? tr("Die Sicherung ist ausgeschaltet.") : r.fehler;
+    return r.ok;
+}
+
+QString Hauptfenster::veroeffentlicheSofort()
+{
+    if (m_nurAnsicht)
+        return {};
+    m_server.setzeVeranstaltung(m_veranstaltung);
+    if (m_video)
+        m_video->aktualisiere();
+    m_tvExport->ausloesen();
+    m_feed->ausloesen();
+    m_feedRegie->ausloesen();
+    const auto e = ladeExportEinstellungen(m_veranstaltung);
+    if (!e || e->ordner.trimmed().isEmpty())
+        return {}; // noch nie exportiert
+    if (e->live && !m_liveExport->andereDatei() && m_liveExport->aktualisiere())
+        return {};
+    return tr("Der automatische Webseiten-Export ist aus. Schon veröffentlichte Webseiten ändern sich erst, wenn Sie sie "
+              "unter „Ergebnisse als Webseiten exportieren“ neu exportieren.");
+}
+
+void Hauptfenster::setzeProgrammstil()
+{
     // Programmweit, nicht nur am Hauptfenster: auch Fenster ohne Elternfenster
     // (Check-in, Turnierfenster, Dialoge) brauchen #warnung, #ablaufstatus usw.
     qApp->setStyleSheet(hauptStil());
@@ -930,8 +998,11 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         qApp->setStyleSheet(hauptStil());
         aktualisiereNavigationsfarben();
     });
+}
 
-    // Navigation links: oben die Turniere, unten Starter und die Stammdaten.
+// Navigation links: oben die Turniere, unten Starter und die Stammdaten.
+QWidget *Hauptfenster::baueLeiste()
+{
     auto *leiste = new QWidget;
     leiste->setObjectName(QStringLiteral("navigationsleiste"));
     auto *leisteLayout = new QVBoxLayout(leiste);
@@ -943,29 +1014,41 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_marke->setTextFormat(Qt::PlainText);
     m_marke->setWordWrap(true);
     leisteLayout->addWidget(m_marke);
-    auto baum = [this](const QString &name, QTreeWidget *b) {
-        b->setObjectName(name);
-        b->setHeaderHidden(true);
-        // Ohne Stylesheet (Systemstil zeichnet): Rahmen und Zeilenhöhe im Code.
-        b->setFrameShape(QFrame::NoFrame);
-        b->setItemDelegate(new Zeilenabstand(b));
-        b->setIndentation(16);
-        b->setFocusPolicy(Qt::NoFocus);
-        b->setUniformRowHeights(true);
-        connect(b, &QTreeWidget::currentItemChanged, this, [this, b](QTreeWidgetItem *aktuell) {
-            if (aktuell && aktuell->flags().testFlag(Qt::ItemIsSelectable))
-                navigationsBaumGewaehlt(b);
-        });
-        // Klick auf einen Gruppenkopf: Die gezeigte Seite bleibt markiert.
-        connect(b, &QTreeWidget::itemSelectionChanged, this, [this, b] {
-            if (m_gewaehlt && m_gewaehlt->treeWidget() == b && b->selectedItems().isEmpty()) {
-                const QSignalBlocker sperre(b);
-                m_gewaehlt->setSelected(true);
-            }
-        });
-        return b;
-    };
-    m_navigation = baum(QStringLiteral("navigation"), new Inhaltsliste<QTreeWidget>);
+    baueStammdatenNavigation();
+    baueTurnierfilter(leisteLayout);
+    baueTurniernavigation(leisteLayout);
+    baueOffeneListe(leisteLayout);
+    baueOeffnenKnopf(leisteLayout);
+    return leiste;
+}
+
+QTreeWidget *Hauptfenster::richteBaumEin(const QString &name, QTreeWidget *b)
+{
+    b->setObjectName(name);
+    b->setHeaderHidden(true);
+    // Ohne Stylesheet (Systemstil zeichnet): Rahmen und Zeilenhöhe im Code.
+    b->setFrameShape(QFrame::NoFrame);
+    b->setItemDelegate(new Zeilenabstand(b));
+    b->setIndentation(16);
+    b->setFocusPolicy(Qt::NoFocus);
+    b->setUniformRowHeights(true);
+    connect(b, &QTreeWidget::currentItemChanged, this, [this, b](QTreeWidgetItem *aktuell) {
+        if (aktuell && aktuell->flags().testFlag(Qt::ItemIsSelectable))
+            navigationsBaumGewaehlt(b);
+    });
+    // Klick auf einen Gruppenkopf: Die gezeigte Seite bleibt markiert.
+    connect(b, &QTreeWidget::itemSelectionChanged, this, [this, b] {
+        if (m_gewaehlt && m_gewaehlt->treeWidget() == b && b->selectedItems().isEmpty()) {
+            const QSignalBlocker sperre(b);
+            m_gewaehlt->setSelected(true);
+        }
+    });
+    return b;
+}
+
+void Hauptfenster::baueStammdatenNavigation()
+{
+    m_navigation = richteBaumEin(QStringLiteral("navigation"), new Inhaltsliste<QTreeWidget>);
     m_navigation->setExpandsOnDoubleClick(false); // schon der einfache Klick klappt
     connect(m_navigation, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *i) {
         if (i->data(0, RolleArt).toInt() == static_cast<int>(Seitenart::Video))
@@ -980,14 +1063,18 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     };
     connect(m_navigation, &QTreeWidget::itemExpanded, this, stammdatenGeklappt);
     connect(m_navigation, &QTreeWidget::itemCollapsed, this, stammdatenGeklappt);
+}
+
+void Hauptfenster::baueTurnierfilter(QVBoxLayout *layout)
+{
     m_turnierKopf = new QLabel(tr("TURNIERE"));
     m_turnierKopf->setObjectName(QStringLiteral("abschnitt"));
-    leisteLayout->addWidget(m_turnierKopf);
+    layout->addWidget(m_turnierKopf);
     m_filter = new QLineEdit;
     m_filter->setObjectName(QStringLiteral("filter"));
     m_filter->setPlaceholderText(tr("Turniere filtern …"));
     m_filter->setClearButtonEnabled(true);
-    leisteLayout->addWidget(m_filter);
+    layout->addWidget(m_filter);
     connect(m_filter, &QLineEdit::textChanged, this, &Hauptfenster::filtereTurniere);
     // Auswahl nach Tag und Fläche; nur sichtbar, wenn es mehr als einen Tag
     // bzw. mehr als eine Fläche gibt.
@@ -1006,13 +1093,17 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_flaechenFilter->setMinimumContentsLength(6);
     auswahlZeile->addWidget(m_tagFilter, 1);
     auswahlZeile->addWidget(m_flaechenFilter, 1);
-    leisteLayout->addLayout(auswahlZeile);
+    layout->addLayout(auswahlZeile);
     connect(m_tagFilter, &QComboBox::currentIndexChanged, this, [this] {
         gruppiereNeu(); // der gewählte Tag gilt als aktueller Tag
         filtereTurniere();
     });
     connect(m_flaechenFilter, &QComboBox::currentIndexChanged, this, &Hauptfenster::filtereTurniere);
-    m_turnierNav = baum(QStringLiteral("turniernavigation"), new QTreeWidget);
+}
+
+void Hauptfenster::baueTurniernavigation(QVBoxLayout *layout)
+{
+    m_turnierNav = richteBaumEin(QStringLiteral("turniernavigation"), new QTreeWidget);
     m_turnierNav->setRootIsDecorated(true);
     // Spalte 0: Zustandszeichen und Turniername, Spalte 1: Kurzstand („VR: 36“).
     m_turnierNav->setColumnCount(2);
@@ -1029,7 +1120,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         if (spalte == 0)
             QTimer::singleShot(0, m_turnierNav, [this] { m_turnierNav->doItemsLayout(); });
     });
-    leisteLayout->addWidget(m_turnierNav, 1);
+    layout->addWidget(m_turnierNav, 1);
     auto gruppeGeklappt = [this](const QTreeWidgetItem *i) {
         if (i->parent())
             return;
@@ -1043,24 +1134,32 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         if (i->data(0, RolleArt).toInt() == static_cast<int>(Seitenart::Turnier))
             oeffneTurnierfenster(i->data(0, RolleTurnier).toInt());
     });
+}
+
+void Hauptfenster::baueOffeneListe(QVBoxLayout *layout)
+{
     m_offenKopf = new QLabel(tr("GEÖFFNETE TURNIERFENSTER"));
     m_offenKopf->setObjectName(QStringLiteral("abschnitt"));
-    leisteLayout->addWidget(m_offenKopf);
+    layout->addWidget(m_offenKopf);
     m_offeneListe = new Inhaltsliste<QListWidget>;
     m_offeneListe->setObjectName(QStringLiteral("offene"));
     m_offeneListe->setFrameShape(QFrame::NoFrame);
     m_offeneListe->setItemDelegate(new Zeilenabstand(m_offeneListe, 6));
     m_offeneListe->setFocusPolicy(Qt::NoFocus);
     m_offeneListe->setToolTip(tr("Klick holt das Turnierfenster nach vorne"));
-    leisteLayout->addWidget(m_offeneListe);
-    leisteLayout->addSpacing(abstand::kKlein);
-    leisteLayout->addWidget(m_navigation);
+    layout->addWidget(m_offeneListe);
+    layout->addSpacing(abstand::kKlein);
+    layout->addWidget(m_navigation);
     connect(m_offeneListe, &QListWidget::itemClicked, this, [this](QListWidgetItem *i) {
         const auto *f = m_fenster.value(m_offeneListe->row(i)).data();
         if (f)
             oeffneTurnierfenster(f->turnierIndex());
     });
-    leisteLayout->addSpacing(abstand::kKlein);
+}
+
+void Hauptfenster::baueOeffnenKnopf(QVBoxLayout *layout)
+{
+    layout->addSpacing(abstand::kKlein);
     auto *knoepfe = new QHBoxLayout;
     knoepfe->setContentsMargins(8, 0, 8, 0);
     auto *oeffnen = new QPushButton(tr("Turnier öffnen"));
@@ -1072,9 +1171,12 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     // B24: kein eigenes „+ Turnier“ mehr; neue Turniere über Menü Turnier → Neues Turnier
     // oder die Seite „Turniere der Veranstaltung“.
     knoepfe->addWidget(oeffnen, 1);
-    leisteLayout->addLayout(knoepfe);
+    layout->addLayout(knoepfe);
+}
 
-    // Arbeitsseiten rechts
+// Arbeitsseiten rechts
+void Hauptfenster::baueSeiten()
+{
     m_stapel = new Seitenstapel;
     m_veranstaltungSeite = new VeranstaltungSeite(m_kontext);
     m_wertungsrichter = new WertungsrichterSeite(m_kontext);
@@ -1087,6 +1189,21 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_turniere = new TurniereSeite(m_kontext);
     m_flaechen = new FlaechenSeite(m_kontext);
     m_uebersicht = new UebersichtSeite(m_kontext);
+    verbindeUebersicht();
+    m_panels = new PanelSeite(m_kontext);
+    m_zeitplan = new ZeitplanSeite(m_kontext);
+    m_personalplan = new PersonalplanSeite(m_kontext);
+    for (QWidget *s : std::initializer_list<QWidget *>{m_veranstaltungSeite, m_wertungsrichter, m_offizielle, m_starter,
+                                                       m_turnierSeite, m_startliste, m_runden, m_ergebnis, m_turniere,
+                                                       m_flaechen, m_panels, m_uebersicht, m_zeitplan, m_personalplan}) {
+        s->layout()->setContentsMargins(abstand::kGruppe, abstand::kMittel, abstand::kGruppe, abstand::kMittel);
+        m_stapel->addWidget(s);
+    }
+    m_uebersicht->layout()->setContentsMargins(0, 0, 0, 0); // ihr Kopfband reicht bis an den Rand
+}
+
+void Hauptfenster::verbindeUebersicht()
+{
     connect(m_uebersicht, &UebersichtSeite::seiteGewuenscht, this, [this](int art) { zeigeSeite(static_cast<Seitenart>(art)); });
     connect(m_uebersicht, &UebersichtSeite::turnierGewuenscht, this, [this](int turnier) {
         // Vorbereitung: Turnierdaten; Turniertag: gleich das Turnierfenster.
@@ -1110,20 +1227,13 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         if (!zeigtAuswahl())
             gruppiereNeu();
     });
-    m_panels = new PanelSeite(m_kontext);
-    m_zeitplan = new ZeitplanSeite(m_kontext);
-    m_personalplan = new PersonalplanSeite(m_kontext);
-    for (QWidget *s : std::initializer_list<QWidget *>{m_veranstaltungSeite, m_wertungsrichter, m_offizielle, m_starter,
-                                                       m_turnierSeite, m_startliste, m_runden, m_ergebnis, m_turniere,
-                                                       m_flaechen, m_panels, m_uebersicht, m_zeitplan, m_personalplan}) {
-        s->layout()->setContentsMargins(abstand::kGruppe, abstand::kMittel, abstand::kGruppe, abstand::kMittel);
-        m_stapel->addWidget(s);
-    }
-    m_uebersicht->layout()->setContentsMargins(0, 0, 0, 0); // ihr Kopfband reicht bis an den Rand
+}
 
-    // Sperrbereiche im Netz (2026-12-21): Hinweis über der Seite und
-    // Anfordern bei der ersten Eingabe (Hauptrechner; am Arbeitsplatz über
-    // die Ansichtssperre).
+// Sperrbereiche im Netz (2026-12-21): Hinweis über der Seite und
+// Anfordern bei der ersten Eingabe (Hauptrechner; am Arbeitsplatz über
+// die Ansichtssperre).
+QWidget *Hauptfenster::baueSeitenrahmen()
+{
     auto *seitenRahmen = new QWidget;
     auto *seitenLayout = new QVBoxLayout(seitenRahmen);
     seitenLayout->setContentsMargins(0, 0, 0, 0);
@@ -1140,8 +1250,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     // Startliste in der Starterseite („nach Turnieren“): Turnierwechsel gibt die Sperre zurück.
     {
         auto wechsel = [this] {
-            if (!m_seitenBereich.isEmpty() && m_seitenBereich != seitenBereich())
-                seitenBereichAbgeben();
+            m_bereichssperre.verlasse(seitenBereich());
             aktualisiereSeitenHinweis();
         };
         connect(m_starter->turnierWahl(), &QComboBox::currentIndexChanged, this, wechsel, Qt::QueuedConnection);
@@ -1149,7 +1258,11 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
         connect(m_starter->knopfTurniere(), &QPushButton::clicked, this, wechsel, Qt::QueuedConnection);
     }
     qApp->installEventFilter(m_seitenSperre);
+    return seitenRahmen;
+}
 
+void Hauptfenster::baueArbeitsteiler(QWidget *leiste, QWidget *seitenRahmen)
+{
     auto *split = new QSplitter;
     m_rahmen = NativRahmen::erzeuge(this);
     if (m_rahmen) {
@@ -1168,7 +1281,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     split->setSizes({m_rahmen ? 270 : 260, 1000});
     split->setObjectName(QStringLiteral("arbeitsteiler"));
     m_arbeit = split;
+}
 
+void Hauptfenster::baueAuswahl()
+{
     m_auswahl = new AuswahlSeite;
     connect(m_auswahl, &AuswahlSeite::eingeordnet, this,
             [this](const QString &meldung) { statusBar()->showMessage(meldung, 15000); });
@@ -1186,7 +1302,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     });
     // Verzögert, damit das Menü vorher zu ist.
     connect(m_auswahl, &AuswahlSeite::spracheGewechselt, this, &Hauptfenster::wechsleSprache, Qt::QueuedConnection);
+}
 
+void Hauptfenster::baueZentral(QWidget *seitenRahmen)
+{
     m_zentral = new Seitenstapel; // die Startseite ist niedriger als die Arbeitsseiten
     m_zentral->addWidget(m_arbeit);
     m_zentral->addWidget(m_auswahl);
@@ -1196,26 +1315,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     zentralLayout->setSpacing(0);
     zentralLayout->addWidget(m_zentral, 1);
     setCentralWidget(zentralRahmen);
-    if (m_rahmen) {
-        // Die Seitenleiste reicht bis zum unteren Rand; die Statuszeile steht nur
-        // unter der Arbeitsseite, auf der Startseite unter der Auswahl.
-        m_statuszeile = new QStatusBar;
-        m_statuszeile->setSizeGripEnabled(false);
-        m_statuszeile->setObjectName(QStringLiteral("statuszeileNativ"));
-        // Ohne Trennlinie und Kästchen des Qt-Stils, Text gedämpft wie in Systemprogrammen.
-        auto stil = [this] {
-            m_statuszeile->setStyleSheet(QStringLiteral("QStatusBar { background: transparent; border: none; }"
-                                                        "QStatusBar::item { border: none; }"
-                                                        "QStatusBar, QStatusBar QLabel { font-size: %2; color: %1; }")
-                                             .arg(farbe(Farbrolle::Gedaempft).name(), schriftmass(Schriftstufe::Klein)));
-        };
-        stil();
-        connect(Farbschema::instanz(), &Farbschema::geaendert, m_statuszeile, stil);
-        seitenLayout->addWidget(m_statuszeile);
-        connect(m_zentral, &QStackedWidget::currentChanged, this, [this, seitenLayout, zentralLayout] {
-            (zeigtAuswahl() ? zentralLayout : seitenLayout)->addWidget(m_statuszeile);
-        });
-    }
+    if (m_rahmen)
+        baueNativeStatuszeile(static_cast<QVBoxLayout *>(seitenRahmen->layout()), zentralLayout);
 #if defined(Q_OS_MACOS) && QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
     if (m_rahmen) {
         // Seitenleiste bis unter die Titelleiste; nur die Arbeitsseiten halten
@@ -1225,51 +1326,87 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
             w->setAttribute(Qt::WA_ContentsMarginsRespectsSafeArea, false);
     }
 #endif
+}
 
+void Hauptfenster::baueNativeStatuszeile(QVBoxLayout *seitenLayout, QVBoxLayout *zentralLayout)
+{
+    // Die Seitenleiste reicht bis zum unteren Rand; die Statuszeile steht nur
+    // unter der Arbeitsseite, auf der Startseite unter der Auswahl.
+    m_statuszeile = new QStatusBar;
+    m_statuszeile->setSizeGripEnabled(false);
+    m_statuszeile->setObjectName(QStringLiteral("statuszeileNativ"));
+    // Ohne Trennlinie und Kästchen des Qt-Stils, Text gedämpft wie in Systemprogrammen.
+    auto stil = [this] {
+        m_statuszeile->setStyleSheet(QStringLiteral("QStatusBar { background: transparent; border: none; }"
+                                                    "QStatusBar::item { border: none; }"
+                                                    "QStatusBar, QStatusBar QLabel { font-size: %2; color: %1; }")
+                                         .arg(farbe(Farbrolle::Gedaempft).name(), schriftmass(Schriftstufe::Klein)));
+    };
+    stil();
+    connect(Farbschema::instanz(), &Farbschema::geaendert, m_statuszeile, stil);
+    seitenLayout->addWidget(m_statuszeile);
+    connect(m_zentral, &QStackedWidget::currentChanged, this, [this, seitenLayout, zentralLayout] {
+        (zeigtAuswahl() ? zentralLayout : seitenLayout)->addWidget(m_statuszeile);
+    });
+}
+
+void Hauptfenster::baueStatusanzeigen()
+{
     m_speicherStatus = new QLabel;
     statusBar()->addPermanentWidget(m_speicherStatus);
     m_adresse = new QLabel(tr("Webserver: nicht gestartet"));
     statusBar()->addPermanentWidget(m_adresse);
-    // R13: Sicherungskopien (daten/sicherung.h), Stand der letzten Sicherung in der Statuszeile.
-    {
-        auto *sicherung = new Sicherungsdienst(this);
-        sicherung->setzeQuelle([this] { return &m_veranstaltung; }, [this] { return m_pfad; });
-        sicherung->setzeEinstellungen(Sicherungseinstellungen::laden());
-        auto *status = new QLabel(tr("Noch keine Sicherung"));
-        status->setObjectName(QStringLiteral("sicherungsstatus"));
-        statusBar()->addPermanentWidget(status);
-        connect(sicherung, &Sicherungsdienst::gesichert, this,
-                [this, status](const Sicherungsergebnis &r, Sicherungsanlass a) {
-                    const QString zeit = QTime::currentTime().toString(QStringLiteral("HH:mm"));
-                    if (r.zweitFehler.isEmpty() && !r.platzWarnung.isEmpty()) {
-                        status->setProperty("warnung", true);
-                        setzeTextrolle(status, Farbrolle::Fehler, true);
-                        status->setText(tr("Gesichert %1, Platte fast voll!").arg(zeit));
-                        status->setToolTip(kernText(r.platzWarnung));
-                        statusBar()->showMessage(kernText(r.platzWarnung), 10000);
-                    } else if (r.zweitFehler.isEmpty()) {
-                        status->setProperty("warnung", false);
-                        setzeTextrolle(status, Farbrolle::Keine);
-                        status->setText(tr("Gesichert %1").arg(zeit));
-                        status->setToolTip(tr("Letzte Sicherung (%1): %2")
-                                               .arg(kernText(anlassText(a)), QDir::toNativeSeparators(r.pfad)));
-                    } else {
-                        status->setProperty("warnung", true);
-                        setzeTextrolle(status, Farbrolle::Fehler, true);
-                        status->setText(tr("Gesichert %1, zweites Ziel fehlt!").arg(zeit));
-                        status->setToolTip(kernText(r.zweitFehler));
-                        statusBar()->showMessage(kernText(r.zweitFehler), 10000);
-                    }
-                });
-        connect(sicherung, &Sicherungsdienst::fehlgeschlagen, this, [this, status](const QString &meldung) {
-            status->setProperty("warnung", true);
-            setzeTextrolle(status, Farbrolle::Fehler, true);
-            status->setText(tr("Sicherung fehlgeschlagen!"));
-            status->setToolTip(meldung);
-            statusBar()->showMessage(tr("Sicherung fehlgeschlagen: %1").arg(meldung), 10000);
-        });
-    }
+    baueSicherungsstatus();
+    baueStatusknoepfe();
+    baueWebstatus();
+}
 
+// R13: Sicherungskopien (daten/sicherung.h), Stand der letzten Sicherung in der Statuszeile.
+void Hauptfenster::baueSicherungsstatus()
+{
+    auto *sicherung = new Sicherungsdienst(this);
+    sicherung->setzeQuelle([this] { return &m_veranstaltung; }, [this] { return m_pfad; });
+    sicherung->setzeEinstellungen(Sicherungseinstellungen::laden());
+    auto *status = new QLabel(tr("Noch keine Sicherung"));
+    status->setObjectName(QStringLiteral("sicherungsstatus"));
+    statusBar()->addPermanentWidget(status);
+    connect(sicherung, &Sicherungsdienst::gesichert, this,
+            [this, status](const Sicherungsergebnis &r, Sicherungsanlass a) { zeigeSicherung(status, r, a); });
+    connect(sicherung, &Sicherungsdienst::fehlgeschlagen, this, [this, status](const QString &meldung) {
+        status->setProperty("warnung", true);
+        setzeTextrolle(status, Farbrolle::Fehler, true);
+        status->setText(tr("Sicherung fehlgeschlagen!"));
+        status->setToolTip(meldung);
+        statusBar()->showMessage(tr("Sicherung fehlgeschlagen: %1").arg(meldung), 10000);
+    });
+}
+
+void Hauptfenster::zeigeSicherung(QLabel *status, const Sicherungsergebnis &r, Sicherungsanlass a)
+{
+    const QString zeit = QTime::currentTime().toString(QStringLiteral("HH:mm"));
+    if (r.zweitFehler.isEmpty() && !r.platzWarnung.isEmpty()) {
+        status->setProperty("warnung", true);
+        setzeTextrolle(status, Farbrolle::Fehler, true);
+        status->setText(tr("Gesichert %1, Platte fast voll!").arg(zeit));
+        status->setToolTip(kernText(r.platzWarnung));
+        statusBar()->showMessage(kernText(r.platzWarnung), 10000);
+    } else if (r.zweitFehler.isEmpty()) {
+        status->setProperty("warnung", false);
+        setzeTextrolle(status, Farbrolle::Keine);
+        status->setText(tr("Gesichert %1").arg(zeit));
+        status->setToolTip(tr("Letzte Sicherung (%1): %2")
+                               .arg(kernText(anlassText(a)), QDir::toNativeSeparators(r.pfad)));
+    } else {
+        status->setProperty("warnung", true);
+        setzeTextrolle(status, Farbrolle::Fehler, true);
+        status->setText(tr("Gesichert %1, zweites Ziel fehlt!").arg(zeit));
+        status->setToolTip(kernText(r.zweitFehler));
+        statusBar()->showMessage(kernText(r.zweitFehler), 10000);
+    }
+}
+
+void Hauptfenster::baueStatusknoepfe()
+{
     m_wdsfKnopf = new QPushButton(tr("WDSF aktualisieren"));
     m_wdsfKnopf->setToolTip(tr("Holt für alle WDSF-Turniere dieser Veranstaltung den aktuellen Stand aus der WDSF-Datenbank "
                                "(Offizielle, Startliste, Runden mit Wertungen). Nur lesend."));
@@ -1290,26 +1427,17 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     statusBar()->addPermanentWidget(m_onlineStatus);
     connect(m_online, &OnlineSender::standGeaendert, this, &Hauptfenster::zeigeOnlineStand);
     zeigeOnlineStand();
+}
 
+void Hauptfenster::baueWebstatus()
+{
     m_webStatus = new QToolButton;
     m_webStatus->setObjectName(QStringLiteral("webstatus"));
     m_webStatus->setAutoRaise(true);
     m_webStatus->setPopupMode(QToolButton::InstantPopup);
     m_webStatus->hide();
     auto *webMenue = new QMenu(m_webStatus);
-    webMenue->addAction(tr("Jetzt aktualisieren"), this, [this] {
-        if (m_liveExport->andereDatei()) {
-            if (!Systemmeldung::bestaetige(this, tr("Andere Datei"),
-                                           tr("Bisher kamen die Webseiten aus einer anderen Datei:\n%1\n\nGeöffnet ist:\n%2\n\n"
-                                              "Die Seiten durch den Stand der geöffneten Datei ersetzen und künftig aus ihr "
-                                              "aktualisieren?")
-                                               .arg(QDir::toNativeSeparators(m_liveExport->bisherigeDatei()), QDir::toNativeSeparators(m_pfad)),
-                                           tr("Seiten ersetzen")))
-                return;
-            m_liveExport->uebernimmDatei();
-        }
-        m_liveExport->aktualisiere();
-    });
+    webMenue->addAction(tr("Jetzt aktualisieren"), this, &Hauptfenster::aktualisiereWebseiten);
     QAction *ansehen = webMenue->addAction(tr("Im Internet ansehen"), this, [this] {
         if (const auto e = ladeExportEinstellungen(m_veranstaltung))
             QDesktopServices::openUrl(QUrl(uploadWebadresse(e->upload, QString::fromStdString(m_veranstaltung.titel))));
@@ -1328,7 +1456,25 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     });
     m_webStatus->setMenu(webMenue);
     statusBar()->addPermanentWidget(m_webStatus);
+}
 
+void Hauptfenster::aktualisiereWebseiten()
+{
+    if (m_liveExport->andereDatei()) {
+        if (!Systemmeldung::bestaetige(this, tr("Andere Datei"),
+                                       tr("Bisher kamen die Webseiten aus einer anderen Datei:\n%1\n\nGeöffnet ist:\n%2\n\n"
+                                          "Die Seiten durch den Stand der geöffneten Datei ersetzen und künftig aus ihr "
+                                          "aktualisieren?")
+                                           .arg(QDir::toNativeSeparators(m_liveExport->bisherigeDatei()), QDir::toNativeSeparators(m_pfad)),
+                                       tr("Seiten ersetzen")))
+            return;
+        m_liveExport->uebernimmDatei();
+    }
+    m_liveExport->aktualisiere();
+}
+
+void Hauptfenster::baueTakte()
+{
     // Änderungen gesammelt an den Server weiterreichen.
     m_server.digi().setzeBediener(qEnvironmentVariable("USER", qEnvironmentVariable("USERNAME")));
     m_serverTakt = new QTimer(this);
@@ -1345,7 +1491,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_abgleichTakt->setSingleShot(true);
     m_abgleichTakt->setInterval(250);
     connect(m_abgleichTakt, &QTimer::timeout, this, &Hauptfenster::abgleichen);
+}
 
+void Hauptfenster::baueDateimenue()
+{
 #ifdef Q_OS_MACOS
     QMenu *datei = menuBar()->addMenu(tr("Ablage")); // so heißt das Menü in deutschen Mac-Programmen
 #else
@@ -1358,63 +1507,77 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     m_arbeitsAktionen << datei->addAction(tr("Jetzt &speichern"), QKeySequence::Save, this, [this] { speichern(); });
     m_arbeitsAktionen << datei->addAction(tr("Speichern &unter …"), QKeySequence::SaveAs, this,
                                           [this] { speichernUnter(); });
-    m_arbeitsAktionen << datei->addAction(tr("Si&cherungen …"), this, [this] {
-        // R13: nicht modal, ein Fenster je Hauptfenster.
-        if (auto *offen = findChild<SicherungsDialog *>()) {
-            offen->aktualisiere();
-            offen->raise();
-            offen->activateWindow();
-            return;
-        }
-        auto *dlg = new SicherungsDialog(
-            findChild<Sicherungsdienst *>(), [this] { return &m_veranstaltung; }, [this] { return m_pfad; },
-            [this](const Veranstaltung &v) {
-                m_speicherTakt->stop();
-                m_dateistand = dateistand(m_pfad); // Datei ist schon geschrieben
-                setzeVeranstaltung(v);
-                m_geaendert = false;
-                aktualisiereTitel();
-                emit standErsetzt();
-            },
-            this);
-        dlg->setzeDateipruefung([this] {
-            QString f;
-            const Dateivergleich stand = vergleicheDatei(m_dateistand, m_pfad, &f);
-            return stand == Dateivergleich::Fremd ? tr("Ein anderes Programm oder ein anderer Rechner hat die Datei inzwischen geändert.") : f;
-        });
-        dlg->setAttribute(Qt::WA_DeleteOnClose);
-        dlg->show();
-    });
+    m_arbeitsAktionen << datei->addAction(tr("Si&cherungen …"), this, &Hauptfenster::zeigeSicherungen);
     datei->addSeparator();
     m_arbeitsAktionen << datei->addAction(tr("Ergebnisse als &Webseiten exportieren …"), this,
                                           [this] { oeffneHtmlExport(-1); });
-    m_arbeitsAktionen << datei->addAction(tr("TV-&Grafik-Export-Ordner festlegen …"), this, [this] {
-        if (m_veranstaltung.kennung.empty()) {
-            statusBar()->showMessage(tr("Bitte die Veranstaltung zuerst speichern."), 6000);
-            return;
-        }
-        const QString o = QFileDialog::getExistingDirectory(this, tr("Ordner für den TV-Grafik-Export"),
-                                                            tvExportOrdner(m_veranstaltung));
-        if (o.isEmpty())
-            return;
-        speichereTvExportOrdner(m_veranstaltung, o, m_pfad);
-        m_tvExport->ausloesen();
-        statusBar()->showMessage(tr("TV-Grafik-Export-Ordner gesetzt: %1").arg(QDir::toNativeSeparators(o)), 6000);
-    });
+    m_arbeitsAktionen << datei->addAction(tr("TV-&Grafik-Export-Ordner festlegen …"), this, &Hauptfenster::legeTvExportOrdnerFest);
     QAction *tvAus = datei->addAction(tr("TV-Grafik-Export ausschalten"), this, [this] {
         speichereTvExportOrdner(m_veranstaltung, QString(), QString());
         statusBar()->showMessage(tr("TV-Grafik-Export ausgeschaltet. Die vorhandenen Dateien bleiben liegen."), 6000);
-    });
+ });
     connect(datei, &QMenu::aboutToShow, tvAus, [this, tvAus] { tvAus->setVisible(!tvExportOrdner(m_veranstaltung).isEmpty()); });
     tvAus->setVisible(false);
-    m_arbeitsAktionen << datei->addAction(tr("E&rgebnisdaten für Grafik und Medien …"), this, [this] {
-        if (m_veranstaltung.kennung.empty()) {
-            statusBar()->showMessage(tr("Bitte die Veranstaltung zuerst speichern."), 6000);
-            return;
-        }
-        FeedDialog dlg(m_veranstaltung, m_pfad, *m_feed, *m_feedRegie, this);
-        dlg.exec();
+    m_arbeitsAktionen << datei->addAction(tr("E&rgebnisdaten für Grafik und Medien …"), this, &Hauptfenster::zeigeErgebnisdaten);
+    baueProgrammeintraege(datei);
+}
+
+void Hauptfenster::zeigeSicherungen()
+{
+    // R13: nicht modal, ein Fenster je Hauptfenster.
+    if (auto *offen = findChild<SicherungsDialog *>()) {
+        offen->aktualisiere();
+        offen->raise();
+        offen->activateWindow();
+        return;
+    }
+    auto *dlg = new SicherungsDialog(
+        findChild<Sicherungsdienst *>(), [this] { return &m_veranstaltung; }, [this] { return m_pfad; },
+        [this](const Veranstaltung &v) {
+            m_speicherTakt->stop();
+            m_dateistand = dateistand(m_pfad); // Datei ist schon geschrieben
+            setzeVeranstaltung(v);
+            m_geaendert = false;
+            aktualisiereTitel();
+            emit standErsetzt();
+        },
+        this);
+    dlg->setzeDateipruefung([this] {
+        QString f;
+        const Dateivergleich stand = vergleicheDatei(m_dateistand, m_pfad, &f);
+        return stand == Dateivergleich::Fremd ? tr("Ein anderes Programm oder ein anderer Rechner hat die Datei inzwischen geändert.") : f;
     });
+    dlg->setAttribute(Qt::WA_DeleteOnClose);
+    dlg->show();
+}
+
+void Hauptfenster::legeTvExportOrdnerFest()
+{
+    if (m_veranstaltung.kennung.empty()) {
+        statusBar()->showMessage(tr("Bitte die Veranstaltung zuerst speichern."), 6000);
+        return;
+    }
+    const QString o = QFileDialog::getExistingDirectory(this, tr("Ordner für den TV-Grafik-Export"),
+                                                        tvExportOrdner(m_veranstaltung));
+    if (o.isEmpty())
+        return;
+    speichereTvExportOrdner(m_veranstaltung, o, m_pfad);
+    m_tvExport->ausloesen();
+    statusBar()->showMessage(tr("TV-Grafik-Export-Ordner gesetzt: %1").arg(QDir::toNativeSeparators(o)), 6000);
+}
+
+void Hauptfenster::zeigeErgebnisdaten()
+{
+    if (m_veranstaltung.kennung.empty()) {
+        statusBar()->showMessage(tr("Bitte die Veranstaltung zuerst speichern."), 6000);
+        return;
+    }
+    FeedDialog dlg(m_veranstaltung, m_pfad, *m_feed, *m_feedRegie, this);
+    dlg.exec();
+}
+
+void Hauptfenster::baueProgrammeintraege(QMenu *datei)
+{
     datei->addSeparator();
     // Nur bei eingeschaltetem Expertenmodus: der Schalter zum Ausschalten.
     QAction *experteAus = datei->addAction(tr("Expertenmodus ausschalten"), this, [] { setzeExpertenmodus(false); });
@@ -1431,7 +1594,10 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     datei->addSeparator();
     QAction *beenden = datei->addAction(tr("&Beenden"), QKeySequence::Quit, this, &QWidget::close);
     beenden->setMenuRole(QAction::QuitRole); // macOS: „Tanzturnier beenden“ im Programmmenü
-    baueBearbeitenMenue();
+}
+
+void Hauptfenster::baueTurniermenue()
+{
     QMenu *turnier = menuBar()->addMenu(tr("&Turnier"));
     turnier->addAction(tr("&Neues Turnier"), QKeySequence(Qt::CTRL | Qt::Key_T), this,
                        &Hauptfenster::neuesTurnier);
@@ -1453,6 +1619,37 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     QAction *kombinationAktion = turnier->addAction(tr("Errechnete K&ombination …"), this, [this] { m_kontext.errechneteKombination(); });
     m_videoAktion = turnier->addAction(tr("&Videoausgabe …"), this, [this] { oeffneVideo(); });
     turnier->addSeparator();
+    baueVerbandseintraege(turnier);
+    turnier->addSeparator();
+    // Rechnet nur mit fremden Dateien: auch ohne geöffnete Veranstaltung und am Arbeitsplatz.
+    QAction *ligaAktion = turnier->addAction(tr("&Ligatabelle …"), this, &Hauptfenster::zeigeLigatabelle);
+    QAction *serienAktion = turnier->addAction(tr("Se&rienwertung …"), this, &Hauptfenster::zeigeSerienwertung);
+    QAction *zugangAktion = turnier->addAction(tr("&Zugangsdaten DTV/WDSF …"), this,
+                                               [this] { ZugangsDialog(ZugangsDialog::Reiter::Esv, this).exec(); });
+    // Das Menü selbst bleibt am Arbeitsplatz erreichbar (Videoausgabe ist rein
+    // lesend); gesperrt werden seine übrigen Einträge (nurAnsichtAktionen).
+    for (QAction *a : turnier->actions())
+        // Prüfung: liest nur. Check-in/Startgeld: am Arbeitsplatz zum Kassieren (Buchung geht an den Hauptrechner).
+        // Zugangsdaten: gehören zum Rechner, also auch in der Veranstaltungsauswahl.
+        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && a != pruefungAktion && a != zugangAktion && a != ligaAktion && a != serienAktion && !a->isSeparator())
+            m_arbeitsAktionen << a;
+    // Ohne geöffnete Veranstaltung täten sie wortlos nichts: dort ausgrauen.
+    m_offenAktionen << checkinAktion << startgeldAktion << pruefungAktion;
+    m_designerAktionen << kombinationAktion << terminalAktion; // ebenso, und nur am Hauptrechner
+}
+
+void Hauptfenster::setzeChairKennwort()
+{
+    if (zeigtAuswahl() || m_nurAnsicht) // im Netz nur am Hauptrechner
+        return;
+    if (frageNeuesChairKennwort(this, m_veranstaltung)) {
+        m_kontext.geaendert();
+        statusBar()->showMessage(tr("Kennwort der Chairperson gesetzt."), 10000);
+    }
+}
+
+void Hauptfenster::baueVerbandseintraege(QMenu *turnier)
+{
     turnier->addAction(tr("ESV: Startliste akt&ualisieren …"), this, &Hauptfenster::esvStartlisteAktualisieren);
     turnier->addAction(tr("&ESV-Ergebnisdatei speichern …"), this,
                        [this] { oeffneEsvDatei(gewaehltesTurnier(), false); });
@@ -1471,32 +1668,12 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addAction(tr("WDSF: Welt&rangliste und Sternpaare …"), this, &Hauptfenster::wdsfRangliste);
     turnier->addAction(tr("WDSF: Ergebnisse &hochladen …"), this, &Hauptfenster::wdsfHochladen);
     turnier->addAction(tr("WDSF: &Bestand und Lizenzen …"), this, &Hauptfenster::wdsfLizenzen);
-    m_arbeitsAktionen << turnier->addAction(tr("&Kennwort der Chairperson …"), this, [this] {
-        if (zeigtAuswahl() || m_nurAnsicht) // im Netz nur am Hauptrechner
-            return;
-        if (frageNeuesChairKennwort(this, m_veranstaltung)) {
-            m_kontext.geaendert();
-            statusBar()->showMessage(tr("Kennwort der Chairperson gesetzt."), 10000);
-        }
-    });
-    turnier->addSeparator();
-    // Rechnet nur mit fremden Dateien: auch ohne geöffnete Veranstaltung und am Arbeitsplatz.
-    QAction *ligaAktion = turnier->addAction(tr("&Ligatabelle …"), this, &Hauptfenster::zeigeLigatabelle);
-    QAction *serienAktion = turnier->addAction(tr("Se&rienwertung …"), this, &Hauptfenster::zeigeSerienwertung);
-    QAction *zugangAktion = turnier->addAction(tr("&Zugangsdaten DTV/WDSF …"), this,
-                                               [this] { ZugangsDialog(ZugangsDialog::Reiter::Esv, this).exec(); });
-    // Das Menü selbst bleibt am Arbeitsplatz erreichbar (Videoausgabe ist rein
-    // lesend); gesperrt werden seine übrigen Einträge (nurAnsichtAktionen).
-    for (QAction *a : turnier->actions())
-        // Prüfung: liest nur. Check-in/Startgeld: am Arbeitsplatz zum Kassieren (Buchung geht an den Hauptrechner).
-        // Zugangsdaten: gehören zum Rechner, also auch in der Veranstaltungsauswahl.
-        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && a != pruefungAktion && a != zugangAktion && a != ligaAktion && a != serienAktion && !a->isSeparator())
-            m_arbeitsAktionen << a;
-    // Ohne geöffnete Veranstaltung täten sie wortlos nichts: dort ausgrauen.
-    m_offenAktionen << checkinAktion << startgeldAktion << pruefungAktion;
-    m_designerAktionen << kombinationAktion << terminalAktion; // ebenso, und nur am Hauptrechner
+    m_arbeitsAktionen << turnier->addAction(tr("&Kennwort der Chairperson …"), this, &Hauptfenster::setzeChairKennwort);
+}
 
-    // Jeder Punkt führt in die Vorschau; gedruckt oder gespeichert wird dort.
+// Jeder Punkt führt in die Vorschau; gedruckt oder gespeichert wird dort.
+void Hauptfenster::baueDruckmenue()
+{
     QMenu *drucken = menuBar()->addMenu(tr("&Drucken"));
     drucken->addAction(tr("&Listen drucken …"), QKeySequence::Print, this,
                        [this] { oeffneDruckDialog(gewaehltesTurnier(), -1); });
@@ -1514,13 +1691,12 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     // Am Arbeitsplatz „nur Ansicht“ bleibt das Menü Drucken frei; die Designer wären dort wirkungslos.
     m_designerAktionen << urkundenDesigner << nummernDesigner;
     m_arbeitsAktionen << drucken->menuAction();
+}
 
-    m_netz = new NetzAnbindung(this); // Menü „Netzwerk“, Ampel (Mehrplatz Stufe 2a)
-
-    baueFensterMenue();
-
-    // Hilfe (B17) als letztes Menü, also nach „Netzwerk“. Bleibt auch am
-    // Arbeitsplatz „nur Ansicht“ bedienbar (nicht in m_arbeitsAktionen).
+// Hilfe (B17) als letztes Menü, also nach „Netzwerk“. Bleibt auch am
+// Arbeitsplatz „nur Ansicht“ bedienbar (nicht in m_arbeitsAktionen).
+void Hauptfenster::baueHilfemenue()
+{
     QMenu *hilfe = menuBar()->addMenu(tr("&Hilfe"));
     hilfe->setObjectName(QStringLiteral("hilfemenue"));
     hilfe->addAction(tr("&Kurzanleitung …"), this, &Hauptfenster::zeigeKurzanleitung);
@@ -1551,13 +1727,6 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     QAction *ueber = hilfe->addAction(tr("Über &Tanzturnier …"), this, &Hauptfenster::zeigeUeber);
     ueber->setObjectName(QStringLiteral("ueberAktion"));
     ueber->setMenuRole(QAction::AboutRole); // macOS: im Programmmenü
-    resize(1280, 800);
-#ifdef Q_OS_MACOS
-    setUnifiedTitleAndToolBarOnMac(true); // Werkzeugleiste „Netzwerk“ verschmilzt mit der Titelleiste
-#endif
-    fuelleOffeneListe();
-    baueNavigation(Seitenart::Veranstaltung, -1);
-    aktualisiereTitel();
 }
 
 void Hauptfenster::waehleRegelwerk()
@@ -1569,7 +1738,7 @@ void Hauptfenster::waehleRegelwerk()
 
 void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
 {
-    seitenBereichAbgeben();
+    m_bereichssperre.gibAb();
     if (m_checkin) {
         m_checkin->close();
         m_checkin = nullptr;
@@ -1630,11 +1799,11 @@ void Hauptfenster::bearbeitet()
             zieheLeisteNach();
             return;
         }
-        if (nb && apBearbeitbar(m_seitenBereich) && nb->haeltBereich(m_seitenBereich)) {
-            if (const auto id = netz::turnierAusBereich(m_seitenBereich))
+        if (nb && apBearbeitbar(m_bereichssperre.bereich()) && nb->haeltBereich(m_bereichssperre.bereich())) {
+            if (const auto id = netz::turnierAusBereich(m_bereichssperre.bereich()))
                 nb->turnierBearbeitet(*id); // Turnierseite/Startliste mit Turniersperre
             else
-                nb->kopfBearbeitet(m_seitenBereich);
+                nb->kopfBearbeitet(m_bereichssperre.bereich());
             m_abgleichAusHaupt = true; // ein Turnierfenster kann dasselbe Turnier zeigen, es schreibt nach Zeilen
             m_abgleichTakt->start();
             aktualisiereTitel();
@@ -2739,11 +2908,9 @@ void Hauptfenster::fuelleTurnierFilter()
 
     m_flaechenFilter->clear();
     m_flaechenFilter->addItem(tr("Alle Flächen"), -1);
-    QSet<int> bekannt;
-    for (const Flaeche &fl : m_veranstaltung.flaechen) {
-        bekannt.insert(fl.id);
+    const QSet<int> bekannt = flaechenIds(m_veranstaltung);
+    for (const Flaeche &fl : m_veranstaltung.flaechen)
         m_flaechenFilter->addItem(flaechenFilterText(fl), fl.id);
-    }
     bool ohneFlaeche = false;
     for (const Turnier &t : m_veranstaltung.turniere)
         ohneFlaeche = ohneFlaeche || !bekannt.contains(t.flaecheId);
@@ -2754,10 +2921,16 @@ void Hauptfenster::fuelleTurnierFilter()
     m_flaechenFilter->setVisible(m_flaechenFilter->count() > 2);
 }
 
-bool Hauptfenster::turnierFilterAktiv() const
+Turnierfilter Hauptfenster::gewaehlterFilter() const
 {
-    return !m_filter->text().trimmed().isEmpty() || m_tagFilter->currentIndex() > 0
-           || m_flaechenFilter->currentIndex() > 0;
+    Turnierfilter f;
+    f.text = m_filter->text().trimmed();
+    if (m_tagFilter->currentIndex() > 0)
+        f.tag = m_tagFilter->currentData().toString();
+    if (m_flaechenFilter->currentIndex() > 0)
+        f.flaeche = m_flaechenFilter->currentData().toInt();
+    f.bekannteFlaechen = flaechenIds(m_veranstaltung);
+    return f;
 }
 
 void Hauptfenster::hebeTurnierFilterAuf()
@@ -2776,14 +2949,9 @@ void Hauptfenster::hebeTurnierFilterAuf()
 
 void Hauptfenster::filtereTurniere()
 {
-    const QString text = m_filter->text().trimmed();
-    const QString tagWahl = m_tagFilter->currentData().toString();
-    const bool tagGefiltert = m_tagFilter->currentIndex() > 0;
-    const int flaechenWahl = m_flaechenFilter->currentIndex() > 0 ? m_flaechenFilter->currentData().toInt() : -1;
-    QSet<int> bekannteFlaechen;
-    for (const Flaeche &fl : m_veranstaltung.flaechen)
-        bekannteFlaechen.insert(fl.id);
-    const bool gefiltert = turnierFilterAktiv();
+    const Turnierfilter filter = gewaehlterFilter();
+    const QString tagWahl = filter.tag.value_or(QString());
+    const bool gefiltert = filter.aktiv();
     int sichtbar = 0;
     int gesamt = 0;
     for (int i = 0; i < m_turnierNav->topLevelItemCount(); ++i) {
@@ -2792,12 +2960,8 @@ void Hauptfenster::filtereTurniere()
         int gruppenSichtbar = 0;
         for (int j = 0; j < gruppe->childCount(); ++j) {
             QTreeWidgetItem *item = gruppe->child(j);
-            const bool tagPasst = !tagGefiltert || item->data(0, RolleTag).toString() == tagWahl;
-            const int fl = item->data(0, RolleFlaeche).toInt();
-            const bool flaechePasst = flaechenWahl < 0
-                                      || (flaechenWahl == 0 ? !bekannteFlaechen.contains(fl) : fl == flaechenWahl);
-            const bool zeigen = tagPasst && flaechePasst
-                                && (text.isEmpty() || item->data(0, Qt::ToolTipRole).toString().contains(text, Qt::CaseInsensitive));
+            const bool zeigen = filter.passt(item->data(0, RolleTag).toString(), item->data(0, RolleFlaeche).toInt(),
+                                             item->data(0, Qt::ToolTipRole).toString());
             item->setHidden(!zeigen);
             gruppenSichtbar += zeigen ? 1 : 0;
         }
@@ -2806,20 +2970,19 @@ void Hauptfenster::filtereTurniere()
         // Textsuche: Gruppen mit Treffern aufklappen. Sonst wie gewünscht; der
         // gewählte Tag und die Gruppe der gezeigten Seite sind offen.
         const bool auswahlHier = m_gewaehlt && m_gewaehlt->parent() == gruppe && !m_gewaehlt->isHidden();
-        klappe(gruppe, !text.isEmpty() ? gruppenSichtbar > 0
-                                       : gruppeOffen(schluessel) || auswahlHier
-                                             || (tagGefiltert && schluessel == tagWahl && !m_klappwunsch.contains(schluessel)));
+        klappe(gruppe, !filter.text.isEmpty() ? gruppenSichtbar > 0
+                                              : gruppeOffen(schluessel) || auswahlHier
+                                                    || (filter.tag && schluessel == tagWahl && !m_klappwunsch.contains(schluessel)));
         sichtbar += gruppenSichtbar;
         gesamt += gruppe->childCount();
     }
-    m_turnierKopf->setText(!gefiltert ? tr("TURNIERE (%1)").arg(gesamt)
-                                      : tr("TURNIERE (%1 von %2)").arg(sichtbar).arg(gesamt));
-    m_filter->setVisible(gesamt > 1 || !text.isEmpty());
+    m_turnierKopf->setText(turnierlistenKopf(sichtbar, gesamt, gefiltert));
+    m_filter->setVisible(gesamt > 1 || !filter.text.isEmpty());
     QStringList filterText;
     for (const QComboBox *box : {m_tagFilter, m_flaechenFilter})
         if (box->currentIndex() > 0)
             filterText << box->currentText();
-    m_uebersicht->setzeFilter({tagWahl.toStdString(), flaechenWahl}, filterText.join(QStringLiteral(", ")));
+    m_uebersicht->setzeFilter({tagWahl.toStdString(), filter.flaeche}, filterText.join(QStringLiteral(", ")));
     spiegeleNavigation();
 }
 
@@ -2848,8 +3011,7 @@ void Hauptfenster::navigationGewaehlt()
         return;
     // Nach dem Seitenwechsel: verlassene Seite gibt ihre Sperre zurück (2026-12-21).
     const auto seiteGewechselt = qScopeGuard([this] {
-        if (!m_seitenBereich.isEmpty() && m_seitenBereich != seitenBereich())
-            seitenBereichAbgeben();
+        m_bereichssperre.verlasse(seitenBereich());
         aktualisiereSeitenHinweis();
     });
     const auto art = static_cast<Seitenart>(item->data(0, RolleArt).toInt());
@@ -3201,7 +3363,7 @@ bool Hauptfenster::verlasseVeranstaltung()
     m_tvExport->schliesseAb();
     m_feed->schliesseAb();
     m_feedRegie->schliesseAb();
-    seitenBereichAbgeben();
+    m_bereichssperre.gibAb();
     if (m_nurAnsicht) { // Arbeitsplatz: nichts zu speichern, Verbindung trennen
         if (m_netz)
             m_netz->beenden(false);
@@ -3272,184 +3434,26 @@ void Hauptfenster::wechsleSprache()
 
 bool Hauptfenster::pruefeRegelwerksstand(Veranstaltung &v)
 {
-    // Entscheidung im Kern (pruefeRegelstand), hier nur Rückfrage und Hinweis
-    // (arc42 8.2a, Regel-Engine-Entwurf 4.4).
     m_regelwerkHinweis.clear();
-    bool gewechselt = false;
-    bool begonnen = false;
-    for (const Turnier &t : v.turniere)
-        begonnen = begonnen || turnierHatBegonnen(t);
-    const QString warnungGewertet = tr("\n\nAchtung: Es sind schon Runden gewertet. Nach dem anderen Stand können "
-                                       "Rundenfolge, Kreuzvorgabe und Hinweise anders ausfallen.");
-    QStringList hinweise;
-    auto melde = [&](const QString &text, bool warnung) {
-        if (m_regelwerkMeldung)
-            m_regelwerkMeldung(tr("Regelwerksstand"), text);
-        else if (warnung)
-            Systemmeldung::warning(this, tr("Regelwerksstand"), text);
-        else
-            Systemmeldung::information(this, tr("Regelwerksstand"), text);
-        hinweise << text;
-    };
-    QSet<Verband> behandelt; // schon über pruefeRegelstand gemeldet
-    for (const Regelstandabweichung &a : pruefeRegelstand(v)) {
-        const bool wdsf = a.verband == Verband::WDSF;
-        behandelt.insert(a.verband);
-        const Fassungsfelder &feld = fassungsfelder(a.verband);
-        std::string &summe = v.regelwerk.*feld.pruefsumme;
-        std::string &inhalt = v.regelwerk.*feld.inhalt;
-        bool &mitgeliefert = v.regelwerk.*feld.mitgeliefert;
-        const QString name = QString::fromStdString(a.name);
-        auto wechseln = [&] {
-            summe.clear();
-            inhalt.clear();
-            mitgeliefert = false;
-            gewechselt = true;
-        };
-        // Entscheidung der Rückfrage im Turnierbericht festhalten (Regel-Engine
-        // Schritt 8, Entwurf 4.4): je Turnier dieses Verbands ein Vermerk,
-        // immer auf Deutsch wie alle gespeicherten Vermerke.
-        auto vermerkeEntscheidung = [&](bool bleiben, const QString &zusatz) {
-            const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
-            const QString text = (bleiben ? QSATZ("Beim Öffnen: beim gespeicherten Regelstand „%1“ geblieben; die "
-                                                           "installierte Fassung gleicher Kennung weicht ab%2.")
-                                          : QSATZ("Beim Öffnen: vom gespeicherten Regelstand „%1“ auf die installierte "
-                                                           "Fassung gleicher Kennung gewechselt%2."))
-                                     .arg(name, zusatz);
-            for (Turnier &t : v.turniere) {
-                if (verbandDesTurniers(t) != a.verband)
-                    continue;
-                // Abgeschlossene Turniere bleiben unverändert (Entscheidung des
-                // Auftraggebers 2026-12-21): Turnierende gesetzt bzw. vollständig
-                // gewertet (turnierstand) oder ESV-Ergebnisdatei schon erstellt
-                // und hochgeladen. Ihr Bericht ist fertig; ein späterer Vermerk
-                // gehörte nicht zum abgeschlossenen Turnier.
-                if (turnierstand(t).zustand == Turnierzustand::Abgeschlossen || t.ablauf.esvErstellt)
-                    continue;
-                // Gleiche Entscheidung beim nächsten Öffnen nicht noch einmal vermerken.
-                const Vermerk *letzter = nullptr;
-                for (const Vermerk &m : t.ablauf.vermerke)
-                    if (m.art == "Regelstand")
-                        letzter = &m;
-                if (letzter && letzter->text == text.toStdString())
-                    continue;
-                vermerke(t, jetzt, "Regelstand", text.toStdString());
-                gewechselt = true; // Vermerk beim nächsten Speichern übernehmen
-            }
-        };
-        if (a.art == Standabweichung::NurTexte) {
-            // Nur Kommentar-/Hinweistexte verschieden (Entscheidung 5): keine Rückfrage.
-            hinweise << tr("„%1“: Der gespeicherte Stand unterscheidet sich nur in Kommentaren von der installierten "
-                           "Fassung; es gilt die installierte.")
-                            .arg(name);
-            wechseln();
-        } else if (a.art == Standabweichung::GespeicherterStand) {
-            const bool alterStandMitgeliefert = a.gespeichert && a.gespeichert->mitgeliefertStand;
-            const bool andereRevision = a.gespeichert && a.installiert && a.gespeichert->revision != a.installiert->revision;
-            auto mitRevisionen = [&](const QString &muster) {
-                return andereRevision ? muster.arg(a.gespeichert->revision).arg(a.installiert->revision) : QString();
-            };
-            const QString revisionen = mitRevisionen(tr(" (gespeichert: Revision %1, installiert: Revision %2)"));
-            // Neue AJS-Fassung: Von der Antwort hängt ab, wie die absolute Wertung rechnet.
-            const AjsRegeln leer;
-            const AjsRegeln &alt = a.gespeichert ? a.gespeichert->regeln.ajs : leer, &neu = a.installiert ? a.installiert->regeln.ajs : leer;
-            const QString ajsHinweis = wdsf && alt.vorhanden && neu.vorhanden && alt.fassung != neu.fassung
-                                           ? tr("Absolute Wertung: „Ja“ rechnet weiter nach AJS %1, „Nein“ nimmt für neue Runden AJS %2. "
-                                                "Schon angelegte Runden behalten ihre Fassung.\n\n")
-                                                 .arg(QString::fromStdString(alt.fassung), QString::fromStdString(neu.fassung))
-                                           : QString();
-            const QString text =
-                (alterStandMitgeliefert
-                     ? tr("Die Veranstaltung wurde nach „%1“ in einem früheren Stand der mitgelieferten Fassung bearbeitet%2; "
-                          "dieser Stand ist in der Datei gespeichert. Die mit diesem Programm installierte Fassung gleicher "
-                          "Kennung weicht davon ab.\n\n")
-                           .arg(name, revisionen)
-                     : tr("Die Veranstaltung wurde nach „%1“ in einem anderen Stand bearbeitet; dieser Stand ist in der "
-                          "Datei gespeichert. Die installierte Fassung gleicher Kennung weicht davon ab.\n\n")
-                           .arg(name))
-                + ajsHinweis
-                + tr("Beim gespeicherten Stand bleiben? (Nein: auf die installierte Fassung wechseln.)")
-                + (begonnen ? warnungGewertet : QString());
-            const bool bleiben = m_regelwerkFrage ? m_regelwerkFrage(tr("Regelwerksstand"), text)
-                                                  : Systemmeldung::question(this, tr("Regelwerksstand"), text) == QMessageBox::Yes;
-            hinweise << text;
-            vermerkeEntscheidung(bleiben, mitRevisionen(QSATZ(" (gespeichert: Revision %1, installiert: Revision %2)")));
-            if (!bleiben)
-                wechseln();
-        } else if (!a.einbettungFehler.empty()) {
-            // Eingebetteter Stand liegt vor, ist aber nicht lesbar (z. B. von einem neueren
-            // Programmstand): nicht still verwerfen, sondern fragen. Ohne Wechsel bleibt er
-            // unverändert in der Datei (fassungInsJson); gerechnet wird in dieser Sitzung
-            // nach der installierten Fassung gleicher Kennung (regelnDerVeranstaltung).
-            const QString text =
-                tr("Die Veranstaltung wurde nach „%1“ in einem anderen Stand bearbeitet, den dieses Programm nicht "
-                   "lesen kann:\n%2\n\n")
-                    .arg(name, QString::fromStdString(a.einbettungFehler))
-                + tr("Den gespeicherten Stand in der Datei behalten? Ja: Er bleibt unverändert in der Datei; gerechnet "
-                     "wird trotzdem nach der installierten Fassung, beim nächsten Öffnen wird wieder gefragt. Nein: auf "
-                     "die installierte Fassung wechseln; sie ersetzt beim nächsten Speichern den gespeicherten Stand.")
-                + (begonnen ? warnungGewertet : QString());
-            // Ja = behalten, wie bei der Rückfrage zum gespeicherten Stand oben.
-            const bool behalten = m_regelwerkFrage ? m_regelwerkFrage(tr("Regelwerksstand"), text)
-                                                   : Systemmeldung::question(this, tr("Regelwerksstand"), text) == QMessageBox::Yes;
-            hinweise << text;
-            vermerkeEntscheidung(behalten, QSATZ(" (gespeicherter Stand nicht lesbar; gerechnet wird nach der installierten Fassung)"));
-            if (!behalten)
-                wechseln();
-        } else {
-            // Altdatei ohne eingebetteten Inhalt (bis 2026-12-20 bei mitgelieferten Fassungen):
-            // wie bisher gilt die installierte Fassung, aber sichtbar statt nur in der Statuszeile.
-            QString text = tr("Die Veranstaltung wurde nach „%1“ in einem anderen Stand bearbeitet, der nicht mehr "
-                              "vorliegt (die Datei enthält nur seine Prüfsumme). Es gilt die installierte Fassung; beim "
-                              "nächsten Speichern wird sie in die Datei übernommen.")
-                               .arg(name);
-            if (begonnen)
-                text += warnungGewertet;
-            melde(text, begonnen);
-            wechseln(); // Inhalt fehlt ohnehin
-        }
-    }
-    // Auffälligkeiten des Laders, die pruefeRegelstand nicht zeigt: abgelehnte Einbettung
-    // ohne installierte Fassung gleicher Kennung, ersetzte Prüfsumme, nicht belegtes
-    // Kennzeichen „mitgeliefert“.
-    for (const Verband verband : verbaendeDerVeranstaltung(v)) {
-        const Fassungsfelder &feld = fassungsfelder(verband);
-        const QString name = QString::fromStdString(fassungsName(verband, fassungDerVeranstaltung(v, verband)));
-        const std::string &fehler = v.regelwerk.*feld.einbettungFehler;
-        const std::string &hinweis = v.regelwerk.*feld.einbettungHinweis;
-        if (!fehler.empty() && !behandelt.contains(verband))
-            melde(tr("Der in der Datei gespeicherte Stand von „%1“ kann nicht gelesen werden:\n%2\n\nEr bleibt "
-                     "unverändert in der Datei. Ohne geladenes Regelwerk rechnet das Programm für die betroffenen "
-                     "Turniere nicht weiter.")
-                      .arg(name, kernText(fehler)),
-                  true);
-        if (!hinweis.empty()) {
-            melde(tr("„%1“: %2").arg(name, kernText(hinweis)), false);
-            gewechselt = true; // berichtigte Prüfsumme bzw. Kennzeichen beim nächsten Speichern übernehmen
-        }
-    }
-    // Abgeschlossene Turniere aus einem Programmstand, der nicht Angetretene noch mitzählte.
-    QStringList anders;
-    for (const auto &[id, nummern] : andersGezaehlte(v)) {
-        const auto t = std::find_if(v.turniere.begin(), v.turniere.end(), [id](const Turnier &x) { return x.id == id; });
-        QStringList l;
-        for (int nr : nummern)
-            l << QString::number(nr);
-        anders << tr("%1: Nr. %2").arg(QString::fromStdString(t->titel), l.join(QStringLiteral(", ")));
-    }
-    if (!anders.isEmpty()) {
-        melde(tr("Wer nicht angetreten ist, zählt nicht mehr zum Starterfeld. In diesen abgeschlossenen Turnieren hat sich dadurch die Zahl "
-                 "der geschlagenen Paare geändert, die Plätze der übrigen nicht:\n• %1\n\nWurde das Ergebnis schon gemeldet oder ausgedruckt, "
-                 "bitte vergleichen, bevor es noch einmal hinausgeht.")
-                  .arg(anders.join(QStringLiteral("\n• "))),
-              false);
-        gewechselt = true; // beim Speichern als gesehen vermerkt
-    }
-    v.alteZaehlung = false;
-    m_regelwerkHinweis = hinweise.join(QStringLiteral("\n\n"));
+    const QString titel = tr("Regelwerksstand");
+    Regelstandabgleich abgleich({
+        .frage = [&](const QString &text) {
+            return m_regelwerkFrage ? m_regelwerkFrage(titel, text) : Systemmeldung::question(this, titel, text) == QMessageBox::Yes;
+        },
+        .melde = [&](const QString &text, bool warnung) {
+            if (m_regelwerkMeldung)
+                m_regelwerkMeldung(titel, text);
+            else if (warnung)
+                Systemmeldung::warning(this, titel, text);
+            else
+                Systemmeldung::information(this, titel, text);
+        },
+    });
+    const bool geaendert = abgleich.pruefe(v);
+    m_regelwerkHinweis = abgleich.hinweise().join(QStringLiteral("\n\n"));
     if (!m_regelwerkHinweis.isEmpty())
-        statusBar()->showMessage(hinweise.constLast().section(u'\n', 0, 0), 15000);
-    return gewechselt;
+        statusBar()->showMessage(abgleich.hinweise().constLast().section(u'\n', 0, 0), 15000);
+    return geaendert;
 }
 
 bool Hauptfenster::oeffneVeranstaltungsdatei(const QString &pfad, QString *meldung)
@@ -4344,7 +4348,7 @@ bool Hauptfenster::apBearbeitbar(const QString &bereich) const
     if (!netz::turnierAusBereich(bereich))
         return true;
     if (bereich != seitenBereich())
-        return m_seitenBereich == bereich; // gehaltene Seite (z. B. beim Seitenwechsel)
+        return m_bereichssperre.bereich() == bereich; // gehaltene Seite (z. B. beim Seitenwechsel)
     QWidget *s = m_stapel ? m_stapel->currentWidget() : nullptr;
     return s == m_turnierSeite || s == m_startliste || (s == m_starter && m_starter->nachTurnieren());
 }
@@ -4482,11 +4486,6 @@ QString Hauptfenster::seitenBereich() const
     return {}; // Starter, Wertungsrichter, Offizielle, Panels, Zusatzansichten: ohne Sperre
 }
 
-// Lebenszyklus „vorerst“: angefordert wird bei der ersten Eingabe (Klick,
-// Taste) auf einer Seite mit Sperrbereich – robuster als der Fokus, der auch
-// beim bloßen Blättern wandert. Am Hauptrechner kommt die Antwort sofort,
-// die Eingabe geht bei Erteilung durch. Am Arbeitsplatz wird die erste
-// Eingabe geschluckt, bis die Antwort da ist.
 bool Hauptfenster::seiteEingabe(QWidget *w, bool anfordern)
 {
     Netzbetrieb *nb = aktiverNetzbetrieb();
@@ -4508,51 +4507,43 @@ bool Hauptfenster::seiteEingabe(QWidget *w, bool anfordern)
             statusBar()->showMessage(tr("Nur Ansicht: Ein anderer Rechner ist jetzt Hauptrechner."), 8000);
         return true;
     }
-    if (b.isEmpty())
-        return m_nurAnsicht;
-    if (m_nurAnsicht && !apBearbeitbar(b))
-        return true; // Runden-/Ergebnisseite am Arbeitsplatz weiter nur Ansicht
-    if (m_seitenBereich == b && nb->haeltBereich(b))
-        return false;
-    if (!anfordern || (m_seitenAngefragt && m_seitenBereich == b))
-        return true;
-    if (!m_seitenBereich.isEmpty() && m_seitenBereich != b)
-        seitenBereichAbgeben();
-    m_seitenBereich = b;
-    m_seitenAngefragt = true;
-    nb->bereichAnfordern(b); // Antwort über seitenBereichBeantwortet (am Hauptrechner sofort)
-    if (m_seitenAngefragt && nb->modus() == Netzbetrieb::Modus::Arbeitsplatz)
-        aktualisiereSeitenHinweis();
-    return !(m_seitenBereich == b && nb->haeltBereich(b));
+    return m_bereichssperre.eingabe(seitenlage(nb, b), anfordern);
+}
+
+Seitenlage Hauptfenster::seitenlage(const Netzbetrieb *nb, const QString &bereich) const
+{
+    return {.bereich = bereich,
+            .nurAnsicht = m_nurAnsicht,
+            .arbeitsplatz = nb && nb->modus() == Netzbetrieb::Modus::Arbeitsplatz,
+            .bearbeitbar = apBearbeitbar(bereich),
+            .abgeloest = nb && nb->abgeloest()};
+}
+
+Seitensperre::Wege Hauptfenster::sperrwege()
+{
+    return {
+        .haelt = [this](const QString &b) {
+            const Netzbetrieb *nb = aktiverNetzbetrieb();
+            return nb && nb->haeltBereich(b);
+        },
+        .anfordern = [this](const QString &b) {
+            if (Netzbetrieb *nb = aktiverNetzbetrieb())
+                nb->bereichAnfordern(b); // Antwort über seitenBereichBeantwortet (am Hauptrechner sofort)
+        },
+        .freigeben = [this](const QString &b) {
+            if (Netzbetrieb *nb = aktiverNetzbetrieb())
+                nb->bereichFreigeben(b);
+        },
+        .hinweisGeaendert = [this] { aktualisiereSeitenHinweis(); },
+    };
 }
 
 void Hauptfenster::seitenBereichBeantwortet(const QString &bereich, bool erteilt, const QString &bei, bool melden)
 {
-    if (bereich != m_seitenBereich)
+    if (!m_bereichssperre.beantwortet(bereich, erteilt))
         return;
-    m_seitenAngefragt = false;
-    if (!erteilt) {
-        m_seitenBereich.clear(); // die Seite hält nichts (mehr)
-        if (melden)
-            statusBar()->showMessage(
-                bei.isEmpty() ? tr("%1 kann an diesem Rechner gerade nicht bearbeitet werden.")
-                                    .arg(sperrbereichName(m_veranstaltung, bereich))
-                              : tr("%1 wird gerade an Rechner „%2“ bearbeitet – nur Ansicht.")
-                                    .arg(sperrbereichName(m_veranstaltung, bereich), bei),
-                8000);
-    }
-    aktualisiereSeitenHinweis();
-}
-
-void Hauptfenster::seitenBereichAbgeben()
-{
-    if (m_seitenBereich.isEmpty())
-        return;
-    const QString b = m_seitenBereich;
-    m_seitenBereich.clear();
-    m_seitenAngefragt = false;
-    if (Netzbetrieb *nb = aktiverNetzbetrieb())
-        nb->bereichFreigeben(b);
+    if (!erteilt && melden)
+        statusBar()->showMessage(Seitensperre::ablehnung(sperrbereichName(m_veranstaltung, bereich), bei), 8000);
     aktualisiereSeitenHinweis();
 }
 
@@ -4560,30 +4551,13 @@ void Hauptfenster::aktualisiereSeitenHinweis()
 {
     if (!m_seitenHinweis)
         return;
-    Netzbetrieb *nb = aktiverNetzbetrieb();
+    const Netzbetrieb *nb = aktiverNetzbetrieb();
     const QString b = nb ? seitenBereich() : QString();
-    QString text;
-    bool fremd = false;
-    if (nb && nb->abgeloest()) {
-        text = tr("Nur Ansicht: Ein anderer Rechner ist jetzt Hauptrechner dieser Veranstaltung. Hier die Bereitstellung beenden (Menü Netzwerk).");
-        fremd = true;
-    } else if (!b.isEmpty()) {
-        if (const QString bei = nb->bereichBei(b); !bei.isEmpty()) {
-            text = tr("Wird gerade an Rechner „%1“ bearbeitet – nur Ansicht").arg(bei);
-            fremd = true;
-        } else if (m_nurAnsicht && apBearbeitbar(b)) {
-            if (m_seitenBereich == b && nb->haeltBereich(b))
-                text = tr("%1: Sie bearbeiten sie an diesem Rechner; Änderungen gehen an den Hauptrechner.")
-                           .arg(sperrbereichName(m_veranstaltung, b));
-            else if (m_seitenBereich == b && m_seitenAngefragt)
-                text = tr("Bearbeiten wird beim Hauptrechner angefragt …");
-            else
-                text = tr("Zum Bearbeiten in die Seite klicken – der Hauptrechner gibt sie dann für diesen Rechner frei.");
-        }
-    }
-    m_seitenHinweis->setText(text);
-    setzeBandrolle(m_seitenHinweis, fremd ? Farbrolle::Wartet : Farbrolle::Hinweis, fremd, 20);
-    m_seitenHinweis->setVisible(!text.isEmpty());
+    const Seitenhinweis h = m_bereichssperre.hinweis(seitenlage(nb, b), b.isEmpty() ? QString() : sperrbereichName(m_veranstaltung, b),
+                                                   b.isEmpty() ? QString() : nb->bereichBei(b));
+    m_seitenHinweis->setText(h.text);
+    setzeBandrolle(m_seitenHinweis, h.fremd ? Farbrolle::Wartet : Farbrolle::Hinweis, h.fremd, 20);
+    m_seitenHinweis->setVisible(!h.text.isEmpty());
 }
 
 void Hauptfenster::abloesungGeaendert()
@@ -5037,7 +5011,7 @@ void Hauptfenster::uebernehmeNetzstand(const Veranstaltung &empfangen)
     // Gehaltener Kopf-Ausschnitt (2026-12-21): eigene Eingaben bleiben, der
     // Rest kommt vom Hauptrechner; die bearbeitete Seite wird nicht neu gebaut.
     Netzbetrieb *nb = aktiverNetzbetrieb();
-    const bool haelt = nb && apBearbeitbar(m_seitenBereich) && nb->haeltBereich(m_seitenBereich) && !zeigtAuswahl();
+    const bool haelt = nb && apBearbeitbar(m_bereichssperre.bereich()) && nb->haeltBereich(m_bereichssperre.bereich()) && !zeigtAuswahl();
     // Ebenso Turniere, die hier in einem Fenster geführt werden (oder deren Fenster zu ist, der Stand aber noch unterwegs).
     std::optional<Veranstaltung> gemischt = nb && !zeigtAuswahl() && (haelt || nb->fuehrtTurniere()) ? nb->mitEmpfangenemKopf(m_veranstaltung) : std::nullopt;
     const Veranstaltung &v = gemischt ? *gemischt : empfangen;
