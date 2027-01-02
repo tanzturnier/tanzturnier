@@ -522,8 +522,21 @@ private:
     // Stufe 2b
     void verdichtenWennNoetig();
     void verteileTeile(const QJsonObject &doc, bool erzwingen);
+    void verteileVollstaendig(const QJsonObject &doc, const QJsonObject &kopf, const QMap<int, QJsonObject> &teile, const QElapsedTimer &uhr);
+    void zaehleKopfausschnitte(const QJsonObject &kopf);
+    void meldeNichtVerteilt(int turnierId, const QJsonObject &teil, const QString &inhaber);
+    QString kopplungscodeFuer(const QString &kennung);
+    void uebernimmFruehereSperren(const QString &kennung);
+    void beginneNetzstand(const Veranstaltung &v);
+    void verknuepfeDienst(const netz::HauptrechnerDienst *dienst);
     void apSenden();
     void fremdeAenderungAmHauptrechner(const netz::Aenderung &a);
+    void fremdeZahlung(const netz::Aenderung &a);
+    void fremderCheckin(const netz::Aenderung &a);
+    void fremderKopfteil(const netz::Aenderung &a);
+    void fremdesTurnier(int id, const netz::Aenderung &a);
+    bool trageOffeneCheckinsNach(Turnier &t, const QJsonArray &kennt); // kennt: Kennungen, die schon darin sind
+    void meldeDoppelteNummer(int id);
     void apErledigt(quint64 auftragNr, quint64 nummer, const QString &ungesichert);
     bool fremdGeaendert(int turnierId) const;
     void apAbgelehnt(const netz::Auftrag &a, const QString &grund);
@@ -600,6 +613,10 @@ private:
     void pruefeintragFrei(const QString &bereich);
     QStringList gehalteneKopfbereiche() const;
     QString pruefeAuftrag(netz::Auftrag &a);
+    QString pruefeCheckinauftrag(const Veranstaltung &v, const netz::Auftrag &a) const;
+    QString pruefeTurnierauftrag(const Veranstaltung &v, int id, netz::Auftrag &a);
+    QString pruefeNachgemeldeteNummern(const Veranstaltung &v, const Turnier &dort, const Turnier &neu);
+    QString pruefeKopfauftrag(const Veranstaltung &v, const netz::Auftrag &a) const;
     void checkinsEintragen(int turnierId); // AP: noch nicht eingetragene Buchungen des gehaltenen Turniers
     // HR: Turniere der Nachmeldungen, die ein anderer Rechner gerade hält, als Sätze.
     std::optional<Veranstaltung> zusammenbauen(QString *fehler = nullptr) const;
