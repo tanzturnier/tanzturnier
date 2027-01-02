@@ -200,6 +200,34 @@ void druckintern::setzeUnterschriften(Abschnitt &a, const Veranstaltung &v, cons
                           + tx(" – Signatur digital in der ESV (TSO D 7.2)");
 }
 
+// Wer von dieser Meldung in welchen Runden getanzt hat.
+static Abschnitt eingesetzteAktive(const Turnier &t, const Meldung &m, const Starter &s)
+{
+    const Verband verband = verbandDesTurniers(t);
+    const bool wdsf = verband == Verband::WDSF, mitNummer = verband != Verband::TAF; // TAF: weder DTV-ID noch MIN
+    Abschnitt a;
+    a.ueberschrift = tx("Eingesetzte Aktive: Nr. %1 %2").arg(QString::number(m.startnummer), paar(s));
+    a.spalten = {{tx("Name"), 4}, {tx("Runden"), 4}};
+    if (mitNummer)
+        a.spalten.insert(1, {wdsf ? tx("MIN") : tx("DTV-ID"), 2});
+    const auto getanzt = getanzteRunden(t, m.startnummer);
+    QStringList ohne;
+    for (int i : getanzt)
+        if (startende(t, i, s).empty())
+            ohne << rundeName(t, i);
+    for (const Einsatz &e : einsaetze(t, s, m.startnummer)) {
+        QStringList runden;
+        for (int i : e.runden)
+            runden << rundeName(t, i);
+        a.zeilen.append({{q(aktiverText(*e.aktiver)), e.runden.size() == getanzt.size() ? tx("alle") : runden.join(QStringLiteral(", "))}});
+        if (mitNummer)
+            a.zeilen.last().zellen.insert(1, q(wdsf ? e.aktiver->person.wdsfId : e.aktiver->person.dtvId));
+    }
+    if (!ohne.isEmpty())
+        a.hinweise << tx("Aktive nicht erfasst: %1").arg(ohne.join(QStringLiteral(", ")));
+    return a;
+}
+
 QList<Abschnitt> druckintern::eingesetzteAbschnitte(const Veranstaltung &v, const Turnier &t, const std::set<int> *nur)
 {
     QList<Abschnitt> l;
@@ -210,34 +238,9 @@ QList<Abschnitt> druckintern::eingesetzteAbschnitte(const Veranstaltung &v, cons
         if ((!nur || nur->count(m.startnummer)) && !getanzteRunden(t, m.startnummer).empty())
             ms.push_back(&m);
     std::sort(ms.begin(), ms.end(), [](const Meldung *a, const Meldung *b) { return a->startnummer < b->startnummer; });
-    const Verband verband = verbandDesTurniers(t);
-    const bool wdsf = verband == Verband::WDSF, mitNummer = verband != Verband::TAF; // TAF: weder DTV-ID noch MIN
-    for (const Meldung *m : ms) {
-        const Starter *s = findeStarter(v, m->starterId);
-        if (!s)
-            continue;
-        Abschnitt a;
-        a.ueberschrift = tx("Eingesetzte Aktive: Nr. %1 %2").arg(QString::number(m->startnummer), paar(*s));
-        a.spalten = {{tx("Name"), 4}, {tx("Runden"), 4}};
-        if (mitNummer)
-            a.spalten.insert(1, {wdsf ? tx("MIN") : tx("DTV-ID"), 2});
-        const auto getanzt = getanzteRunden(t, m->startnummer);
-        QStringList ohne;
-        for (int i : getanzt)
-            if (startende(t, i, *s).empty())
-                ohne << rundeName(t, i);
-        for (const Einsatz &e : einsaetze(t, *s, m->startnummer)) {
-            QStringList runden;
-            for (int i : e.runden)
-                runden << rundeName(t, i);
-            a.zeilen.append({{q(aktiverText(*e.aktiver)), e.runden.size() == getanzt.size() ? tx("alle") : runden.join(QStringLiteral(", "))}});
-            if (mitNummer)
-                a.zeilen.last().zellen.insert(1, q(wdsf ? e.aktiver->person.wdsfId : e.aktiver->person.dtvId));
-        }
-        if (!ohne.isEmpty())
-            a.hinweise << tx("Aktive nicht erfasst: %1").arg(ohne.join(QStringLiteral(", ")));
-        l << a;
-    }
+    for (const Meldung *m : ms)
+        if (const Starter *s = findeStarter(v, m->starterId))
+            l << eingesetzteAktive(t, *m, *s);
     return l;
 }
 
@@ -792,15 +795,9 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
 
 // --- Deckblatt ----------------------------------------------------------------------
 
-Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
+// Titel: Kurzbezeichnung groß, darunter Tag, Ort, Beginn und Bezeichnung.
+static Abschnitt deckblattTitel(const Veranstaltung &v, const Turnier &t)
 {
-    const Sprachrahmen sprachrahmen(sprache);
-    const Bezeichnungsrahmen bezeichnungsrahmen(v, ti);
-    Dokument d = kopf(v, ti, Liste::Deckblatt);
-    if (!d.fehler.isEmpty())
-        return d;
-    const Turnier &t = turnierVon(v, ti);
-    // Titel: Kurzbezeichnung groß, darunter Tag, Ort, Beginn und Bezeichnung.
     Abschnitt titel;
     QStringList kurz;
     for (const auto &s : {artzusatz(t), t.startgruppe, t.startklasse, artImNamen(t)})
@@ -820,27 +817,32 @@ Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
     titel.kopfzeilen << (t.uhrzeit.empty() ? titelText : q(t.uhrzeit) + QStringLiteral("  ") + titelText);
     if (verbandDesTurniers(t) != Verband::TAF && !t.turnierNummer.empty())
         titel.kopfzeilen << tx("Turniernummer ") + q(t.turnierNummer);
-    d.abschnitte << titel;
+    return titel;
+}
 
+static Abschnitt deckblattVereine(const Veranstaltung &v)
+{
     Abschnitt verein;
     verein.zusammenhalten = true;
     verein.spalten = {{QString(), 1.3}, {tx("Name"), 5}, {tx("LTV"), 0.9}};
     verein.zeilen.append({{tx("Veranstalter:"), q(v.veranstalter.name), q(v.veranstalter.ltv)}});
     verein.zeilen.append({{tx("Ausrichter:"), q(v.ausrichter.name), q(v.ausrichter.ltv)}});
-    d.abschnitte << verein;
+    return verein;
+}
 
-    // Gemeinsam getanzt: Es galten Leitung und Wertungsgericht des führenden Turniers.
-    const Turnier *fuehrend = fuehrendesTurnier(v, t);
-    const Turnier &getanzt = fuehrend ? *fuehrend : t;
+static QString landVon(const Turnier &t, const Verein &x) { return q(verbandDesTurniers(t) == Verband::WDSF ? x.nation : x.ltv); }
+
+// `getanzt`: gemeinsam getanzt das führende Turnier, sonst `t` selbst.
+static Abschnitt deckblattLeitung(const Veranstaltung &v, const Turnier &t, const Turnier &getanzt)
+{
     Abschnitt leitung;
     leitung.zusammenhalten = true;
     leitung.spalten = {{QString(), 1.3}, {tx("Nummer"), 1.3}, {tx("Name"), 2.6},
                        {tx("Verein"), 2.6}, {landTitel(t), 0.9}};
-    const auto landVon = [&](const Verein &x) { return q(verbandDesTurniers(t) == Verband::WDSF ? x.nation : x.ltv); };
-    auto funktionaer = [&](const QString &rolle, int id) {
+    const auto funktionaer = [&](const QString &rolle, int id) {
         const Funktionaer *f = id ? findeFunktionaer(v, id) : nullptr;
         leitung.zeilen.append({{rolle, f ? q(verbandsnummer(*f, t)) : QString(), f ? q(f->name) : QStringLiteral("–"),
-                                f ? q(f->verein.name) : QString(), f ? landVon(f->verein) : QString()}});
+                                f ? q(f->verein.name) : QString(), f ? landVon(t, f->verein) : QString()}});
     };
     funktionaer(verbandDesTurniers(t) == Verband::TAF ? tx("Supervisor:") : tx("Turnierleiter:"), getanzt.rollen.turnierleiterId);
     if (getanzt.rollen.beisitzerIds.empty() && verbandDesTurniers(t) != Verband::TAF)
@@ -849,8 +851,11 @@ Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
         funktionaer(tx("Beisitzer:"), id);
     if (getanzt.rollen.chairmanId && findeFunktionaer(v, getanzt.rollen.chairmanId)) // nur wenn eingesetzt
         funktionaer(tx("Chairperson:"), getanzt.rollen.chairmanId);
-    d.abschnitte << leitung;
+    return leitung;
+}
 
+static Abschnitt deckblattGericht(const Veranstaltung &v, const Turnier &t, const Turnier &getanzt)
+{
     Abschnitt gericht;
     gericht.zusammenhalten = true;
     gericht.ueberschrift = tx("Wertungsrichter: (%1)").arg(aktiveWertungsrichter(getanzt));
@@ -858,11 +863,15 @@ Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
                        {tx("Verein"), 3}, {landTitel(t), 0.9}};
     for (int id : getanzt.wertungsrichterIds)
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            gericht.zeilen.append({{q(w->kennung) + u':', istAusgefallen(getanzt, id) ? tx("%1 (ausgefallen)").arg(q(w->name)) : q(w->name), q(w->verein.name), landVon(w->verein)}});
+            gericht.zeilen.append({{q(w->kennung) + u':', istAusgefallen(getanzt, id) ? tx("%1 (ausgefallen)").arg(q(w->name)) : q(w->name), q(w->verein.name), landVon(t, w->verein)}});
     for (int id : ehemaligeWertungsrichter(getanzt))
         if (const Wertungsrichter *w = findeWertungsrichter(v, id))
-            gericht.zeilen.append({{q(w->kennung) + u':', (wertungsrichterErsetzt(getanzt, id) ? tx("%1 (ersetzt)") : tx("%1 (ausgefallen)")).arg(q(w->name)), q(w->verein.name), landVon(w->verein)}});
-    d.abschnitte << gericht;
+            gericht.zeilen.append({{q(w->kennung) + u':', (wertungsrichterErsetzt(getanzt, id) ? tx("%1 (ersetzt)") : tx("%1 (ausgefallen)")).arg(q(w->name)), q(w->verein.name), landVon(t, w->verein)}});
+    return gericht;
+}
+
+static Abschnitt deckblattInhalt(const Veranstaltung &v, const Turnier &t)
+{
     Abschnitt inhalt;
     inhalt.ueberschrift = tx("Inhalt der Unterlagen");
     inhalt.spalten = {{tx("Unterlage"), 4}, {tx("Beigefügt"), 1, false, true}};
@@ -871,7 +880,22 @@ Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
         inhalt.zeilen.append({{tx(listenName(l)), QStringLiteral("☐")}});
     inhalt.zeilen.append({{tx("Wertungszettel der Wertungsrichter"), QStringLiteral("☐")}});
     setzeUnterschriften(inhalt, v, t);
-    d.abschnitte << inhalt;
+    return inhalt;
+}
+
+Dokument deckblatt(const Veranstaltung &v, int ti, DruckSprache sprache)
+{
+    const Sprachrahmen sprachrahmen(sprache);
+    const Bezeichnungsrahmen bezeichnungsrahmen(v, ti);
+    Dokument d = kopf(v, ti, Liste::Deckblatt);
+    if (!d.fehler.isEmpty())
+        return d;
+    const Turnier &t = turnierVon(v, ti);
+    // Gemeinsam getanzt: Es galten Leitung und Wertungsgericht des führenden Turniers.
+    const Turnier *fuehrend = fuehrendesTurnier(v, t);
+    const Turnier &getanzt = fuehrend ? *fuehrend : t;
+    d.abschnitte << deckblattTitel(v, t) << deckblattVereine(v) << deckblattLeitung(v, t, getanzt)
+                 << deckblattGericht(v, t, getanzt) << deckblattInhalt(v, t);
     return d;
 }
 
