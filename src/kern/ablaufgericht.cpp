@@ -242,30 +242,23 @@ std::string gerichtswechselRuecknahmeGesperrt(const Turnier &t)
     return {};
 }
 
-bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::string &jetzt, const std::string &begruendung,
-                                const std::string &entschiedenVon)
+static bool nurLeerraum(const std::string &s) { return s.find_first_not_of(" \t\n") == std::string::npos; }
+
+// Das Gericht mit dem Ersatz, in dem der Ausgefallene wieder fehlt; bei absoluter Wertung steht er als ausgefallen darin.
+static std::vector<int> gerichtOhneErsatz(const Gerichtswechsel &w, bool ajs)
 {
-    const auto leer = [](const std::string &s) { return s.find_first_not_of(" \t\n") == std::string::npos; };
-    if (!gerichtswechselRuecknahmeGesperrt(t).empty() || leer(begruendung)
-        || (!t.ablauf.gerichtswechsel.back().entschiedenVon.empty() && leer(entschiedenVon)))
-        return false;
-    Gerichtswechsel w = t.ablauf.gerichtswechsel.back();
-    t.ablauf.gerichtswechsel.pop_back();
-    // Für einen Ausgefallenen eingerückt: Er ist wieder ausgefallen, bei absoluter Wertung in seiner Gruppe, sonst nicht im
-    // Gericht. Es zählt die jetzige Runde, sie kann nach dem Einrücken umgestellt worden sein.
-    const int laufend = std::min(std::max(t.ablauf.runde, w.abRunde), static_cast<int>(t.runden.size()) - 1);
-    const bool wiederAusgefallen = w.neuId && letzterAusfall(t, w.altId);
-    const bool ajsAusfall = wiederAusgefallen && laufend >= 0 && istAjsRunde(t.runden[static_cast<std::size_t>(laufend)]);
-    const bool kette = !t.ablauf.gerichtswechsel.empty() && t.ablauf.gerichtswechsel.back().nachher == w.vorher;
-    if (wiederAusgefallen) {
-        w.vorher = w.nachher;
-        const auto stelle = std::find(w.vorher.begin(), w.vorher.end(), w.neuId);
-        if (stelle != w.vorher.end() && ajsAusfall)
-            *stelle = w.altId;
-        else if (stelle != w.vorher.end())
-            w.vorher.erase(stelle);
-    }
-    setzeWertungsrichter(t, w.vorher);
+    std::vector<int> gericht = w.nachher;
+    const auto stelle = std::find(gericht.begin(), gericht.end(), w.neuId);
+    if (stelle != gericht.end() && ajs)
+        *stelle = w.altId;
+    else if (stelle != gericht.end())
+        gericht.erase(stelle);
+    return gericht;
+}
+
+// Einteilung der Wertungsrichter in Gruppen, wie sie vor dem Wechsel war.
+static void stelleGruppenWiederHer(Turnier &t, const Gerichtswechsel &w)
+{
     for (int i = w.abRunde; i < static_cast<int>(t.runden.size()); ++i) {
         Runde &r = t.runden[static_cast<std::size_t>(i)];
         const auto g = std::find_if(w.gruppen.begin(), w.gruppen.end(), [i](const Gerichtswechsel::Gruppen &x) { return x.runde == i; });
@@ -281,29 +274,57 @@ bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::s
                 r.ajs.gruppen = ajsGruppenImGericht(davor.ajs.gruppen, effektiveWertungsrichter(t, davor), w.vorher);
         }
     }
-    if (!w.neuId && std::erase(t.ablauf.ajsAusgefallen, w.altId) > 0)
-        for (std::size_t i = static_cast<std::size_t>(std::max(0, w.abRunde)); i < t.runden.size(); ++i)
-            if (istAjsRunde(t.runden[i]))
-                setzeAjsAusgefallen(t.runden[i].ajs, w.altId, false);
-    if (ajsAusfall) {
-        t.ablauf.ajsAusgefallen.push_back(w.altId);
-        for (std::size_t i = static_cast<std::size_t>(std::max(0, w.abRunde)); i < t.runden.size(); ++i)
-            if (istAjsRunde(t.runden[i]))
-                setzeAjsAusgefallen(t.runden[i].ajs, w.altId, true);
-    }
-    if (wiederAusgefallen && kette)
-        stimmeGerichtswechselAb(t); // sein Ausfall bleibt danach auch zurücknehmbar
-    stelleGestrichenesWiederHer(t, w.gestrichen, w.altId);
-    auto name = [&v](int id) {
+}
+
+static void markiereAjsAusfall(Turnier &t, const Gerichtswechsel &w, bool ausgefallen)
+{
+    for (std::size_t i = static_cast<std::size_t>(std::max(0, w.abRunde)); i < t.runden.size(); ++i)
+        if (istAjsRunde(t.runden[i]))
+            setzeAjsAusgefallen(t.runden[i].ajs, w.altId, ausgefallen);
+}
+
+static std::string ruecknahmeText(const Veranstaltung &v, const Gerichtswechsel &w, const std::string &begruendung, const std::string &entschiedenVon)
+{
+    const auto name = [&v](int id) {
         const Wertungsrichter *x = findeWertungsrichter(v, id);
         return x ? x->kennung + " " + x->name : std::to_string(id);
     };
     std::string text = w.neuId ? satz("Ersatz von Wertungsrichter %1 durch %2 zurückgenommen; das bisherige Wertungsgericht gilt wieder",
                                       name(w.altId), name(w.neuId))
                                : satz("Ausfall von Wertungsrichter %1 zurückgenommen; das bisherige Wertungsgericht gilt wieder", name(w.altId));
-    if (!leer(entschiedenVon))
+    if (!nurLeerraum(entschiedenVon))
         text += satz(". Entschieden von: %1", entschiedenVon);
-    vermerke(t, jetzt, "Wertungsgericht", text + satz(". Begründung: %1", begruendung));
+    return text + satz(". Begründung: %1", begruendung);
+}
+
+bool nimmGerichtswechselZurueck(const Veranstaltung &v, Turnier &t, const std::string &jetzt, const std::string &begruendung,
+                                const std::string &entschiedenVon)
+{
+    if (!gerichtswechselRuecknahmeGesperrt(t).empty() || nurLeerraum(begruendung)
+        || (!t.ablauf.gerichtswechsel.back().entschiedenVon.empty() && nurLeerraum(entschiedenVon)))
+        return false;
+    Gerichtswechsel w = t.ablauf.gerichtswechsel.back();
+    t.ablauf.gerichtswechsel.pop_back();
+    // Für einen Ausgefallenen eingerückt: Er ist wieder ausgefallen, bei absoluter Wertung in seiner Gruppe, sonst nicht im
+    // Gericht. Es zählt die jetzige Runde, sie kann nach dem Einrücken umgestellt worden sein.
+    const int laufend = std::min(std::max(t.ablauf.runde, w.abRunde), static_cast<int>(t.runden.size()) - 1);
+    const bool wiederAusgefallen = w.neuId && letzterAusfall(t, w.altId);
+    const bool ajsAusfall = wiederAusgefallen && laufend >= 0 && istAjsRunde(t.runden[static_cast<std::size_t>(laufend)]);
+    const bool kette = !t.ablauf.gerichtswechsel.empty() && t.ablauf.gerichtswechsel.back().nachher == w.vorher;
+    if (wiederAusgefallen)
+        w.vorher = gerichtOhneErsatz(w, ajsAusfall);
+    setzeWertungsrichter(t, w.vorher);
+    stelleGruppenWiederHer(t, w);
+    if (!w.neuId && std::erase(t.ablauf.ajsAusgefallen, w.altId) > 0)
+        markiereAjsAusfall(t, w, false);
+    if (ajsAusfall) {
+        t.ablauf.ajsAusgefallen.push_back(w.altId);
+        markiereAjsAusfall(t, w, true);
+    }
+    if (wiederAusgefallen && kette)
+        stimmeGerichtswechselAb(t); // sein Ausfall bleibt danach auch zurücknehmbar
+    stelleGestrichenesWiederHer(t, w.gestrichen, w.altId);
+    vermerke(t, jetzt, "Wertungsgericht", ruecknahmeText(v, w, begruendung, entschiedenVon));
     return true;
 }
 
