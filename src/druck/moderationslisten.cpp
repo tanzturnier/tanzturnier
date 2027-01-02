@@ -133,6 +133,31 @@ QString vermerk(const Turnier &t, const Regelwerk &regeln, const Gesamtergebnis 
 
 // --- Siegerehrungsliste ------------------------------------------------------
 
+namespace {
+
+// Spalten „LTV“ und „Nation“, soweit sie gebraucht werden (landSpalten).
+struct Herkunftsspalten {
+    bool ltv = false, nation = false;
+
+    Herkunftsspalten(const Turnier &t, const std::vector<const Starter *> &starter) { landSpalten(t, starter, ltv, nation); }
+    void setzeSpalten(Abschnitt &a) const
+    {
+        if (ltv)
+            a.spalten.append({tx("LTV"), 0.9, false, true});
+        if (nation)
+            a.spalten.append({tx("Nation"), 0.9, false, true});
+    }
+    void setzeZellen(Zeile &z, const Starter *s) const
+    {
+        if (ltv)
+            z.zellen << (s ? q(s->verein.ltv) : QString());
+        if (nation)
+            z.zellen << (s ? q(s->verein.nation) : QString());
+    }
+};
+
+} // namespace
+
 Dokument siegerehrungsliste(const Veranstaltung &v, int turnierIndex, bool abPlatzEins, DruckSprache sprache)
 {
     const Sprachrahmen sprachrahmen(sprache);
@@ -162,17 +187,13 @@ Dokument siegerehrungsliste(const Veranstaltung &v, int turnierIndex, bool abPla
         starter.push_back(starterMitNummer(v, t, z.startnummer));
         vermerke << vermerk(t, regeln, g, z.startnummer, angaben);
     }
-    bool ltv = false, nation = false;
-    landSpalten(t, starter, ltv, nation);
+    const Herkunftsspalten herkunft(t, starter);
     const bool mitVermerk = std::any_of(vermerke.begin(), vermerke.end(), [](const QString &s) { return !s.isEmpty(); });
 
     Abschnitt a;
     a.zeilenFaktor = 1.4; // zum Ablesen am Mikrofon
     a.spalten = {{tx("Platz"), 0.9, true}, {tx("Nr."), 0.6, true}, {tx("Paar"), 4.6}, {tx("Verein"), 3.6}};
-    if (ltv)
-        a.spalten.append({tx("LTV"), 0.9, false, true});
-    if (nation)
-        a.spalten.append({tx("Nation"), 0.9, false, true});
+    herkunft.setzeSpalten(a);
     if (mitVermerk)
         a.spalten.append({tx("Vermerk"), 3.2}); // „mittanzender“ passt in der großen Schrift in eine Zeile
     for (std::size_t i = 0; i < e.zeilen.size(); ++i) {
@@ -182,10 +203,7 @@ Dokument siegerehrungsliste(const Veranstaltung &v, int turnierIndex, bool abPla
         zeile.hervorheben = z.platz.von == 1;
         zeile.zellen << platzAusgabe(platzText(z.platz)) << QString::number(z.startnummer)
                      << (s ? paar(*s) : QString()) << vereinOderNation(t, s);
-        if (ltv)
-            zeile.zellen << (s ? q(s->verein.ltv) : QString());
-        if (nation)
-            zeile.zellen << (s ? q(s->verein.nation) : QString());
+        herkunft.setzeZellen(zeile, s);
         if (mitVermerk)
             zeile.zellen << vermerke.at(static_cast<qsizetype>(i));
         a.zeilen << zeile;
