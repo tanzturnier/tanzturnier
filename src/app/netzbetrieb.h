@@ -516,7 +516,14 @@ private:
     void pruefen();
     void anwenden();
     void sendeStand();
+    void oeffneKanal();
+    void verknuepfeKnoten();
+    void verknuepfeSperren();
+    void andererRechnerAntwortet(const QString &rechner, const QString &name);
+    void fingerabdruckAbgelehnt(const QString &hr, const QString &erwartet, const QString &gesehen);
     void verbindungVerknuepfen();
+    void angemeldetGeaendert(bool an);
+    void anmeldungAbgelehnt(const QString &grund);
     void einstellungenSichern();
     void melde(Fehlerart art, const QString &text);
     // Stufe 2b
@@ -542,6 +549,14 @@ private:
     void apAbgelehnt(const netz::Auftrag &a, const QString &grund);
     void sperrenPruefen();
     void sperreAntwort(const QString &bereich, bool erteilt, const QString &name);
+    void kopfsperreAntwort(const QString &bereich, bool erteilt, const QString &name);
+    bool turniersperreErteilt(int t, const QString &name);
+    struct Sperrinhaber {
+        bool meins = false;
+        QString name;
+    };
+    Sperrinhaber inhaberVon(const QString &bereich, const QList<netz::Sperre> &liste) const;
+    QSet<int> empfangeneTurniere() const;
     void verliereTurnier(int turnierId, const QString &grund, const QString &sicherungsgrund);
     netz::HauptrechnerDienst::Freigabe pruefeFreigabe(const QString &rechner, const QString &name);
     void merkeTurniersperren();
@@ -591,6 +606,8 @@ private:
     void merkeAmtszeiten();
     void fordereLaufende();
     void nimmLaufendAuf(int turnierId, bool erteilt);
+    void hebeUnlesbarenAuf(int turnierId);
+    bool passtZumHeutigen(int turnierId, Turnier &t, const QJsonObject &o, bool eintragen) const;
     static QString bereitstellung(quint64 amtszeit, const QString &rechner);
     QString bereitstellungJetzt() const; // mit der verbunden ist
     quint64 amtszeitJetzt() const;       // des Hauptrechners, auch wenn dieser Rechner es selbst ist; 0 = keiner
@@ -718,6 +735,9 @@ private:
     };
     // Bestätigte Änderungen, deren Kopf da ist: Was der Hauptrechner davon nicht eingetragen hat, kommt in die Prüfliste.
     bool schliesseTeamsAb(bool voll); // true = etwas davon fehlt dort
+    void merkeTeam(int id, const Teamstand &x);
+    QString sichereOffeneTeams(int id, const QMap<int, Teamstand> &offen);
+    QString sichereFehlendeTeams(int id, const QMap<int, Teamstand> &teams, const QJsonObject &dort);
     QHash<int, QMap<int, Teamstand>> m_teams;
     bool m_kopfErneut = false; // Hauptrechner: den Kopf beim nächsten Verteilen auch unverändert senden
     QHash<QString, QByteArray> m_kopfLaufendStand; // AP: ebenso je Kopf-Ausschnitt, nur in dieser Teilnahme geschrieben
