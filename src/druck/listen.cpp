@@ -3322,6 +3322,12 @@ Dokument erzeuge(const Veranstaltung &v, const Druckauftrag &a)
 }
 
 namespace {
+// Tag des Turniers; leer ohne gültigen Index.
+std::string turniertag(const Veranstaltung &v, int i)
+{
+    return i >= 0 && i < static_cast<int>(v.turniere.size()) ? v.turniere[static_cast<std::size_t>(i)].datum.substr(0, 10) : std::string();
+}
+
 Dokument erzeugeInSprache(const Veranstaltung &v, const Druckauftrag &a)
 {
     Dokument d;
@@ -3383,12 +3389,7 @@ Dokument erzeugeInSprache(const Veranstaltung &v, const Druckauftrag &a)
     case Liste::AjsEinzelwertungen: d = ajsEinzelwertungen(v, a); break;
     case Liste::AjsAbweichungen: d = ajsAbweichungsliste(v, a.turnierIndex); break;
     case Liste::Platzabweichungen: d = platzabweichungsliste(v, a.turnierIndex); break;
-    case Liste::CheckinCodes:
-        d = checkinListeMitCodes(v, a.turnierIndex >= 0 && a.turnierIndex < static_cast<int>(v.turniere.size())
-                                        ? v.turniere[static_cast<std::size_t>(a.turnierIndex)].datum.substr(0, 10)
-                                        : std::string(),
-                                 a.sprache);
-        break;
+    case Liste::CheckinCodes: d = checkinListeMitCodes(v, turniertag(v, a.turnierIndex), a.sprache); break;
     case Liste::Startnummern: {
         Startnummernauftrag s;
         s.turnierIndex = a.turnierIndex;
