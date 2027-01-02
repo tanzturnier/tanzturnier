@@ -5,7 +5,7 @@
 #include "kern/ajs.h"
 #include "kern/stammdaten.h"
 #include "kern/zeitplan.h"
-#include "videoausgabe.h"
+#include "videoszene.h"
 
 #include <QtTest>
 

@@ -9,10 +9,10 @@ add_library(systemfarben STATIC fenstergroesse.h fenstergroesse.cpp freiesfenste
 target_include_directories(systemfarben PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(systemfarben PUBLIC flugschreiber Qt6::Widgets)
 
-# Sprache der Oberfläche und Kern-Namen für die Anzeige, auch für die Dialogtests.
+# Sprache der Oberfläche und Kern-Namen für die Anzeige, auch für die Dialogtests. Ohne Widgets; das Menü dazu: sprachmenue.cpp.
 add_library(sprache STATIC sprache.h sprache.cpp anzeigenamen.h anzeigenamen.cpp)
 target_include_directories(sprache PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(sprache PUBLIC kern texte Qt6::Widgets)
+target_link_libraries(sprache PUBLIC kern texte Qt6::Core)
 
 # Texte der Videoeinblendungen mit ihren Flaggen, ohne Zeichnen und Fenster; auch für die Tests.
 add_library(videoszene STATIC videoszene.h videoszene_intern.h videoszene.cpp videoszene_teile.cpp
@@ -44,6 +44,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ${TANZTURNIER_RAHMEN}
     hauptfenster.h
     hauptfenster.cpp
+    sprachmenue.h
+    sprachmenue.cpp
     seiten.h
     seiten.cpp
     paarsperre.h paarsperre.cpp
@@ -324,7 +326,12 @@ add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefl
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten esv netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
-target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand upload online wdsf lizenz updatespiegel esv esvnetz esvattrappe wdsfattrappe netzbetrieb sprache systemfarben videoszene Qt6::Widgets Qt6::PrintSupport http
+# Logik hinter Hauptfenster und Ablaufseite, ohne Oberfläche: testbar ohne Fenster.
+add_library(ablauflogik STATIC regelstandabgleich.h regelstandabgleich.cpp seitensperre.h seitensperre.cpp turnierfilter.h turnierfilter.cpp)
+target_include_directories(ablauflogik PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(ablauflogik PUBLIC kern daten texte sprache Qt6::Core)
+
+target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand upload online wdsf lizenz updatespiegel esv esvnetz esvattrappe wdsfattrappe netzbetrieb ablauflogik sprache systemfarben videoszene Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 if(TARGET Qt6::Multimedia)
     target_link_libraries(tanzturnier PRIVATE Qt6::Multimedia)
@@ -360,6 +367,15 @@ if(BUILD_TESTING)
     add_executable(tst_netzbetrieb tst_netzbetrieb.cpp)
     target_link_libraries(tst_netzbetrieb PRIVATE netzbetrieb Qt6::Test)
     add_test(NAME tst_netzbetrieb COMMAND tst_netzbetrieb)
+    # Logik ohne Oberfläche (ablauflogik); englische Texte liegen in sprache.
+    foreach(t tst_regelstandabgleich tst_seitensperre tst_turnierfilter)
+        add_executable(${t} ${t}.cpp)
+        target_include_directories(${t} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+        target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)
+        target_compile_definitions(${t} PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk"
+            TZ_REVISION8="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision8/wdsf-2027.json")
+        add_test(NAME ${t} COMMAND ${t})
+    endforeach()
     # Auskunft auf der Befehlszeile, auch ohne Bildschirm.
     add_executable(tst_aufruf tst_aufruf.cpp)
     target_link_libraries(tst_aufruf PRIVATE Qt6::Core Qt6::Test)
