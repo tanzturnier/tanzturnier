@@ -214,55 +214,114 @@ QString kategorieIn(const QString &text)
 }
 } // namespace
 
-WdsfArt wdsfArtDesWettbewerbs(const WdsfWettbewerb &w, const Regelwerk &regeln)
-{
-    const QString disziplin = suchtext(w.disziplin), text = suchtext(w.disziplin + QLatin1Char(' ') + nameOhneOrt(w));
-    const auto hat = [&](const char *wort) { return enthaeltWort(text, wort); };
-    const QString kategorie = kategorieIn(text);
-    // Nur, was das Regelwerk führt. Nennt es die Kategorie ohne Geschlecht („Stage Duo“), zählt auch das.
-    const auto art = [&](const QString &name, const QString &turnierart) -> WdsfArt {
-        for (QString n : {name, name.section(QLatin1Char(' '), 0, -2)}) {
-            const bool gekuerzt = n != name;
-            if (gekuerzt && !name.endsWith(QLatin1String("weiblich")) && !name.endsWith(QLatin1String("männlich")) && !name.endsWith(QLatin1String("mix")))
-                break;
-            if (const Wettbewerbsart *a = regeln.wettbewerbsart(ss(n)); a && a->turnierart(ss(turnierart)))
-                return {ss(n), ss(turnierart)};
-        }
-        return {};
-    };
-    const auto mitKategorie = [&](const QString &familie, const QString &turnierart) {
-        return kategorie.isEmpty() ? WdsfArt{} : art(familie + QLatin1Char(' ') + kategorie, turnierart);
-    };
-    const QString paartanz = enthaeltWort(disziplin, "LATIN") ? QStringLiteral("Latein") : enthaeltWort(disziplin, "STANDARD") ? QStringLiteral("Standard")
-                             : hat("LATIN")                   ? QStringLiteral("Latein") : hat("STANDARD")                     ? QStringLiteral("Standard") : QString();
-    const bool caribbean = hat("CARIBBEAN") || hat("SALSA") || hat("BACHATA") || hat("MERENGUE");
-
-    if (hat("SYNCHRO") || hat("SYNCHRONIZED") || hat("SYNCHRONISED"))
-        return mitKategorie(QStringLiteral("Synchro"), paartanz);
-    if (hat("CHOREOGRAPHIC"))
-        return mitKategorie(QStringLiteral("Choreographic"), paartanz);
-    if (hat("TEAM MATCH"))
-        return art(QStringLiteral("Team Match"), paartanz);
-    if (hat("SHOWDANCE") || hat("SHOW DANCE")) {
-        if (caribbean)
-            return kategorie.isEmpty() ? art(QStringLiteral("Caribbean Show Dance"), QStringLiteral("Caribbean Show Dance"))
-                                       : mitKategorie(QStringLiteral("Caribbean Show Dance"), QStringLiteral("Caribbean Show Dance"));
-        if (hat("STREET DANCE SHOW"))
-            return mitKategorie(QStringLiteral("Street"), QStringLiteral("Street Dance Show"));
-        if (!paartanz.isEmpty() && kategorie.isEmpty())
-            return art(QStringLiteral("ShowDance"), paartanz);
-        return mitKategorie(QStringLiteral("Stage Show Dance"), QStringLiteral("Show Dance"));
+namespace {
+// Ein Lauf von wdsfArtDesWettbewerbs(): sucht die Wörter der WDSF in Disziplin und Name, vom Besonderen zum Allgemeinen.
+class Artsuche {
+public:
+    Artsuche(const WdsfWettbewerb &w, const Regelwerk &regeln)
+        : m_w(w), m_regeln(regeln), m_disziplin(suchtext(w.disziplin)), m_text(suchtext(w.disziplin + QLatin1Char(' ') + nameOhneOrt(w))),
+          m_kategorie(kategorieIn(m_text)), m_paartanz(paartanz()),
+          m_caribbean(hat("CARIBBEAN") || hat("SALSA") || hat("BACHATA") || hat("MERENGUE"))
+    {
     }
+    WdsfArt suche() const;
+
+private:
+    bool hat(const char *wort) const { return enthaeltWort(m_text, wort); }
+    QString paartanz() const;
+    WdsfArt art(const QString &name, const QString &turnierart) const;
+    WdsfArt mitKategorie(const QString &familie, const QString &turnierart) const;
+    WdsfArt showDance() const;
+    WdsfArt caribbean() const;
+    std::optional<WdsfArt> street() const;
+    std::optional<WdsfArt> buehne() const;
+    WdsfArt solo() const;
+
+    const WdsfWettbewerb &m_w;
+    const Regelwerk &m_regeln;
+    QString m_disziplin, m_text, m_kategorie, m_paartanz;
+    bool m_caribbean;
+};
+
+QString Artsuche::paartanz() const
+{
+    for (const QString &text : {m_disziplin, m_text})
+        for (const auto &[wdsf, turnierart] : {std::pair("LATIN", "Latein"), std::pair("STANDARD", "Standard")})
+            if (enthaeltWort(text, wdsf))
+                return QLatin1String(turnierart);
+    return {};
+}
+
+// Nur, was das Regelwerk führt. Nennt es die Kategorie ohne Geschlecht („Stage Duo“), zählt auch das.
+WdsfArt Artsuche::art(const QString &name, const QString &turnierart) const
+{
+    QStringList namen{name};
+    if (name.endsWith(QLatin1String("weiblich")) || name.endsWith(QLatin1String("männlich")) || name.endsWith(QLatin1String("mix")))
+        namen << name.section(QLatin1Char(' '), 0, -2);
+    for (const QString &n : std::as_const(namen))
+        if (const Wettbewerbsart *a = m_regeln.wettbewerbsart(ss(n)); a && a->turnierart(ss(turnierart)))
+            return {ss(n), ss(turnierart)};
+    return {};
+}
+
+WdsfArt Artsuche::mitKategorie(const QString &familie, const QString &turnierart) const
+{
+    return m_kategorie.isEmpty() ? WdsfArt{} : art(familie + QLatin1Char(' ') + m_kategorie, turnierart);
+}
+
+WdsfArt Artsuche::suche() const
+{
+    if (hat("SYNCHRO") || hat("SYNCHRONIZED") || hat("SYNCHRONISED"))
+        return mitKategorie(QStringLiteral("Synchro"), m_paartanz);
+    if (hat("CHOREOGRAPHIC"))
+        return mitKategorie(QStringLiteral("Choreographic"), m_paartanz);
+    if (hat("TEAM MATCH"))
+        return art(QStringLiteral("Team Match"), m_paartanz);
+    if (hat("SHOWDANCE") || hat("SHOW DANCE"))
+        return showDance();
     if (hat("RUEDA"))
         return mitKategorie(QStringLiteral("Rueda de Casino"), QStringLiteral("Rueda de Casino"));
     if (hat("CARIBBEAN DANCES"))
         return art(QStringLiteral("Caribbean Dances"), QStringLiteral("Caribbean Dances"));
     if (hat("SHINE"))
         return mitKategorie(QStringLiteral("Caribbean Shine"), hat("BACHATA") ? QStringLiteral("Bachata Shine") : QStringLiteral("Salsa Shine"));
-    if (caribbean) // „SALSA“ allein nennt nicht, ob auf 1 oder auf 2 getanzt wird
-        return !kategorie.isEmpty() ? WdsfArt{}
-                                    : art(QStringLiteral("Caribbean Einzeltanz"), hat("SALSA ON 2") || hat("SALSA TWO") ? QStringLiteral("Salsa on 2") : hat("SALSA ON 1") || hat("SALSA ONE") ? QStringLiteral("Salsa on 1")
-                                                                                 : hat("BACHATA")   ? QStringLiteral("Bachata")    : hat("MERENGUE")   ? QStringLiteral("Merengue") : QString());
+    if (m_caribbean)
+        return caribbean();
+    if (const auto a = street())
+        return *a;
+    if (const auto a = buehne())
+        return *a;
+    if (enthaeltWort(m_disziplin, "SMOOTH") && m_kategorie.isEmpty())
+        return art(QStringLiteral("Einzel"), QStringLiteral("Smooth"));
+    return wdsfSolo(m_w.disziplin) ? solo() : WdsfArt{};
+}
+
+WdsfArt Artsuche::showDance() const
+{
+    const QString caribbean = QStringLiteral("Caribbean Show Dance");
+    if (m_caribbean)
+        return m_kategorie.isEmpty() ? art(caribbean, caribbean) : mitKategorie(caribbean, caribbean);
+    if (hat("STREET DANCE SHOW"))
+        return mitKategorie(QStringLiteral("Street"), QStringLiteral("Street Dance Show"));
+    if (!m_paartanz.isEmpty() && m_kategorie.isEmpty())
+        return art(QStringLiteral("ShowDance"), m_paartanz);
+    return mitKategorie(QStringLiteral("Stage Show Dance"), QStringLiteral("Show Dance"));
+}
+
+// „SALSA“ allein nennt nicht, ob auf 1 oder auf 2 getanzt wird.
+WdsfArt Artsuche::caribbean() const
+{
+    if (!m_kategorie.isEmpty())
+        return {};
+    for (const auto &[wdsf, tanz] : {std::pair("SALSA ON 2", "Salsa on 2"), std::pair("SALSA TWO", "Salsa on 2"), std::pair("SALSA ON 1", "Salsa on 1"),
+                                     std::pair("SALSA ONE", "Salsa on 1"), std::pair("BACHATA", "Bachata"), std::pair("MERENGUE", "Merengue")})
+        if (hat(wdsf))
+            return art(QStringLiteral("Caribbean Einzeltanz"), QLatin1String(tanz));
+    return art(QStringLiteral("Caribbean Einzeltanz"), QString());
+}
+
+std::optional<WdsfArt> Artsuche::street() const
+{
     if (hat("BREAKING"))
         return art(QStringLiteral("Breaking"), QStringLiteral("Breaking"));
     if (hat("DISCO") || hat("DISCO DANCE")) {
@@ -272,12 +331,17 @@ WdsfArt wdsfArtDesWettbewerbs(const WdsfWettbewerb &w, const Regelwerk &regeln)
     if (hat("HIP HOP") || hat("HIPHOP"))
         return hat("FREESTYLE") || hat("BATTLE") || hat("BATTLES") ? art(QStringLiteral("Hip Hop Freestyle"), QStringLiteral("Hip Hop Freestyle"))
                                                                   : mitKategorie(QStringLiteral("Hip Hop Choreography"), QStringLiteral("Hip Hop Choreography"));
+    return std::nullopt;
+}
+
+std::optional<WdsfArt> Artsuche::buehne() const
+{
     if (hat("FLAMENCO") && hat("TRIPLE"))
         return art(QStringLiteral("Flamenco Solo Triple Dance"), QStringLiteral("Flamenco"));
-    if (hat("FLAMENCO") && kategorie.startsWith(QLatin1String("Duo")))
+    if (hat("FLAMENCO") && m_kategorie.startsWith(QLatin1String("Duo")))
         return art(QStringLiteral("Flamenco Duo"), QStringLiteral("Flamenco"));
     for (const auto &disziplinName : {QStringLiteral("Electric Boogie"), QStringLiteral("Techno")}) // Solo und Duo in Heats, eigene Arten
-        if (enthaeltWort(text, qPrintable(disziplinName.toUpper())) && !kategorie.endsWith(QLatin1String("Team")))
+        if (enthaeltWort(m_text, qPrintable(disziplinName.toUpper())) && !m_kategorie.endsWith(QLatin1String("Team")))
             return mitKategorie(disziplinName, disziplinName);
     for (const auto &[wdsf, familie, turnierart] :
          {std::tuple("JAZZ", "Stage", "Jazz"), std::tuple("CONTEMPORARY", "Stage", "Contemporary"), std::tuple("TAP", "Stage", "Tap"),
@@ -286,13 +350,36 @@ WdsfArt wdsfArtDesWettbewerbs(const WdsfWettbewerb &w, const Regelwerk &regeln)
           std::tuple("TECHNO", "Street", "Techno")})
         if (hat(wdsf))
             return mitKategorie(QLatin1String(familie), QLatin1String(turnierart));
-    if (enthaeltWort(disziplin, "SMOOTH") && kategorie.isEmpty())
-        return art(QStringLiteral("Einzel"), QStringLiteral("Smooth"));
-    if (wdsfSolo(w.disziplin)) // nur mit Geschlecht im Namen; Standard, Latein oder ein Tanz daraus
-        for (const auto &[wort, name] : {std::pair("FEMALE", "SoloWeiblich"), std::pair("MALE", "SoloMaennlich")})
-            if (hat(wort))
-                return wdsfDisziplinBekannt(w.disziplin) ? art(QLatin1String(name), wdsfTurnierart(w.disziplin)) : WdsfArt{};
+    return std::nullopt;
+}
+
+// Nur mit Geschlecht im Namen; Standard, Latein oder ein Tanz daraus.
+WdsfArt Artsuche::solo() const
+{
+    if (!wdsfDisziplinBekannt(m_w.disziplin))
+        return {};
+    for (const auto &[wort, name] : {std::pair("FEMALE", "SoloWeiblich"), std::pair("MALE", "SoloMaennlich")})
+        if (hat(wort))
+            return art(QLatin1String(name), wdsfTurnierart(m_w.disziplin));
     return {};
+}
+
+// „MASTER CLASS“ und „RISING STAR“ der Professional Division, sonst die Form der Amateure mit „PD“.
+std::string pdTurnierform(const std::string &form, const WdsfWettbewerb &w, const QString &text, bool risingStar)
+{
+    if (!enthaeltWort(text, "MASTER CLASS"))
+        return risingStar ? "WDSF PD Open Rising Star" : form.starts_with("WDSF ") ? "WDSF PD " + form.substr(5) : form;
+    if (form == "WDSF Open WM" || form == "WDSF WM")
+        return "WDSF PD Open World Championship Master Class";
+    if (form == "WDSF World Cup" || w.art.toUpper().contains(QLatin1String("WORLD CUP")))
+        return "WDSF PD Open World Cup Master Class";
+    return enthaeltWort(suchtext(w.art), "WORLD CHAMPIONSHIP") ? "WDSF PD Open World Championship Master Class" : "WDSF PD Open Master Class";
+}
+} // namespace
+
+WdsfArt wdsfArtDesWettbewerbs(const WdsfWettbewerb &w, const Regelwerk &regeln)
+{
+    return Artsuche(w, regeln).suche();
 }
 
 std::pair<std::string, std::string> wdsfFormUndGruppe(const WdsfWettbewerb &w, const Regelwerk &regeln)
@@ -310,14 +397,7 @@ std::pair<std::string, std::string> wdsfFormUndGruppe(const WdsfWettbewerb &w, c
     const bool risingStar = enthaeltWort(text, "RISING STAR") || enthaeltWort(text, "RISING STARS");
     if (!enthaeltWort(text, "PD") && !enthaeltWort(text, "PROFESSIONAL DIVISION"))
         return {risingStar && form == "WDSF Open" && formGefuehrt("WDSF Open Rising Stars") ? "WDSF Open Rising Stars" : form, gruppe};
-    std::string pd = form.starts_with("WDSF ") ? "WDSF PD " + form.substr(5) : form;
-    if (enthaeltWort(text, "MASTER CLASS"))
-        pd = form == "WDSF Open WM" || form == "WDSF WM"                                   ? "WDSF PD Open World Championship Master Class"
-             : form == "WDSF World Cup" || w.art.toUpper().contains(QLatin1String("WORLD CUP")) ? "WDSF PD Open World Cup Master Class"
-             : enthaeltWort(suchtext(w.art), "WORLD CHAMPIONSHIP")                          ? "WDSF PD Open World Championship Master Class"
-                                                                                           : "WDSF PD Open Master Class";
-    else if (risingStar)
-        pd = "WDSF PD Open Rising Star";
+    const std::string pd = pdTurnierform(form, w, text, risingStar);
     const std::string pdGruppe = gruppe.starts_with("PD ") ? gruppe : "PD " + gruppe;
     // „PD Adult“ gilt auch ohne passende Turnierform nicht für Amateure; nur Unbekanntes bleibt, wie es kam.
     return {formGefuehrt(pd) ? pd : form, gruppeGefuehrt(pdGruppe) ? pdGruppe : gruppe};
