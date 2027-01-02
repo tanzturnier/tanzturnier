@@ -29,6 +29,8 @@
 #include "netzuebernahme.h"
 #include "hauptmenue.h"
 #include "pruefliste.h"
+#include "befundsprung.h"
+#include "seitenbereiche.h"
 #include "sicherungsanzeige.h"
 #include "standardmenues.h"
 #include "turnierfensterliste.h"
@@ -402,7 +404,7 @@ void Hauptfenster::verbindeKontext()
     };
     m_kontext.anzeigebilderGewaehlt = [this] { ladeAnzeigebilderNeu(); };
     m_kontext.geaendert = [this] { bearbeitet(); };
-    m_kontext.eingabeGesperrt = [this](QWidget *w) { return seiteEingabe(w, true); };
+    m_kontext.eingabeGesperrt = [this](QWidget *w) { return m_bereiche && m_bereiche->eingabe(w, true); };
     m_kontext.regelwerkGewechselt = [this] { waehleRegelwerk(); };
     m_kontext.struktur = [this](int turnier) {
         baueNavigation(turnier >= 0 ? Seitenart::Turnier : Seitenart::Veranstaltung, turnier);
@@ -633,25 +635,23 @@ QWidget *Hauptfenster::baueSeitenrahmen()
     auto *seitenLayout = new QVBoxLayout(seitenRahmen);
     seitenLayout->setContentsMargins(0, 0, 0, 0);
     seitenLayout->setSpacing(0);
-    m_seitenHinweis = new QLabel;
-    m_seitenHinweis->setObjectName(QStringLiteral("seitenSperre"));
-    m_seitenHinweis->setWordWrap(true);
-    m_seitenHinweis->hide();
-    seitenLayout->addWidget(m_seitenHinweis);
+    m_bereiche = new Seitenbereiche(fensterzugang(),
+                                    {.stapel = m_stapel,
+                                     .veranstaltung = m_veranstaltungSeite,
+                                     .flaechen = m_flaechen,
+                                     .turniere = m_turniere,
+                                     .turnier = m_turnierSeite,
+                                     .startliste = m_startliste,
+                                     .runden = m_runden,
+                                     .ergebnis = m_ergebnis,
+                                     .uebersicht = m_uebersicht,
+                                     .starter = m_starter},
+                                    [this] { return m_leiste->turnier(); });
+    seitenLayout->addWidget(m_bereiche->baueHinweis());
     seitenLayout->addWidget(m_stapel, 1);
     m_seitenSperre = new Ansichtssperre(m_stapel, this, [this](QWidget *w, bool druecken) {
-        return !m_nurAnsicht && seiteEingabe(w, druecken);
+        return !m_nurAnsicht && m_bereiche->eingabe(w, druecken);
     });
-    // Startliste in der Starterseite („nach Turnieren“): Turnierwechsel gibt die Sperre zurück.
-    {
-        auto wechsel = [this] {
-            m_bereichssperre.verlasse(seitenBereich());
-            aktualisiereSeitenHinweis();
-        };
-        connect(m_starter->turnierWahl(), &QComboBox::currentIndexChanged, this, wechsel, Qt::QueuedConnection);
-        connect(m_starter->knopfAlle(), &QPushButton::clicked, this, wechsel, Qt::QueuedConnection);
-        connect(m_starter->knopfTurniere(), &QPushButton::clicked, this, wechsel, Qt::QueuedConnection);
-    }
     qApp->installEventFilter(m_seitenSperre);
     return seitenRahmen;
 }
@@ -858,7 +858,7 @@ void Hauptfenster::waehleRegelwerk()
 
 void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
 {
-    m_bereichssperre.gibAb();
+    m_bereiche->gibAb();
     m_checkin->schliesse();
     if (m_video) {
         m_video->setzeAusgabeAktiv(false); // gefragt wurde beim Verlassen der Veranstaltung
@@ -911,11 +911,11 @@ void Hauptfenster::bearbeitetAmArbeitsplatz()
         zieheLeisteNach();
         return;
     }
-    if (nb && apBearbeitbar(m_bereichssperre.bereich()) && nb->haeltBereich(m_bereichssperre.bereich())) {
-        if (const auto id = netz::turnierAusBereich(m_bereichssperre.bereich()))
+    if (nb && m_bereiche->haelt()) {
+        if (const auto id = netz::turnierAusBereich(m_bereiche->gehalten()))
             nb->turnierBearbeitet(*id); // Turnierseite/Startliste mit Turniersperre
         else
-            nb->kopfBearbeitet(m_bereichssperre.bereich());
+            nb->kopfBearbeitet(m_bereiche->gehalten());
         m_turnierfenster->ausHauptfenster(); // ein Turnierfenster kann dasselbe Turnier zeigen, es schreibt nach Zeilen
         aktualisiereTitel();
         zieheLeisteNach();
@@ -1108,7 +1108,7 @@ void Hauptfenster::showEvent(QShowEvent *e)
         const int oben = m_rahmen->obererRand();
         if (oben <= 0)
             return;
-        m_seitenHinweis->parentWidget()->setContentsMargins(0, oben, 0, 0);
+        m_bereiche->hinweis()->parentWidget()->setContentsMargins(0, oben, 0, 0);
         m_auswahl->setContentsMargins(0, oben, 0, 0);
     });
 }
@@ -1256,8 +1256,7 @@ void Hauptfenster::ladeSeite(Seitenart art, int turnier)
 {
     // Nach dem Seitenwechsel: verlassene Seite gibt ihre Sperre zurück (2026-12-21).
     const auto seiteGewechselt = qScopeGuard([this] {
-        m_bereichssperre.verlasse(seitenBereich());
-        aktualisiereSeitenHinweis();
+        m_bereiche->seiteGewechselt();
     });
     Seite *seite = nullptr;
     switch (art) {
@@ -1366,6 +1365,8 @@ bool Hauptfenster::nimmFehlendesPaarAuf(int turnierId, int rundenIndex, int star
 }
 void Hauptfenster::gleicheDigiSperrenAb() { m_digis->gleicheSperrenAb(); }
 
+void Hauptfenster::zeigeBefund(const Veranstaltungsbefund &b) { springeZumBefund(*this, b); }
+
 QString Hauptfenster::pfad() const { return m_datei->pfad(); }
 bool Hauptfenster::geaendert() const { return m_datei->geaendert(); }
 bool Hauptfenster::speicherTaktLaeuft() const { return m_datei->taktLaeuft(); }
@@ -1379,7 +1380,7 @@ bool Hauptfenster::verlasseVeranstaltung()
 {
     if (!m_ausgaben->schliesseAb())
         return false;
-    m_bereichssperre.gibAb();
+    m_bereiche->gibAb();
     if (m_nurAnsicht) { // Arbeitsplatz: nichts zu speichern, Verbindung trennen
         if (m_netz)
             m_netz->beenden(false);
@@ -1501,50 +1502,6 @@ Pruefungsfenster *Hauptfenster::zeigePruefung()
     m_pruefung->raise();
     m_pruefung->activateWindow();
     return m_pruefung;
-}
-
-void Hauptfenster::zeigeBefund(const Veranstaltungsbefund &b)
-{
-    const auto &ts = m_veranstaltung.turniere;
-    const auto t = std::ranges::find(ts, b.turnierId, &Turnier::id);
-    const int i = t == ts.end() ? -1 : static_cast<int>(t - ts.begin());
-    if (b.turnierId != 0 && i < 0)
-        return; // inzwischen gelöscht
-    switch (b.stelle) {
-    case Pruefstelle::Veranstaltung: zeigeSeite(Seitenart::Veranstaltung); break;
-    case Pruefstelle::Turnierdaten:
-        zeigeSeite(Seitenart::Turnier, i);
-        m_turnierSeite->zeigeTurnierdaten();
-        break;
-    case Pruefstelle::Wertungsrichter:
-        zeigeSeite(Seitenart::Turnier, i);
-        m_turnierSeite->zeigeWertungsrichter();
-        break;
-    case Pruefstelle::Turnierleitung:
-        zeigeSeite(Seitenart::Turnier, i);
-        m_turnierSeite->zeigeTurnierleitung();
-        break;
-    case Pruefstelle::Startgeld:
-        zeigeSeite(Seitenart::Turnier, i);
-        m_turnierSeite->zeigeStartgeld();
-        break;
-    case Pruefstelle::Startliste: zeigeSeite(Seitenart::Startliste, i); return; // eigenes Fenster
-    case Pruefstelle::Turnierfenster:
-        if (TurnierFenster *f = oeffneTurnierfenster(i))
-            f->waehleReiter(0);
-        return;
-    case Pruefstelle::Starter:
-        zeigeSeite(Seitenart::Starter);
-        m_starter->waehleStarter(b.id);
-        break;
-    case Pruefstelle::Zeitplan:
-        zeigeSeite(Seitenart::Zeitplan);
-        if (b.id)
-            m_zeitplan->zeigePosition(b.id);
-        break;
-    case Pruefstelle::Personalplanung: zeigeSeite(Seitenart::Personalplan); break;
-    }
-    holeNachVorn(this);
 }
 
 void Hauptfenster::oeffne()
@@ -1670,20 +1627,6 @@ void Hauptfenster::merkeDruck(Liste liste, int turnier)
 // Sperrbereiche im Netz (2026-12-21, mehrplatz.md §6/§7)
 // ---------------------------------------------------------------------------
 
-// Am Arbeitsplatz mit Sperre bearbeitbar: Stammdaten, Flächen, Turnierliste,
-// Turnierseite und Startliste (nicht Runden/Ergebnis, nicht das Turnierfenster).
-bool Hauptfenster::apBearbeitbar(const QString &bereich) const
-{
-    if (bereich.isEmpty())
-        return false;
-    if (!netz::turnierAusBereich(bereich))
-        return true;
-    if (bereich != seitenBereich())
-        return m_bereichssperre.bereich() == bereich; // gehaltene Seite (z. B. beim Seitenwechsel)
-    QWidget *s = m_stapel ? m_stapel->currentWidget() : nullptr;
-    return s == m_turnierSeite || s == m_startliste || (s == m_starter && m_starter->nachTurnieren());
-}
-
 bool Hauptfenster::uebernehmeTurnier(const Turnier &t, const QString &von) { return m_netzuebernahme->turnier(t, von); }
 void Hauptfenster::uebernehmeStarter(const Starter &s) { m_netzuebernahme->starter(s); }
 QStringList Hauptfenster::uebernehmeTeam(const Starter &team, const Teamaenderung &a) { return m_netzuebernahme->team(team, a); }
@@ -1724,103 +1667,12 @@ Netzbetrieb *Hauptfenster::aktiverNetzbetrieb() const
     return nb->modus() == Netzbetrieb::Modus::Aus ? nullptr : nb;
 }
 
-QString Hauptfenster::seitenBereich() const
-{
-    if (zeigtAuswahl() || !m_stapel)
-        return {};
-    QWidget *s = m_stapel->currentWidget();
-    if (s == m_veranstaltungSeite)
-        return kSperreVeranstaltung;
-    if (s == m_flaechen)
-        return kSperreFlaechen;
-    if (s == m_turniere)
-        return kSperreTurniere;
-    if (s == m_starter && m_starter->nachTurnieren()) { // eingebettete Startliste
-        const int i = m_starter->turnierWahl()->currentIndex();
-        if (i >= 0 && i < static_cast<int>(m_veranstaltung.turniere.size()))
-            return netz::turnierSperrbereich(m_veranstaltung.turniere[static_cast<size_t>(i)].id);
-        return {};
-    }
-    if (s == m_turnierSeite || s == m_startliste || s == m_runden || s == m_ergebnis) {
-        const int i = m_leiste->turnier();
-        if (i >= 0 && i < static_cast<int>(m_veranstaltung.turniere.size()))
-            return netz::turnierSperrbereich(m_veranstaltung.turniere[static_cast<size_t>(i)].id);
-    }
-    return {}; // Starter, Wertungsrichter, Offizielle, Panels, Zusatzansichten: ohne Sperre
-}
-
-bool Hauptfenster::seiteEingabe(QWidget *w, bool anfordern)
-{
-    Netzbetrieb *nb = aktiverNetzbetrieb();
-    QString b = nb ? seitenBereich() : QString();
-    if (m_stapel && m_stapel->currentWidget() == m_starter) {
-        // Starterseite: Ansicht umschalten, Suche und Auswahl sind frei; gesperrt wird nur die
-        // eingebettete Startliste („nach Turnieren“), der Rest bleibt ohne Sperre.
-        auto in = [w](QWidget *x) { return x && w && (w == x || x->isAncestorOf(w)); };
-        if (in(m_starter->turnierWahl()) || in(m_starter->knopfAlle()) || in(m_starter->knopfTurniere())
-            || in(m_starter->filterleiste()))
-            return false;
-        if (!in(m_starter->startliste()))
-            b.clear();
-    }
-    if (m_stapel && m_stapel->currentWidget() == m_uebersicht)
-        return false; // nur Anzeige und Wege zu anderen Seiten
-    if (nb && nb->abgeloest()) { // Ein anderer Rechner ist jetzt Hauptrechner: zwei Fassungen liefen auseinander
-        if (anfordern)
-            statusBar()->showMessage(tr("Nur Ansicht: Ein anderer Rechner ist jetzt Hauptrechner."), 8000);
-        return true;
-    }
-    return m_bereichssperre.eingabe(seitenlage(nb, b), anfordern);
-}
-
-Seitenlage Hauptfenster::seitenlage(const Netzbetrieb *nb, const QString &bereich) const
-{
-    return {.bereich = bereich,
-            .nurAnsicht = m_nurAnsicht,
-            .arbeitsplatz = nb && nb->modus() == Netzbetrieb::Modus::Arbeitsplatz,
-            .bearbeitbar = apBearbeitbar(bereich),
-            .abgeloest = nb && nb->abgeloest()};
-}
-
-Seitensperre::Wege Hauptfenster::sperrwege()
-{
-    return {
-        .haelt = [this](const QString &b) {
-            const Netzbetrieb *nb = aktiverNetzbetrieb();
-            return nb && nb->haeltBereich(b);
-        },
-        .anfordern = [this](const QString &b) {
-            if (Netzbetrieb *nb = aktiverNetzbetrieb())
-                nb->bereichAnfordern(b); // Antwort über seitenBereichBeantwortet (am Hauptrechner sofort)
-        },
-        .freigeben = [this](const QString &b) {
-            if (Netzbetrieb *nb = aktiverNetzbetrieb())
-                nb->bereichFreigeben(b);
-        },
-        .hinweisGeaendert = [this] { aktualisiereSeitenHinweis(); },
-    };
-}
-
+QString Hauptfenster::seitenBereich() const { return m_bereiche->gezeigt(); }
+QLabel *Hauptfenster::seitenHinweis() const { return m_bereiche->hinweis(); }
+void Hauptfenster::aktualisiereSeitenHinweis() { m_bereiche->aktualisiereHinweis(); }
 void Hauptfenster::seitenBereichBeantwortet(const QString &bereich, bool erteilt, const QString &bei, bool melden)
 {
-    if (!m_bereichssperre.beantwortet(bereich, erteilt))
-        return;
-    if (!erteilt && melden)
-        statusBar()->showMessage(Seitensperre::ablehnung(sperrbereichName(m_veranstaltung, bereich), bei), 8000);
-    aktualisiereSeitenHinweis();
-}
-
-void Hauptfenster::aktualisiereSeitenHinweis()
-{
-    if (!m_seitenHinweis)
-        return;
-    const Netzbetrieb *nb = aktiverNetzbetrieb();
-    const QString b = nb ? seitenBereich() : QString();
-    const Seitenhinweis h = m_bereichssperre.hinweis(seitenlage(nb, b), b.isEmpty() ? QString() : sperrbereichName(m_veranstaltung, b),
-                                                   b.isEmpty() ? QString() : nb->bereichBei(b));
-    m_seitenHinweis->setText(h.text);
-    setzeBandrolle(m_seitenHinweis, h.fremd ? Farbrolle::Wartet : Farbrolle::Hinweis, h.fremd, 20);
-    m_seitenHinweis->setVisible(!h.text.isEmpty());
+    m_bereiche->beantwortet(bereich, erteilt, bei, melden);
 }
 
 void Hauptfenster::abloesungGeaendert()
@@ -1901,7 +1753,7 @@ bool Hauptfenster::setzeNurAnsicht(bool an)
         });
         if (!m_ansichtsSperre) {
             m_ansichtsSperre = new Ansichtssperre(m_stapel, this, [this](QWidget *w, bool druecken) {
-                return seiteEingabe(w, druecken); // gehaltener Kopf-Ausschnitt ist bearbeitbar (2026-12-21)
+                return m_bereiche->eingabe(w, druecken); // gehaltener Kopf-Ausschnitt ist bearbeitbar (2026-12-21)
             });
             qApp->installEventFilter(m_ansichtsSperre);
         }
@@ -1984,7 +1836,7 @@ void Hauptfenster::uebernehmeNetzstand(const Veranstaltung &empfangen)
     // Gehaltener Kopf-Ausschnitt (2026-12-21): eigene Eingaben bleiben, der
     // Rest kommt vom Hauptrechner; die bearbeitete Seite wird nicht neu gebaut.
     Netzbetrieb *nb = aktiverNetzbetrieb();
-    const bool haelt = nb && apBearbeitbar(m_bereichssperre.bereich()) && nb->haeltBereich(m_bereichssperre.bereich()) && !zeigtAuswahl();
+    const bool haelt = m_bereiche->haelt() && !zeigtAuswahl();
     // Ebenso Turniere, die hier in einem Fenster geführt werden (oder deren Fenster zu ist, der Stand aber noch unterwegs).
     std::optional<Veranstaltung> gemischt = nb && !zeigtAuswahl() && (haelt || nb->fuehrtTurniere()) ? nb->mitEmpfangenemKopf(m_veranstaltung) : std::nullopt;
     const Veranstaltung &v = gemischt ? *gemischt : empfangen;

@@ -63,6 +63,7 @@ struct Sicherungsergebnis;
 class Ausgaben;
 class Checkinbetrieb;
 class Digianbindung;
+class Seitenbereiche;
 class Hauptmenue;
 class Turnierfensterliste;
 class Seitenleiste;
@@ -247,7 +248,7 @@ public:
     void aktualisiereSeitenHinweis();
     // Antwort auf die Anforderung der Seite (NetzAnbindung); melden = Statuszeile.
     void seitenBereichBeantwortet(const QString &bereich, bool erteilt, const QString &bei, bool melden = true);
-    QLabel *seitenHinweis() const { return m_seitenHinweis; }
+    QLabel *seitenHinweis() const;
     // Hauptrechner: Kopf-Ausschnitt eines Sperrinhabers übernehmen, speichern
     // und verteilen. false mit Grund, wenn er nicht anwendbar war.
     // Hauptrechner: Turnier eines Sperrinhabers (Turnierseite/Startliste am
@@ -383,17 +384,12 @@ private:
     // Sperrbereiche (2026-12-21): Anfordern bei der ersten Eingabe auf der
     // Seite, Freigeben beim Verlassen der Seite/Veranstaltung.
     QObject *m_seitenSperre = nullptr;
-    QLabel *m_seitenHinweis = nullptr;
     Netzbetrieb *aktiverNetzbetrieb() const;
-    bool apBearbeitbar(const QString &bereich) const;
-    bool seiteEingabe(QWidget *w, bool anfordern); // true = Eingabe schlucken
-    Seitenlage seitenlage(const Netzbetrieb *nb, const QString &bereich) const;
-    Seitensperre::Wege sperrwege();
-    Seitensperre m_bereichssperre{sperrwege()};
 
     Verbandsaktionen *m_verband = nullptr;
     Druckwege *m_druck = nullptr;
     Ausgaben *m_ausgaben = nullptr;
+    Seitenbereiche *m_bereiche = nullptr;
     Hauptmenue *m_menue = nullptr;
     Turnierfensterliste *m_turnierfenster = nullptr;
     Digianbindung *m_digis = nullptr;

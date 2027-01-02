@@ -65,7 +65,7 @@ bool Netzuebernahme::turnier(const Turnier &t, const QString &von)
     auto it = std::ranges::find(m_f.v.turniere, t.id, &Turnier::id);
     if (it == m_f.v.turniere.end()) {
         m_f.melde(Texte::tr("Turnier-Änderung von „%1“ nicht übernommen: Turnier gibt es nicht mehr.").arg(von),
-                                 10000);
+                  10000);
         return false;
     }
     m_f.kontext.server->digi().pruefeHandaenderungen(m_f.v, anmeldename()); // eigene Eingaben aus dem laufenden Takt
@@ -82,8 +82,8 @@ bool Netzuebernahme::turnier(const Turnier &t, const QString &von)
         m_f.kontext.rundeAbgeschlossen(t.id);
     m_f.speichereSofort();
     m_f.melde(Texte::tr("%1: Änderung von „%2“ übernommen")
-                                 .arg(sperrbereichName(m_f.v, netz::turnierSperrbereich(t.id)), von),
-                             6000);
+                  .arg(sperrbereichName(m_f.v, netz::turnierSperrbereich(t.id)), von),
+              6000);
     return true;
 }
 
@@ -156,7 +156,7 @@ bool Netzuebernahme::kopfteil(const QString &bereich, const QJsonObject &teil, c
     m_f.kontext.geaendert(); // verteilt den Kopf an alle Arbeitsplätze
     m_f.speichereSofort();
     m_f.melde(Texte::tr("%1: Änderung von „%2“ übernommen").arg(sperrbereichName(m_f.v, bereich), von),
-                             6000);
+              6000);
     return true;
 }
 
