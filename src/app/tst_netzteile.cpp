@@ -300,10 +300,10 @@ void TestNetzteile::ampelUndStatusHauptrechner()
     Netzlage l = alsHauptrechner();
     QCOMPARE(ampelVon(l), netz::Ampelfarbe::Gruen);
     l.arbeitsplaetze->append({QStringLiteral("a"), QStringLiteral("Kasse"), {}});
-    l.sperren = {sperre(1, QStringLiteral("a")), sperre(0, QStringLiteral("a"), kSperreFlaechen), sperre(2, QStringLiteral("ich"))};
+    l.sperren = {sperre(1, QStringLiteral("a")), sperre(3, QStringLiteral("a")), sperre(0, QStringLiteral("a"), kSperreFlaechen), sperre(2, QStringLiteral("ich"))};
     const QString t = statusText(l);
     QVERIFY2(t.startsWith(QStringLiteral("Hauptrechner · Pokal · 1 Arbeitsplatz")), qPrintable(t));
-    QVERIFY2(t.contains(QStringLiteral("1 Turnier(e) an Arbeitsplätzen")) && t.contains(QStringLiteral("1 Stammdatenbereich(e)")), qPrintable(t));
+    QVERIFY2(t.contains(QStringLiteral("2 Turnier(e) an Arbeitsplätzen")) && t.contains(QStringLiteral("1 Stammdatenbereich(e)")), qPrintable(t));
 
     Netzlage zwei = l;
     zwei.imNetz << hauptrechner(QStringLiteral("anderer"), 6);
