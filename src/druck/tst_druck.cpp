@@ -1491,6 +1491,49 @@ private slots:
         QCOMPARE(start().spalten.last().titel, QStringLiteral("Nation"));
         QCOMPARE(start().zeilen[2].zellen.last(), QStringLiteral("AUT"));
         QCOMPARE(erzeuge(w, {Liste::KorrigierteStartliste, 0, -1}).abschnitte[0].zeilen[3].zellen.last(), QStringLiteral("SUI"));
+        // R4-WC-2 (Prüfrunde 4, 2027-01-01): Diese Listen nannten den Verein und den leeren LTV, aber kein Land.
+        {
+            Veranstaltung x = w;
+            x.turniere.resize(1);
+            x.funktionaere[0].verein = {"", "", "DEN"};
+            x.wertungsrichter[1].verein = {"", "", "AUT"};
+            const auto hat = [](const Dokument &d, const QString &wer, const QString &land) {
+                for (const Abschnitt &a : d.abschnitte)
+                    for (const Zeile &z : a.zeilen)
+                        if (const QString alles = z.zellen.join(u'|'); alles.contains(wer))
+                            return alles.contains(land);
+                return false;
+            };
+            for (Starter &s : x.starter)
+                if (s.partner.nachname == "Fehlt")
+                    s.verein = {"", "", "ROU"};
+            QVERIFY(hat(erzeuge(x, {Liste::KorrigierteStartliste, 0, -1}), QStringLiteral("Fehlt"), QStringLiteral("ROU")));
+            QVERIFY(hat(erzeuge(x, {Liste::Qualifikationsuebersicht, 0, -1}), QStringLiteral("Muster2"), QStringLiteral("AUT")));
+            for (const auto &[l, wer, land] : {std::tuple{Liste::Offizielle, QStringLiteral("Tom Leiter"), QStringLiteral("DEN")},
+                                              {Liste::WertungsrichterPanels, QStringLiteral("Richterin B"), QStringLiteral("AUT")},
+                                              {Liste::GesamteStartliste, QStringLiteral("Muster2"), QStringLiteral("AUT")}}) {
+                const Dokument d = erzeuge(x, {l, -1, -1});
+                QVERIFY2(hat(d, wer, land), qPrintable(listenName(l)));
+                QStringList titel;
+                for (const Spalte &s : d.abschnitte[0].spalten)
+                    titel << s.titel;
+                QVERIFY2(titel.contains(QStringLiteral("Nation")) && !titel.contains(QStringLiteral("LTV")), qPrintable(titel.join(u'|')));
+                // Gemischte Veranstaltung: beides. Nur DTV: wie bisher der LTV.
+                titel.clear();
+                Veranstaltung gemischt = w;
+                gemischt.turniere.push_back(mitRunden().turniere[0]);
+                gemischt.turniere.back().id = 99;
+                const Dokument dg = erzeuge(gemischt, {l, -1, -1});
+                for (const Spalte &s : dg.abschnitte[0].spalten)
+                    titel << s.titel;
+                QVERIFY2(titel.contains(QStringLiteral("Nation")) && titel.contains(QStringLiteral("LTV")), qPrintable(titel.join(u'|')));
+                titel.clear();
+                const Dokument dd = erzeuge(mitRunden(), {l, -1, -1});
+                for (const Spalte &s : dd.abschnitte[0].spalten)
+                    titel << s.titel;
+                QVERIFY2(!titel.contains(QStringLiteral("Nation")) && titel.contains(QStringLiteral("LTV")), qPrintable(titel.join(u'|')));
+            }
+        }
         const QString q = texte(erzeuge(w, {Liste::QualifiziertePaare, 0, 0})).join(u'|');
         QVERIFY2(q.contains(QStringLiteral("Verein 2, AUT")), qPrintable(q));
         // Prüfrunde 2026-12-31, WC-2: Bericht und Deckblatt nannten zu den Wertungsrichtern kein Land, das Deckblatt den LTV.
@@ -2282,6 +2325,36 @@ private slots:
             const QDir ziel(qEnvironmentVariable("TZ_DRUCK_BEISPIEL", dir.path()));
             ziel.mkpath(QStringLiteral("alle-listen"));
             speicherePdf(d, ziel.filePath(QStringLiteral("alle-listen/lang-") + d.kennung + QStringLiteral(".pdf")));
+        }
+    }
+
+    // R4-MT-1 (Prüfrunde 4, 2027-01-01): Die große Schrift der Moderationslisten kürzte Landesverband und Nation („T…“ für TBW).
+    void moderationMitNationUngekuerzt()
+    {
+        Veranstaltung w = mitRunden();
+        const char *ltv[] = {"TBW", "TNW", "HATV", "HTV", "LTVB", "NTV"};
+        for (std::size_t i = 0; i < w.starter.size(); ++i) {
+            Starter &s = w.starter[i];
+            s.partner.vorname = "Thomas";
+            s.partner.nachname = "Beispiel";
+            s.partnerin.vorname = "Julia";
+            s.partnerin.nachname = "Probemann";
+            s.verein = {"TC Rot-Weiß Beispielhausen", ltv[i % 6], i % 6 == 2 ? "AUT" : "GER"};
+        }
+        for (const bool vermerk : {false, true}) {
+            if (vermerk)
+                w.turniere[0].meldungen[1].sonderstart = Sonderstart::MittanzenderSieger;
+            for (const Druckauftrag &a : {Druckauftrag{Liste::Siegerehrungsliste, 0, -1}, Druckauftrag{Liste::Vorstellungsliste, 0, 1}}) {
+                const Dokument d = erzeuge(w, a);
+                QVERIFY(d.grosseSchrift);
+                const QString text = texte(d).join(u'|');
+                QVERIFY(text.contains(QStringLiteral("HATV")) && text.contains(QStringLiteral("AUT")));
+                QPdfWriter pdf(dir.filePath(QStringLiteral("moderation-gross.pdf")));
+                Druckstatistik st;
+                QVERIFY(drucke(d, pdf, &st) > 0);
+                QVERIFY2(st.gekuerzteTexte == 0 && st.gekuerzteZahlen == 0,
+                         qPrintable(QStringLiteral("%1, Vermerk %2: %3 gekürzt").arg(listenName(a.liste)).arg(vermerk).arg(st.gekuerzteTexte + st.gekuerzteZahlen)));
+            }
         }
     }
 
@@ -3378,6 +3451,21 @@ private slots:
         QVERIFY(tag && tag->zeilen.size() == 1);
         QCOMPARE(tag->zeilen[0].zellen[4], QStringLiteral("30,00 €"));
         QVERIFY(abschnittMit(d, QStringLiteral("Einnahmen je Kasse")));
+        // Prüfrunde 4, R4-TQ-4 und R4-KW-2: je Zahlart eine Spalte, die Überweisung bar erstattet
+        Veranstaltung bar = mitStartgeld();
+        bar.zahlungen.back().art = Zahlart::Bar;
+        bar.zahlungen.back().zeitpunkt = "2026-12-20T09:45:00";
+        const Dokument db = startgeldabrechnung(bar);
+        QCOMPARE(abschnittMit(db, QStringLiteral("Einnahmen je Tag"))->zeilen[0].zellen,
+                 QStringList({"19.12.2026", "30,00 €", "5,00 €", "0,00 €", "35,00 €"}));
+        QCOMPARE(abschnittMit(db, QStringLiteral("Einnahmen je Tag"))->zeilen[1].zellen,
+                 QStringList({"20.12.2026", "−5,00 €", "0,00 €", "0,00 €", "−5,00 €"}));
+        QCOMPARE(abschnittMit(db, QStringLiteral("Einnahmen je Kasse"))->zeilen[0].zellen,
+                 QStringList({"PC-1 (anna)", "30,00 €", "5,00 €", "0,00 €", "35,00 €"}));
+        QCOMPARE(abschnittMit(db, QStringLiteral("Einnahmen je Kasse"))->zeilen[1].zellen,
+                 QStringList({"PC-2 (ben)", "−5,00 €", "0,00 €", "0,00 €", "−5,00 €"}));
+        QCOMPARE(abschnittMit(db, QStringLiteral("Kasse nach Zahlart"))->zeilen[0].zellen[1], QStringLiteral("25,00 €"));
+        QVERIFY(abschnittMit(db, QStringLiteral("Kasse nach Zahlart"))->hinweise.isEmpty()); // „bei der Zahlart der Zahlung abgezogen“ gilt nicht mehr
         const Abschnitt *verein = abschnittMit(d, QStringLiteral("Je Verein"));
         QVERIFY(verein && !verein->zeilen.isEmpty());
         // Offene: alle außer Nr. 101; Überzahlungen: Nr. 101
@@ -3842,6 +3930,23 @@ private slots:
         QCOMPARE(aus.abschnitte[0].spalten.last().titel, QStringLiteral("Platz eigene Gruppe"));
         QCOMPARE(aus.abschnitte[0].zeilen[1].zellen[1], QStringLiteral("107"));
         QCOMPARE(aus.abschnitte[0].zeilen[1].zellen.last(), QStringLiteral("4.–5."));
+        // R4-DTV-Z-01 (Prüfrunde 4, 2027-01-01): Der Aushang nennt dieselbe Zahl geschlagener Paare wie das Teilergebnis.
+        const auto spalte = [](const Abschnitt &a, const QString &titel) {
+            for (qsizetype i = 0; i < a.spalten.size(); ++i)
+                if (a.spalten[i].titel == titel)
+                    return i;
+            return qsizetype(-1);
+        };
+        QMap<QString, QString> geschlagen;
+        for (const Abschnitt &a : deF.abschnitte)
+            if (a.ueberschrift.startsWith(QStringLiteral("Teilergebnis")) && spalte(a, QStringLiteral("Nr.")) >= 0)
+                for (const Zeile &z : a.zeilen)
+                    geschlagen[z.zellen[spalte(a, QStringLiteral("Nr."))]] = z.zellen.last();
+        const qsizetype nrSpalte = spalte(aus.abschnitte[0], QStringLiteral("Nr.")), geschl = spalte(aus.abschnitte[0], QStringLiteral("Geschl."));
+        QVERIFY(nrSpalte >= 0 && geschl >= 0 && !aus.abschnitte[0].zeilen.isEmpty());
+        for (const Zeile &z : aus.abschnitte[0].zeilen)
+            QVERIFY2(geschlagen.contains(z.zellen[nrSpalte]) && z.zellen[geschl] == geschlagen[z.zellen[nrSpalte]],
+                     qPrintable(QStringLiteral("Nr. %1: Aushang %2, Teilergebnis %3").arg(z.zellen[nrSpalte], z.zellen[geschl], geschlagen.value(z.zellen[nrSpalte]))));
         const QString textF = ::textabzug(deF), textP = ::textabzug(deP);
         QVERIFY(textF.contains(QStringLiteral("Teilergebnis Hgr D Standard")));
         QVERIFY(textF.contains(QStringLiteral("Teilergebnis Hgr II D Standard")));

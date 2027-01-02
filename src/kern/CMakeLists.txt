@@ -41,6 +41,7 @@ add_library(kern STATIC
     formation.h formation.cpp
     partnerlosung.h partnerlosung.cpp
     ligatabelle.h ligatabelle.cpp
+    serienwertung.h serienwertung.cpp
     solofinale.h solofinale.cpp
     punktzettel.h punktzettel.cpp
     digivergleich.h digivergleich.cpp

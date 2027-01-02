@@ -2137,6 +2137,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation> (dropped out)</translation>
     </message>
     <message>
+        <source>Es wurde nur ein Teil geschrieben.</source>
+        <translation>Only part of it was written.</translation>
+    </message>
+    <message>
         <source>%1 von %2 Tänzen</source>
         <translation>%1 of %2 dances</translation>
     </message>
@@ -8536,6 +8540,62 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <source>Nachmeldung von Nr. %1 am Check-in zurückgenommen.</source>
         <translation>Late entry of no. %1 withdrawn at check-in.</translation>
     </message>
+    <message>
+        <source>Das Turnier wurde mit einem anderen gemeinsam getanzt. Bitte von Hand ergänzen.</source>
+        <translation>The competition was danced together with another. Please enter it by hand.</translation>
+    </message>
+    <message>
+        <source>Ein Abschlussturnier steht schon in der Wertung: %1.</source>
+        <translation>The standings already have a final event: %1.</translation>
+    </message>
+    <message>
+        <source>%1 gehört zu einer anderen Serie (%2 statt %3).</source>
+        <translation>%1 belongs to another series (%2 instead of %3).</translation>
+    </message>
+    <message>
+        <source>Dieses Paar gibt es nicht mehr.</source>
+        <translation>This couple no longer exists.</translation>
+    </message>
+    <message>
+        <source>Bitte den Platz als ganze Zahl eingeben, bei Platzgleichheit den besseren, „D“ für disqualifiziert.</source>
+        <translation>Please enter the place as a whole number, the better one if tied, “D” for disqualified.</translation>
+    </message>
+    <message>
+        <source>Zwischenstand: %1 von %2 Qualifikationsturnieren. Es zählen die besten %3.</source>
+        <translation>Interim standings: %1 of %2 qualifying competitions. The best %3 count.</translation>
+    </message>
+    <message>
+        <source>%1 Qualifikationsturniere in der Liste, vorgesehen sind %2. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.</source>
+        <translation>%1 qualifying competitions in the list, %2 planned. Please check the number: it determines how many results count.</translation>
+    </message>
+    <message>
+        <source>Alle %1 Qualifikationsturniere sind da, es zählen die besten %2. Das Abschlussturnier fehlt noch.</source>
+        <translation>All %1 qualifying competitions are in, the best %2 count. The final event is still missing.</translation>
+    </message>
+    <message>
+        <source>Das Abschlussturnier %1 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.</source>
+        <translation>The final event %1 is earlier than a qualifying competition. Please check that the right competition counts double.</translation>
+    </message>
+    <message>
+        <source>Die Turniere stammen aus mehreren Jahren.</source>
+        <translation>The competitions are from several years.</translation>
+    </message>
+    <message>
+        <source>%1 steht zweimal in der Wertung. Bitte die Zuordnung prüfen.</source>
+        <translation>%1 appears twice in the standings. Please check the assignment.</translation>
+    </message>
+    <message>
+        <source>Platz 1 ist geteilt (%1 Punkte). Die TSO nennt dafür keine Entscheidung.</source>
+        <translation>1st place is tied (%1 points). The TSO gives no tie-break.</translation>
+    </message>
+    <message>
+        <source>Seriensieger: %1 mit %2 Punkten.</source>
+        <translation>Series winner: %1 with %2 points.</translation>
+    </message>
+    <message>
+        <source>Das ist keine gespeicherte Serienwertung.</source>
+        <translation>This is not a saved series standings file.</translation>
+    </message>
 </context>
 <context>
     <name>QObject</name>
@@ -14145,6 +14205,22 @@ Really change?</translation>
         <translation>The partners no longer match those competing, please draw again.</translation>
     </message>
     <message>
+        <source>Die Startfolge dieser Runde ist schon festgelegt. Sie entfällt und muss neu gelost werden; bereits gedruckte Zettel und Listen werden ungültig.
+
+Wirklich ändern?</source>
+        <translation>The starting order of this round has already been set. It will be discarded and must be drawn again; sheets and lists already printed become invalid.
+
+Really change?</translation>
+    </message>
+    <message>
+        <source>Ihre Wahl der Tanzfolge und der Solotänze entfällt, es gilt wieder die Vorgabe.
+
+Wirklich ändern?</source>
+        <translation>Your choice of dance order and solo dances will be discarded, and the default applies again.
+
+Really change?</translation>
+    </message>
+    <message>
         <source>Für diese Runde liegen schon Wertungen vor. Die Partner bleiben, wie sie sind.</source>
         <translation>There are already marks for this round. The partners stay as they are.</translation>
     </message>
@@ -14187,6 +14263,10 @@ Really draw again?</translation>
     <message>
         <source>steht Nr. %1 auf dem Papier in der zuletzt getippten Zeile? Es gibt Zettel mit und ohne Nr. %2 (F8 fragt neu)</source>
         <translation>is No. %1 on the line of the paper typed last? There are sheets with and without No. %2 (F8 asks again)</translation>
+    </message>
+    <message>
+        <source>Bei absoluter Wertung steht das im Fenster der Erfassung: mit „‹ Zurück“ zum Schritt „Wertungen erfassen“, dort „Rückzug / Disqualifikation …“.</source>
+        <translation>With absolute judging this is in the entry window: use “‹ Back” to go to the step “Enter marks”, then “Withdrawal / disqualification …”.</translation>
     </message>
     <message>
         <source>Kreuze umsetzen: %1</source>
@@ -14706,6 +14786,14 @@ Has this round already been danced? If so, you go on to the marks without a draw
     <message>
         <source>Übersicht aller Abläufe</source>
         <translation>Overview of all procedures</translation>
+    </message>
+    <message>
+        <source>%1 Cup</source>
+        <translation>%1 Cup</translation>
+    </message>
+    <message>
+        <source>gewöhnliche Runden</source>
+        <translation>usual rounds</translation>
     </message>
     <message>
         <source>Wettbewerbsart / Runde</source>
@@ -16176,6 +16264,10 @@ For experts: Tanzturnier adds the entry “tanzturnier” to %1 and makes a copy
         <translation>As of %1</translation>
     </message>
     <message>
+        <source>Ihr Zeitpunkt liegt in der Zukunft: Die Uhr dieses Rechners ging beim Sichern vermutlich vor. Andere lesbare Sicherungen gibt es nicht.</source>
+        <translation>Its time is in the future: the clock of this computer was probably fast when the backup was made. There are no other readable backups.</translation>
+    </message>
+    <message>
         <source>Neue Veranstaltung</source>
         <translation>New event</translation>
     </message>
@@ -16679,6 +16771,10 @@ The program sends nothing from a test event to the ESV or the WDSF. An active we
     <message>
         <source>–</source>
         <translation>–</translation>
+    </message>
+    <message>
+        <source>„Nur offene“ blendet hier aus, wer schon eingecheckt oder als fehlend vermerkt ist (%1). Zum Anzeigen den Haken entfernen.</source>
+        <translation>“Open only” hides those already checked in or marked as missing (%1). Clear the checkbox to show them.</translation>
     </message>
     <message>
         <source>Nachname (Teil), Kennbuchstabe oder gescannter Code – Pfeil runter zu den Treffern, Eingabe öffnet</source>
@@ -19505,6 +19601,14 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <translation>The entries are not yet final. The final list is available on the day before the competition at the earliest.</translation>
     </message>
     <message>
+        <source>%1: Die hier gewählte Aufstellung bleibt, sie weicht von der ESV ab; bitte unter „Aufstellungen …“ prüfen.</source>
+        <translation>%1: The line-up chosen here is kept, it differs from ESV; please check it under “Line-ups …”.</translation>
+    </message>
+    <message>
+        <source>%1: bei der ESV zu %2 umgemeldet.</source>
+        <translation>%1: entry moved to %2 in ESV.</translation>
+    </message>
+    <message>
         <source>Lade die Veranstaltungen von der ESV …</source>
         <translation>Loading events from the ESV …</translation>
     </message>
@@ -21469,6 +21573,10 @@ If two computers work on the same file, entries will be lost. Open anyway?</tran
         <source>&lt;h3&gt;Ablauf eines Turniers&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Vorbereitung&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Veranstaltung anlegen oder wählen (Datei → Veranstaltung wechseln). Gespeichert wird automatisch.&lt;/li&gt;&lt;li&gt;Seite &lt;i&gt;Veranstaltung&lt;/i&gt;: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.&lt;/li&gt;&lt;li&gt;Turniere anlegen (Turnier → Neues Turnier oder Seite &lt;i&gt;Turniere&lt;/i&gt;) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und Wertungspanels erfassen.&lt;/li&gt;&lt;li&gt;Startgeld für mehrere Turniere auf einmal: Turnier → Startgelder festlegen.&lt;/li&gt;&lt;li&gt;Starter melden: Seite &lt;i&gt;Starter&lt;/i&gt; oder im Turnier auf dem Reiter &lt;i&gt;Startliste&lt;/i&gt;.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Am Turniertag&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Turnier → Check-in): Paare als anwesend vermerken.&lt;/li&gt;&lt;li&gt;Turnier öffnen: Doppelklick auf das Turnier in der Liste links (ein einfacher Klick zeigt die Turnierdaten). Das Zeichen vor dem Namen zeigt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, ⊘ ausgefallen.&lt;/li&gt;&lt;li&gt;Im Turnierfenster führt der Kasten &lt;i&gt;Nächster Schritt&lt;/i&gt; durch die Runden: Auslosung, Wertungszettel erfassen (oder digitale Wertung), Runde auswerten, nächste Runde.&lt;/li&gt;&lt;li&gt;Fehlt etwas, nennt der Kasten, was fehlt und wie es sich beheben lässt.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Abschluss&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Ergebnis prüfen (Reiter &lt;i&gt;Ergebnis&lt;/i&gt;) und Listen drucken – jeder Druck zeigt zuerst eine Vorschau.&lt;/li&gt;&lt;li&gt;Beschlussaufsteiger einer Landesmeisterschaft: nach der Endrunde im Turnierfenster unten &lt;i&gt;Aufstieg durch Beschluss …&lt;/i&gt;, vor der ESV-Ergebnisdatei.&lt;/li&gt;&lt;li&gt;ESV-Ergebnisdatei speichern (Menü Turnier) und bei Bedarf Ergebnisse als Webseiten exportieren.&lt;/li&gt;&lt;li&gt;Sicherungen entstehen von selbst; Datei → Sicherungen zeigt sie.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Mehrere Rechner&lt;/b&gt;: Menü Netzwerk. Weitere Rechner verbinden sich als Arbeitsplatz und zeigen den Stand des Hauptrechners.&lt;/p&gt;</source>
         <translation>&lt;h3&gt;Running a competition&lt;/h3&gt;&lt;p&gt;&lt;b&gt;Preparation&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Create or choose an event (File → Switch event). Saving is automatic.&lt;/li&gt;&lt;li&gt;&lt;i&gt;Event&lt;/i&gt; page: title, date, venue. The rules version follows from the date.&lt;/li&gt;&lt;li&gt;Create competitions (Competition → New competition or the &lt;i&gt;Competitions&lt;/i&gt; page) and enter floors, adjudicators, officials and adjudicator panels on the pages below.&lt;/li&gt;&lt;li&gt;Entry fees for several competitions at once: Competition → Set entry fees.&lt;/li&gt;&lt;li&gt;Enter couples: &lt;i&gt;Entrants&lt;/i&gt; page or the &lt;i&gt;Start list&lt;/i&gt; tab in the competition.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;On the day&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check-in (Competition → Check-in): mark couples as present.&lt;/li&gt;&lt;li&gt;Open a competition: double-click it in the list on the left (a single click shows the competition data). The symbol in front of the name shows the status: ○ not started, ● in progress, ✓ completed, ⊘ cancelled.&lt;/li&gt;&lt;li&gt;In the competition window the box &lt;i&gt;Next step&lt;/i&gt; guides you through the rounds: draw, enter marking sheets (or digital judging), evaluate the round, next round.&lt;/li&gt;&lt;li&gt;If something is missing, the box says what is missing and how to fix it.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Completion&lt;/b&gt;&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Check the result (&lt;i&gt;Result&lt;/i&gt; tab) and print lists – every print shows a preview first.&lt;/li&gt;&lt;li&gt;Promotions by decision at a state championship: after the final, at the bottom of the competition window, &lt;i&gt;Promotion by decision …&lt;/i&gt;, before saving the ESV result file.&lt;/li&gt;&lt;li&gt;Save the ESV result file (Competition menu) and export results as web pages if needed.&lt;/li&gt;&lt;li&gt;Backups are created automatically; File → Backups shows them.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;b&gt;Several computers&lt;/b&gt;: Network menu. Further computers connect as workstations and show the state of the main computer.&lt;/p&gt;</translation>
     </message>
+    <message>
+        <source>Se&amp;rienwertung …</source>
+        <translation>Se&amp;ries standings …</translation>
+    </message>
 </context>
 <context>
     <name>tz::Hintergrundvideo</name>
@@ -23131,6 +23239,324 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
     </message>
 </context>
 <context>
+    <name>tz::SerienFenster</name>
+    <message>
+        <source>Serienwertung</source>
+        <translation>Series standings</translation>
+    </message>
+    <message>
+        <source>Punktwertung für Senioren Gold Cup oder Senioren Diamond Cup über die Turniere eines Jahres. Die Turniere kommen aus den Veranstaltungsdateien (sie werden nur gelesen) oder werden von Hand ergänzt.</source>
+        <translation>Points standings of the Senioren Gold Cup or Senioren Diamond Cup over the competitions of a year. The competitions come from the event files (which are only read) or are entered by hand.</translation>
+    </message>
+    <message>
+        <source>z. B. Senioren Gold Cup 2027</source>
+        <translation>e.g. Senioren Gold Cup 2027</translation>
+    </message>
+    <message>
+        <source>Bezeichnung</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Die Sportkommission legt die Zahl fest. Fällt ein Turnier aus, hier verringern: Nur die Hälfte der durchgeführten Turniere zählt.</source>
+        <translation>The sports commission sets the number. If a competition is cancelled, reduce it here: only half of the competitions held count.</translation>
+    </message>
+    <message>
+        <source>Qualifikationsturniere</source>
+        <translation>Qualifying competitions</translation>
+    </message>
+    <message>
+        <source>Turniere der Serie</source>
+        <translation>Competitions of the series</translation>
+    </message>
+    <message>
+        <source>Datum</source>
+        <translation>Date</translation>
+    </message>
+    <message>
+        <source>Ort</source>
+        <translation>Place</translation>
+    </message>
+    <message>
+        <source>Turnier</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Art</source>
+        <translation>Type</translation>
+    </message>
+    <message>
+        <source>Paare</source>
+        <translation>Couples</translation>
+    </message>
+    <message>
+        <source>Quelle</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <source>Aus &amp;Dateien hinzufügen …</source>
+        <translation>Add from &amp;files …</translation>
+    </message>
+    <message>
+        <source>Von &amp;Hand ergänzen …</source>
+        <translation>Enter by &amp;hand …</translation>
+    </message>
+    <message>
+        <source>Als &amp;Abschlussturnier</source>
+        <translation>Make &amp;final event</translation>
+    </message>
+    <message>
+        <source>&amp;Neu einlesen</source>
+        <translation>&amp;Read again</translation>
+    </message>
+    <message>
+        <source>Turnier &amp;entfernen</source>
+        <translation>R&amp;emove competition</translation>
+    </message>
+    <message>
+        <source>Je Turnier Platz / Punkte; in Klammern: zählt nicht, weil bessere Wertungen vorliegen. Weiße Felder der von Hand ergänzten Turniere ausfüllen: Platz (bei Platzgleichheit der bessere) oder „D“ für disqualifiziert, leer = nicht dabei.</source>
+        <translation>Place / points per competition; in brackets: not counted because better results exist. Fill in the white cells of competitions entered by hand: place (the better one if tied) or “D” for disqualified, empty = did not take part.</translation>
+    </message>
+    <message>
+        <source>&amp;Paar hinzufügen …</source>
+        <translation>Add &amp;couple …</translation>
+    </message>
+    <message>
+        <source>Aus der &amp;Wertung nehmen</source>
+        <translation>Remove from &amp;standings</translation>
+    </message>
+    <message>
+        <source>&amp;Zuordnung …</source>
+        <translation>Assi&amp;gnment …</translation>
+    </message>
+    <message>
+        <source>Welcher Teilnehmer welches Turniers zu welchem Paar gehört</source>
+        <translation>Which entrant of which competition belongs to which couple</translation>
+    </message>
+    <message>
+        <source>Hinweise</source>
+        <translation>Notes</translation>
+    </message>
+    <message>
+        <source>Ö&amp;ffnen …</source>
+        <translation>&amp;Open …</translation>
+    </message>
+    <message>
+        <source>&amp;Speichern</source>
+        <translation>&amp;Save</translation>
+    </message>
+    <message>
+        <source>Speichern &amp;unter …</source>
+        <translation>Save &amp;as …</translation>
+    </message>
+    <message>
+        <source>D&amp;rucken …</source>
+        <translation>&amp;Print …</translation>
+    </message>
+    <message>
+        <source>S&amp;chließen</source>
+        <translation>&amp;Close</translation>
+    </message>
+    <message>
+        <source>Neu einlesen</source>
+        <translation>Read again</translation>
+    </message>
+    <message>
+        <source>Turnier entfernen</source>
+        <translation>Remove competition</translation>
+    </message>
+    <message>
+        <source>%1 aus der Serienwertung nehmen? Von Hand Eingetragenes geht dabei verloren.</source>
+        <translation>Remove %1 from the series standings? Anything entered by hand will be lost.</translation>
+    </message>
+    <message>
+        <source>Entfernen</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Als Qualifik&amp;ation</source>
+        <translation>M&amp;ake qualifying</translation>
+    </message>
+    <message>
+        <source>Wieder in die &amp;Wertung nehmen</source>
+        <translation>Return to &amp;standings</translation>
+    </message>
+    <message>
+        <source>Abschluss, zählt doppelt</source>
+        <translation>Final event, counts double</translation>
+    </message>
+    <message>
+        <source>Qualifikation</source>
+        <translation>Qualifying</translation>
+    </message>
+    <message>
+        <source>von Hand</source>
+        <translation>manual</translation>
+    </message>
+    <message>
+        <source>Davon zählen die besten %1.</source>
+        <translation>The best %1 of them count.</translation>
+    </message>
+    <message>
+        <source>Platz</source>
+        <translation>Place</translation>
+    </message>
+    <message>
+        <source>Punkte</source>
+        <translation>Points</translation>
+    </message>
+    <message>
+        <source>Paar</source>
+        <translation>Couple</translation>
+    </message>
+    <message>
+        <source>Verein</source>
+        <translation>Club</translation>
+    </message>
+    <message>
+        <source>Abschluss</source>
+        <translation>Final event</translation>
+    </message>
+    <message>
+        <source>Zählt nicht: Es gehen nur die besten %1 Qualifikationsturniere ein.</source>
+        <translation>Not counted: only the best %1 qualifying competitions are included.</translation>
+    </message>
+    <message>
+        <source>außer Wertung</source>
+        <translation>not ranked</translation>
+    </message>
+    <message>
+        <source>%1: lässt sich nicht lesen (%2)</source>
+        <translation>%1: cannot be read (%2)</translation>
+    </message>
+    <message>
+        <source>%1, %2: gehört zu einer anderen Serie.</source>
+        <translation>%1, %2: belongs to another series.</translation>
+    </message>
+    <message>
+        <source>%1: kein Turnier des Senioren Gold Cups oder Senioren Diamond Cups nach TSO 2027 gefunden.</source>
+        <translation>%1: no competition of the Senioren Gold Cup or Senioren Diamond Cup under TSO 2027 found.</translation>
+    </message>
+    <message>
+        <source>Veranstaltungen mit Turnieren der Serie wählen</source>
+        <translation>Choose events with competitions of the series</translation>
+    </message>
+    <message>
+        <source>Tanzturnier (*.json);;Alle Dateien (*)</source>
+        <translation>Tanzturnier (*.json);;All files (*)</translation>
+    </message>
+    <message>
+        <source>Turnier der Serie wählen</source>
+        <translation>Choose competition of the series</translation>
+    </message>
+    <message>
+        <source>%1 enthält mehrere Turniere der Serien. Welche gehören zu dieser Wertung?</source>
+        <translation>%1 contains several competitions of the series. Which belong to these standings?</translation>
+    </message>
+    <message>
+        <source>Nicht aufgenommen</source>
+        <translation>Not added</translation>
+    </message>
+    <message>
+        <source>Für dieses Datum gibt es keine Regeln zur Serienwertung. Sie gelten ab der TSO 2027.</source>
+        <translation>There are no series rules for this date. They apply from TSO 2027.</translation>
+    </message>
+    <message>
+        <source>Turnier von Hand ergänzen</source>
+        <translation>Enter competition by hand</translation>
+    </message>
+    <message>
+        <source>Die Plätze trägst du danach in der Tabelle ein. Paare, die noch fehlen, kommen mit „Paar hinzufügen …“ dazu.</source>
+        <translation>Enter the places in the table afterwards. Add missing couples with “Add couple …”.</translation>
+    </message>
+    <message>
+        <source>Abschlussturnier, zählt doppelt</source>
+        <translation>Final event, counts double</translation>
+    </message>
+    <message>
+        <source>Der bisherige Stand bleibt stehen.</source>
+        <translation>The previous state is kept.</translation>
+    </message>
+    <message>
+        <source>Das Turnier steht nicht mehr in der Datei.</source>
+        <translation>The competition is no longer in the file.</translation>
+    </message>
+    <message>
+        <source>Paar hinzufügen</source>
+        <translation>Add couple</translation>
+    </message>
+    <message>
+        <source>Speichern fehlgeschlagen</source>
+        <translation>Saving failed</translation>
+    </message>
+    <message>
+        <source>Serienwertung speichern</source>
+        <translation>Save series standings</translation>
+    </message>
+    <message>
+        <source>Serienwertung (*.serie)</source>
+        <translation>Series standings (*.serie)</translation>
+    </message>
+    <message>
+        <source>Öffnen fehlgeschlagen</source>
+        <translation>Opening failed</translation>
+    </message>
+    <message>
+        <source>Serienwertung öffnen</source>
+        <translation>Open series standings</translation>
+    </message>
+    <message>
+        <source>Serienwertung (*.serie);;Alle Dateien (*)</source>
+        <translation>Series standings (*.serie);;All files (*)</translation>
+    </message>
+    <message>
+        <source>Änderungen an der Serienwertung speichern?</source>
+        <translation>Save changes to the series standings?</translation>
+    </message>
+</context>
+<context>
+    <name>tz::SerienzuordnungDialog</name>
+    <message>
+        <source>Zuordnung der Paare</source>
+        <translation>Assignment of couples</translation>
+    </message>
+    <message>
+        <source>Zugeordnet wird nach der Starter-ID der ESV, sonst nach Name und Verein. Rechts lässt sich das ändern.</source>
+        <translation>Assigned by the ESV starter ID, otherwise by name and club. This can be changed on the right.</translation>
+    </message>
+    <message>
+        <source>Turnier</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Nr.</source>
+        <translation>No.</translation>
+    </message>
+    <message>
+        <source>Name im Turnier</source>
+        <translation>Name in the competition</translation>
+    </message>
+    <message>
+        <source>Verein</source>
+        <translation>Club</translation>
+    </message>
+    <message>
+        <source>Starter-ID</source>
+        <translation>Starter ID</translation>
+    </message>
+    <message>
+        <source>Paar der Wertung</source>
+        <translation>Couple in the standings</translation>
+    </message>
+    <message>
+        <source>eigene Zeile</source>
+        <translation>own row</translation>
+    </message>
+    <message>
+        <source>zählt nicht mit</source>
+        <translation>does not count</translation>
+    </message>
+</context>
+<context>
     <name>tz::LigaFenster</name>
     <message>
         <source>Ligatabelle</source>
@@ -23801,6 +24227,16 @@ Your input was saved to: %1</translation>
     <message>
         <source>„%1“ ist im Netz, lässt sich hier aber nicht öffnen: %2</source>
         <translation>“%1” is on the network but cannot be opened here: %2</translation>
+    </message>
+    <message>
+        <source>Der Hauptrechner zeigt diese Angaben in einem älteren Stand, als dieser Rechner sie zuletzt hatte:
+%1
+
+Vermutlich ist dort eine ältere Fassung der Veranstaltung geöffnet. Bitte dort prüfen. Der neuere Stand liegt hier unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen. Wurde am Hauptrechner absichtlich etwas zurückgenommen, verwerfen Sie ihn dort.</source>
+        <translation>The main computer shows this information in an older state than this computer last had:
+%1
+
+An older version of the event is probably open there. Please check there. The newer state is kept here under “Input not transferred” (network status), where it can be compared and applied. If something was withdrawn at the main computer on purpose, discard it there.</translation>
     </message>
     <message>
         <source>%1: Am Hauptrechner gilt inzwischen ein anderer Stand. Er wurde an einem anderen Rechner bearbeitet, oder am Hauptrechner ist eine ältere Fassung geöffnet. Was an diesem Rechner noch nicht übertragen war, liegt unter „Nicht übertragene Eingaben“ (Netzwerkstatus) und lässt sich dort vergleichen und übernehmen.</source>
@@ -27788,6 +28224,10 @@ Differences:
         <translation>No payment yet – a receipt is only available after a payment has been recorded.</translation>
     </message>
     <message>
+        <source>Ausgezahlt als</source>
+        <translation>Paid out by</translation>
+    </message>
+    <message>
         <source>Die Buchung ist nicht vorhanden.</source>
         <translation>The payment does not exist.</translation>
     </message>
@@ -29854,6 +30294,10 @@ Reason for the competition report:</translation>
         <translation>%1 entries will be removed; the entrants stay in the central list.</translation>
     </message>
     <message>
+        <source>Das Turnier wird gemeinsam mit „%1“ getanzt. Seine %2 Meldungen stehen dort und bleiben dort stehen; seine eigenen Plätze gibt es danach nicht mehr. Sollen die Meldungen wegfallen, bitte zuerst dort die Kombination lösen. Das Startgeld dieser Paare bleibt so hoch wie bisher.</source>
+        <translation>The competition is danced together with “%1”. Its %2 entries are there and stay there; it will no longer have places of its own. To drop the entries, first undo the combination there. The entry fee of these couples stays as it was.</translation>
+    </message>
+    <message>
         <source>Das Turnier enthält schon Wertungen – sie gehen verloren.</source>
         <translation>The competition already contains marks – they will be lost.</translation>
     </message>
@@ -29888,10 +30332,6 @@ Reason for the competition report:</translation>
     <message>
         <source>Das Turnier ist mit „%1“ kombiniert. Dessen %2 Meldungen gehen dorthin zurück und bleiben erhalten.</source>
         <translation>The competition is combined with “%1”. Its %2 entries go back there and are kept.</translation>
-    </message>
-    <message>
-        <source>Das Turnier wird gemeinsam mit „%1“ getanzt. Seine %2 Meldungen stehen dort und bleiben dort stehen; seine eigenen Plätze gibt es danach nicht mehr. Sollen die Meldungen wegfallen, bitte zuerst dort die Kombination lösen.</source>
-        <translation>The competition is danced together with “%1”. Its %2 entries are there and stay there; it will no longer have places of its own. To drop the entries, first undo the combination there.</translation>
     </message>
 </context>
 <context>
@@ -35250,6 +35690,10 @@ Import the WDSF data anyway?</translation>
         <translation>Incomplete: the WDSF accepted %1 of %2 entries. It is safe to send again.</translation>
     </message>
     <message>
+        <source>Bei der WDSF noch offen, in dieser Meldung nicht enthalten: %1. Bitte hier aufnehmen oder bei der WDSF austragen; vorher lässt sich der Wettbewerb dort nicht abschließen.</source>
+        <translation>Still open at the WDSF and not included in this upload: %1. Please add them here or withdraw them at the WDSF; until then the competition cannot be closed there.</translation>
+    </message>
+    <message>
         <source>… und %1 weitere</source>
         <translation>… and %1 more</translation>
     </message>
@@ -37192,6 +37636,10 @@ Download from the WDSF anyway?</translation>
         <translation>Planning is done on the main computer, this is view only.</translation>
     </message>
     <message>
+        <source>Der Saalmonitor von „%1“ zieht nicht mit um, das Turnier wird gerade an Rechner „%2“ bearbeitet.</source>
+        <translation>The hall monitor of “%1” does not move along, the competition is currently being edited on computer “%2”.</translation>
+    </message>
+    <message>
         <source>Die Zeitvorgaben von „%1“ bleiben, das Turnier wird gerade an Rechner „%2“ bearbeitet.</source>
         <translation>The default times of “%1” stay as they are, the competition is currently being edited on computer “%2”.</translation>
     </message>
@@ -37456,10 +37904,6 @@ Download from the WDSF anyway?</translation>
         <translation>Split by dance</translation>
     </message>
     <message>
-        <source>%1: In den Turnierdaten steht noch %2. Der Zeitplan ändert sie nicht.</source>
-        <translation>%1: the competition data still says %2. The timetable does not change it.</translation>
-    </message>
-    <message>
         <source>Verstoß: </source>
         <translation>Violation: </translation>
     </message>
@@ -37566,6 +38010,14 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>Unbekannter Inhalt.</source>
         <translation>Unknown content.</translation>
+    </message>
+    <message>
+        <source>Saalmonitor mit umziehen?</source>
+        <translation>Move the hall monitor too?</translation>
+    </message>
+    <message>
+        <source>Soll der Saalmonitor mit auf %1 umziehen? Er zeigt diese Turniere sonst weiter im bisherigen Saal, ebenso das Tablet der Turnierleitung:</source>
+        <translation>Move the hall monitor to %1 as well? Otherwise it keeps showing these competitions in the previous hall, and so does the tablet for officials:</translation>
     </message>
     <message>
         <source>Soll das ganze Turnier „%1“ wechseln oder nur die Auswahl?</source>
@@ -37698,6 +38150,10 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>mit %1 min Umziehpause</source>
         <translation>with %1 min changing break</translation>
+    </message>
+    <message>
+        <source>%1: In den Turnierdaten steht noch %2. Danach richten sich Saalmonitor und Tablet.</source>
+        <translation>%1: the competition data still says %2. The hall monitor and the tablet follow it.</translation>
     </message>
     <message>
         <source>Achtung: Der Plan verstößt an %1 Stellen gegen die Regeln, siehe „Hinweise“.</source>

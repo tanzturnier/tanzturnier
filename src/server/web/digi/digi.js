@@ -820,6 +820,9 @@ async function abgleich() {
       // Server kennt weniger, als er quittiert hat (Turnierrechner neu gestartet,
       // bevor der Stand auf Platte lag): diesen Entwurf erneut senden.
       if (!b.abgesendet && !b.ausstehend && b.gesendet > (s ? s.revision : 0)) b.gesendet = s ? s.revision : 0;
+      // Ging die Quittung verloren und ist der Bogen inzwischen zur Korrektur geöffnet (R4-WT-2), war die Abgabe angekommen:
+      // nicht noch einmal senden, sondern unten wieder öffnen.
+      if (b.ausstehend && s && !s.abgesendet && s.korrektur && s.revision > b.revision) { b.ausstehend = false; b.abgesendet = true; }
       // Seit der letzten Quittung hat ein anderes Gerät weitergewertet (Tausch):
       // Sein Stand gilt, auch wenn hier noch Älteres ungesendet liegt.
       if (s && s.eigen === false && s.revision > b.gesendet) {

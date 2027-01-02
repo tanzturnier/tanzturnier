@@ -97,6 +97,7 @@ Endstand endstand(const Veranstaltung &v, const Turnier &eigenes)
 // Spalten LTV und Nation nur, wenn sie etwas unterscheiden: LTV, sobald einer
 // erfasst ist; Nation erst bei mindestens zwei verschiedenen.
 // WDSF: Die Paare starten für ihre Nation, ein LTV steht dort nie.
+// Zentriert, weil solche Spalten so breit werden wie ihr Inhalt: In der großen Schrift wären sie sonst gekürzt (R4-MT-1).
 void landSpalten(const Turnier &t, const std::vector<const Starter *> &starter, bool &ltv, bool &nation)
 {
     std::set<std::string> nationen;
@@ -169,11 +170,11 @@ Dokument siegerehrungsliste(const Veranstaltung &v, int turnierIndex, bool abPla
     a.zeilenFaktor = 1.4; // zum Ablesen am Mikrofon
     a.spalten = {{tx("Platz"), 0.9, true}, {tx("Nr."), 0.6, true}, {tx("Paar"), 4.6}, {tx("Verein"), 3.6}};
     if (ltv)
-        a.spalten.append({tx("LTV"), 0.9});
+        a.spalten.append({tx("LTV"), 0.9, false, true});
     if (nation)
-        a.spalten.append({tx("Nation"), 0.9});
+        a.spalten.append({tx("Nation"), 0.9, false, true});
     if (mitVermerk)
-        a.spalten.append({tx("Vermerk"), 2.4});
+        a.spalten.append({tx("Vermerk"), 3.2}); // „mittanzender“ passt in der großen Schrift in eine Zeile
     for (std::size_t i = 0; i < e.zeilen.size(); ++i) {
         const Ergebniszeile &z = e.zeilen[i];
         const Starter *s = starter[i];
@@ -236,9 +237,9 @@ Dokument vorstellungsliste(const Veranstaltung &v, int turnierIndex, int rundenI
     a.zeilenFaktor = 1.4; // zum Ablesen am Mikrofon
     a.spalten = {{tx("Nr."), 0.7, true}, {tx("Paar"), 5}, {tx("Verein"), 4}};
     if (ltv)
-        a.spalten.append({tx("LTV"), 0.9});
+        a.spalten.append({tx("LTV"), 0.9, false, true});
     if (nation)
-        a.spalten.append({tx("Nation"), 0.9});
+        a.spalten.append({tx("Nation"), 0.9, false, true});
     for (std::size_t i = 0; i < vor.startnummern.size(); ++i) {
         const Starter *s = starter[i];
         Zeile z;

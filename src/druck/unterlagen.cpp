@@ -777,7 +777,7 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
             const Starter *s = starterMitNummer(v, t, nr);
             const bool w = std::binary_search(spaeter.begin(), spaeter.end(), nr);
             Zeile z;
-            z.zellen << QString::number(nr) << (s ? paar(*s) : QString()) << (s ? q(s->verein.name) : QString())
+            z.zellen << QString::number(nr) << (s ? paar(*s) : QString()) << vereinUndNation(t, s) // R4-WC-2
                      << (liegenVor && i < summen.size() ? (summiert ? q(wertungskreuzeText(t, r, nr)) : summenText(r, summen[i])) : QStringLiteral("–"))
                      << (w ? tx("weiter") : platzAus[nr]);
             z.hervorheben = w;

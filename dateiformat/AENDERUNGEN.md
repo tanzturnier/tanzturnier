@@ -2,11 +2,14 @@
 
 Neueste oben. Ein Abschnitt mit Datum nennt Felder, die ohne neue Formatversion dazukamen: Ältere Leser übergehen sie. Ein Abschnitt „Format n“ nennt eine neue Version: Ältere Leser müssen die Datei ablehnen. Die Überschriften sind die Werte von `x-seit` im Schema. „Oben“ heißt: direkt an der Veranstaltung.
 
-## 2027-01-01
+## Format 10
+
+2027-01-01. Nur mit einem dieser Felder. Ein älteres Programm löschte sie beim Speichern: Die Kennung der ESV fehlte, eine Abmeldung von dort ließe sich nicht mehr von dort zurücknehmen, und angenommene Ergebnisse gälten als nicht gesendet. Die ersten drei Zeilen gab es am 2027-01-01 kurz ohne eigene Version.
 
 - `ablauf`: `esvAngenommen` (die ESV hat das Ergebnis angenommen), `wdsfHochgeladen` (Stand des Hochladens zur WDSF)
 - Turnier: `esvWettbewerbsart` (Kennung der ESV bei Solo und Duo Standard/Latein)
 - Meldung: `abmeldungAusEsv` (die Abmeldung kam aus der ESV und wird von dort auch zurückgenommen)
+- `netz`: `teams` (letzte je Rechner übernommene Aufstellung, für andere Programme ohne Bedeutung)
 
 ## Format 9
 

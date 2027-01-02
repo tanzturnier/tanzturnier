@@ -4,8 +4,10 @@
 #include "kern/satz.h"
 #include "kern/qsatz.h"
 #include "kern/ajs.h"
+#include "kern/aufstellung.h"
 #include "kern/auslosung.h"
 #include "kern/auswertung.h"
+#include "kern/eingabemaske.h"
 #include "kern/solofinale.h"
 #include "kern/gesamtergebnis.h"
 #include "kern/kombiniert.h"
@@ -27,6 +29,7 @@
 #include <map>
 #include <optional>
 #include <set>
+#include <tuple>
 #include <vector>
 
 namespace tz {
@@ -89,12 +92,47 @@ QString flaecheText(const Veranstaltung &v, int id)
     return f ? q(f->kuerzel.empty() ? std::to_string(f->id) : f->kuerzel) : QString();
 }
 
+// R2-MT-7: LTV und Nation wie auf den Listen: Nation nur, wenn sie etwas unterscheidet; WDSF nur die Nation.
+bool nationZeigen(const Turnier &t, const std::vector<const Verein *> &vereine)
+{
+    if (verbandDesTurniers(t) == Verband::WDSF)
+        return true;
+    std::set<std::string> n;
+    for (const Verein *v : vereine)
+        if (!v->nation.empty())
+            n.insert(v->nation);
+    return n.size() >= 2;
+}
+
+QString land(const Turnier &t, const Verein &v, bool nationen)
+{
+    QStringList l;
+    if (verbandDesTurniers(t) == Verband::DTV && !v.ltv.empty())
+        l << q(v.ltv);
+    if (nationen && !v.nation.empty())
+        l << q(v.nation);
+    return l.join(QStringLiteral(" · "));
+}
+
+// R4-MT-2: dieselbe Regel für das ganze Turnier, damit jede Liste dasselbe nennt. Ab zwei Nationen hat ein anderer
+// gemeldeter Starter eine andere als dieser.
+bool nationZeigen(const Veranstaltung &v, const Turnier &t, const Starter &s)
+{
+    return verbandDesTurniers(t) == Verband::WDSF
+           || std::any_of(v.starter.begin(), v.starter.end(), [&](const Starter &x) {
+                  return !x.verein.nation.empty() && x.verein.nation != s.verein.nation
+                         && std::any_of(t.meldungen.begin(), t.meldungen.end(), [&](const Meldung &m) { return m.starterId == x.id; });
+              });
+}
+
 QJsonObject starterJson(const Veranstaltung &v, const Turnier &t, int nummer)
 {
     QJsonObject o{{"startnummer", nummer}};
     if (const Starter *s = starterMitNummer(v, t, nummer)) {
         o["name"] = q(anzeigename(*s));
         o["verein"] = q(s->verein.name);
+        if (const QString l = land(t, s->verein, nationZeigen(v, t, *s)); !l.isEmpty())
+            o["land"] = l;
     }
     return o;
 }
@@ -180,9 +218,13 @@ Rundenstand standDer(const Turnier &t, const Runde &r)
 QString fehlendeZettel(const Veranstaltung &v, const Turnier &t, const Runde &r)
 {
     QStringList l;
+    // R4-MT-4: Kreuzsummen je Paar haben keinen Zettel je Wertungsrichter, die vom Summenzettel schon.
+    const bool summen = r.eingabeart == Eingabeart::Kreuzsumme && istKreuz(r);
+    if (summen && r.maske != Eingabemaske::Summenzettel)
+        return {};
     const auto &wr = effektiveWertungsrichter(t, r);
     for (std::size_t i = 0; i < wr.size(); ++i) {
-        bool fehlt = !zettelErfasst(t, r, wr[i]);
+        bool fehlt = summen ? !summenzettelErfasst(t, r, wr[i]) : !zettelErfasst(t, r, wr[i]);
         if (istAjsRunde(r)) {
             fehlt = false;
             for (std::size_t d = 0; d < effektiveTaenze(t, r).size(); ++d)
@@ -254,34 +296,13 @@ QJsonObject teilStarter(const Veranstaltung &v, const Turnier &t, bool setzen)
     return o;
 }
 
-// R2-MT-7: LTV und Nation wie auf den Listen: Nation nur, wenn sie etwas unterscheidet; WDSF nur die Nation.
-bool nationZeigen(const Turnier &t, const std::vector<const Verein *> &vereine)
+// Als Liste: Die englische Antwort übersetzt jeden Tanz für sich (R4-MT-5).
+QJsonArray tanzfolge(const Turnier &t, const Runde &r)
 {
-    if (verbandDesTurniers(t) == Verband::WDSF)
-        return true;
-    std::set<std::string> n;
-    for (const Verein *v : vereine)
-        if (!v->nation.empty())
-            n.insert(v->nation);
-    return n.size() >= 2;
-}
-
-QString land(const Turnier &t, const Verein &v, bool nationen)
-{
-    QStringList l;
-    if (verbandDesTurniers(t) == Verband::DTV && !v.ltv.empty())
-        l << q(v.ltv);
-    if (nationen && !v.nation.empty())
-        l << q(v.nation);
-    return l.join(QStringLiteral(" · "));
-}
-
-QString tanzfolge(const Turnier &t, const Runde &r)
-{
-    QStringList l;
+    QJsonArray l;
     for (const auto &tanz : effektiveTaenze(t, r))
-        l << q(tanz);
-    return l.join(QStringLiteral(", "));
+        l.append(q(tanz));
+    return l;
 }
 
 // MT3-4: Angesetzte, noch nicht ausgewertete Stichrunden jeder Art, auch die nur um die Meisterschaft.
@@ -956,9 +977,21 @@ QJsonObject oeffentlicheVeranstaltung(const Veranstaltung &alle)
             if (m.status != Meldestatus::Abgemeldet && m.startnummer > 0 && (!f || ursprungDerMeldung(x, m) == t.id))
                 nummern.push_back(m.startnummer);
         std::sort(nummern.begin(), nummern.end());
+        // R4-DTV-2: Vor dem Start einer Meisterschaft ohne Startnummer und nach Namen, sonst verriete sie die Reihenfolge.
+        // Im führenden Turnier stehen auch die Paare der Partner.
+        const auto partner = f ? std::vector<const Turnier *>{} : partnerturniere(v, t);
+        const bool verdeckt = startnummernVerdeckt(v, t)
+                              || std::any_of(partner.begin(), partner.end(), [&](const Turnier *p) { return startnummernVerdeckt(v, *p); });
+        if (verdeckt) {
+            const auto schluessel = [&](int nr) {
+                const Starter *s = starterMitNummer(v, x, nr);
+                return s ? std::tuple(din5007(s->teamname.empty() ? s->partner.nachname : s->teamname), din5007(s->partner.vorname)) : std::tuple<std::string, std::string>();
+            };
+            std::stable_sort(nummern.begin(), nummern.end(), [&](int a, int b) { return schluessel(a) < schluessel(b); });
+        }
         QJsonArray starter;
         for (int nr : nummern) {
-            QJsonObject s{{"startnummer", nr}};
+            QJsonObject s{{"startnummer", verdeckt ? 0 : nr}};
             if (const Starter *st = starterMitNummer(v, x, nr)) {
                 s["partner"] = QJsonObject{{"vorname", q(st->partner.vorname)}, {"nachname", q(st->partner.nachname)}};
                 s["partnerin"] = QJsonObject{{"vorname", q(st->partnerin.vorname)}, {"nachname", q(st->partnerin.nachname)}};

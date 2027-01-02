@@ -625,6 +625,19 @@ struct Errechnungsregeln {
     }
 };
 
+// Turnierserien mit Punktwertung (TSO F I 4.12.5 bis 4.12.7, 4.13.2; kern/serienwertung.h, additiv 2027-01-02).
+struct Serienregeln {
+    bool vorhanden = false;
+    std::vector<std::string> startgruppen; // je Startgruppe eine eigene Serie
+    std::string abschlussform;             // Kürzel der Turnierform des Abschlussturniers, leer = keine eigene
+    int qualifikationen = 0;               // Vorgabe für die Zahl der Qualifikationsturniere (Ausschreibung)
+    int teiler = 0;                        // gewertet werden qualifikationen / teiler, abgerundet
+    int faktorAbschluss = 0;
+    std::vector<int> punkte;               // Platz 1, 2, …
+    int punkteDanach = 0;                  // alle Plätze hinter der Tabelle
+    std::vector<std::string> fundstellen;
+};
+
 struct Regeldaten {
     Rundenregeln runden;
     Pausenregeln pausen;
@@ -647,6 +660,7 @@ struct Regeldaten {
     Equalityregeln equality;             // Equality-Paare (optional, TSO 2027 Anhang 8)
     Solofinalregeln solofinale;          // Finale mit Solotänzen (optional, WDSF)
     Doppelstartregeln doppelstart;       // Doppelstartmatrix (optional, TSO F I 5.3)
+    Serienregeln turnierserien;          // Serienwertung (optional, TSO F I 4.12, 4.13)
     Kombinationsregeln kombiniert;       // kombinierte Turniere (optional, TSO F I 6.1/6.2, 7.1.10)
     Errechnungsregeln errechneteKombination; // errechnete Kombination (optional, TSO F I 4.2.2, 6.8.3.2)
 

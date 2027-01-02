@@ -10,6 +10,7 @@
 #include "esv/esvimport.h"
 #include "esv/esvrangliste.h"
 #include "esv/esvjson.h"
+#include "kern/ablauf.h"
 #include "kern/aufstellung.h"
 #include "kern/auswertung.h"
 #include "kern/stammdaten.h"
@@ -749,6 +750,54 @@ private slots:
         QVERIFY2(e.fehler.text.contains(QStringLiteral("Grund laut ESV: ")) && e.fehler.text.contains(grund), qPrintable(e.fehler.text));
     }
 
+    // R4-ESV-8: Wiederholt die ESV Zugangsdaten in „fehler“ oder „detail“, stehen sie in keiner Meldung.
+    void fehlertextOhneZugangsdaten_data()
+    {
+        QTest::addColumn<int>("code");
+        for (const int code : {400, 401, 403, 404, 409, 418, 602, 604})
+            QTest::addRow("%d", code) << code;
+    }
+    void fehlertextOhneZugangsdaten()
+    {
+        QFETCH(int, code);
+        Aufbau a;
+        for (const QByteArray &wort : {QByteArray("Abgelehnt"), QByteArray("Token")}) {
+            a.api.schreibantwort = QJsonDocument(QJsonObject{{"code", code},
+                                                             {"fehler", QString::fromUtf8(wort + ": " + kToken + " / " + kKennwort)},
+                                                             {"detail", QString::fromUtf8("Kopf " + kToken + ", " + kKennwort)}}).toJson();
+            const auto e = hole<EsvAntwort>([&](auto r) { a.client.sendeErgebnis(EsvAttrappe::kTurnierStandard, kErgebnis, r); });
+            QCOMPARE(e.fehler.code, code);
+            const QString alles = e.fehler.text + u'\n' + e.fehler.detail + u'\n' + e.wert.fehler + u'\n' + e.wert.detail;
+            QVERIFY2(!alles.contains(QString::fromUtf8(kToken)) && !alles.contains(QString::fromUtf8(kKennwort)), qPrintable(alles));
+            QVERIFY(e.fehler.detail.contains(QStringLiteral("***")));
+            if (code == 403) // der Wortlaut entscheidet weiter, woran es liegt
+                QCOMPARE(e.fehler.art, wort == "Token" ? EsvFehler::Art::Token : EsvFehler::Art::Anmeldung);
+        }
+    }
+
+    // Ebenso beim Abruf einer Startaufstellung, deren Ablehnung (404) im Wortlaut der ESV erscheint (R4-ESV-8).
+    void ablehnungDerStartaufstellungOhneZugangsdaten()
+    {
+        QTcpServer server;
+        QVERIFY(server.listen(QHostAddress::LocalHost));
+        connect(&server, &QTcpServer::newConnection, &server, [&] {
+            QTcpSocket *s = server.nextPendingConnection();
+            connect(s, &QTcpSocket::readyRead, s, [s] {
+                if (!s->readAll().contains("\r\n\r\n"))
+                    return;
+                const QByteArray inhalt = "{\"code\":404,\"fehler\":\"Keine Aufstellung fuer " + QByteArray(kToken) + "\"}";
+                s->write("HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: "
+                         + QByteArray::number(inhalt.size()) + "\r\n\r\n" + inhalt);
+                s->disconnectFromHost();
+            });
+        });
+        Aufbau a;
+        QVERIFY(a.client.setzeBasis(QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort()))));
+        const auto e = hole<EsvStartaufstellung>([&](auto r) { a.client.startaufstellung(EsvAttrappe::kTurnierFormation, 1, 1, {}, {}, r); });
+        QCOMPARE(e.fehler.art, EsvFehler::Art::NichtGefunden);
+        QVERIFY2(e.fehler.text.contains(QStringLiteral("Keine Aufstellung")) && !e.fehler.text.contains(QString::fromUtf8(kToken)), qPrintable(e.fehler.text));
+    }
+
     // R2-ESV-7: Bricht die Verbindung nach dem Empfang ab, geht die Meldung kein zweites Mal hinaus.
     void meldungNurEinmal_data()
     {
@@ -1438,6 +1487,59 @@ private slots:
         bool ok = true;
         liesEsvStartaufstellung(R"({"turnier":1,"mannschaft":2,"version":1})", &ok);
         QVERIFY(!ok);
+    }
+
+    // R4-ESV-1: Ein erneuter Abruf setzte die hier gewählte Aufstellung eines Teams ohne Hinweis zurück, auch für eine getanzte Runde.
+    void gewaehlteAufstellungBleibtBeimAbruf()
+    {
+        Aufbau a;
+        EsvVeranstaltungslader lader(a.client);
+        QSignalSpy geladen(&lader, &EsvVeranstaltungslader::datenGeladen);
+        lader.ladeDaten(EsvAttrappe::kVeranstaltung);
+        QTRY_COMPARE(geladen.size(), 1);
+        const auto daten = geladen.at(0).at(0).value<EsvVeranstaltungsdaten>();
+        const auto team = [](auto &d) -> auto & {
+            return *std::find_if(d.startliste.starter.begin(), d.startliste.starter.end(), [](const EsvStarter &s) { return s.id == EsvAttrappe::kTeamFormation; });
+        };
+        const auto nennt = [](const EsvAbgleichbericht &b) { return b.hinweise.join(u'\n').contains(QStringLiteral("hier gewählte Aufstellung")); };
+        for (const bool begonnen : {false, true}) {
+            Veranstaltung v = veranstaltungAusEsv(daten);
+            const int id = v.starter[2].id;
+            const std::vector<std::string> vorgabe = aufgestellte(v.starter[2]);
+            QCOMPARE(vorgabe.size(), std::size_t(3));
+            QVERIFY(!nennt(aktualisiereAusEsv(v, daten))); // nichts geändert: kein Hinweis
+            // Von Hand: der vierte statt des ersten
+            std::vector<std::string> gewaehlt(vorgabe.begin() + 1, vorgabe.end());
+            gewaehlt.push_back(aktivenschluessel(v.starter[2].aufstellung[3]));
+            setzeStartende(v, v.turniere[2], 0, id, gewaehlt);
+            if (begonnen) {
+                Runde r;
+                r.startnummern = {12};
+                v.turniere[2].runden = {r};
+                beginneTurnier(v.turniere[2], "2027-03-13T10:00:00");
+            }
+            QVERIFY(nennt(aktualisiereAusEsv(v, daten)));
+            QCOMPARE(startende(v.turniere[2], 0, v.starter[2]), gewaehlt);
+            // Die ESV tauscht eine Person aus, die hier aufgestellt ist.
+            auto anders = daten;
+            EsvPerson &p = team(anders).personen[1];
+            p.id = QStringLiteral("DE300000099");
+            p.nachname = QStringLiteral("Neuling");
+            QVERIFY(nennt(aktualisiereAusEsv(v, anders)));
+            auto danach = startende(v.turniere[2], 0, v.starter[2]);
+            std::ranges::sort(danach); // wer bei der ESV fehlt, steht hinten in der Liste
+            QVERIFY(std::find(danach.begin(), danach.end(), "DE300000099") == danach.end()); // rückt nicht von selbst ein
+            if (begonnen) // wer getanzt hat, bleibt
+                QCOMPARE(danach, (std::ranges::sort(gewaehlt), gewaehlt));
+            else
+                QCOMPARE(danach.size(), std::size_t(2));
+        }
+        // Ohne eigene Auswahl gilt ein Tausch der ESV vor Beginn wie bisher.
+        Veranstaltung v = veranstaltungAusEsv(daten);
+        auto anders = daten;
+        team(anders).personen[1].id = QStringLiteral("DE300000099");
+        QVERIFY(!nennt(aktualisiereAusEsv(v, anders)));
+        QCOMPARE(aufgestellte(v.starter[2]).size(), std::size_t(3));
     }
 
     // Kennzeichen und Startkarte aus der Startliste; die geprüfte Version ändert ein erneuter Abruf nicht

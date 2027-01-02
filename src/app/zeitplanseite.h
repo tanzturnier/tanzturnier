@@ -89,6 +89,7 @@ private:
         // Nur zum Vergleich: Mit jedem Start beginnt der Verlauf neu, Widerrufen
         // könnte sonst einen laufenden Block verschieben.
         std::map<int, std::vector<Istzeit>> istzeiten;
+        std::map<int, int> flaechen; // je Turnier-ID, nach ihr richtet sich der Saalmonitor
         bool operator==(const Planstand &) const = default;
     };
     struct Hinweis {
@@ -134,6 +135,9 @@ private:
     // Probe auf einer Kopie: Plan nach dem Ablegen oder Grund.
     std::optional<Veranstaltung> probe(const QByteArray &nutzlast, int flaecheId, int vorId, bool ganzesTurnier,
                                        QString *grund) const;
+    // R4-GV-2: Fragt einmal, ob der Saalmonitor mit umzieht, wenn Turniere ganz in einen anderen Saal wechseln.
+    // Ergebnis: neue Fläche je Turnier-ID; `gesperrt`: Meldung zu Turnieren, die gerade anderswo bearbeitet werden.
+    std::map<int, int> frageSaalmonitor(const Zeitplan &neu, QString *gesperrt);
     int teilweiseGewaehlt(const QList<int> &ids, int flaecheId) const; // Turnier-ID oder 0
 
     QList<int> flaechenDesTags() const;

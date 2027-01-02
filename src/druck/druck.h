@@ -382,6 +382,9 @@ Dokument wertungstabelle(const Veranstaltung &v, int turnierIndex, DruckSprache 
 // Ligatabelle über mehrere Veranstaltungen (ligatabelle.cpp, kern/ligatabelle.h); nicht im Katalog.
 struct Ligazusammenstellung;
 Dokument ligatabelle(const Ligazusammenstellung &z, DruckSprache sprache = DruckSprache::Deutsch);
+// Serienwertung der Senioren-Cups (serienwertung.cpp, kern/serienwertung.h); nicht im Katalog.
+struct Serienzusammenstellung;
+Dokument serienwertung(const Serienzusammenstellung &z, DruckSprache sprache = DruckSprache::Deutsch);
 
 // --- Turnierunterlagen (unterlagen.cpp) ---------------------------------------
 

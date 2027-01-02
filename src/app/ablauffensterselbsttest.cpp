@@ -8,10 +8,13 @@
 #include "stammseiten.h"
 #include "zeitplanseite.h"
 #include "kern/ablauf.h"
+#include "kern/ajs.h"
+#include "kern/auslosung.h"
 #include "kern/engine.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
 #include "kern/startgeld.h"
+#include "kern/verfahren.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -26,6 +29,7 @@
 #include <QTableWidget>
 #include <QInputDialog>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTimer>
@@ -332,6 +336,109 @@ void ablauffensterTest(const Veranstaltung &demo, const std::function<void(bool,
         pruefe(dq && dq->isVisible() && zurueck && zurueck->isVisible() && t.runden[0].ausfaelle.size() == vorher
                    && gemeldet.join(u' ').contains(QStringLiteral("nächste Runde"), Qt::CaseInsensitive),
                QStringLiteral("R2-UX-3: „Qualifikation“ bietet Disqualifikation und Rückzug (mit Weg) (%1)").arg(gemeldet.join(u' ')));
+    }
+
+    // R4-UX-1 (Prüfrunde 4, 2027-01-01): Auch nach der Endrunde wird noch disqualifiziert, ohne „Zurück“.
+    for (const Ablaufschritt schritt : {Ablaufschritt::Endrundenergebnis, Ablaufschritt::Turnierende}) {
+        neu();
+        waehle(0);
+        Turnier &t = v.turniere[0];
+        t.ablauf.schritt = schritt;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.runde = static_cast<int>(t.runden.size()) - 1;
+        t.ablauf.ergebnislisteErstellt = true;
+        t.runden.back().ausfaelle.clear();
+        const int nr = t.runden.back().startnummern.front(), taenze = static_cast<int>(effektiveTaenze(t, t.runden.back()).size());
+        AblaufSeite s(k, nullptr);
+        haken(s, true);
+        s.zeige(0);
+        QAction *dq = aktion(s, "ausfallPaar");
+        bool vorgewaehlt = false;
+        const bool da = dq && dq->isVisible();
+        if (da) {
+            QTimer::singleShot(0, [&] {
+                auto *d = qobject_cast<QDialog *>(QApplication::activeModalWidget());
+                const auto felder = d ? d->findChildren<QComboBox *>() : QList<QComboBox *>{};
+                if (felder.size() != 3)
+                    return d ? d->reject() : void();
+                vorgewaehlt = felder[1]->currentIndex() == taenze && felder[2]->currentIndex() == static_cast<int>(Ausfallart::Disqualifikation);
+                felder[0]->setCurrentIndex(0);
+                for (QLineEdit *e : d->findChildren<QLineEdit *>())
+                    e->setText(QStringLiteral("Selbsttest"));
+                d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
+            });
+            dq->trigger();
+        }
+        const auto &aus = t.runden.back().ausfaelle;
+        pruefe(da && vorgewaehlt && aus.size() == 1 && aus[0].startnummer == nr && aus[0].abTanz == taenze
+                   && aus[0].art == Ausfallart::Disqualifikation && !t.ablauf.ergebnislisteErstellt && t.ablauf.schritt == schritt,
+               QStringLiteral("R4-UX-1: Disqualifikation im Schritt %1 (angeboten %2, „nach der Runde“ vorgewählt %3, Vermerke %4)")
+                   .arg(static_cast<int>(schritt)).arg(da).arg(vorgewaehlt).arg(aus.size()));
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        s.zeige(0);
+        pruefe(dq && !dq->isVisible(), QStringLiteral("R4-UX-1: im abgeschlossenen Turnier nicht mehr"));
+    }
+
+    // R4-TL-3 (Prüfrunde 4, 2027-01-01): Der Wechsel des Wertungssystems im Finale verwirft Startfolge und Tanzfolge nur nach Rückfrage.
+    for (const bool vonAjs : {true, false}) {
+        neu();
+        v.regelwerk.wdsf = "2027";
+        Turnier &t = v.turniere[0];
+        t.zulassung = "WDSF";
+        t.verband = "WDSF";
+        t.turnierform = "WDSF Open";
+        t.startgruppe = "Adult";
+        t.startklasse.clear();
+        t.runden.clear();
+        t.stichrunden.clear();
+        t.meldungen.resize(std::min<std::size_t>(t.meldungen.size(), 6));
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Anwesend;
+        waehle(0);
+        const Regelwerk &w = regelnDesTurniers(v, t);
+        std::string f;
+        const bool angelegt = legeErsteRundeAn(t, false, w, &f) && istPlatzierungsrunde(t.runden[0]);
+        std::string ajs, plaetze;
+        if (angelegt)
+            for (const Wertungsangebot &x : zulaessigeWertungen(t, 0, w))
+                (x.erfassung == "ajsWerte" ? ajs : plaetze) = x.name;
+        const bool bereit = angelegt && !ajs.empty() && !plaetze.empty() && stelleRundeAufWertungUm(t, 0, vonAjs ? ajs : plaetze, w, &f);
+        pruefe(bereit && istAjsRunde(t.runden[0]) == vonAjs, QStringLiteral("R4-TL-3: Lage angelegt (%1)").arg(QString::fromStdString(f)));
+        if (!bereit)
+            continue;
+        t.ablauf.schritt = Ablaufschritt::Rundenermittlung;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.runde = 0;
+        AblaufSeite s(k, nullptr);
+        const auto wechsle = [&](bool ja) {
+            gefragt.clear();
+            haken(s, ja);
+            s.zeige(0);
+            auto *c = s.findChild<QComboBox *>(QStringLiteral("wertungsverfahren"));
+            c->setCurrentIndex(1 - c->currentIndex());
+            emit c->activated(c->currentIndex());
+            return c->currentData().toInt() == static_cast<int>(t.runden[0].verfahren); // die Auswahl zeigt den Stand
+        };
+        // Ohne Startfolge ist nichts verloren: keine Frage.
+        const bool a1 = wechsle(false), frei = gefragt.isEmpty() && istAjsRunde(t.runden[0]) != vonAjs;
+        const bool a2 = wechsle(false), zurueck = gefragt.isEmpty() && istAjsRunde(t.runden[0]) == vonAjs;
+        pruefe(a1 && a2 && frei && zurueck, QStringLiteral("R4-TL-3: ohne Startfolge wird nicht gefragt (%1)").arg(gefragt.join(u' ')));
+        t.runden[0].auslosung.herkunft = Losherkunft::VonHand;
+        t.runden[0].auslosung.gruppen.assign(effektiveTaenze(t, t.runden[0]).size(), {t.runden[0].startnummern});
+        const bool b1 = wechsle(false);
+        pruefe(b1 && gefragt.size() == 1 && hatAuslosung(t.runden[0]) && istAjsRunde(t.runden[0]) == vonAjs,
+               QStringLiteral("R4-TL-3: mit Startfolge fragt der Wechsel, „Nein“ lässt alles stehen (von AJS %1: %2)").arg(vonAjs).arg(gefragt.join(u' ')));
+        wechsle(true);
+        pruefe(gefragt.size() == 1 && istAjsRunde(t.runden[0]) != vonAjs, QStringLiteral("R4-TL-3: „Ja“ stellt um"));
+        // Eigene Tanzfolge, noch nichts gelost.
+        t.runden[0].auslosung = {};
+        t.runden[0].taenze = effektiveTaenze(t, t.runden[0]);
+        std::reverse(t.runden[0].taenze.begin(), t.runden[0].taenze.end());
+        const auto eigene = t.runden[0].taenze;
+        const bool vorher = istAjsRunde(t.runden[0]);
+        wechsle(false);
+        pruefe(gefragt.size() == 1 && t.runden[0].taenze == eigene && istAjsRunde(t.runden[0]) == vorher,
+               QStringLiteral("R4-TL-3: eigene Tanzfolge geht nicht ungefragt verloren (%1)").arg(gefragt.join(u' ')));
     }
 
     // R2-FL-1: Die Knöpfe der offenen Punkte bleiben in der Liste

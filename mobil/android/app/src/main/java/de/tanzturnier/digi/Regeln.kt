@@ -219,6 +219,12 @@ class Bogen(var werte: MutableList<MutableList<Int>>, var werte2: MutableList<Mu
         val sRevision = zahl(s?.get("revision")) ?: 0
         // Der Rechner weiß weniger, als er quittiert hat (Neustart, bevor der Stand auf der Platte war): noch einmal senden.
         if (!abgesendet && !ausstehend && gesendet > sRevision) gesendet = sRevision
+        // Ging die Quittung verloren und ist der Bogen inzwischen zur Korrektur geöffnet (R4-WT-2), war die Abgabe angekommen:
+        // nicht noch einmal senden, sondern unten wieder öffnen.
+        if (ausstehend && s != null && s["abgesendet"] != true && s["korrektur"] == true && sRevision > revision) {
+            ausstehend = false
+            abgesendet = true
+        }
         // Seit der letzten Quittung hat ein anderes Gerät weitergewertet (Tausch): Sein Stand gilt.
         var hinweis: String? = null
         if (s?.get("eigen") == false && sRevision > gesendet) {

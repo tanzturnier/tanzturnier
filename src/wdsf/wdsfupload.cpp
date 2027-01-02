@@ -457,8 +457,14 @@ WdsfNummernpruefung pruefeStartnummern(const WdsfUploadplan &plan, const QList<W
 {
     WdsfNummernpruefung p;
     QHash<int, WdsfTeilnehmer> dort;
-    for (const WdsfTeilnehmer &t : beiDerWdsf)
+    QSet<int> imPlan;
+    for (const WdsfTeilnehmeraenderung &a : plan.teilnehmer)
+        imPlan.insert(a.id);
+    for (const WdsfTeilnehmer &t : beiDerWdsf) {
         dort.insert(t.id, t);
+        if (!imPlan.contains(t.id) && (t.platz > 0 || t.status == QLatin1String("Registered") || t.status == QLatin1String("Present")))
+            p.nurBeiDerWdsf << t;
+    }
     const auto halter = [&](const WdsfTeilnehmeraenderung &a) -> const WdsfTeilnehmer * {
         if (a.startnummer > 0)
             for (auto it = dort.cbegin(); it != dort.cend(); ++it)
@@ -542,6 +548,7 @@ void WdsfHochlader::starte(const WdsfUploadplan &plan)
 
 void WdsfHochlader::ordne(const WdsfNummernpruefung &pruefung)
 {
+    m_ergebnis.nurBeiDerWdsf = pruefung.nurBeiDerWdsf;
     if (!pruefung.konflikte.isEmpty()) {
         m_ergebnis.nummernkonflikte = pruefung.konflikte;
         return beende(tr("Startnummern sind bei der WDSF an andere Teilnehmer vergeben, es wurde nichts gesendet."));

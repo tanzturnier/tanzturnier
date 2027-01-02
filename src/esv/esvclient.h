@@ -204,6 +204,7 @@ private:
     template <typename T>
     static EsvRueckruf<T> mitJahr(int jahr, EsvRueckruf<T> antwort);
     QString ohneZugangsdaten(const QString &text) const;
+    void verdecke(EsvAntwort &a) const; // Wiederholt die ESV Zugangsdaten, stehen sie in keiner Meldung
     void sende(const QString &pfad, const QByteArray &inhaltstyp, const QByteArray &rumpf, EsvRueckruf<EsvAntwort> antwort);
     void weiter();
     void beantworte(QNetworkReply *a, Auftrag auftrag);

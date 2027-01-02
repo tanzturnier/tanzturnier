@@ -10,6 +10,7 @@
 #include "kern/stichrunde.h"
 #include "kern/ajs.h"
 #include "kern/ablauf.h"
+#include "kern/eingabemaske.h"
 #include "kern/stammdaten.h"
 
 #include <QFile>
@@ -1036,6 +1037,59 @@ private slots:
             const auto d = esv::erzeugeErgebnis(v, 0, {});
             QCOMPARE(starterMitNr(d.dokument.object(), 1).value("wettbewerbsart").toString(), QStringLiteral("SoloWeiblich"));
         }
+    }
+
+    // R4-ESV-3: Vom Summenzettel geht die Summe jedes Wertungsrichters mit, wie im Beispiel vr-summen.json.
+    void summenzettelMitSummeJeWertungsrichter()
+    {
+        Veranstaltung v = testturnier(false);
+        Turnier &t = v.turniere[0];
+        Runde &vr = t.runden[0];
+        vr.wertungen.clear();
+        vr.eingabeart = Eingabeart::Kreuzsumme;
+        vr.maske = Eingabemaske::Summenzettel;
+        for (std::size_t s = 0; s < vr.startnummern.size(); ++s)
+            for (const int wr : {1, 2, 3})
+                setzeZettelsumme(t, vr, wr, vr.startnummern[s], s < 7 ? (wr == 3 && s == 6 ? 1 : 2) : 0);
+        rechneZettelsummen(t, vr);
+        const auto d = esv::erzeugeErgebnis(v, 0, {});
+        QVERIFY2(d.fehlerfrei(), qPrintable(fehlertexte(d.befunde).join('\n')));
+        const auto wertung = [&](int nr) { return starterMitNr(d.dokument.object(), nr).value("wertung").toArray().at(0).toArray(); };
+        const auto nurSumme = [](int x) { return QJsonArray{QJsonValue(), QJsonValue(), x}; };
+        QCOMPARE(wertung(7), (QJsonArray{nurSumme(2), nurSumme(2), nurSumme(1), 5}));
+        QCOMPARE(wertung(8), (QJsonArray{nurSumme(0), nurSumme(0), nurSumme(0), 0}));
+        for (const auto &b : d.befunde)
+            QVERIFY2(!b.text.contains(QStringLiteral("nur Kreuzsummen je Paar")), qPrintable(b.text));
+        // Wertungsrichter 3 fiel mitten in der Runde aus (streicheAusLaufenderRunde): Sein Zettel bleibt für die Rücknahme
+        // gespeichert, geht aber nicht hinaus. Sonst widersprächen die Summen der Gesamtsumme.
+        {
+            Veranstaltung w = v;
+            Runde &r = w.turniere[0].runden[0];
+            r.wertungsrichterIds = {1, 2};
+            rechneZettelsummen(w.turniere[0], r);
+            QCOMPARE(zettelsumme(r, 3, 7), 1);
+            const auto nach = esv::erzeugeErgebnis(w, 0, {});
+            QCOMPARE(starterMitNr(nach.dokument.object(), 7).value("wertung").toArray().at(0).toArray(),
+                     (QJsonArray{nurSumme(2), nurSumme(2), QJsonArray{QJsonValue(), QJsonValue(), QJsonValue()}, 4}));
+        }
+        // Nur die Summe je Paar: je Wertungsrichter bleibt es offen, und der Hinweis sagt es.
+        vr.maske = Eingabemaske::Zettel;
+        vr.zettelsummen.clear();
+        const auto ohne = esv::erzeugeErgebnis(v, 0, {});
+        QCOMPARE(starterMitNr(ohne.dokument.object(), 7).value("wertung").toArray().at(0).toArray().at(0).toArray().at(2), QJsonValue());
+        QVERIFY(std::any_of(ohne.befunde.begin(), ohne.befunde.end(), [](const esv::Befund &b) { return b.text.contains(QStringLiteral("nur Kreuzsummen je Paar")); }));
+    }
+
+    // R4-GV-1: Ein anwesendes Paar, das in der Runde fehlt, geht als „fehlt entschuldigt“ hinaus; die Prüfung vor dem Senden nennt es.
+    void anwesendOhneRundeStehtInDerPruefung()
+    {
+        Veranstaltung v = testturnier(false);
+        v.turniere[0].meldungen[9].anwesenheit = Anwesenheit::Anwesend; // Nr. 10 steht in keiner Runde
+        const auto befunde = esv::pruefeErgebnis(v, 0);
+        QVERIFY(std::any_of(befunde.begin(), befunde.end(), [](const esv::Befund &b) {
+            return b.schwere == esv::Schwere::Hinweis && b.text.contains(QStringLiteral("10")) && b.text.contains(QStringLiteral("stand aber in keiner Runde"));
+        }));
+        QCOMPARE(starterMitNr(esv::erzeugeErgebnis(v, 0, {}).dokument.object(), 10).value("status").toInt(), 2);
     }
 
     // R2-ESV-3: Die Sendesperre vor der Hoffnungsrunde gilt auch für das Partnerturnier einer Kombination.

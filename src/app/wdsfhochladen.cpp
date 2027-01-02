@@ -168,6 +168,13 @@ void WdsfHochladenDialog::fertig(const WdsfUploadergebnis &e)
                         .arg(e.gesendet).arg(gesamt);
         if (!nummern.isEmpty())
             text << tr("Nicht gesendet wegen der Startnummer: %1.").arg(nummern.join(QStringLiteral(", "))) << weg;
+        QStringList nurDort; // die strittigen stehen schon oben
+        for (const WdsfTeilnehmer &p : e.nurBeiDerWdsf)
+            if (std::ranges::none_of(m_konflikte, [&](const WdsfNummernkonflikt &k) { return k.teilnehmer == p.id; }))
+                nurDort << QStringLiteral("%1 %2").arg(p.startnummer).arg(p.name).trimmed();
+        if (!nurDort.isEmpty())
+            text << tr("Bei der WDSF noch offen, in dieser Meldung nicht enthalten: %1. Bitte hier aufnehmen oder bei der WDSF austragen; vorher "
+                       "lässt sich der Wettbewerb dort nicht abschließen.").arg(nurDort.join(QStringLiteral(", ")));
         if (!e.abbruch.isEmpty())
             text << e.abbruch;
         text += e.fehler.mid(0, 8);

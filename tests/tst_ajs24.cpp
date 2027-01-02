@@ -6,6 +6,7 @@
 #include "daten/speicher.h"
 #include "kern/ablauf.h"
 #include "kern/ajs.h"
+#include "kern/auslosung.h"
 #include "kern/auswertung.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
@@ -721,6 +722,37 @@ private slots:
         setzeAjsWerte(a.t.runden[0].ajs, 0, 11, 1, {900, 900});
         QVERIFY(!stelleRundeAufAjsUm(a.t, 0, wdsf(), &f, "3.0")); // mit Wertungen kein Wechsel mehr
         QVERIFY(!stelleRundeAufAjsUm(a.t, 0, wdsf(), &f, "9"));
+    }
+
+    // R4-TL-3 (Prüfrunde 4, 2027-01-01): Im Finale wechselt nur die Fassung. Solotänze, Tanzfolge und Startfolge bleiben stehen.
+    void fassungswechselBehaeltStartfolge()
+    {
+        for (const auto &[von, nach] : {std::pair{"24", "3.0"}, std::pair{"3.0", "24"}}) {
+            Aufbau a = aufbau(6, 12, "WDSF WM", {"Samba", "Cha-Cha-Cha", "Rumba", "Paso Doble", "Jive"});
+            runde(a, Rundenart::Endrunde, 0, von);
+            Runde &r = a.t.runden[0];
+            QVERIFY(istAjsRunde(r) && r.ajs.regeln.fassung == von);
+            QCOMPARE(r.ajs.tanzarten.size(), std::size_t(5));
+            // Eigene Wahl: erst der letzte Tanz als Solo, die Tänze in anderer Reihenfolge, Startfolge gelost.
+            r.taenze = {"Jive", "Samba", "Cha-Cha-Cha", "Paso Doble", "Rumba"};
+            r.ajs.tanzarten = {AjsTanzart::Gruppe, AjsTanzart::Gruppe, AjsTanzart::Gruppe, AjsTanzart::Gruppe, AjsTanzart::Solo};
+            r.auslosung.herkunft = Losherkunft::VonHand;
+            r.auslosung.gruppen.assign(5, {r.startnummern});
+            r.auslosung.gruppen[4] = {{13}, {11}, {16}, {12}, {15}, {14}};
+            const Runde vorher = r;
+            std::string f;
+            QVERIFY2(stelleRundeAufAjsUm(a.t, 0, wdsf(), &f, nach), f.c_str());
+            QCOMPARE(a.t.runden[0].ajs.regeln.fassung, std::string(nach));
+            QCOMPARE(a.t.runden[0].taenze, vorher.taenze);
+            QCOMPARE(a.t.runden[0].ajs.tanzarten, vorher.ajs.tanzarten);
+            QCOMPARE(a.t.runden[0].auslosung.gruppen, vorher.auslosung.gruppen);
+            // Kommt die Runde von Plätzen, gilt weiter die Vorgabe.
+            QVERIFY2(stelleRundeAufKreuzeUm(a.t, 0, &f, true), f.c_str());
+            a.t.runden[0].auslosung.herkunft = Losherkunft::VonHand;
+            a.t.runden[0].auslosung.gruppen.assign(5, {vorher.startnummern});
+            QVERIFY2(stelleRundeAufAjsUm(a.t, 0, wdsf(), &f, nach), f.c_str());
+            QVERIFY(!hatAuslosung(a.t.runden[0]));
+        }
     }
 };
 

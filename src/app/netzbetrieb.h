@@ -503,6 +503,8 @@ signals:
     // Ebenso für Turniere, die an einem anderen Rechner geführt wurden: Dieser Arbeitsplatz hatte schon einen neueren Stand
     // empfangen. Er liegt jetzt je Turnier in der Prüfliste.
     void aeltererStandEmpfangen(const QStringList &titel);
+    // Ebenso für Stammdaten und Flächen (kSperreVeranstaltung, kSperreFlaechen), gleich wer sie geändert hatte.
+    void aeltereKopfteileEmpfangen(const QStringList &bereiche);
     // Ebenso für bestätigte Check-ins dieses Rechners; `anzahl` Buchungen liegen in einer Datei der Prüfliste.
     void checkinsFehlen(int anzahl);
     // Ebenso für bestätigte Zahlungen und für am Arbeitsplatz angelegte Turniere (additiv 2026-12-31).
@@ -620,12 +622,19 @@ private:
     void pruefeEigenenStand();
     QList<Aelter> merkeEmpfangene(const netz::Position &pos, const QList<int> &geaendert, bool voll);
     void sichereAeltere(const QList<Aelter> &l);
+    // Ebenso für Stammdaten und Flächen, auf der Platte unter `<datenOrdner>/bestaetigt/…-kopf.json`.
+    QString kopfverlaufPfad() const;
+    void ladeKopfverlauf();
+    void schreibeKopfverlauf();
+    void merkeKopfteil(const QString &bereich, const QJsonObject &teil);
+    void pruefeKopfverlauf(const QString &jetzt);
     void pruefeBestaetigteCheckins();
     void pruefeBestaetigteZahlungen();
     void pruefeBestaetigteTeams();
     void pruefeBestaetigteTurnierliste();
     QString merklistePfad(const QString &art) const;
     bool hierBestaetigt(const QJsonObject &gemerkt) const;
+    bool schonEnthalten(const QJsonObject &gemerkt, const char *liste) const;
     void merke(const QString &art, const QJsonObject &eintrag);
     QList<QJsonObject> gemerkte(const QString &art) const;
     bool schreibeMerkliste(const QString &art, const QList<QJsonObject> &eintraege);
@@ -739,6 +748,8 @@ private:
     QList<QJsonObject> m_zahlungenVermisst; // nach einem Wechsel nicht mehr dabei, noch nicht in der Prüfliste
     QString m_verlaufVeranstaltung;
     QString m_verlaufBereitstellung;
+    QMap<QString, Empfangen> m_kopfverlauf; // je Kopf-Ausschnitt
+    QString m_kopfverlaufVeranstaltung, m_kopfverlaufBei;
     bool m_letzteKopf = false;
     QList<int> m_letzteTurniere;
     QJsonObject m_kopfBasis;                 // AP: Kopf des Arbeitsstands nach der Übernahme
@@ -768,6 +779,7 @@ private:
         int stand = 0, gestellt = 0; // Zahl der Änderungen, davon im letzten Auftrag
         quint64 bestaetigt = 0;      // Nummer beim Hauptrechner, 0 = offen
         Starter team;                // wie hier geändert; der Arbeitsstand kann inzwischen wieder den Hauptrechner zeigen
+        quint64 amtszeit = 0, auftrag = 0; // womit bestätigt (Netzstand::teams)
     };
     // Bestätigte Änderungen, deren Kopf da ist: Was der Hauptrechner davon nicht eingetragen hat, kommt in die Prüfliste.
     bool schliesseTeamsAb(bool voll); // true = etwas davon fehlt dort

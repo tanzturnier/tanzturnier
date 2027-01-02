@@ -380,7 +380,9 @@ QList<Sicherungseintrag> sicherungsliste(const QString &veranstaltungsPfad)
         if (zerlegeName(fi.fileName(), &n))
             liste << eintragAus(QFileInfo(fi.absoluteFilePath()));
     }
-    std::ranges::sort(liste, [](const Sicherungseintrag &a, const Sicherungseintrag &b) {
+    std::ranges::sort(liste, [jetzt = QDateTime::currentDateTime()](const Sicherungseintrag &a, const Sicherungseintrag &b) {
+        if ((a.zeit > jetzt) != (b.zeit > jetzt))
+            return b.zeit > jetzt;
         return a.zeit != b.zeit ? a.zeit > b.zeit : a.pfad > b.pfad;
     });
     return liste;
@@ -396,15 +398,8 @@ QList<Sicherungseintrag> sicherungen(const QString &veranstaltungsPfad)
 
 Sicherungseintrag letzteLesbareSicherung(const QString &veranstaltungsPfad)
 {
-    QList<std::pair<QDateTime, QString>> l;
-    for (const QFileInfo &fi : QDir(sicherungsordner(veranstaltungsPfad)).entryInfoList({QStringLiteral("*.json")}, QDir::Files)) {
-        Name n;
-        if (zerlegeName(fi.fileName(), &n))
-            l.append({n.zeit, fi.absoluteFilePath()});
-    }
-    std::ranges::sort(l, std::greater());
-    for (const auto &[zeit, pfad] : std::as_const(l))
-        if (const Sicherungseintrag s = pruefeSicherung(pfad); s.lesbar)
+    for (const Sicherungseintrag &e : sicherungsliste(veranstaltungsPfad))
+        if (const Sicherungseintrag s = pruefeSicherung(e.pfad); s.lesbar)
             return s;
     return {};
 }
@@ -814,7 +809,6 @@ Sicherungsergebnis Sicherungsdienst::fuehreAus(Sicherungsanlass a)
 void Sicherungsdienst::melde(const Sicherungsergebnis &r, Sicherungsanlass a)
 {
     if (r.ok) {
-        m_letzte = QDateTime::currentDateTime();
         m_fehler = r.zweitFehler.isEmpty() ? r.platzWarnung : r.zweitFehler;
         emit gesichert(r, a); // ein Fehler im zweiten Ziel steht in r.zweitFehler
     } else {

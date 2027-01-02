@@ -107,6 +107,17 @@ void begrenzeAufBildschirm(QWidget *fenster)
         fenster->move(p);
 }
 
+void zentriere(QWidget *fenster)
+{
+    if (QLayout *l = fenster->layout())
+        l->activate(); // wächst jetzt auf die Mindestgröße, nicht erst nach dem Anzeigen
+    begrenzeAufBildschirm(fenster);
+    fenster->winId(); // erst mit dem Systemfenster ist die Titelleiste bekannt
+    QRect rahmen = fenster->frameGeometry();
+    rahmen.moveCenter(fenster->screen()->availableGeometry().center());
+    fenster->move(rahmen.topLeft());
+}
+
 void richteFenstergroesseEin()
 {
     qApp->installEventFilter(new Groessenfilter(qApp));

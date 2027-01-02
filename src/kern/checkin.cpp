@@ -518,8 +518,10 @@ std::string nachmeldungRuecknahmeGesperrt(const Veranstaltung &v, int turnier, i
         return grund;
     if (!t.runden.empty())
         return satz("Die erste Runde ist schon angelegt. Bitte bei der Turnierleitung abmelden.");
-    for (const StartgeldMeldung &x : startgeldDesStarters(v, starterId).meldungen)
-        if (x.gemeldetIn >= 0 && &v.turniere[static_cast<std::size_t>(x.gemeldetIn)] == &t && x.bezahlt != 0)
+    // Bezahltes ist den Turnieren nur der Reihe nach zugeteilt. Gesperrt ist erst, was ohne diese Meldung überzahlt wäre.
+    const StartgeldStarter geld = startgeldDesStarters(v, starterId);
+    for (const StartgeldMeldung &x : geld.meldungen)
+        if (x.gemeldetIn >= 0 && &v.turniere[static_cast<std::size_t>(x.gemeldetIn)] == &t && x.soll > 0 && geld.bezahlt > geld.soll - x.soll)
             return satz("Für diese Nachmeldung ist schon bezahlt. Bitte zuerst an der Kasse die Zahlung zurücknehmen (Erstattung).");
     return {};
 }

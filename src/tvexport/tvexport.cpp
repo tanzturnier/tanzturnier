@@ -1,5 +1,6 @@
 #include "tvexport/tvexport.h"
 
+#include "kern/ablauf.h"
 #include "kern/ajs.h"
 #include "kern/auswertung.h"
 #include "kern/paarsperre.h"
@@ -78,6 +79,15 @@ double scoreWert(const Turnier &t, const Ergebniszeile &z)
     return ajs ? z.kreuze / 1000.0 : static_cast<double>(z.kreuze);
 }
 
+// Erste Runde, deren Wertungen nach einer Korrektur nicht mehr zum nächsten Feld passen; -1 = keine.
+int gepruefteRunde(const Veranstaltung &v, const Turnier &t)
+{
+    for (int ri = 0; ri + 1 < static_cast<int>(t.runden.size()); ++ri)
+        if (!folgefeldWarnung(t, ri, regelnDesTurniers(v, t)).empty())
+            return ri;
+    return -1;
+}
+
 // Dateiinhalt für data.csv/results.csv aus Ergebniszeilen bauen. `mitQual`
 // erzeugt zusätzlich die Spalte qual (results.csv).
 QByteArray standDatei(const Veranstaltung &v, const Turnier &t,
@@ -86,7 +96,7 @@ QByteArray standDatei(const Veranstaltung &v, const Turnier &t,
 {
     // Sichtung (TAF F.2.8.10): in „rank“ die Klasse, nie Punkte; vor dem Abschluss nichts von beidem.
     const bool sichtung = istSichtung(t);
-    const std::map<int, std::string> klassen = sichtung && freigabestand(t).ergebnisFertig ? sichtungsklassen(t) : std::map<int, std::string>();
+    const std::map<int, std::string> klassen = sichtung && freigabestand(t).ergebnisFertig && gepruefteRunde(v, t) < 0 ? sichtungsklassen(t) : std::map<int, std::string>();
     QString s = mitQual ? QStringLiteral("start number,rank,name,country,score,qual,disqualified\n")
                         : QStringLiteral("start number,rank,name,country,score,disqualified\n"); // R2-AG-5: eigenes Feld
     for (const Ergebniszeile &z : zeilen) {
@@ -168,7 +178,8 @@ QByteArray xmlDatei(const Veranstaltung &v, const Turnier &t)
     s += QStringLiteral("</Couples>\n<Heats>\n");
     // Heats der zuletzt getanzten Runde je Tanz aus der Auslosung.
     if (!t.runden.empty()) {
-        const Runde &r = t.runden.back();
+        const int geprueft = gepruefteRunde(v, t); // R4-MP-1: das Feld danach bleibt zurück
+        const Runde &r = geprueft >= 0 ? t.runden[static_cast<std::size_t>(geprueft)] : t.runden.back();
         const auto &taenze = effektiveTaenze(t, r);
         const auto &g = r.auslosung.gruppen;
         for (std::size_t d = 0; d < g.size(); ++d) {
@@ -198,9 +209,16 @@ void planeTurnier(const Veranstaltung &v, const Turnier &eigenes, const TvExport
     // Gemeinsam getanzt: Mit dem Endergebnis bekommt jedes Turnier seine Paare und Plätze (TSO F I 7.1.10). Bis dahin
     // steht der gemeinsame Stand beim führenden, das andere hat noch nichts.
     const Turnierendstand ende = endstandDesTurniers(v, eigenes);
-    const bool endstand = freigabestand(*ende.getanzt).ergebnisFertig;
+    const bool endstand = freigabestand(*ende.getanzt).ergebnisFertig && gepruefteRunde(v, *ende.getanzt) < 0;
     const Turnier &t = endstand ? *ende.getanzt : eigenes;
-    const Freigabestand stand = freigabestand(t);
+    Freigabestand stand = freigabestand(t);
+    // R4-MP-1 (OP-1): Passt ein Feld nicht mehr, gilt seine Vorrunde wie auf den Seiten und im Feed wieder als offen.
+    const int geprueft = gepruefteRunde(v, t);
+    if (geprueft >= 0) {
+        stand.ergebnisFertig = false;
+        if (stand.laufend < 0 || geprueft < stand.laufend)
+            stand.laufend = geprueft;
+    }
     Gesamtergebnis g = ende.kombiniert && endstand ? ende.ergebnis : freigegebenerStand(t, stand, regelnDesTurniers(v, t));
     if (stand.ergebnisFertig)
         g = nachKlassen(t, std::move(g));
@@ -209,7 +227,7 @@ void planeTurnier(const Veranstaltung &v, const Turnier &eigenes, const TvExport
     plan.dateien[basis + QStringLiteral("overall/data.csv")] = standDatei(v, t, g.zeilen, o, false);
 
     if (!t.runden.empty()) {
-        const Runde &letzte = t.runden.back();
+        const Runde &letzte = geprueft >= 0 ? t.runden[static_cast<std::size_t>(geprueft)] : t.runden.back(); // das Feld danach bleibt zurück
         std::vector<Ergebniszeile> aktuell;
         for (const Ergebniszeile &z : g.zeilen)
             if (std::find(letzte.startnummern.begin(), letzte.startnummern.end(), z.startnummer) != letzte.startnummern.end())

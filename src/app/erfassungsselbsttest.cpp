@@ -1315,6 +1315,63 @@ static void rundenBefundeTest(Hauptfenster &f, const std::function<void(bool, co
         tf->close();
     }
 
+    // R4-PF-1 (Prüfrunde 4, 2027-01-01): Angefangen ist der Zettel des dritten Wertungsrichters, der erste fehlt noch. Nach dem
+    // Neuöffnen steht der angefangene da, nicht der erste offene.
+    for (const auto &[endrunde, art, maske, name] : {std::tuple{false, Eingabeart::Einzelkreuze, Eingabemaske::Zettel, QStringLiteral("Kreuze, Zettel")},
+                                                     {false, Eingabeart::Einzelkreuze, Eingabemaske::Tanz, QStringLiteral("Kreuze je Tanz")},
+                                                     {false, Eingabeart::Kreuzsumme, Eingabemaske::Summenzettel, QStringLiteral("Kreuzsummen je Wertungsrichter")},
+                                                     {true, Eingabeart::Einzelkreuze, Eingabemaske::Zettel, QStringLiteral("Endrunde, Zettel")},
+                                                     {true, Eingabeart::Einzelkreuze, Eingabemaske::Tanz, QStringLiteral("Endrunde je Tanz")}}) {
+        lade(endrunde ? 6 : paare); // sechs Paare tanzen gleich die Endrunde
+        a->weiter();
+        a->alleAnwesend();
+        a->weiter();
+        a->lose(endrunde ? 1 : 2);
+        const int i = a->eingabeIndex(art, maske);
+        a->eingabeart()->setCurrentIndex(i);
+        emit a->eingabeart()->activated(i);
+        a->weiter();
+        const Runde &r = turnier().runden.front();
+        const bool summen = art == Eingabeart::Kreuzsumme, inMaske = maske != Eingabemaske::Zettel;
+        constexpr int wr = 2;
+        const int id = effektiveWertungsrichter(turnier(), r)[wr];
+        const auto wert = [&](int p, int w) {
+            return summen ? zettelsumme(r, effektiveWertungsrichter(turnier(), r)[static_cast<std::size_t>(w)], r.startnummern[static_cast<std::size_t>(p)])
+                          : r.wertungen[0][static_cast<std::size_t>(p)][static_cast<std::size_t>(w)];
+        };
+        const auto tippeWert = [&](int x) {
+            if (!endrunde && !summen) {
+                tippe(Qt::Key_X, QStringLiteral("x"));
+                return;
+            }
+            tippe(Qt::Key_0 + x, QString::number(x)); // eine Ziffer je Feld, die Marke geht von selbst weiter
+        };
+        const auto waehle = [&](int w) { inMaske ? a->tanzmaske()->waehleRichter(w) : emit a->zettelLeiste()->geklickt(w); };
+        waehle(wr);
+        if (inMaske && !endrunde && !summen)
+            a->tanzmaske()->tabelle()->setFocus(); // sonst stünde die Schnelleingabe bereit
+        for (int x : {1, 2, 3})
+            tippeWert(x);
+        const bool getippt = istPlatzierungsrunde(r) == endrunde && r.maske == maske && wert(0, wr) > 0 && wert(1, wr) > 0 && wert(2, wr) > 0 && wert(0, 0) <= 0;
+        tf->close();
+        QApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QApplication::processEvents();
+        zeigeFenster();
+        const int gewaehlt = inMaske ? a->tanzmaske()->richter() : a->zettelLeiste()->index();
+        const QLabel *hinweis = inMaske ? a->tanzmaske()->stand() : a->zettelStand();
+        // Der Endrundenzettel nennt das Feld nicht eigens, dort steht nur die Marke.
+        const bool stand = (endrunde && !inMaske) || (hinweis->isVisibleTo(a) && hinweis->text().contains(QStringLiteral("weiter bei Nr. 104")));
+        const QString text = hinweis->text();
+        if (inMaske && !endrunde && !summen)
+            a->tanzmaske()->tabelle()->setFocus();
+        tippeWert(4);
+        const bool gelandet = wert(3, wr) > 0 && wert(0, 0) <= 0;
+        pruefe(getippt && id > 0 && gewaehlt == wr && stand && gelandet,
+               QStringLiteral("R4-PF-1, %1: neu geöffnet steht der angefangene Zettel da (getippt %2, Wertungsrichter %3, Hinweis „%4“, nächste Taste dort %5)")
+                   .arg(name).arg(getippt).arg(gewaehlt).arg(text).arg(gelandet));
+        tf->close();
+    }
+
     // PF-2: „Korrigieren …“ tippt sich wie die Erfassung.
     {
         KreuzTabelle k;

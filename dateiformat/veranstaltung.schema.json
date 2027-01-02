@@ -25,7 +25,7 @@
    "type": "integer",
    "description": "Formatversion. Geschrieben wird die niedrigste, die für den Inhalt reicht",
    "minimum": 2,
-   "maximum": 9
+   "maximum": 10
   },
   "titel": {
    "type": "string"
@@ -358,6 +358,14 @@
       "type": "string"
      },
      "x-seit": "2026-12-30"
+    },
+    "teams": {
+     "type": "object",
+     "description": "Kennung des Rechners: letzte von dort übernommene Aufstellung eines Teams als Amtszeit, „/“ und Nummer des Auftrags",
+     "additionalProperties": {
+      "type": "string"
+     },
+     "x-seit": "Format 10"
     }
    },
    "x-seit": "2026-12-30"
@@ -1812,7 +1820,7 @@
     "abmeldungAusEsv": {
      "type": "boolean",
      "description": "Die Abmeldung kam aus der ESV",
-     "x-seit": "2027-01-01"
+     "x-seit": "Format 10"
     },
     "nachmeldungOffen": {
      "type": "boolean",
@@ -2069,12 +2077,12 @@
     "esvAngenommen": {
      "type": "boolean",
      "description": "Die ESV hat das Ergebnis angenommen",
-     "x-seit": "2027-01-01"
+     "x-seit": "Format 10"
     },
     "wdsfHochgeladen": {
      "type": "string",
      "description": "Abdruck des zur WDSF hochgeladenen Ergebnisses oder „offen“",
-     "x-seit": "2027-01-01"
+     "x-seit": "Format 10"
     },
     "esvStichrunden": {
      "type": "integer",
@@ -2749,7 +2757,7 @@
     "esvWettbewerbsart": {
      "type": "string",
      "description": "Wettbewerbsart, wie die ESV sie bei Solo und Duo Standard/Latein nennt; geht unverändert an die ESV zurück",
-     "x-seit": "2027-01-01"
+     "x-seit": "Format 10"
     },
     "dqPlatzFrei": {
      "type": "boolean",

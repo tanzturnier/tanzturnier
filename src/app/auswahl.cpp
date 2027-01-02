@@ -715,11 +715,13 @@ void AuswahlSeite::wiederherstellenGewaehlt()
         Systemmeldung::warning(this, titel, tr("Keine der Sicherungen lässt sich lesen."));
         return;
     }
-    const QString frage = tr("%1\n\nNeueste lesbare Sicherung: „%2“ vom %3 (%4), %5 Turniere. Was danach eingegeben wurde, fehlt darin.\n\n"
+    QString frage = tr("%1\n\nNeueste lesbare Sicherung: „%2“ vom %3 (%4), %5 Turniere. Was danach eingegeben wurde, fehlt darin.\n\n"
                              "Die beschädigte Datei bleibt im Ordner der Sicherungen erhalten.")
                               .arg(kernText(m_eintraege[z].fehler), s.titel, anzeigeLocale().toString(s.zeit, datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm:ss"))),
                                    kernText(anlassText(s.anlass)))
                               .arg(s.turniere);
+    if (s.zeit > QDateTime::currentDateTime())
+        frage += QStringLiteral("\n\n") + tr("Ihr Zeitpunkt liegt in der Zukunft: Die Uhr dieses Rechners ging beim Sichern vermutlich vor. Andere lesbare Sicherungen gibt es nicht.");
     if (!Systemmeldung::bestaetige(this, titel, frage, tr("Wiederherstellen")))
         return;
     QString fehler;

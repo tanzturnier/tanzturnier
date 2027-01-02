@@ -148,7 +148,10 @@ struct Ablaufvariante {
     std::string art;
     std::string ablauf;
     std::vector<std::string> turnierformen;
-    std::vector<std::string> startgruppen; // nur diese (ablaufJeStartgruppe), leer = alle
+    std::vector<std::string> startgruppen; // nur diese (ablaufJeStartgruppe, Cups), leer = alle
+    // Turnierserie mit eigenen Turnierformen (Senioren Gold Cup, Senioren Diamond Cup; F I 4.12, 4.13). Sie steht auch
+    // dann eigens in der Liste, wenn sie den gewöhnlichen Ablauf der Art tanzt.
+    bool cup = false;
 };
 std::vector<Ablaufvariante> ablaufvarianten(const Regelwerk &r);
 

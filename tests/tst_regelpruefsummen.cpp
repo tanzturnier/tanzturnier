@@ -132,8 +132,12 @@ const Festgenagelt kFestgenagelt[] = {
     // Rechengrundlage 1d9a5405d436a1fae455240eb4d8e52cc22ba3b08a3206844b89fc8a89e32866.
     // Revision 18 (2027-01-01): eigener Ablauf des Diamond Cups (F I 4.12.3, 4.13.1.3) für die Startgruppe Senioren
     // Diamond, Kreuze aus zwei Runden; alle anderen Turniere rechnen gleich (tst_vergleichslauf, tst_diamondcup).
-    {"dtv-tso-2027.json", 18, "d0739505b0c3e1955f59441b68375af7a3578510ef082f60b28dbcdfe79ebd4b",
-     "96644a783b99d4159b4c734ed60f5c100a451d6f0c22c8bda915155405bb62fd"},
+    // Revision 18: d0739505b0c3e1955f59441b68375af7a3578510ef082f60b28dbcdfe79ebd4b /
+    // Rechengrundlage 96644a783b99d4159b4c734ed60f5c100a451d6f0c22c8bda915155405bb62fd.
+    // Revision 19 (2027-01-02): turnierserien, Serienwertung der Senioren-Cups (F I 4.12.5 bis 4.12.7, 4.13.2, 9.1);
+    // die Turniere selbst rechnen gleich (tst_vergleichslauf, tst_serienwertung).
+    {"dtv-tso-2027.json", 19, "9c8b88bd9d1d44d4a7b9821dfb1460e67f6e9778a8594b86ebb637f10d32278b",
+     "fe6cc5f0dbaeada14d1c67f207087c688cdfbd8f3881a7c300ea33c1f73869cd"},
     {"wdsf-2025.json", 1, "c15d143e309fd16d5b5a2618a499306f8786e8bf11590b0c157794565ea002e9",
      "5c4f23cb5c894c9a98e3e23fdcfe004d6dd2498da53d486fe9a3cce105c7771b"},
     // Revision 2 (2026-12-24): runden.wdsfTabelle (Competition Management 2025 V2a) und Ten Dance.

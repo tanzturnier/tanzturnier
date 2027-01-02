@@ -112,6 +112,9 @@ std::string setzeLigaplatzziffer(Ligazusammenstellung &z, std::size_t turnier, i
 const Ligaformation *findeLigaformation(const Ligazusammenstellung &z, int id);
 std::string ligaturnierName(const Ligaturnier &t); // Titel, sonst Ort
 
+// Namen vergleichen: klein, ohne Leerzeichen, auch Umlaute. Auch für die Serienwertung.
+std::string vergleichsform(const std::string &s);
+
 // --- Auswerten --------------------------------------------------------------------
 
 struct Ligazelle {

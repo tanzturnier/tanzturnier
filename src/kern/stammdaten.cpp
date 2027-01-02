@@ -10,6 +10,7 @@
 #include "kern/personalplan.h"
 #include "kern/regelfassung.h"
 #include "kern/rundenablauf.h"
+#include "kern/startgeld.h"
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
 #include "kern/engine.h"
@@ -325,6 +326,12 @@ void entferneTurnier(Veranstaltung &v, int index)
             continue;
         for (Meldung &m : f.meldungen)
             if (m.ursprungTurnierId == weg) {
+                // Sie schulden weiter die Gebühr ihres Turniers, nicht still die des führenden (R4-KW-1).
+                Meldung aktiv = m; // eine Abmeldung schuldet nichts, kann aber zurückgenommen werden
+                if (aktiv.status == Meldestatus::Abgemeldet)
+                    aktiv.status = Meldestatus::Regulaer;
+                if (const Cent soll = sollDerMeldung(v.turniere[static_cast<size_t>(index)], aktiv); soll != sollDerMeldung(f, aktiv))
+                    m.gebuehr = {Gebuehrart::Abweichend, soll};
                 m.ursprungTurnierId = 0;
                 f.ablauf.esvErstellt = false; // die gespeicherte ESV-Datei nennt sie noch nicht
             }

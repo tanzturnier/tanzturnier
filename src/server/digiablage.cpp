@@ -17,6 +17,7 @@
 #include "digidienst.h"
 #include "monitorfolge.h"
 
+#include "daten/speicher.h"
 #include "kern/qsatz.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
@@ -187,7 +188,10 @@ QJsonObject DigiDienst::rundenDaten(int turnierId, int rundenIndex, const QStrin
 
 void DigiDienst::protokolliere(const QString &art, const QString &text, QJsonObject daten)
 {
+    const QString vorher = ablageFehler();
     m_protokoll.haengeAn(art, text, std::move(daten), jetzt());
+    if (ablageFehler() != vorher) // Warnung zeigen oder wegnehmen; später, der Aufrufer ist noch mitten in der Änderung
+        QMetaObject::invokeMethod(this, &DigiDienst::statusGeaendert, Qt::QueuedConnection);
     geaendert(); // Anker (letzte Nummer/Hash) im Zustand nachziehen
     emit protokollErweitert();
 }
@@ -460,11 +464,12 @@ bool DigiDienst::speichereAblage()
     m_ablageTakt->stop();
     if (m_ablagePfad.isEmpty())
         return true;
+    const bool protokollOffen = !m_protokoll.schreibeOffene(); // R4-DB-3, vor dem Zustand: Er nennt die letzte Zeile.
     const QString ziel = begleitdatei(m_ablagePfad, QStringLiteral("digi"));
     QSaveFile f(ziel);
     const QByteArray inhalt = QJsonDocument(zustandAlsJson()).toJson(QJsonDocument::Indented);
     if (!f.open(QIODevice::WriteOnly) || f.write(inhalt) != inhalt.size() || !f.commit()) {
-        m_ablageFehler = QSATZ("Digi-Zustand nicht gespeichert (%1): %2").arg(ziel, f.errorString());
+        m_ablageFehler = QSATZ("Digi-Zustand nicht gespeichert (%1): %2").arg(ziel, mitPlattenursache(ziel, f.errorString()));
         m_schreibfehler = true;
         m_ablageTakt->start(kNochmalMs);
         return false;
@@ -473,6 +478,8 @@ bool DigiDienst::speichereAblage()
     if (m_schreibfehler)
         m_ablageFehler.clear();
     m_schreibfehler = false;
+    if (protokollOffen)
+        m_ablageTakt->start(kNochmalMs);
     return true;
 }
 

@@ -16,13 +16,17 @@
 #include "feeddialog.h"
 #include "hauptfenster.h"
 #include "seiten.h"
+#include "tanzmaske.h"
 #include "turnierfenster.h"
 #include "uebersicht.h"
 #include "videoausgabe.h"
 #include "zugangsdialog.h"
 
+#include "kern/ablauf.h"
 #include "kern/checkin.h"
+#include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
+#include "kern/testmodus.h"
 
 #include <QAbstractScrollArea>
 #include <QApplication>
@@ -422,6 +426,130 @@ void layoutTest(Hauptfenster &f, const std::function<void(bool, const QString &)
         kurz->hide();
         beruhige();
         pruefe(r && !r->isVisible(), QStringLiteral("Layout: ohne Hinweis bleibt kein leerer Platz"));
+        tf->close();
+    }
+
+    // Ein Turnier mit so vielen anwesenden Paaren (Startnummern ab 101) und Wertungsrichtern.
+    const auto einzeln = [&](int paare, int richter) {
+        Veranstaltung v = demo;
+        v.turniere.resize(1);
+        Turnier &t = v.turniere.front();
+        t.runden.clear();
+        t.stichrunden.clear();
+        t.ablauf = {};
+        t.meldungen.clear();
+        t.turnierform = "OT";
+        const Starter muster = v.starter.front();
+        v.starter.clear();
+        for (int i = 1; i <= paare; ++i) {
+            Starter s = muster;
+            s.id = i;
+            s.globaleNummer = 100 + i;
+            s.partner.nachname = "Testpaar " + std::to_string(i);
+            v.starter.push_back(s);
+            Meldung m;
+            m.starterId = i;
+            m.startnummer = 100 + i;
+            m.anwesenheit = Anwesenheit::Anwesend;
+            t.meldungen.push_back(m);
+        }
+        const Wertungsrichter wr = v.wertungsrichter.front();
+        v.wertungsrichter.clear();
+        t.wertungsrichterIds.clear();
+        for (int i = 1; i <= richter; ++i) {
+            Wertungsrichter w = wr;
+            w.id = i;
+            w.kennung = std::string(1, static_cast<char>('A' + i - 1));
+            w.name = "Testrichter " + std::to_string(i);
+            v.wertungsrichter.push_back(w);
+            t.wertungsrichterIds.push_back(i);
+        }
+        return v;
+    };
+    const auto turnier = [&]() -> Turnier & { return const_cast<Turnier &>(f.veranstaltung().turniere.front()); };
+
+    // R4-FL-1 (Prüfrunde 4, 2027-01-01): Am Turnierende stehen die Knöpfe der offenen Punkte ganz in der Liste, nach dem
+    // Verkleinern (1280 auf 1220) und ohne jedes Ziehen (1100 breit, Schritt für Schritt bis zum Ende).
+    for (const int breite : {1280, 1100}) {
+        f.setzeVeranstaltung(einzeln(6, 5));
+        TurnierFenster *tf = f.oeffneTurnierfenster(0);
+        AblaufSeite *a = tf->ablauf();
+        QString gemeldet;
+        a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        a->setzeMeldung([&](const QString &, const QString &x) { gemeldet += x + u'\n'; });
+        tf->resize(breite, kPlatz.height());
+        beruhige();
+        for (int n = 0; n < 12 && turnier().ablauf.schritt != Ablaufschritt::Turnierende; ++n) {
+            if (turnier().ablauf.schritt == Ablaufschritt::Wertung) {
+                fuelleRundeZufaellig(turnier(), turnier().ablauf.runde, 3);
+                a->zeige(0);
+            }
+            a->weiter();
+            beruhige();
+        }
+        if (breite == 1280) {
+            tf->resize(1220, kPlatz.height());
+            beruhige();
+        }
+        const QListWidget *l = a->offenePunkte();
+        int knoepfe = 0;
+        QStringList fehlt;
+        for (const QPushButton *b : l->findChildren<QPushButton *>())
+            if (b->isVisible()) {
+                ++knoepfe;
+                const int rechts = b->mapTo(l->viewport(), QPoint(b->width(), 0)).x();
+                if (rechts > l->viewport()->width())
+                    fehlt << QStringLiteral("%1 um %2").arg(b->text()).arg(rechts - l->viewport()->width());
+            }
+        pruefe(turnier().ablauf.schritt == Ablaufschritt::Turnierende && knoepfe >= 2 && fehlt.isEmpty(),
+               QStringLiteral("R4-FL-1: Turnierende, %1 breit: %2 Knöpfe ganz zu sehen (abgeschnitten: %3) %4").arg(breite).arg(knoepfe).arg(fehlt.join(QStringLiteral("; ")), gemeldet));
+        tf->close();
+    }
+
+    // R4-FL-2 (Prüfrunde 4, 2027-01-01): Nicht angetretene Paare in der Maske „nach jedem Tanz“. Auch mit großer Schrift passt
+    // das Fenster, und die gewählte Zeile bleibt zu sehen.
+    for (const int richter : {5, 11}) {
+        Veranstaltung v = einzeln(30, richter);
+        Turnier &t = v.turniere.front();
+        std::string grund;
+        const bool angelegt = legeErsteRundeAn(t, false, regelnDesTurniers(v, t), &grund);
+        pruefe(angelegt, QStringLiteral("R4-FL-2: Vorrunde angelegt (%1)").arg(QString::fromStdString(grund)));
+        if (!angelegt)
+            continue;
+        t.ablauf.schritt = Ablaufschritt::Wertung;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        t.ablauf.runde = 0;
+        t.runden[0].eingabeart = Eingabeart::Einzelkreuze;
+        t.runden[0].maske = Eingabemaske::Tanz;
+        f.setzeVeranstaltung(v);
+        TurnierFenster *tf = f.oeffneTurnierfenster(0);
+        AblaufSeite *a = tf->ablauf();
+        a->setzeRueckfrage([](const QString &, const QString &) { return true; });
+        a->setzeMeldung([](const QString &, const QString &) {});
+        for (int vermerke = 0; vermerke <= 3; ++vermerke) {
+            if (vermerke > 0) {
+                Rundenausfall aus;
+                aus.startnummer = 100 + 5 * vermerke;
+                aus.art = Ausfallart::NichtAngetreten;
+                a->trageAusfallEin(aus);
+            }
+            if (vermerke == 2)
+                a->tanzmaske()->tabelle()->waehle(20, 0); // mitten im Zettel
+            const QString was = QStringLiteral("Tanzmaske, %1 Wertungsrichter, %2 nicht angetreten").arg(richter).arg(vermerke);
+            passt(*tf, was);
+            MaskenTabelle *z = a->tanzmaske()->tabelle();
+            const QRect zeile = z->visualRect(z->currentIndex()), frei = z->viewport()->visibleRegion().boundingRect();
+            const auto im = [&](const QWidget *w) { return tf->rect().contains(QRect(w->mapTo(tf, QPoint()), w->size())); };
+            pruefe(z->isVisible() && z->currentIndex().isValid() && frei.top() <= zeile.top() && frei.bottom() >= zeile.bottom(),
+                   QStringLiteral("R4-FL-2: %1: gewählte Zeile zu sehen (Zeile %2 bis %3, frei %4 bis %5)").arg(was).arg(zeile.top()).arg(zeile.bottom()).arg(frei.top()).arg(frei.bottom()));
+            pruefe(im(a->weiterKnopf()) && im(a->zurueckKnopf()), QStringLiteral("R4-FL-2: %1: „Zurück“ und „Weiter“ im Fenster").arg(was));
+            const auto *r = rollbereich(a->tanzmaske(), tf);
+            pruefe(tf->logicalDpiY() > 120 || !r || r->verticalScrollBar()->maximum() == 0, QStringLiteral("R4-FL-2: %1: bei üblicher Schrift ohne zweiten Rollbalken").arg(was));
+        }
+        // Der Zettel liegt im Rollbereich; in der Nur-Ansicht bleibt er trotzdem lesbar und rollbar.
+        a->setzeNurAnsicht(true);
+        pruefe(a->tanzmaske()->tabelle()->isEnabled(), QStringLiteral("R4-FL-2: Nur Ansicht, %1 Wertungsrichter: Zettel nicht gesperrt").arg(richter));
+        a->setzeNurAnsicht(false);
         tf->close();
     }
 }

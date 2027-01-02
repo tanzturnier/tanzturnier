@@ -28,7 +28,7 @@ Mit „Turnier beginnen“ öffnet der Check-in. Als Beginn im Turnierbericht un
 
 Ein Turnier, das Sie öffnen oder erneut aufrufen, steht vorn. Es bleibt offen, während Sie im Hauptfenster etwas nachsehen. Klicken Sie auf das Hauptfenster oder wählen Sie es in der Taskleiste oder mit Alt+Tab. Verdeckt das Turnierfenster alles, holt Strg+Umschalt+H das Hauptfenster nach vorn, am Mac ⇧⌘H.
 
-Zurück geht es links in der Liste „Geöffnete Turnierfenster“ oder über das Menü „Fenster“. Dort stehen auch der Check-in, die Videoausgabe, der Druckdialog und die Ligatabelle, solange sie offen sind.
+Zurück geht es links in der Liste „Geöffnete Turnierfenster“ oder über das Menü „Fenster“. Dort stehen auch der Check-in, die Videoausgabe, der Druckdialog, die Ligatabelle und die Serienwertung, solange sie offen sind.
 
 ## Warum lässt sich das Turnier nicht beginnen?
 
@@ -205,7 +205,7 @@ War das Turnier schon abgeschlossen und ist eine Wertung falsch, klicken Sie im 
 
 Solange ein Turnier abgeschlossen ist, sind auch die übrigen Wege gesperrt: der Check-in für dieses Turnier, seine Startliste, die Teilnahme auf der Seite „Starter“ und die Angaben auf der Turnierseite wie Form, Klasse und Tänze. Die Tänze liegen schon früher fest. Sobald für einen Tanz Wertungen da sind, lässt er sich nicht mehr abwählen, und die Turnierart lässt sich nicht mehr wechseln.
 
-Auch vor dem Abschluss bleibt ein Paar im Turnier, sobald es in einer Runde steht, die begonnen hat. Startliste, Check-in und die Seite „Starter“ nehmen es dann nicht mehr heraus und setzen es nicht mehr auf „fehlt“. Tanzt es nicht weiter, tragen Sie das im Schritt „Wertungen erfassen“ unter „Sonderfall …“, „Ausfall / Disqualifikation …“ ein; so bleiben seine Wertungen erhalten, und der Ausfall steht im Turnierbericht. Ist die Runde nur angelegt und noch nicht begonnen, lässt sich ein Irrtum wie bisher berichtigen.
+Auch vor dem Abschluss bleibt ein Paar im Turnier, sobald es in einer Runde steht, die begonnen hat. Startliste, Check-in und die Seite „Starter“ nehmen es dann nicht mehr heraus und setzen es nicht mehr auf „fehlt“. Tanzt es nicht weiter, tragen Sie das im Schritt „Wertungen erfassen“ oder danach unter „Sonderfall …“, „Ausfall / Disqualifikation …“ ein; so bleiben seine Wertungen erhalten, und der Ausfall steht im Turnierbericht. Ist die Runde nur angelegt und noch nicht begonnen, lässt sich ein Irrtum wie bisher berichtigen.
 
 ## Falsche Runde gewählt
 
@@ -217,7 +217,7 @@ Bei Formationen mit höchstens fünf Teams, bei der Deutschen Meisterschaft mit 
 
 ## Paar oder Wertungsrichter fällt aus
 
-Unter „Sonderfall …“ stehen die seltenen Fälle. Beim Festlegen einer Runde gibt es dort „Paar zieht zurück …“. Bei DTV-Turnieren bleibt der Platz dann frei, niemand rückt nach. Bei WDSF und TAF steht ab der zweiten Runde auch „Paar nachrücken lassen …“ dort. Während der Wertung finden Sie „Ausfall / Disqualifikation …“. „Wertungsrichter: Ausfall / Tausch …“ steht in beiden Schritten. Fällt das ganze Turnier aus, wählen Sie „Turnier fällt aus …“; an derselben Stelle steht danach „Ausfall zurücknehmen …“.
+Unter „Sonderfall …“ stehen die seltenen Fälle. Beim Festlegen einer Runde gibt es dort „Paar zieht zurück …“. Bei DTV-Turnieren bleibt der Platz dann frei, niemand rückt nach. Bei WDSF und TAF steht ab der zweiten Runde auch „Paar nachrücken lassen …“ dort. Während der Wertung finden Sie „Ausfall / Disqualifikation …“, ebenso danach in der Qualifikation, beim Endrundenergebnis und am Turnierende. Bei absoluter Wertung gehen Sie mit „‹ Zurück“ zum Schritt „Wertungen erfassen“ und wählen dort im Fenster der Erfassung „Rückzug / Disqualifikation …“. „Wertungsrichter: Ausfall / Tausch …“ steht beim Festlegen und während der Wertung. Fällt das ganze Turnier aus, wählen Sie „Turnier fällt aus …“; an derselben Stelle steht danach „Ausfall zurücknehmen …“.
 
 Für einen Wertungsrichter wählen Sie dort, ob die übrigen allein weiterwerten oder jemand für ihn wertet. Das geht auch, wenn niemand ausgefallen ist und Sie nur tauschen wollen. Der Wechsel gilt ab der nächsten Runde, solange in der laufenden schon etwas erfasst ist. Kommt vom Ausgefallenen auch dort kein Zettel mehr, etwa in der Endrunde, kreuzen Sie „Auch in der laufenden Runde“ an. Nach der TSO setzt die Chairperson den Ersatz ein. Ist im Turnier keine benannt, warnt das Programm: Klären Sie den Ersatz dann, zum Beispiel telefonisch mit dem Sportwart des Landesverbands, und tragen Sie unter „Entschieden von“ ein, wer entschieden hat. Der Name steht mit der Begründung im Turnierbericht. Ist die benannte Chairperson selbst ausgefallen, stellen Sie ihre Rolle unter „Turnierleitung“ auf „–“. Auch dafür verlangt das Programm eine Begründung.
 
@@ -299,9 +299,9 @@ Meldet ein Arbeitsplatz, dass am Hauptrechner Startgeldbuchungen oder angelegte 
 
 Check-ins, die am Hauptrechner selbst gemacht wurden, meldet dann niemand. Haben Sie dort eine ältere Fassung geöffnet, vergleichen Sie die Anwesenheit mit Ihrer Liste oder lassen Sie die Paare noch einmal einchecken.
 
-Meldet er, dass der Hauptrechner Turniere in einem älteren Stand zeigt, werten Sie dort nicht weiter. Öffnen Sie am Hauptrechner die neueste Datei oder Sicherung. Gibt es keine neuere, liegt der Stand, den der Arbeitsplatz zuletzt empfangen hatte, bei ihm unter „Nicht übertragene Eingaben …“ und lässt sich dort vergleichen und übernehmen. Haben Sie am Hauptrechner absichtlich eine frühere Sicherung geöffnet oder etwas zurückgenommen, verwerfen Sie den Eintrag.
+Meldet er, dass der Hauptrechner Turniere in einem älteren Stand zeigt, werten Sie dort nicht weiter. Öffnen Sie am Hauptrechner die neueste Datei oder Sicherung. Gibt es keine neuere, liegt der Stand, den der Arbeitsplatz zuletzt empfangen hatte, bei ihm unter „Nicht übertragene Eingaben …“ und lässt sich dort vergleichen und übernehmen. Haben Sie am Hauptrechner absichtlich eine frühere Sicherung geöffnet oder etwas zurückgenommen, verwerfen Sie den Eintrag. Dasselbe gilt, wenn er Stammdaten oder Flächen in einem älteren Stand meldet. Melden mehrere Plätze dieselben Angaben, übernehmen Sie sie an einem und verwerfen sie an den anderen.
 
-Fällt der Hauptrechner aus und machen Sie einen Arbeitsplatz zum Hauptrechner, beenden Sie dort nicht das Programm. Öffnen Sie eine ältere Fassung, als dieser Rechner zuletzt empfangen hatte, sagt er es beim Bereitstellen und legt den neueren Stand unter „Nicht übertragene Eingaben …“. Nach einem Neustart des Programms kann er das nicht mehr vergleichen, ebenso wenig, wenn er zwischendurch mit einer anderen Veranstaltung verbunden war.
+Fällt der Hauptrechner aus und machen Sie einen Arbeitsplatz zum Hauptrechner, beenden Sie dort nicht das Programm. Öffnen Sie eine ältere Fassung, als dieser Rechner zuletzt empfangen hatte, sagt er es beim Bereitstellen und legt den neueren Stand unter „Nicht übertragene Eingaben …“. Nach einem Neustart des Programms kann er das als neuer Hauptrechner nicht mehr vergleichen, ebenso wenig, wenn er zwischendurch mit einer anderen Veranstaltung verbunden war.
 
 Ein Turnier bleibt beim Arbeitsplatz, auch wenn er lange ohne Verbindung oder ausgefallen ist. Soll ein anderer Rechner weitermachen, klicken Sie am Hauptrechner auf die Netzanzeige und wählen „Bearbeitung freigeben …“. Fragen Sie vorher an dem Rechner nach: Was dort noch nicht übertragen ist, kommt danach nicht mehr von selbst an und liegt dort unter „Nicht übertragene Eingaben …“.
 
