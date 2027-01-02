@@ -1,6 +1,7 @@
 // Die Teile des Netzbetriebs ohne Netz und ohne Signale: Zerlegen und Ausschnitte (netzteile), Anzeige (netzstatus), Dateien
 // (netzablage) und der Vergleich nach einem Wechsel des Hauptrechners (netzvergleich). Das Zusammenspiel prüft tst_netzbetrieb.
 #include "netzablage.h"
+#include "netzkopfverlauf.h"
 #include "netzstatus.h"
 #include "netzteile.h"
 #include "netzvergleich.h"
@@ -162,6 +163,9 @@ private slots:
     void merkliste();
     void aeltererStand();
     void vermissteZahlungen();
+    void kopfverlaufAeltererStand();
+    void kopfverlaufDatei();
+    void kopfverlaufBestaetigt();
     void checkinVergleich();
     void zahlungsvergleich();
     void turnierlistenvergleich();
@@ -529,6 +533,96 @@ void TestNetzteile::vermissteZahlungen()
     e.vergissVermisste();
     QVERIFY(e.vermissteZahlungen().isEmpty());
     QVERIFY(e.kennt(v));
+}
+
+namespace {
+Kopfverlauf::Ausschnitt ausschnitt(const char *titel) { return {QStringLiteral("veranstaltung"), {{QStringLiteral("titel"), QLatin1String(titel)}}}; }
+// Liefert, was gesichert wurde.
+struct Sicherung {
+    QStringList l;
+    bool gelingt = true;
+    Kopfverlauf::Sichern ruf()
+    {
+        return [this](const QString &b, const QJsonObject &o) { l << b + u':' + o.value(QStringLiteral("titel")).toString(); return gelingt; };
+    }
+};
+} // namespace
+
+void TestNetzteile::kopfverlaufAeltererStand()
+{
+    Kopfverlauf k;
+    Sicherung s;
+    QVERIFY(k.vergleiche(QStringLiteral("1/a"), {ausschnitt("A")}, s.ruf()));
+    QVERIFY(!k.vergleiche(QStringLiteral("1/a"), {ausschnitt("A")}, s.ruf())); // nichts neu
+    QVERIFY(k.vergleiche(QStringLiteral("1/a"), {ausschnitt("B")}, s.ruf()));
+    QVERIFY(k.vergleiche(QStringLiteral("1/a"), {ausschnitt("C")}, s.ruf()));
+    QVERIFY(k.vergleiche(QStringLiteral("1/a"), {ausschnitt("B")}, s.ruf())); // dieselbe Bereitstellung: Absicht
+    QVERIFY(k.vergleiche(QStringLiteral("2/b"), {ausschnitt("D")}, s.ruf())); // unbekannt: neuer
+    QCOMPARE(s.l, QStringList());
+    // Das Sichern misslingt: Die nächste Bereitstellung versucht es wieder.
+    s.gelingt = false;
+    QVERIFY(k.vergleiche(QStringLiteral("3/c"), {ausschnitt("A")}, s.ruf()));
+    s.gelingt = true;
+    QVERIFY(k.vergleiche(QStringLiteral("4/d"), {ausschnitt("A")}, s.ruf()));
+    QCOMPARE(s.l, (QStringList{QStringLiteral("veranstaltung:D"), QStringLiteral("veranstaltung:D")}));
+    // Danach gilt A. Geht es wieder zu einem neueren Stand, ist nichts zu melden.
+    QVERIFY(k.vergleiche(QStringLiteral("5/e"), {ausschnitt("D")}, s.ruf()));
+    QCOMPARE(s.l.size(), 2);
+}
+
+void TestNetzteile::kopfverlaufDatei()
+{
+    QTemporaryDir ordner;
+    const QString pfad = ordner.filePath(QStringLiteral("neu/kopf.json")), v = QStringLiteral("v-1");
+    Sicherung s;
+    Kopfverlauf k;
+    k.lade(v, pfad);
+    k.vergleiche(QStringLiteral("1/a"), {ausschnitt("A")}, s.ruf());
+    QVERIFY(k.schreibe(pfad)); // noch kein früherer Stand
+    QVERIFY(!QFile::exists(pfad));
+    k.vergleiche(QStringLiteral("1/a"), {ausschnitt("B")}, s.ruf());
+    QVERIFY(k.schreibe(pfad));
+    const QJsonObject datei = liesObjekt(pfad), b = datei.value(QStringLiteral("bereiche")).toObject().value(QStringLiteral("veranstaltung")).toObject();
+    QCOMPARE(datei.value(QStringLiteral("bereitstellung")).toString(), QStringLiteral("1/a"));
+    QCOMPARE(b.value(QStringLiteral("stand")).toObject(), ausschnitt("B").teil);
+    QCOMPARE(b.value(QStringLiteral("verlauf")).toArray(), QJsonArray{kurzsumme(ausschnitt("A").teil)});
+    // Nach einem Neustart.
+    Kopfverlauf neu;
+    neu.lade(v, pfad);
+    neu.vergleiche(QStringLiteral("2/b"), {ausschnitt("A")}, s.ruf());
+    QCOMPARE(s.l, QStringList{QStringLiteral("veranstaltung:B")});
+    // Älter als sieben Tage zählt nicht mehr.
+    QFile f(pfad);
+    QVERIFY(f.open(QIODevice::ReadWrite) && f.setFileTime(QDateTime::currentDateTime().addDays(-8), QFileDevice::FileModificationTime));
+    f.close();
+    Kopfverlauf alt;
+    alt.lade(v, pfad);
+    alt.vergleiche(QStringLiteral("2/b"), {ausschnitt("A")}, s.ruf());
+    QCOMPARE(s.l.size(), 1);
+    // Andere Veranstaltung: von vorn. Vergessen entfernt die Datei.
+    neu.lade(QStringLiteral("v-2"), ordner.filePath(QStringLiteral("fehlt.json")));
+    QVERIFY(!neu.merkeBestaetigt(QStringLiteral("v-2"), QStringLiteral("2/b"), ausschnitt("C")));
+    k.vergiss();
+    QVERIFY(k.schreibe(pfad));
+    QVERIFY(!QFile::exists(pfad));
+}
+
+void TestNetzteile::kopfverlaufBestaetigt()
+{
+    const QString v = QStringLiteral("v-1"), hier = QStringLiteral("1/a");
+    Sicherung s;
+    Kopfverlauf k;
+    k.lade(v, QStringLiteral("/gibt/es/nicht"));
+    QVERIFY(!k.merkeBestaetigt(v, {}, ausschnitt("B"))); // noch nichts empfangen
+    k.vergleiche(hier, {ausschnitt("A")}, s.ruf());
+    QVERIFY(!k.merkeBestaetigt(v, QStringLiteral("2/b"), ausschnitt("B")));
+    QVERIFY(!k.merkeBestaetigt(QStringLiteral("v-2"), hier, ausschnitt("B")));
+    QVERIFY(!k.merkeBestaetigt(v, hier, ausschnitt("A")));
+    QVERIFY(k.merkeBestaetigt(v, hier, ausschnitt("B")));
+    QVERIFY(!k.merkeBestaetigt(v, hier, ausschnitt("A"))); // hatte er schon
+    // Der Hauptrechner fällt aus, bevor er B verteilt.
+    k.vergleiche(QStringLiteral("2/b"), {ausschnitt("A")}, s.ruf());
+    QCOMPARE(s.l, QStringList{QStringLiteral("veranstaltung:B")});
 }
 
 void TestNetzteile::checkinVergleich()

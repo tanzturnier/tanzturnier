@@ -860,90 +860,36 @@ bool Netzbetrieb::fuehrt(int turnierId) const
 
 // Stammdaten und Flächen: Anders als bei einem Turnier sagt der Inhalt nicht, welcher Stand weiter ist. Älter ist, was dieser
 // Rechner schon einmal hatte und was danach ersetzt wurde. Steht auch auf der Platte und übersteht so einen Neustart.
-void Netzbetrieb::ladeKopfverlauf()
-{
-    if (m_kopfverlaufVeranstaltung == m_kennung)
-        return;
-    m_kopfverlaufVeranstaltung = m_kennung;
-    m_kopfverlauf.clear();
-    m_kopfverlaufBei.clear();
-    QFile f(ablage().kopfverlauf());
-    if (QFileInfo(f).lastModified().daysTo(QDateTime::currentDateTime()) > 7 || !f.open(QIODevice::ReadOnly))
-        return;
-    const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object(), bereiche = o.value(QStringLiteral("bereiche")).toObject();
-    m_kopfverlaufBei = o.value(QStringLiteral("bereitstellung")).toString();
-    for (auto it = bereiche.begin(); it != bereiche.end(); ++it) {
-        Empfangsverlauf::Empfangen e{it.value().toObject().value(QStringLiteral("stand")).toObject(), {}};
-        for (const QJsonValue &w : it.value().toObject().value(QStringLiteral("verlauf")).toArray())
-            e.verlauf << w.toString();
-        m_kopfverlauf.insert(it.key(), e);
-    }
-}
-
 void Netzbetrieb::schreibeKopfverlauf()
 {
-    QJsonObject bereiche;
-    for (auto it = m_kopfverlauf.cbegin(); it != m_kopfverlauf.cend(); ++it)
-        if (!it->verlauf.isEmpty())
-            bereiche.insert(it.key(), QJsonObject{{QStringLiteral("stand"), it->teil}, {QStringLiteral("verlauf"), QJsonArray::fromStringList(it->verlauf)}});
-    if (bereiche.isEmpty()) { // noch nie geändert: nichts zu vergleichen
-        QFile::remove(ablage().kopfverlauf());
-        return;
-    }
-    const QString pfad = ablage().kopfverlauf();
-    QDir().mkpath(QFileInfo(pfad).path());
-    if (QString fehler; !schreibeGeschuetzt(pfad, kompakt(QJsonObject{{QStringLiteral("bereitstellung"), m_kopfverlaufBei}, {QStringLiteral("bereiche"), bereiche}}), &fehler))
+    if (QString fehler; !m_kopfverlauf.schreibe(ablage().kopfverlauf(), &fehler))
         protokolliere(QStringLiteral("FEHLER Verlauf der Stammdaten nicht auf diesem Rechner gemerkt: %1").arg(fehler));
-}
-
-void Netzbetrieb::merkeKopfteil(const QString &bereich, const QJsonObject &teil)
-{
-    Empfangsverlauf::Empfangen &e = m_kopfverlauf[bereich];
-    e.verlauf.append(kurzsumme(e.teil));
-    e.teil = teil;
-    if (e.verlauf.size() > 500)
-        e.verlauf.removeFirst();
 }
 
 // Nach jedem empfangenen Kopf; verglichen wird nur mit dem ersten einer neuen Bereitstellung. Danach ist jede Änderung gewollt.
 void Netzbetrieb::pruefeKopfverlauf(const QString &jetzt)
 {
-    ladeKopfverlauf();
-    const bool gewechselt = !m_kopfverlaufBei.isEmpty() && m_kopfverlaufBei != jetzt;
-    bool neu = m_kopfverlaufBei != jetzt;
+    m_kopfverlauf.lade(m_kennung, ablage().kopfverlauf());
+    QList<Kopfverlauf::Ausschnitt> heute;
+    for (const QString &b : {kSperreVeranstaltung, kSperreFlaechen})
+        heute.append({b, QJsonDocument::fromJson(kopfAusschnitt(m_kopf, b)).object()});
     QStringList gesichert;
-    for (const QString &b : {kSperreVeranstaltung, kSperreFlaechen}) {
-        const QJsonObject heute = QJsonDocument::fromJson(kopfAusschnitt(m_kopf, b)).object();
-        const auto e = m_kopfverlauf.find(b);
-        if (e == m_kopfverlauf.end()) {
-            m_kopfverlauf.insert(b, {heute, {}});
-            continue;
-        }
-        if (heute == e->teil)
-            continue;
-        neu = true;
-        const qsizetype stelle = gewechselt ? e->verlauf.indexOf(kurzsumme(heute)) : -1;
-        if (stelle < 0) {
-            merkeKopfteil(b, heute);
-            continue;
-        }
+    const bool neu = m_kopfverlauf.vergleiche(jetzt, heute, [this, &gesichert](const QString &b, const QJsonObject &zuletzt) {
         // Was hier noch unterwegs ist, setzt auf dem neueren Stand auf: Es geht gleich hinaus oder kommt selbst in die Prüfliste.
-        if (!m_kopfSchmutzig.contains(b) && !m_kopfUnterwegs.contains(b)) {
-            const auto offen = gesicherteEingaben(m_e.datenOrdner);
-            const bool schonDa = std::any_of(offen.begin(), offen.end(), [&](const GesicherteEingabe &x) {
-                return x.veranstaltung == m_kennung && x.bereich == b && x.stand == e->teil;
-            });
-            if (!schonDa) {
-                if (sichereDatei(b, b, QJsonObject{{QStringLiteral("bereich"), b}}, e->teil,
-                                 tr("Hier zuletzt empfangen; am Hauptrechner ist jetzt ein älterer Stand geöffnet")).isEmpty())
-                    continue; // Verlauf bleibt, die nächste Bereitstellung versucht es wieder
-                gesichert << b;
-            }
-        }
-        e->verlauf = e->verlauf.first(stelle);
-        e->teil = heute;
-    }
-    m_kopfverlaufBei = jetzt;
+        if (m_kopfSchmutzig.contains(b) || m_kopfUnterwegs.contains(b))
+            return true;
+        const auto offen = gesicherteEingaben(m_e.datenOrdner);
+        const bool schonDa = std::any_of(offen.begin(), offen.end(), [&](const GesicherteEingabe &x) {
+            return x.veranstaltung == m_kennung && x.bereich == b && x.stand == zuletzt;
+        });
+        if (schonDa)
+            return true;
+        if (sichereDatei(b, b, QJsonObject{{QStringLiteral("bereich"), b}}, zuletzt,
+                         tr("Hier zuletzt empfangen; am Hauptrechner ist jetzt ein älterer Stand geöffnet")).isEmpty())
+            return false;
+        gesichert << b;
+        return true;
+    });
     if (neu)
         schreibeKopfverlauf();
     if (gesichert.isEmpty())
@@ -970,9 +916,8 @@ void Netzbetrieb::pruefeEigenenStand()
     pruefeKopfverlauf(bereitstellung(amtszeitJetzt(), m_e.rechnerKennung));
     pruefeBestaetigtes(bereitstellung(amtszeitJetzt(), m_e.rechnerKennung));
     m_verlauf.vergiss(); // wer hier später absichtlich eine Sicherung öffnet, wird nicht noch einmal gefragt
-    m_kopfverlauf.clear();
+    m_kopfverlauf.vergiss();
     schreibeKopfverlauf();
-    m_kopfverlaufVeranstaltung.clear();
 }
 
 void Netzbetrieb::sichereAeltere(const QList<Empfangsverlauf::Aelter> &l)
@@ -3423,11 +3368,8 @@ void Netzbetrieb::kopfteilErledigt(quint64 auftragNr, const QString &b)
         for (const QJsonValue t : QJsonDocument::fromJson(m_kopfGesendet.value(b)).object().value(QStringLiteral("neu")).toObject())
             merke(kSperreTurniere, {{QStringLiteral("turnier"), t.toObject()}});
     // Sofort merken: Der Hauptrechner kann ausfallen, bevor er den neuen Kopf verteilt.
-    if (const auto e = m_kopfverlauf.constFind(b); e != m_kopfverlauf.cend() && m_kopfverlaufVeranstaltung == m_kennung && m_kopfverlaufBei == bereitstellungJetzt())
-        if (const QJsonObject teil = QJsonDocument::fromJson(m_kopfGesendet.value(b)).object(); teil != e->teil && !e->verlauf.contains(kurzsumme(teil))) {
-            merkeKopfteil(b, teil);
-            schreibeKopfverlauf();
-        }
+    if (m_kopfverlauf.merkeBestaetigt(m_kennung, bereitstellungJetzt(), {b, QJsonDocument::fromJson(m_kopfGesendet.value(b)).object()}))
+        schreibeKopfverlauf();
     if (!m_kopfSchmutzig.contains(b)) {
         loescheKopfLaufend(b);
         pruefeintragFrei(b);

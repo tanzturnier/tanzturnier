@@ -68,6 +68,7 @@
 #include "netzablage.h"
 #include "netzeinstellungen.h"
 #include "netzteile.h" // sperrbereichName, kopfteil, wendeKopfteilAn, kSperre…
+#include "netzkopfverlauf.h"
 #include "netzvergleich.h"
 
 #include "kern/aufstellung.h"
@@ -614,9 +615,7 @@ private:
     void pruefeEigenenStand();
     void sichereAeltere(const QList<Empfangsverlauf::Aelter> &l);
     // Ebenso für Stammdaten und Flächen, auf der Platte unter `<datenOrdner>/bestaetigt/…-kopf.json`.
-    void ladeKopfverlauf();
     void schreibeKopfverlauf();
-    void merkeKopfteil(const QString &bereich, const QJsonObject &teil);
     void pruefeKopfverlauf(const QString &jetzt);
     void pruefeBestaetigteCheckins();
     void pruefeBestaetigteZahlungen();
@@ -737,8 +736,7 @@ private:
     QJsonObject m_kopf;                      // AP: empfangener Kopf
     QMap<int, QJsonObject> m_teile;          // AP: empfangene Turniere
     Empfangsverlauf m_verlauf;               // AP
-    QMap<QString, Empfangsverlauf::Empfangen> m_kopfverlauf; // je Kopf-Ausschnitt
-    QString m_kopfverlaufVeranstaltung, m_kopfverlaufBei;
+    Kopfverlauf m_kopfverlauf;               // AP
     bool m_letzteKopf = false;
     QList<int> m_letzteTurniere;
     QJsonObject m_kopfBasis;                 // AP: Kopf des Arbeitsstands nach der Übernahme
