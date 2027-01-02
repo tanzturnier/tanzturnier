@@ -34,6 +34,7 @@ class QDialog;
 class QFormLayout;
 class QTimeEdit;
 class QLabel;
+class QLayout;
 class QLineEdit;
 class QListWidget;
 class QPushButton;
@@ -272,6 +273,18 @@ private:
     void uebernehme();
     void pruefeEnddatum();
     void zeigeDatumHinweis(const QString &text, bool warnung);
+    QLineEdit *feld(const QString &platzhalter);
+    QLayout *baueDatum();
+    QLayout *baueVerein(QLineEdit *&name, QLineEdit *&ltv);
+    QLayout *baueNummern();
+    void baueFassungen(QFormLayout *form);
+    void baueVerwaltung(QFormLayout *form);
+    void spiegeleAngaben();
+    void spiegeleNummernUndRegeln();
+    void zeigeFassungen();
+    void folgeDatum(const std::string &neuVon);
+    void uebernimmDatum(const std::string &neuVon);
+    QPushButton *m_ablaufplan = nullptr, *m_einspielen = nullptr, *m_exportieren = nullptr;
     QLabel *m_datumHinweis = nullptr;
     QLineEdit *m_titel, *m_staette, *m_anschrift, *m_plz, *m_ort;
     QLineEdit *m_veranstalter, *m_veranstalterLtv, *m_ausrichter, *m_ausrichterLtv;
@@ -338,6 +351,23 @@ public:
 
 private:
     std::function<QString(const QString &, const QString &)> m_abfrage;
+    void fuegeReiterAn(QWidget *seite, const QString &titel, const std::function<void(FormSpiegel &)> &fuelle, bool rollt = false);
+    void baueAllgemein();
+    void baueTitelUndBeginn(QWidget *allgemein);
+    void baueKennungen(QWidget *allgemein);
+    void baueWettbewerb(QWidget *allgemein);
+    void bauePlanung(QWidget *allgemein);
+    void spiegeleAllgemein(FormSpiegel &f);
+    void baueWertungsrichter();
+    void baueTurnierleitung();
+    void baueStartgeld();
+    // Je Zeile im Formular des Reiters ein Feld
+    QLineEdit *textfeld(QWidget *allgemein, const QString &beschriftung, std::string Turnier::*feld);
+    QComboBox *auswahl(QWidget *allgemein, const QString &beschriftung);
+    QComboBox *rolle(QWidget *seite, const QString &beschriftung);
+    QPushButton *mehrere(QWidget *seite, const QString &beschriftung, std::vector<int> Rollen::*feld);
+    QLineEdit *betragsfeld(QWidget *seite, const QString &name);
+    void loesche();
     void fuelleAuswahl();
     void auswahlGeaendert(QComboBox *box);
     void taenzeUebernehmen();
@@ -362,6 +392,8 @@ private:
     const Wettbewerbsart *wettbewerbsart() const;
     void verbandGewaehlt();
     void zulassungGeaendert();
+    void weiseZulassungZurueck(const std::string &grund);
+    void stelleUm(Turnier neu, bool wdsf);
     bool bestaetigeUmstellung(const Turnier &alt, const Turnier &neu, Verband ziel);
     std::string wechselschluessel(const Turnier &t) const;
     std::optional<std::string> m_zulassungVorher; // vor der laufenden Eingabe

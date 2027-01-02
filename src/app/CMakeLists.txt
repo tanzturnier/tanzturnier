@@ -364,7 +364,8 @@ target_sources(ablauflogik PRIVATE achsenblock.h zeitplantexte.h zeitplantexte.c
     zeitplanstand.h zeitplanstand.cpp zeitplanablage.h zeitplanablage.cpp)
 # Anteil von Turnier, Startliste und Endrunde
 target_sources(ablauflogik PRIVATE ergebniszeilen.h ergebniszeilen.cpp endrundentext.h endrundentext.cpp startlistentext.h startlistentext.cpp
-    leitungswechsel.h leitungswechsel.cpp turnierkopie.h turnierkopie.cpp)
+    leitungswechsel.h leitungswechsel.cpp turnierkopie.h turnierkopie.cpp turnierangaben.h turnierangaben.cpp
+    fassungstext.h fassungstext.cpp)
 
 # Liste der Unterlagen: eigene Bibliothek, weil sie bei den Ausdrucken nachfragt (druck braucht Qt6::PrintSupport).
 add_library(unterlagen STATIC druckauswahl.h druckauswahl.cpp unterlagenliste.h unterlagenliste.cpp)
@@ -436,12 +437,14 @@ if(BUILD_TESTING)
     target_compile_definitions(tst_ablaufdialoge PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_ablaufdialoge COMMAND tst_ablaufdialoge)
     set_tests_properties(tst_ablaufdialoge PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-    # Anzeige und Ablage des Zeitplans ohne Oberfläche.
-    add_executable(tst_zeitplanseite tst_zeitplanseite.cpp)
-    target_include_directories(tst_zeitplanseite PRIVATE ${PROJECT_SOURCE_DIR}/tests)
-    target_link_libraries(tst_zeitplanseite PRIVATE ablauflogik Qt6::Test)
-    target_compile_definitions(tst_zeitplanseite PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
-    add_test(NAME tst_zeitplanseite COMMAND tst_zeitplanseite)
+    # Was Zeitplan und Turnierseiten zeigen und ablegen, ohne Oberfläche.
+    foreach(t tst_zeitplanseite tst_turnierseiten)
+        add_executable(${t} ${t}.cpp)
+        target_include_directories(${t} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+        target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)
+        target_compile_definitions(${t} PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+        add_test(NAME ${t} COMMAND ${t})
+    endforeach()
     # Auskunft auf der Befehlszeile, auch ohne Bildschirm.
     add_executable(tst_aufruf tst_aufruf.cpp)
     target_link_libraries(tst_aufruf PRIVATE Qt6::Core Qt6::Test)

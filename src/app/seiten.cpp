@@ -10,9 +10,11 @@
 #include "startnummerndialog.h"
 #include "endrundentext.h"
 #include "ergebniszeilen.h"
+#include "fassungstext.h"
 #include "kopierdialog.h"
 #include "leitungswechsel.h"
 #include "startlistentext.h"
+#include "turnierangaben.h"
 #include "turnierkopie.h"
 
 #include "anzeigenamen.h"
@@ -240,6 +242,20 @@ QString rundenErsetzenText(const Kontext &k, const Turnier &t, int ab, bool erst
     return text + QStringLiteral("\n\n") + QObject::tr("Fortfahren?");
 }
 
+// Abgegebene Wertungen löscht bei WDSF-Turnieren nur die Chairperson (Zertifizierung 1.1).
+static bool chairGibtFrei(QWidget *eltern, Veranstaltung &v, int turnierId, int ab)
+{
+    for (Turnier &x : v.turniere) {
+        if (x.id != turnierId || verbandDesTurniers(x) != Verband::WDSF)
+            continue;
+        for (std::size_t i = static_cast<std::size_t>(ab); i < x.runden.size(); ++i)
+            for (int id : effektiveWertungsrichter(x, x.runden[i]))
+                if (!chairFreigabe(eltern, v, x, x.runden[i], id))
+                    return false;
+    }
+    return true;
+}
+
 bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &t, int ab, bool ersteRunde,
                               const QString &titel, const QString &anlass,
                               const std::function<bool(const QString &, const QString &)> &frage,
@@ -248,12 +264,8 @@ bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &
     const QString text = rundenErsetzenText(k, t, ab, ersteRunde, anlass, !verb.isEmpty());
     if (text.isEmpty())
         return true;
-    if (k.v) // abgegebene Wertungen löscht bei WDSF-Turnieren nur die Chairperson (Zertifizierung 1.1)
-        for (Turnier &x : k.v->turniere)
-            for (int i = ab; x.id == t.id && verbandDesTurniers(x) == Verband::WDSF && i < static_cast<int>(x.runden.size()); ++i)
-                for (int id : effektiveWertungsrichter(x, x.runden[static_cast<std::size_t>(i)]))
-                    if (!chairFreigabe(eltern, *k.v, x, x.runden[static_cast<std::size_t>(i)], id))
-                        return false;
+    if (k.v && !chairGibtFrei(eltern, *k.v, t.id, ab))
+        return false;
     const bool ja = frage ? frage(titel, text)
                           : Systemmeldung::bestaetige(eltern, titel, text,
                                                       !verb.isEmpty()                               ? verb
@@ -262,24 +274,21 @@ bool bestaetigeRundenErsetzen(QWidget *eltern, const Kontext &k, const Turnier &
                                                       QMessageBox::Warning);
     if (!ja)
         return false;
-    bool wertungen = false;
-    for (int i = ab; i < static_cast<int>(t.runden.size()); ++i)
-        wertungen |= hatWertungen(t.runden[static_cast<std::size_t>(i)])
-                     || erfassteWertungen(t.runden[static_cast<std::size_t>(i)]) > 0;
-    if (wertungen && k.kannSichern && k.sichereVorErsetzen && k.kannSichern()) {
-        QString fehler;
-        if (!k.sichereVorErsetzen(&fehler)) {
-            const QString m = QObject::tr("Die Sicherung vor dem Ersetzen ist fehlgeschlagen; die Runden bleiben "
-                                          "unverändert.\n\n%1")
-                                  .arg(fehler);
-            if (meldung)
-                meldung(titel, m);
-            else
-                Systemmeldung::warning(eltern, titel, m);
-            return false;
-        }
-    }
-    return true;
+    const bool wertungen = std::any_of(t.runden.begin() + ab, t.runden.end(),
+                                       [](const Runde &r) { return hatWertungen(r) || erfassteWertungen(r) > 0; });
+    if (!wertungen || !k.kannSichern || !k.sichereVorErsetzen || !k.kannSichern())
+        return true;
+    QString fehler;
+    if (k.sichereVorErsetzen(&fehler))
+        return true;
+    const QString m = QObject::tr("Die Sicherung vor dem Ersetzen ist fehlgeschlagen; die Runden bleiben "
+                                  "unverändert.\n\n%1")
+                          .arg(fehler);
+    if (meldung)
+        meldung(titel, m);
+    else
+        Systemmeldung::warning(eltern, titel, m);
+    return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -374,14 +383,78 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     auto *form = new QFormLayout;
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     form->setLabelAlignment(Qt::AlignRight);
-
-    auto feld = [this](const QString &platzhalter = QString()) {
-        auto *e = new QLineEdit(this);
-        e->setPlaceholderText(platzhalter);
-        connect(e, &QLineEdit::textEdited, this, &VeranstaltungSeite::uebernehme);
-        return e;
-    };
+    // Erst alle Felder, dann die Zeilen: Die Tabulatortaste folgt der Reihenfolge des Anlegens.
     m_titel = feld(tr("z. B. Herbstpokal 2026"));
+    QLayout *datum = baueDatum();
+    m_staette = feld(tr("Name der Halle"));
+    m_anschrift = feld(tr("Straße und Hausnummer"));
+    m_plz = feld(tr("PLZ"));
+    m_plz->setMaximumWidth(90);
+    m_ort = feld(tr("Ort"));
+    auto *ort = new QHBoxLayout;
+    ort->addWidget(m_plz);
+    ort->addWidget(m_ort, 1);
+    QLayout *va = baueVerein(m_veranstalter, m_veranstalterLtv);
+    QLayout *au = baueVerein(m_ausrichter, m_ausrichterLtv);
+    QLayout *nummernZeile = baueNummern();
+
+    form->addRow(tr("Titel"), m_titel);
+    form->addRow(tr("Datum"), datum);
+    form->addRow(QString(), m_datumHinweis);
+    form->addRow(tr("Turnierstätte"), m_staette);
+    form->addRow(tr("Anschrift"), m_anschrift);
+    form->addRow(QString(), ort);
+    form->addRow(tr("Veranstalter"), va);
+    form->addRow(tr("Ausrichter"), au);
+    form->addRow(tr("Startnummern"), m_modus);
+    form->addRow(QString(), m_dreistellig);
+    form->addRow(QString(), m_wdsfZuerst);
+    form->addRow(QString(), nummernZeile);
+    form->addRow(QString(), m_nummernHinweis);
+
+    baueFassungen(form);
+    baueVerwaltung(form);
+    connect(m_tso, &QComboBox::activated, this, &VeranstaltungSeite::fassungGewaehlt);
+    connect(m_wdsf, &QComboBox::activated, this, &VeranstaltungSeite::fassungGewaehlt);
+    connect(m_taf, &QComboBox::activated, this, &VeranstaltungSeite::fassungGewaehlt);
+
+    auto *rahmen = new QWidget(this);
+    rahmen->setLayout(form);
+    rahmen->setMaximumWidth(760);
+    auto *inhalt = new QWidget;
+    auto *il = new QVBoxLayout(inhalt);
+    il->setContentsMargins(0, 0, 0, 0);
+    il->addWidget(rahmen);
+
+    m_zusammenfassung = new QLabel(this);
+    m_zusammenfassung->setObjectName(QStringLiteral("hinweis"));
+    m_zusammenfassung->setWordWrap(true);
+    il->addSpacing(abstand::kMittel);
+    il->addWidget(m_zusammenfassung);
+    il->addStretch();
+    QScrollArea *rolle = rollbar(inhalt); // aufgeklappt höher als kleine Bildschirme
+    layout->addWidget(rolle, 1);
+    m_spiegel = FormSpiegel::erzeuge(this, [this] { return m_k.eingabeGesperrt && m_k.eingabeGesperrt(this); });
+    if (!m_spiegel)
+        return;
+    rolle->hide();
+    m_zusammenfassung->hide();
+    layout->insertWidget(1, m_spiegel->ansicht(), 1000);
+    m_spiegel->ueberschrift(kopf);
+    spiegeleAngaben();
+    spiegeleNummernUndRegeln();
+}
+
+QLineEdit *VeranstaltungSeite::feld(const QString &platzhalter)
+{
+    auto *e = new QLineEdit(this);
+    e->setPlaceholderText(platzhalter);
+    connect(e, &QLineEdit::textEdited, this, &VeranstaltungSeite::uebernehme);
+    return e;
+}
+
+QLayout *VeranstaltungSeite::baueDatum()
+{
     m_von = datumsfeld(this);
     m_bis = datumsfeld(this);
     for (QDateEdit *d : {m_von, m_bis})
@@ -397,29 +470,22 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     m_datumHinweis->setObjectName(QStringLiteral("hinweis"));
     m_datumHinweis->setWordWrap(true);
     m_datumHinweis->setVisible(false);
+    return datum;
+}
 
-    m_staette = feld(tr("Name der Halle"));
-    m_anschrift = feld(tr("Straße und Hausnummer"));
-    m_plz = feld(tr("PLZ"));
-    m_plz->setMaximumWidth(90);
-    m_ort = feld(tr("Ort"));
-    auto *ort = new QHBoxLayout;
-    ort->addWidget(m_plz);
-    ort->addWidget(m_ort, 1);
+QLayout *VeranstaltungSeite::baueVerein(QLineEdit *&name, QLineEdit *&ltv)
+{
+    name = feld(tr("Verein"));
+    ltv = feld(tr("LTV"));
+    ltv->setMaximumWidth(90);
+    auto *zeile = new QHBoxLayout;
+    zeile->addWidget(name, 1);
+    zeile->addWidget(ltv);
+    return zeile;
+}
 
-    m_veranstalter = feld(tr("Verein"));
-    m_veranstalterLtv = feld(tr("LTV"));
-    m_veranstalterLtv->setMaximumWidth(90);
-    auto *va = new QHBoxLayout;
-    va->addWidget(m_veranstalter, 1);
-    va->addWidget(m_veranstalterLtv);
-    m_ausrichter = feld(tr("Verein"));
-    m_ausrichterLtv = feld(tr("LTV"));
-    m_ausrichterLtv->setMaximumWidth(90);
-    auto *au = new QHBoxLayout;
-    au->addWidget(m_ausrichter, 1);
-    au->addWidget(m_ausrichterLtv);
-
+QLayout *VeranstaltungSeite::baueNummern()
+{
     m_modus = new QComboBox(this);
     m_modus->addItem(tr("einheitlich – ein Starter hat in allen Turnieren dieselbe Nummer"));
     m_modus->addItem(tr("je Turnier – jedes Turnier nummeriert für sich"));
@@ -450,22 +516,12 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     m_nummernHinweis->setObjectName(QStringLiteral("hinweis"));
     m_nummernHinweis->setWordWrap(true);
     connect(m_modus, &QComboBox::activated, this, &VeranstaltungSeite::modusGewaehlt);
+    return nummernZeile;
+}
 
-    form->addRow(tr("Titel"), m_titel);
-    form->addRow(tr("Datum"), datum);
-    form->addRow(QString(), m_datumHinweis);
-    form->addRow(tr("Turnierstätte"), m_staette);
-    form->addRow(tr("Anschrift"), m_anschrift);
-    form->addRow(QString(), ort);
-    form->addRow(tr("Veranstalter"), va);
-    form->addRow(tr("Ausrichter"), au);
-    form->addRow(tr("Startnummern"), m_modus);
-    form->addRow(QString(), m_dreistellig);
-    form->addRow(QString(), m_wdsfZuerst);
-    form->addRow(QString(), nummernZeile);
-    form->addRow(QString(), m_nummernHinweis);
-
-    // Regelwerksfassungen (ADR 2026-12-19): Vorgabe aus dem Datum, von Hand umstellbar.
+// Regelwerksfassungen (ADR 2026-12-19): Vorgabe aus dem Datum, von Hand umstellbar.
+void VeranstaltungSeite::baueFassungen(QFormLayout *form)
+{
     m_tso = new QComboBox(this);
     m_wdsf = new QComboBox(this);
     m_taf = new QComboBox(this);
@@ -485,11 +541,11 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
         fassung->addWidget(verbandszeilen[static_cast<std::size_t>(z)].second, z, 1);
     }
     // Ablaufplan (2026-12-21): Rundenablauf je Wettbewerbsart, aus den Regeldaten gezeichnet.
-    auto *ablaufplan = new QPushButton(tr("Abläufe …"), this);
-    ablaufplan->setObjectName(QStringLiteral("ablaufplanRegelwerk"));
-    ablaufplan->setToolTip(tr("Runden, zulässige Wertungen und Übergänge aller Wettbewerbsarten zeigen, als Plan drucken"));
-    fassung->addWidget(ablaufplan, static_cast<int>(verbandszeilen.size()), 1, Qt::AlignLeft); // gilt für alle Verbände
-    connect(ablaufplan, &QPushButton::clicked, this, [this] {
+    m_ablaufplan = new QPushButton(tr("Abläufe …"), this);
+    m_ablaufplan->setObjectName(QStringLiteral("ablaufplanRegelwerk"));
+    m_ablaufplan->setToolTip(tr("Runden, zulässige Wertungen und Übergänge aller Wettbewerbsarten zeigen, als Plan drucken"));
+    fassung->addWidget(m_ablaufplan, static_cast<int>(verbandszeilen.size()), 1, Qt::AlignLeft); // gilt für alle Verbände
+    connect(m_ablaufplan, &QPushButton::clicked, this, [this] {
         auto *d = new AblaufplanAnsicht("DTV", m_tso->currentData().toString().toStdString(), this);
         d->setAttribute(Qt::WA_DeleteOnClose);
         d->show();
@@ -499,9 +555,13 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     m_fassungInfo->setObjectName(QStringLiteral("hinweis"));
     m_fassungInfo->setWordWrap(true);
     form->addRow(QString(), m_fassungInfo);
-    // Eigene Regelwerke (ADR „Regelwerk als Daten“): einspielen, Kopie exportieren.
-    // Mitgelieferte Fassungen sind schreibgeschützt; es gibt keinen Editor.
-    // Selten gebraucht (B12): eingeklappt unter „Regelwerke verwalten“.
+}
+
+// Eigene Regelwerke (ADR „Regelwerk als Daten“): einspielen, Kopie exportieren.
+// Mitgelieferte Fassungen sind schreibgeschützt; es gibt keinen Editor.
+// Selten gebraucht (B12): eingeklappt unter „Regelwerke verwalten“.
+void VeranstaltungSeite::baueVerwaltung(QFormLayout *form)
+{
     auto *verwalten = new QToolButton(this);
     verwalten->setObjectName(QStringLiteral("regelwerkeVerwalten"));
     verwalten->setText(tr("Regelwerke verwalten (eigene Fassung einspielen, Kopie exportieren)"));
@@ -511,13 +571,13 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     verwalten->setAutoRaise(true);
     form->addRow(QString(), verwalten);
     auto *knoepfe = new QHBoxLayout;
-    auto *einspielen = new QPushButton(tr("Regelwerk einspielen …"), this);
-    auto *exportieren = new QPushButton(tr("Als Kopie exportieren …"), this);
-    einspielen->setToolTip(tr("Eigene Regeldatei (JSON) prüfen und übernehmen; die Kennung darf keine mitgelieferte "
+    m_einspielen = new QPushButton(tr("Regelwerk einspielen …"), this);
+    m_exportieren = new QPushButton(tr("Als Kopie exportieren …"), this);
+    m_einspielen->setToolTip(tr("Eigene Regeldatei (JSON) prüfen und übernehmen; die Kennung darf keine mitgelieferte "
                               "Fassung überdecken."));
-    exportieren->setToolTip(tr("Die gewählte DTV-Fassung als Ausgangsdatei für eine eigene Fassung speichern."));
-    knoepfe->addWidget(einspielen);
-    knoepfe->addWidget(exportieren);
+    m_exportieren->setToolTip(tr("Die gewählte DTV-Fassung als Ausgangsdatei für eine eigene Fassung speichern."));
+    knoepfe->addWidget(m_einspielen);
+    knoepfe->addWidget(m_exportieren);
     knoepfe->addStretch();
     form->addRow(QString(), knoepfe);
     m_fassungListe = new QLabel(this);
@@ -531,43 +591,20 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     };
     zeigeVerwaltung(false);
     connect(verwalten, &QToolButton::toggled, this, zeigeVerwaltung);
-    connect(einspielen, &QPushButton::clicked, this, [this] {
+    connect(m_einspielen, &QPushButton::clicked, this, [this] {
         const QString pfad = QFileDialog::getOpenFileName(this, tr("Regelwerk einspielen"), QString(), tr("Regeldatei (*.json)"));
         if (!pfad.isEmpty())
             spieleRegelwerkEin(pfad);
     });
-    connect(exportieren, &QPushButton::clicked, this, [this] {
+    connect(m_exportieren, &QPushButton::clicked, this, [this] {
         const QString pfad = QFileDialog::getSaveFileName(this, tr("Regelwerk als Kopie exportieren"), regelwerkExportstart(), tr("Regeldatei (*.json)"));
         if (!pfad.isEmpty())
             exportiereRegelwerk(pfad);
     });
-    connect(m_tso, &QComboBox::activated, this, &VeranstaltungSeite::fassungGewaehlt);
-    connect(m_wdsf, &QComboBox::activated, this, &VeranstaltungSeite::fassungGewaehlt);
-    connect(m_taf, &QComboBox::activated, this, &VeranstaltungSeite::fassungGewaehlt);
+}
 
-    auto *rahmen = new QWidget(this);
-    rahmen->setLayout(form);
-    rahmen->setMaximumWidth(760);
-    auto *inhalt = new QWidget;
-    auto *il = new QVBoxLayout(inhalt);
-    il->setContentsMargins(0, 0, 0, 0);
-    il->addWidget(rahmen);
-
-    m_zusammenfassung = new QLabel(this);
-    m_zusammenfassung->setObjectName(QStringLiteral("hinweis"));
-    m_zusammenfassung->setWordWrap(true);
-    il->addSpacing(abstand::kMittel);
-    il->addWidget(m_zusammenfassung);
-    il->addStretch();
-    QScrollArea *rolle = rollbar(inhalt); // aufgeklappt höher als kleine Bildschirme
-    layout->addWidget(rolle, 1);
-    m_spiegel = FormSpiegel::erzeuge(this, [this] { return m_k.eingabeGesperrt && m_k.eingabeGesperrt(this); });
-    if (!m_spiegel)
-        return;
-    rolle->hide();
-    m_zusammenfassung->hide();
-    layout->insertWidget(1, m_spiegel->ansicht(), 1000);
-    m_spiegel->ueberschrift(kopf);
+void VeranstaltungSeite::spiegeleAngaben()
+{
     m_spiegel->gruppe(QString(), [this] { return m_zusammenfassung->text(); });
     m_spiegel->feld(tr("Titel"), m_titel);
     m_spiegel->feld(tr("Von"), m_von);
@@ -584,6 +621,10 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     m_spiegel->gruppe(tr("Ausrichter"));
     m_spiegel->feld(tr("Verein"), m_ausrichter);
     m_spiegel->feld(tr("Landesverband"), m_ausrichterLtv);
+}
+
+void VeranstaltungSeite::spiegeleNummernUndRegeln()
+{
     m_spiegel->gruppe(tr("Startnummern"), [this] {
         switch (static_cast<StartnummernModus>(m_modus->currentIndex())) {
         case StartnummernModus::JeTurnier: return tr("Jedes Turnier nummeriert für sich.");
@@ -601,10 +642,10 @@ VeranstaltungSeite::VeranstaltungSeite(Kontext &k, QWidget *eltern)
     m_spiegel->feld(tr("DTV"), m_tso);
     m_spiegel->feld(tr("WDSF"), m_wdsf);
     m_spiegel->feld(tr("TAF"), m_taf);
-    m_spiegel->feld(tr("Rundenablauf der Wettbewerbsarten"), ablaufplan);
+    m_spiegel->feld(tr("Rundenablauf der Wettbewerbsarten"), m_ablaufplan);
     m_spiegel->gruppe(tr("Eigene Regelwerke"), [this] { return m_fassungListe->text(); });
-    m_spiegel->feld(tr("Eigene Regeldatei übernehmen"), einspielen, {tr("Einspielen …")});
-    m_spiegel->feld(tr("Gewählte DTV-Fassung als Ausgangsdatei"), exportieren, {tr("Kopie exportieren …")});
+    m_spiegel->feld(tr("Eigene Regeldatei übernehmen"), m_einspielen, {tr("Einspielen …")});
+    m_spiegel->feld(tr("Gewählte DTV-Fassung als Ausgangsdatei"), m_exportieren, {tr("Kopie exportieren …")});
 }
 
 void VeranstaltungSeite::modusGewaehlt(int index)
@@ -748,73 +789,39 @@ void VeranstaltungSeite::zeige(int)
         w->blockSignals(false);
     zeigeDatumHinweis(QString(), false);
     zeigeNummernEinstellung();
-    {
-        const QSignalBlocker a(m_tso), b(m_wdsf), c(m_taf);
-        fuelleFassungen();
-        // Gespeicherte, aber nicht geladene Fassung: als eigener Eintrag stehen
-        // lassen (kein stiller Wechsel); umgestellt wird nur durch bewusste Wahl.
-        auto waehle = [](QComboBox *c, const std::string &kennung) {
-            int i = c->findData(qs(kennung));
-            if (i < 0 && !kennung.empty()) {
-                c->insertItem(0, tr("„%1“ (nicht geladen)").arg(qs(kennung)), qs(kennung));
-                i = 0;
-            }
-            c->setCurrentIndex(std::max(0, i));
-        };
-        waehle(m_tso, tsoFassung(v));
-        waehle(m_wdsf, wdsfFassung(v));
-        const std::vector<Verband> verbaende = verbaendeDerVeranstaltung(v);
-        const bool mitTaf = std::find(verbaende.begin(), verbaende.end(), Verband::TAF) != verbaende.end();
-        if (mitTaf)
-            waehle(m_taf, fassungDerVeranstaltung(v, Verband::TAF));
-        m_taf->setVisible(mitTaf);
-        m_tafName->setVisible(mitTaf);
-        m_taf->setEnabled(mitTaf);
-        const Fassungswahl vorgabe = waehleFassungFuerDatum(Verband::DTV, bezugsdatum(v));
-        QString info = tsoFassung(v) == vorgabe.kennung ? tr("Vorgabe aus dem Datum der Veranstaltung.")
-                                                        : tr("Abweichend von der Vorgabe aus dem Datum (%1).")
-                                                              .arg(qs(fassungsName(Verband::DTV, vorgabe.kennung)));
-        // „Solange es kein aktuelles Regelwerk gibt, gilt das letzte vorhandene“
-        // (Nutzer, 2026-12-19): ruhiger Hinweis, kein Sperrgrund.
-        if (vorgabe.ersatz && tsoFassung(v) == vorgabe.kennung)
-            info += u' ' + kernText(vorgabe.hinweis);
-        const bool mitWdsf = std::any_of(v.turniere.begin(), v.turniere.end(),
-                                         [](const Turnier &t) { return verbandDesTurniers(t) == Verband::WDSF; });
-        const Fassungswahl wdsfVorgabe = waehleFassungFuerDatum(Verband::WDSF, bezugsdatum(v));
-        if (mitWdsf && wdsfVorgabe.ersatz && wdsfFassung(v) == wdsfVorgabe.kennung)
-            info += u' ' + tr("WDSF: %1").arg(kernText(wdsfVorgabe.hinweis));
-        for (const Verband vb : verbaende) {
-            const Regelwerk &rw = regelnDerVeranstaltung(v, vb);
-            if (rw.fehlt) {
-                const std::string letzte = neuesteFassung(vb);
-                info += u' ' + tr("Die gespeicherte Fassung „%1“ (%2) ist nicht geladen; die Prüfung bleibt gesperrt.")
-                                   .arg(qs(rw.fassung), QLatin1String(verbandKennung(vb)));
-                if (!letzte.empty())
-                    info += u' ' + tr("Zum bewussten Umstellen steht die letzte vorhandene Fassung %1 zur Auswahl.")
-                                       .arg(qs(fassungsName(vb, letzte)));
-            } else if ((vb == Verband::DTV || vb == Verband::TAF) && rw.eigen()) {
-                info += u' ' + tr("Eigene Fassung: Listen und Bericht tragen „%1“.").arg(kernText(regelwerkVermerk(rw)));
-            }
-        }
-        m_fassungInfo->setText(info);
-    }
-
-    size_t meldungen = 0;
-    for (const Turnier &t : v.turniere)
-        meldungen += t.meldungen.size();
-    m_zusammenfassung->setText(
-        v.turniere.empty()
-            ? tr("Noch keine Turniere. Über das Menü „Turnier“ → „Neues Turnier“ oder auf der Seite „Turniere“ anlegen.")
-            : tr("%1 Turnier(e) · %2 Starter in der zentralen Liste · %3 Meldungen · %4 Wertungsrichter · "
-                 "%5 Fläche(n) · %6 Wertungspanel(s)")
-                  .arg(v.turniere.size())
-                  .arg(v.starter.size())
-                  .arg(meldungen)
-                  .arg(v.wertungsrichter.size())
-                  .arg(v.flaechen.size())
-                  .arg(v.panels.size()));
+    zeigeFassungen();
+    m_zusammenfassung->setText(Fassungstext(v).zusammenfassung());
     if (m_spiegel)
         m_spiegel->spiegele();
+}
+
+// Gespeicherte, aber nicht geladene Fassung: als eigener Eintrag stehen
+// lassen (kein stiller Wechsel); umgestellt wird nur durch bewusste Wahl.
+static void waehleFassung(QComboBox *c, const std::string &kennung)
+{
+    int i = c->findData(qs(kennung));
+    if (i < 0 && !kennung.empty()) {
+        c->insertItem(0, VeranstaltungSeite::tr("„%1“ (nicht geladen)").arg(qs(kennung)), qs(kennung));
+        i = 0;
+    }
+    c->setCurrentIndex(std::max(0, i));
+}
+
+void VeranstaltungSeite::zeigeFassungen()
+{
+    const Veranstaltung &v = *m_k.v;
+    const QSignalBlocker a(m_tso), b(m_wdsf), c(m_taf);
+    fuelleFassungen();
+    waehleFassung(m_tso, tsoFassung(v));
+    waehleFassung(m_wdsf, wdsfFassung(v));
+    const std::vector<Verband> verbaende = verbaendeDerVeranstaltung(v);
+    const bool mitTaf = std::find(verbaende.begin(), verbaende.end(), Verband::TAF) != verbaende.end();
+    if (mitTaf)
+        waehleFassung(m_taf, fassungDerVeranstaltung(v, Verband::TAF));
+    m_taf->setVisible(mitTaf);
+    m_tafName->setVisible(mitTaf);
+    m_taf->setEnabled(mitTaf);
+    m_fassungInfo->setText(Fassungstext(v).info());
 }
 
 bool VeranstaltungSeite::frage(const QString &titel, const QString &text, const QString &verb)
@@ -894,31 +901,6 @@ bool VeranstaltungSeite::exportiereRegelwerk(const QString &pfad)
     return true;
 }
 
-namespace {
-
-// Liegt für den Verband ein in der Datei gespeicherter Stand vor, der vom
-// installierten abweicht (oder dessen Fassung gar nicht installiert ist)? Er
-// fiele beim Wechsel der Fassung weg; die Auswahl bietet ihn nicht wieder an.
-bool gespeicherterStandFaelltWeg(const Veranstaltung &v, Verband verband)
-{
-    const Fassungsfelder &feld = fassungsfelder(verband);
-    if ((v.regelwerk.*feld.inhalt).empty())
-        return false;
-    const std::string &summe = v.regelwerk.*feld.pruefsumme;
-    const Regelwerk *installiert = findeRegelwerk(verband, fassungDerVeranstaltung(v, verband));
-    return !installiert || installiert->pruefsumme != summe;
-}
-
-QString standFaelltWegText(const Veranstaltung &v, Verband verband)
-{
-    const std::string kennung = fassungDerVeranstaltung(v, verband);
-    return VeranstaltungSeite::tr("Der in der Datei gespeicherte Stand von „%1“ weicht von der installierten Fassung ab oder ist nicht "
-              "installiert. Er entfällt beim Umstellen und lässt sich danach nicht mehr auswählen.")
-        .arg(qs(fassungsName(verband, kennung)));
-}
-
-} // namespace
-
 void VeranstaltungSeite::fassungGewaehlt()
 {
     Veranstaltung &v = *m_k.v;
@@ -943,8 +925,8 @@ void VeranstaltungSeite::fassungGewaehlt()
                       "Rundenfolge, Kreuzvorgabe und Hinweise anders ausfallen; vorhandene Wertungen bleiben, "
                       "wie sie sind. Der Turnierbericht vermerkt die Umstellung.");
     for (const auto &[verband, kennung] : neu)
-        if (gespeicherterStandFaelltWeg(v, verband))
-            gruende << standFaelltWegText(v, verband);
+        if (const Fassungstext text(v); text.gespeicherterStandFaelltWeg(verband))
+            gruende << text.standFaelltWeg(verband);
     if (!gruende.isEmpty()
         && !frage(tr("Regelwerksfassung umstellen"), gruende.join(QStringLiteral("\n\n")) + tr(" Trotzdem umstellen?"))) {
         zeige(-1);
@@ -964,64 +946,10 @@ void VeranstaltungSeite::uebernehme()
 {
     Veranstaltung &v = *m_k.v;
     v.titel = ss(m_titel->text());
-    // Datum über eine Fassungsgrenze verschoben: nachfragen, nicht stillschweigend wechseln.
     const std::string neuVon = datumAus(m_von);
     belegeRegelwerkVor(v); // bisherige Fassung festhalten, bevor sich das Datum ändert
-    // Je Verband gleich: Die Fassungen sind an der Veranstaltung gespeichert und
-    // beim Anlegen aus dem Datum bestimmt.
-    for (const Verband verband : verbaendeDerVeranstaltung(v)) {
-        if (neuVon == v.datumVon || fassungFuerDatum(verband, v.datumVon) == fassungFuerDatum(verband, neuVon))
-            continue; // keine Fassungsgrenze überschritten
-        const std::string bisher = fassungDerVeranstaltung(v, verband);
-        const std::string neu = fassungFuerDatum(verband, neuVon);
-        if (neu.empty() || neu == bisher)
-            continue;
-        // Nur fragen, wenn die Veranstaltung Turniere dieses Verbands hat (Schritt 8,
-        // Kleinfund 5b). Ohne solche Turniere wirkt die Fassung noch nirgends: sie
-        // folgt still dem Datum wie beim Anlegen, außer ein gespeicherter Stand
-        // (eigene oder abweichende Fassung) fiele weg – dann bleibt sie.
-        const bool betroffen = std::any_of(v.turniere.begin(), v.turniere.end(),
-                                           [verband](const Turnier &t) { return verbandDesTurniers(t) == verband; });
-        if ((!betroffen && gespeicherterStandFaelltWeg(v, verband)) || !fassungswechselGesperrt(v, verband).empty())
-            continue; // ein abgeschlossenes Turnier behält seine Fassung
-        QString text = tr("Das neue Datum fällt unter %1. Soll die Veranstaltung nach %1 statt nach %2 laufen?")
-                           .arg(qs(fassungsName(verband, neu)), qs(fassungsName(verband, bisher)));
-        if (gespeicherterStandFaelltWeg(v, verband))
-            text += QStringLiteral("\n\n") + standFaelltWegText(v, verband);
-        if (betroffen && !frage(tr("Regelwerksfassung"), text))
-            continue;
-        wechsleFassung(v, verband, neu, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
-        if (m_k.regelwerkGewechselt)
-            m_k.regelwerkGewechselt();
-        QComboBox *auswahl = fassungswahl(verband);
-        const QSignalBlocker b(auswahl);
-        auswahl->setCurrentIndex(std::max(0, auswahl->findData(qs(neu))));
-    }
-    // „bis“ nicht vor „von“: Wird „von“ verschoben, zieht „bis“ mit. Wird „bis“
-    // gerade bearbeitet, gilt bis zum Verlassen des Feldes der Starttag.
-    const bool vonGeaendert = neuVon != v.datumVon;
-    v.datumVon = neuVon;
-    const QDate von = QDate::fromString(qs(neuVon), Qt::ISODate);
-    const QDate bis = QDate::fromString(qs(datumAus(m_bis)), Qt::ISODate);
-    if (von.isValid() && bis.isValid() && bis < von) {
-        if (vonGeaendert) {
-            const QSignalBlocker b(m_bis);
-            m_bis->setDate(von);
-            zeigeDatumHinweis(tr("Das Enddatum lag vor dem neuen Starttag und wurde auf %1 nachgezogen.")
-                                  .arg(anzeigeLocale().toString(von, datumsmuster(QStringLiteral("dd.MM.yyyy")))),
-                              false);
-        } else {
-            zeigeDatumHinweis(tr("„bis“ liegt vor „von“. Das Enddatum darf nicht vor dem Starttag liegen; beim "
-                                 "Verlassen des Feldes wird es auf den Starttag gesetzt."),
-                              true);
-        }
-        v.datumBis = neuVon;
-    } else {
-        // Ein Hinweis „nachgezogen“ bleibt stehen, bis wieder ein Datum geändert wird.
-        if (vonGeaendert || m_datumHinweis->property("warnung").toBool())
-            zeigeDatumHinweis(QString(), false);
-        v.datumBis = datumAus(m_bis);
-    }
+    folgeDatum(neuVon);
+    uebernimmDatum(neuVon);
     v.turnierstaette.name = ss(m_staette->text());
     v.turnierstaette.anschrift = ss(m_anschrift->text());
     v.turnierstaette.plz = ss(m_plz->text());
@@ -1031,6 +959,55 @@ void VeranstaltungSeite::uebernehme()
     v.ausrichter.name = ss(m_ausrichter->text());
     v.ausrichter.ltv = ss(m_ausrichterLtv->text());
     m_k.geaendert();
+}
+
+// Datum über eine Fassungsgrenze verschoben: nachfragen, nicht stillschweigend wechseln.
+// Je Verband gleich: Die Fassungen sind an der Veranstaltung gespeichert und
+// beim Anlegen aus dem Datum bestimmt.
+void VeranstaltungSeite::folgeDatum(const std::string &neuVon)
+{
+    Veranstaltung &v = *m_k.v;
+    for (const Verband verband : verbaendeDerVeranstaltung(v)) {
+        const auto wechsel = Fassungstext(v).datumswechsel(verband, neuVon);
+        if (!wechsel || (!wechsel->frage.isEmpty() && !frage(tr("Regelwerksfassung"), wechsel->frage)))
+            continue;
+        wechsleFassung(v, verband, wechsel->kennung, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
+        if (m_k.regelwerkGewechselt)
+            m_k.regelwerkGewechselt();
+        QComboBox *auswahl = fassungswahl(verband);
+        const QSignalBlocker b(auswahl);
+        auswahl->setCurrentIndex(std::max(0, auswahl->findData(qs(wechsel->kennung))));
+    }
+}
+
+// „bis“ nicht vor „von“: Wird „von“ verschoben, zieht „bis“ mit. Wird „bis“
+// gerade bearbeitet, gilt bis zum Verlassen des Feldes der Starttag.
+void VeranstaltungSeite::uebernimmDatum(const std::string &neuVon)
+{
+    Veranstaltung &v = *m_k.v;
+    const bool vonGeaendert = neuVon != v.datumVon;
+    v.datumVon = neuVon;
+    const QDate von = QDate::fromString(qs(neuVon), Qt::ISODate);
+    const QDate bis = QDate::fromString(qs(datumAus(m_bis)), Qt::ISODate);
+    if (!von.isValid() || !bis.isValid() || bis >= von) {
+        // Ein Hinweis „nachgezogen“ bleibt stehen, bis wieder ein Datum geändert wird.
+        if (vonGeaendert || m_datumHinweis->property("warnung").toBool())
+            zeigeDatumHinweis(QString(), false);
+        v.datumBis = datumAus(m_bis);
+        return;
+    }
+    if (vonGeaendert) {
+        const QSignalBlocker b(m_bis);
+        m_bis->setDate(von);
+        zeigeDatumHinweis(tr("Das Enddatum lag vor dem neuen Starttag und wurde auf %1 nachgezogen.")
+                              .arg(anzeigeLocale().toString(von, datumsmuster(QStringLiteral("dd.MM.yyyy")))),
+                          false);
+    } else {
+        zeigeDatumHinweis(tr("„bis“ liegt vor „von“. Das Enddatum darf nicht vor dem Starttag liegen; beim "
+                             "Verlassen des Feldes wird es auf den Starttag gesetzt."),
+                          true);
+    }
+    v.datumBis = neuVon;
 }
 
 void VeranstaltungSeite::zeigeDatumHinweis(const QString &text, bool warnung)
@@ -1106,8 +1083,35 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     m_reiter->setDocumentMode(true);
 #endif
     layout->addWidget(m_reiter, 1);
+    baueAllgemein();
+    baueWertungsrichter();
+    baueTurnierleitung();
+    baueStartgeld();
 
-    // --- Reiter „Allgemein“: Angaben links, Tänze rechts
+    auto *unten = new QHBoxLayout;
+    unten->addStretch();
+    auto *loeschen = knopf(tr("Turnier löschen …"), this);
+    unten->addWidget(loeschen);
+    layout->addLayout(unten);
+    connect(loeschen, &QPushButton::clicked, this, &TurnierSeite::loesche);
+}
+
+// Mit Systemformular bleibt die Qt-Seite unsichtbar das Modell dahinter.
+void TurnierSeite::fuegeReiterAn(QWidget *seite, const QString &titel, const std::function<void(FormSpiegel &)> &fuelle, bool rollt)
+{
+    FormSpiegel *f = FormSpiegel::erzeuge(this, [this] { return m_k.eingabeGesperrt && m_k.eingabeGesperrt(this); });
+    if (f) {
+        fuelle(*f);
+        m_spiegel.append(f);
+        seite->setParent(this);
+        seite->hide();
+    }
+    m_reiter->addTab(f ? f->ansicht() : rollt ? rollbar(seite) : seite, titel);
+}
+
+// Reiter „Allgemein“: Angaben links, Tänze rechts
+void TurnierSeite::baueAllgemein()
+{
     auto *allgemein = new QWidget;
     auto *spalten = new QHBoxLayout(allgemein);
     spalten->setContentsMargins(0, abstand::kMittel, 0, 0);
@@ -1115,6 +1119,29 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     form->setLabelAlignment(Qt::AlignRight);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     form->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
+    m_form = form;
+    baueTitelUndBeginn(allgemein);
+    baueKennungen(allgemein);
+    baueWettbewerb(allgemein);
+    bauePlanung(allgemein);
+    spalten->addLayout(form, 3);
+    spalten->addSpacing(abstand::kGruppe);
+
+    auto *taenze = new QVBoxLayout;
+    m_taenzeHinweis = new QLabel(allgemein);
+    m_taenzeHinweis->setWordWrap(true);
+    taenze->addWidget(m_taenzeHinweis);
+    m_taenze = new QListWidget(allgemein);
+    m_taenze->setMaximumWidth(360);
+    connect(m_taenze, &QListWidget::itemChanged, this, [this] { taenzeUebernehmen(); });
+    taenze->addWidget(m_taenze, 1);
+    spalten->addLayout(taenze, 2);
+    // Eine lange Warnung (Startnummern) macht die Seite höher als das Fenster: rollen statt quetschen.
+    fuegeReiterAn(allgemein, tr("Allgemein"), [this](FormSpiegel &f) { spiegeleAllgemein(f); }, true);
+}
+
+void TurnierSeite::baueTitelUndBeginn(QWidget *allgemein)
+{
     m_titel = new QLineEdit(allgemein);
     m_titel->setMinimumWidth(320);
     connect(m_titel, &QLineEdit::textEdited, this, [this](const QString &text) {
@@ -1128,8 +1155,8 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     m_sperre->setObjectName(QStringLiteral("warnung"));
     m_sperre->setWordWrap(true);
     m_sperre->hide();
-    form->addRow(m_sperre);
-    form->addRow(tr("Titel"), m_titel);
+    m_form->addRow(m_sperre);
+    m_form->addRow(tr("Titel"), m_titel);
 
     m_datum = datumsfeld(allgemein);
     m_uhrzeit = new QTimeEdit(allgemein);
@@ -1143,61 +1170,75 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     beginn->addStretch();
     connect(m_datum, &QDateEdit::dateChanged, this, &TurnierSeite::beginnUebernehmen);
     connect(m_uhrzeit, &QTimeEdit::timeChanged, this, &TurnierSeite::beginnUebernehmen);
-    form->addRow(tr("Beginn"), beginn);
+    m_form->addRow(tr("Beginn"), beginn);
     m_nummernHinweis = new QLabel(allgemein);
     m_nummernHinweis->setObjectName(QStringLiteral("warnung"));
     m_nummernHinweis->setWordWrap(true);
     m_nummernHinweis->hide();
-    form->addRow(QString(), m_nummernHinweis);
+    m_form->addRow(QString(), m_nummernHinweis);
+}
 
-    auto textfeld = [this, allgemein, form](const QString &beschriftung, std::string Turnier::*feld) {
-        auto *e = new QLineEdit(allgemein);
-        connect(e, &QLineEdit::textEdited, this, [this, feld](const QString &text) {
-            if (Turnier *t = turnier()) {
-                if (feld == &Turnier::zulassung && !m_zulassungVorher)
-                    m_zulassungVorher = t->zulassung;
-                if (feld == &Turnier::zulassung && !zulassungHindernis(*m_k.v, *t, ss(text)).empty())
-                    return; // bleibt nur im Feld; zulassungGeaendert stellt es zurück
-                t->*feld = ss(text);
-                m_k.geaendert();
-            }
-        });
-        form->addRow(beschriftung, e);
-        return e;
-    };
-    m_nummer = textfeld(tr("Turniernummer"), &Turnier::turnierNummer);
+QLineEdit *TurnierSeite::textfeld(QWidget *allgemein, const QString &beschriftung, std::string Turnier::*feld)
+{
+    auto *e = new QLineEdit(allgemein);
+    connect(e, &QLineEdit::textEdited, this, [this, feld](const QString &text) {
+        if (Turnier *t = turnier()) {
+            if (feld == &Turnier::zulassung && !m_zulassungVorher)
+                m_zulassungVorher = t->zulassung;
+            if (feld == &Turnier::zulassung && !zulassungHindernis(*m_k.v, *t, ss(text)).empty())
+                return; // bleibt nur im Feld; zulassungGeaendert stellt es zurück
+            t->*feld = ss(text);
+            m_k.geaendert();
+        }
+    });
+    m_form->addRow(beschriftung, e);
+    return e;
+}
+
+void TurnierSeite::baueKennungen(QWidget *allgemein)
+{
+    m_nummer = textfeld(allgemein, tr("Turniernummer"), &Turnier::turnierNummer);
     m_nummer->setToolTip(tr("Nummer des Turniers beim eigenen Verband (DTV, ESV). Die Nummer bei der WDSF hat ein eigenes Feld."));
-    m_wdsfNummer = textfeld(tr("WDSF-Nummer"), &Turnier::wdsfNummer);
+    m_wdsfNummer = textfeld(allgemein, tr("WDSF-Nummer"), &Turnier::wdsfNummer);
     m_wdsfNummer->setPlaceholderText(tr("Nummer des Wettbewerbs bei der WDSF"));
     m_wdsfNummer->setToolTip(tr("Über diese Nummer holt „WDSF aktualisieren“ Offizielle, Startliste und Ergebnisse. Ein WDSF-Turnier in "
                                 "Deutschland hat zusätzlich eine Turniernummer des DTV."));
-    m_kuerzel = textfeld(tr("Kürzel"), &Turnier::kuerzel);
-    m_zulassung = textfeld(tr("Zulassung"), &Turnier::zulassung);
+    m_kuerzel = textfeld(allgemein, tr("Kürzel"), &Turnier::kuerzel);
+    m_zulassung = textfeld(allgemein, tr("Zulassung"), &Turnier::zulassung);
     m_zulassung->setPlaceholderText(tr("z. B. offen, nur Landesverband"));
     m_zulassung->setToolTip(tr("Beginnt der Eintrag mit „WDSF“, gelten die Regeln der WDSF: Wettbewerbsarten, Turnierformen, Startgruppen und Tänze kommen dann "
                                "aus ihrem Regelwerk."));
     connect(m_zulassung, &QLineEdit::editingFinished, this, &TurnierSeite::zulassungGeaendert);
+}
 
-    auto auswahl = [this, allgemein, form](const QString &beschriftung) {
-        auto *b = new QComboBox(allgemein);
-        b->setSizeAdjustPolicy(QComboBox::AdjustToContents);
-        connect(b, &QComboBox::activated, this, [this, b] { auswahlGeaendert(b); });
-        form->addRow(beschriftung, b);
-        return b;
-    };
-    m_form = form;
+QComboBox *TurnierSeite::auswahl(QWidget *allgemein, const QString &beschriftung)
+{
+    auto *b = new QComboBox(allgemein);
+    b->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    connect(b, &QComboBox::activated, this, [this, b] { auswahlGeaendert(b); });
+    m_form->addRow(beschriftung, b);
+    return b;
+}
+
+void TurnierSeite::baueWettbewerb(QWidget *allgemein)
+{
     m_verband = new QComboBox(allgemein);
     m_verband->setObjectName(QStringLiteral("turnierVerband"));
     m_verband->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     m_verband->addItem(tr("nach Turnierform (DTV/WDSF)"), false);
     m_verband->addItem(tr("TAF"), true);
     connect(m_verband, &QComboBox::activated, this, &TurnierSeite::verbandGewaehlt);
-    form->addRow(tr("Verband"), m_verband);
-    m_wettbewerbsart = auswahl(tr("Wettbewerbsart"));
-    m_turnierform = auswahl(tr("Turnierform"));
-    m_startgruppe = auswahl(tr("Startgruppe"));
-    m_startklasse = auswahl(tr("Startklasse"));
-    m_turnierart = auswahl(tr("Turnierart"));
+    m_form->addRow(tr("Verband"), m_verband);
+    m_wettbewerbsart = auswahl(allgemein, tr("Wettbewerbsart"));
+    m_turnierform = auswahl(allgemein, tr("Turnierform"));
+    m_startgruppe = auswahl(allgemein, tr("Startgruppe"));
+    m_startklasse = auswahl(allgemein, tr("Startklasse"));
+    m_turnierart = auswahl(allgemein, tr("Turnierart"));
+}
+
+// Fläche und erwartete Paare für den Zeitplan, Plätze zur Meisterschaft
+void TurnierSeite::bauePlanung(QWidget *allgemein)
+{
     m_flaeche = new QComboBox(allgemein);
     m_flaeche->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     connect(m_flaeche, &QComboBox::activated, this, [this] {
@@ -1206,7 +1247,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
             m_k.geaendert();
         }
     });
-    form->addRow(tr("Fläche"), m_flaeche);
+    m_form->addRow(tr("Fläche"), m_flaeche);
     m_erwartet = new QLineEdit(allgemein);
     m_erwartet->setValidator(new QIntValidator(0, 999, m_erwartet));
     m_erwartet->setPlaceholderText(tr("für den Zeitplan, bis genug Meldungen da sind"));
@@ -1217,7 +1258,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
             m_k.geaendert();
         }
     });
-    form->addRow(tr("Erwartete Paare"), m_erwartet);
+    m_form->addRow(tr("Erwartete Paare"), m_erwartet);
     m_berechtigt = new QLineEdit(allgemein);
     m_berechtigt->setValidator(new QIntValidator(0, 99, m_berechtigt));
     m_berechtigt->setToolTip(tr("Nur wenn das Turnier zum Start bei einer Meisterschaft berechtigt: So viele Plätze zählen dafür. Endet diese Zahl bei "
@@ -1228,60 +1269,41 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
             m_k.geaendert();
         }
     });
-    form->addRow(tr("Plätze zur Meisterschaft"), m_berechtigt);
-    spalten->addLayout(form, 3);
-    spalten->addSpacing(abstand::kGruppe);
+    m_form->addRow(tr("Plätze zur Meisterschaft"), m_berechtigt);
+}
 
-    auto *taenze = new QVBoxLayout;
-    m_taenzeHinweis = new QLabel(allgemein);
-    m_taenzeHinweis->setWordWrap(true);
-    taenze->addWidget(m_taenzeHinweis);
-    m_taenze = new QListWidget(allgemein);
-    m_taenze->setMaximumWidth(360);
-    connect(m_taenze, &QListWidget::itemChanged, this, [this] { taenzeUebernehmen(); });
-    taenze->addWidget(m_taenze, 1);
-    spalten->addLayout(taenze, 2);
-    // Mit Systemformular bleibt die Qt-Seite unsichtbar das Modell dahinter.
-    auto reiter = [this, rollt = allgemein](QWidget *seite, const QString &titel, auto fuelle) {
-        FormSpiegel *f = FormSpiegel::erzeuge(this, [this] { return m_k.eingabeGesperrt && m_k.eingabeGesperrt(this); });
-        if (f) {
-            fuelle(*f);
-            m_spiegel.append(f);
-            seite->setParent(this);
-            seite->hide();
-        }
-        // Eine lange Warnung (Startnummern) macht die Seite höher als das Fenster: rollen statt quetschen.
-        m_reiter->addTab(f ? f->ansicht() : seite == rollt ? rollbar(seite) : seite, titel);
-    };
-    reiter(allgemein, tr("Allgemein"), [this](FormSpiegel &f) {
-        f.gruppe(QString());
-        f.hinweis(m_sperre);
-        f.feld(tr("Titel"), m_titel);
-        f.feld(tr("Datum"), m_datum);
-        f.feld(tr("Beginn"), m_uhrzeit);
-        f.feld(tr("Fläche"), m_flaeche);
-        f.feld(tr("Erwartete Paare"), m_erwartet);
-        f.gruppe(tr("Wettbewerb"));
-        f.feld(tr("Verband"), m_verband);
-        f.feld(tr("Wettbewerbsart"), m_wettbewerbsart);
-        f.feld(tr("Turnierform"), m_turnierform);
-        f.feld(tr("Plätze zur Meisterschaft"), m_berechtigt);
-        f.feld(tr("Startgruppe"), m_startgruppe);
-        f.feld(tr("Startklasse"), m_startklasse);
-        f.feld(tr("Turnierart"), m_turnierart);
-        f.gruppe(tr("Tänze"), [this] {
-            const int n = tanzanzahl();
-            return n ? tr("Nach dem Regelwerk zu wählen: %1.").arg(n) : tr("Vorbelegung aus der Turnierart, abwählbar.");
-        });
-        f.ankreuzliste(m_taenze);
-        f.gruppe(tr("Angaben zur Meldung"));
-        f.feld(tr("Turniernummer"), m_nummer);
-        f.feld(tr("WDSF-Nummer"), m_wdsfNummer);
-        f.feld(tr("Kürzel"), m_kuerzel);
-        f.feld(tr("Zulassung"), m_zulassung);
+void TurnierSeite::spiegeleAllgemein(FormSpiegel &f)
+{
+    f.gruppe(QString());
+    f.hinweis(m_sperre);
+    f.feld(tr("Titel"), m_titel);
+    f.feld(tr("Datum"), m_datum);
+    f.feld(tr("Beginn"), m_uhrzeit);
+    f.feld(tr("Fläche"), m_flaeche);
+    f.feld(tr("Erwartete Paare"), m_erwartet);
+    f.gruppe(tr("Wettbewerb"));
+    f.feld(tr("Verband"), m_verband);
+    f.feld(tr("Wettbewerbsart"), m_wettbewerbsart);
+    f.feld(tr("Turnierform"), m_turnierform);
+    f.feld(tr("Plätze zur Meisterschaft"), m_berechtigt);
+    f.feld(tr("Startgruppe"), m_startgruppe);
+    f.feld(tr("Startklasse"), m_startklasse);
+    f.feld(tr("Turnierart"), m_turnierart);
+    f.gruppe(tr("Tänze"), [this] {
+        const int n = tanzanzahl();
+        return n ? tr("Nach dem Regelwerk zu wählen: %1.").arg(n) : tr("Vorbelegung aus der Turnierart, abwählbar.");
     });
+    f.ankreuzliste(m_taenze);
+    f.gruppe(tr("Angaben zur Meldung"));
+    f.feld(tr("Turniernummer"), m_nummer);
+    f.feld(tr("WDSF-Nummer"), m_wdsfNummer);
+    f.feld(tr("Kürzel"), m_kuerzel);
+    f.feld(tr("Zulassung"), m_zulassung);
+}
 
-    // --- Reiter „Wertungsrichter“: Ankreuzen aus der zentralen Liste
+// Reiter „Wertungsrichter“: Ankreuzen aus der zentralen Liste
+void TurnierSeite::baueWertungsrichter()
+{
     auto *wrSeite = new QWidget;
     auto *wrLayout = new QVBoxLayout(wrSeite);
     wrLayout->setContentsMargins(0, abstand::kMittel, 0, 0);
@@ -1331,36 +1353,43 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
             d->exec();
     });
     m_reiter->addTab(wrSeite, tr("Wertungsrichter"));
+}
 
-    // --- Reiter „Turnierleitung“: Rollen aus der Liste der Offiziellen
+QComboBox *TurnierSeite::rolle(QWidget *seite, const QString &beschriftung)
+{
+    auto *b = new QComboBox(seite);
+    b->setMinimumWidth(320);
+    connect(b, &QComboBox::activated, this, &TurnierSeite::rolleGewaehlt);
+    m_rollenForm->addRow(beschriftung, b);
+    return b;
+}
+
+QPushButton *TurnierSeite::mehrere(QWidget *seite, const QString &beschriftung, std::vector<int> Rollen::*feld)
+{
+    auto *b = new QPushButton(seite);
+    b->setMinimumWidth(320);
+    b->setAccessibleName(beschriftung);
+    b->setToolTip(tr("Eine oder mehrere Personen wählen"));
+    connect(b, &QPushButton::clicked, this, [this, beschriftung, feld] { waehlePersonen(beschriftung, feld); });
+    m_rollenForm->addRow(beschriftung, b);
+    return b;
+}
+
+// Reiter „Turnierleitung“: Rollen aus der Liste der Offiziellen
+void TurnierSeite::baueTurnierleitung()
+{
     auto *rollenSeite = new QWidget;
     auto *rollenLayout = new QVBoxLayout(rollenSeite);
     rollenLayout->setContentsMargins(0, abstand::kMittel, 0, 0);
     auto *rollenForm = new QFormLayout;
     rollenForm->setLabelAlignment(Qt::AlignRight);
     rollenForm->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
-    auto rolle = [this, rollenSeite, rollenForm](const QString &beschriftung) {
-        auto *b = new QComboBox(rollenSeite);
-        b->setMinimumWidth(320);
-        connect(b, &QComboBox::activated, this, &TurnierSeite::rolleGewaehlt);
-        rollenForm->addRow(beschriftung, b);
-        return b;
-    };
     m_rollenForm = rollenForm;
-    m_turnierleiter = rolle(tr("Turnierleiter"));
-    m_beisitzer = rolle(tr("Beisitzer"));
-    auto mehrere = [this, rollenSeite, rollenForm](const QString &beschriftung, std::vector<int> Rollen::*feld) {
-        auto *b = new QPushButton(rollenSeite);
-        b->setMinimumWidth(320);
-        b->setAccessibleName(beschriftung);
-        b->setToolTip(tr("Eine oder mehrere Personen wählen"));
-        connect(b, &QPushButton::clicked, this, [this, beschriftung, feld] { waehlePersonen(beschriftung, feld); });
-        rollenForm->addRow(beschriftung, b);
-        return b;
-    };
-    m_protokoll = mehrere(tr("Protokoll"), &Rollen::protokollIds);
-    m_chairman = rolle(tr("Chairperson"));
-    m_musik = mehrere(tr("Musik/DJ"), &Rollen::musikIds);
+    m_turnierleiter = rolle(rollenSeite, tr("Turnierleiter"));
+    m_beisitzer = rolle(rollenSeite, tr("Beisitzer"));
+    m_protokoll = mehrere(rollenSeite, tr("Protokoll"), &Rollen::protokollIds);
+    m_chairman = rolle(rollenSeite, tr("Chairperson"));
+    m_musik = mehrere(rollenSeite, tr("Musik/DJ"), &Rollen::musikIds);
     rollenLayout->addLayout(rollenForm);
     m_leitungKopieren = knopf(tr("In andere Turniere kopieren …"), rollenSeite);
     m_leitungKopieren->setToolTip(tr("Turnierleiter, Beisitzer und weitere Aufgaben dieses Turniers in andere Turniere übernehmen"));
@@ -1374,7 +1403,7 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     rollenHinweis->setObjectName(QStringLiteral("hinweis"));
     rollenLayout->addWidget(rollenHinweis);
     rollenLayout->addStretch();
-    reiter(rollenSeite, tr("Turnierleitung"), [this, rollenHinweis](FormSpiegel &f) {
+    fuegeReiterAn(rollenSeite, tr("Turnierleitung"), [this, rollenHinweis](FormSpiegel &f) {
         f.gruppe(QString(), [rollenHinweis] { return rollenHinweis->text(); });
         f.feld(tr("Turnierleiter"), m_turnierleiter);
         f.feld(tr("Beisitzer"), m_beisitzer);
@@ -1383,24 +1412,29 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
         f.feld(tr("Musik/DJ"), m_musik);
         f.feld(QString(), m_leitungKopieren);
     });
+}
 
-    // --- Reiter „Startgeld“ (2026-12-20): Gebühr je Meldung und Nachmeldezuschlag
+QLineEdit *TurnierSeite::betragsfeld(QWidget *seite, const QString &name)
+{
+    auto *e = new QLineEdit(seite);
+    e->setMaximumWidth(140);
+    e->setPlaceholderText(tr("0,00"));
+    e->setAccessibleName(name);
+    connect(e, &QLineEdit::editingFinished, this, &TurnierSeite::startgeldUebernehmen);
+    return e;
+}
+
+// Reiter „Startgeld“ (2026-12-20): Gebühr je Meldung und Nachmeldezuschlag
+void TurnierSeite::baueStartgeld()
+{
     auto *geldSeite = new QWidget;
     auto *geldLayout = new QVBoxLayout(geldSeite);
     geldLayout->setContentsMargins(0, abstand::kMittel, 0, 0);
     auto *geldForm = new QFormLayout;
     geldForm->setLabelAlignment(Qt::AlignRight);
     geldForm->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
-    auto betragsfeld = [this, geldSeite](const QString &name) {
-        auto *e = new QLineEdit(geldSeite);
-        e->setMaximumWidth(140);
-        e->setPlaceholderText(tr("0,00"));
-        e->setAccessibleName(name);
-        connect(e, &QLineEdit::editingFinished, this, &TurnierSeite::startgeldUebernehmen);
-        return e;
-    };
-    m_startgeld = betragsfeld(tr("Startgeld je Meldung"));
-    m_nachmeldezuschlag = betragsfeld(tr("Nachmeldezuschlag"));
+    m_startgeld = betragsfeld(geldSeite, tr("Startgeld je Meldung"));
+    m_nachmeldezuschlag = betragsfeld(geldSeite, tr("Nachmeldezuschlag"));
     geldForm->addRow(tr("Startgeld je Meldung (€)"), m_startgeld);
     geldForm->addRow(tr("Zuschlag bei Nachmeldung (€)"), m_nachmeldezuschlag);
     geldLayout->addLayout(geldForm);
@@ -1415,45 +1449,40 @@ TurnierSeite::TurnierSeite(Kontext &k, QWidget *eltern)
     });
     geldLayout->addWidget(sammeln, 0, Qt::AlignLeft);
     geldLayout->addStretch();
-    reiter(geldSeite, tr("Startgeld"), [this, sammeln](FormSpiegel &f) {
+    fuegeReiterAn(geldSeite, tr("Startgeld"), [this, sammeln](FormSpiegel &f) {
         f.gruppe(QString(), [this] { return m_startgeldHinweis->text(); });
         f.feld(tr("Startgeld je Meldung (€)"), m_startgeld);
         f.feld(tr("Zuschlag bei Nachmeldung (€)"), m_nachmeldezuschlag);
         f.gruppe(QString());
         f.feld(QString(), sammeln);
     });
+}
 
-    auto *unten = new QHBoxLayout;
-    unten->addStretch();
-    auto *loeschen = knopf(tr("Turnier löschen …"), this);
-    unten->addWidget(loeschen);
-    layout->addLayout(unten);
-    connect(loeschen, &QPushButton::clicked, this, [this] {
-        Turnier *t = turnier();
-        if (!t)
-            return;
-        // Netzbetrieb: Löschen ändert die Turnierliste – nur mit deren Sperre.
-        if (const QString grund = m_k.turnierlisteHalten ? m_k.turnierlisteHalten() : QString(); !grund.isEmpty()) {
-            Systemmeldung::information(this, tr("Turnier löschen"), kernText(grund));
-            return;
-        }
-        const auto loslassen = qScopeGuard([this] {
-            if (m_k.turnierlisteLoslassen)
-                m_k.turnierlisteLoslassen();
-        });
-        const int platz = m_turnier;
-        if (!TurniereSeite::darfLoeschen(m_k, this, platz))
-            return;
-        entferneTurnier(*m_k.v, platz); // gibt die Meldungen eines Partnerturniers zurück
-        m_k.struktur(std::min(platz, static_cast<int>(m_k.v->turniere.size()) - 1));
+void TurnierSeite::loesche()
+{
+    Turnier *t = turnier();
+    if (!t)
+        return;
+    // Netzbetrieb: Löschen ändert die Turnierliste – nur mit deren Sperre.
+    if (const QString grund = m_k.turnierlisteHalten ? m_k.turnierlisteHalten() : QString(); !grund.isEmpty()) {
+        Systemmeldung::information(this, tr("Turnier löschen"), kernText(grund));
+        return;
+    }
+    const auto loslassen = qScopeGuard([this] {
+        if (m_k.turnierlisteLoslassen)
+            m_k.turnierlisteLoslassen();
     });
+    const int platz = m_turnier;
+    if (!TurniereSeite::darfLoeschen(m_k, this, platz))
+        return;
+    entferneTurnier(*m_k.v, platz); // gibt die Meldungen eines Partnerturniers zurück
+    m_k.struktur(std::min(platz, static_cast<int>(m_k.v->turniere.size()) - 1));
 }
 
 const Regelwerk *TurnierSeite::regelwerk() const
 {
-    const Turnier *t = turnier();
-    const Verband verband = t ? verbandDesTurniers(*t) : Verband::DTV;
-    return verband != Verband::DTV ? &regelnDerVeranstaltung(*m_k.v, verband) : m_k.regelwerk;
+    Turnier *t = turnier();
+    return t ? Turnierangaben(*m_k.v, m_k.regelwerk, *t).regelwerk() : m_k.regelwerk;
 }
 
 const Wettbewerbsart *TurnierSeite::wettbewerbsart() const
@@ -1502,27 +1531,7 @@ void TurnierSeite::zeigeVerband()
 // Fragt nach, wenn beim Umstellen auf `ziel` eingetragene Angaben wechseln. Ein noch unbearbeitetes Turnier wechselt ohne Frage.
 bool TurnierSeite::bestaetigeUmstellung(const Turnier &alt, const Turnier &neu, Verband ziel)
 {
-    QStringList verlust;
-    const auto feld = [&](const QString &name, const std::string &a, const std::string &b) {
-        if (a != b && !a.empty())
-            verlust << tr("%1: %2 → %3").arg(name, qs(a), b.empty() ? tr("leer") : qs(b));
-    };
-    feld(tr("Wettbewerbsart"), alt.wettbewerbsart, neu.wettbewerbsart);
-    feld(tr("Turnierform"), alt.turnierform, neu.turnierform);
-    feld(tr("Startgruppe"), alt.startgruppe, neu.startgruppe);
-    feld(tr("Startklasse"), alt.startklasse, neu.startklasse);
-    feld(tr("Turnierart"), alt.turnierart, neu.turnierart);
-    const auto taenze = [](const Turnier &x) {
-        QStringList l;
-        for (const std::string &tanz : x.taenze)
-            l << anzeigeTanz(tanz);
-        return l.join(QStringLiteral(", ")).toStdString();
-    };
-    feld(tr("Tänze"), taenze(alt), taenze(neu));
-    if (alt.meisterschaftsplaetze != neu.meisterschaftsplaetze && alt.meisterschaftsplaetze > 0)
-        verlust << tr("Meisterschaftsplätze: %1 → %2").arg(alt.meisterschaftsplaetze).arg(neu.meisterschaftsplaetze);
-    if (alt.rollen.beisitzerIds.size() != neu.rollen.beisitzerIds.size())
-        verlust << tr("Beisitzer: entfällt");
+    const QStringList verlust = verlustBeimUmstellen(alt, neu);
     const Turnier leer = vorlageTurnier(*m_k.v, m_k.regelwerk);
     const bool unbearbeitet = ziel != Verband::DTV && alt.meldungen.empty() && alt.rollen.beisitzerIds.empty() && alt.wettbewerbsart == leer.wettbewerbsart
                               && alt.turnierform == leer.turnierform && alt.startgruppe == leer.startgruppe
@@ -1550,22 +1559,7 @@ void TurnierSeite::vergissGeloeschte()
     });
 }
 
-static void uebernimmAngaben(Turnier &t, const Turnier &a)
-{
-    t.wettbewerbsart = a.wettbewerbsart;
-    t.turnierform = a.turnierform;
-    t.startgruppe = a.startgruppe;
-    t.startklasse = a.startklasse;
-    t.turnierart = a.turnierart;
-    t.taenze = a.taenze;
-    t.meisterschaftsplaetze = a.meisterschaftsplaetze;
-}
-
-static bool gleicheAngaben(const Turnier &a, const Turnier &b)
-{
-    return a.wettbewerbsart == b.wettbewerbsart && a.turnierform == b.turnierform && a.startgruppe == b.startgruppe && a.startklasse == b.startklasse
-           && a.turnierart == b.turnierart && a.taenze == b.taenze && a.meisterschaftsplaetze == b.meisterschaftsplaetze;
-}
+static bool istWdsf(const std::string &s) { return s.rfind("WDSF", 0) == 0; }
 
 // „WDSF“ am Anfang der Zulassung kam dazu oder fiel weg: Die Listen folgen dem Regelwerk des Verbands, die Angaben auf
 // Wunsch auch. Ohne Umstellen bleiben sie stehen und lassen sich einzeln ändern.
@@ -1574,51 +1568,65 @@ void TurnierSeite::zulassungGeaendert()
     Turnier *t = turnier();
     if (m_fuellt || !t || !m_zulassungVorher)
         return;
-    const auto istWdsf = [](const std::string &s) { return s.rfind("WDSF", 0) == 0; };
     const bool vorher = istWdsf(*m_zulassungVorher), wdsf = istWdsf(t->zulassung);
     if (const std::string grund = zulassungHindernis(*m_k.v, *t, ss(m_zulassung->text())); !grund.empty()) {
-        if (t->zulassung != *m_zulassungVorher) { // unterwegs getippt
-            t->zulassung = *m_zulassungVorher;
-            m_k.geaendert();
-        }
-        m_zulassungVorher.reset();
-        zeige(m_turnier);
-        const QString text = tr("Die Zulassung bleibt „%1“. %2").arg(t->zulassung.empty() ? tr("leer") : qs(t->zulassung), kernText(grund));
-        m_verbandshinweis ? m_verbandshinweis(text) : void(Systemmeldung::information(this, tr("Zulassung"), text));
+        weiseZulassungZurueck(grund);
         return;
     }
     m_zulassungVorher.reset(); // vor der Frage: Sie nimmt dem Feld den Fokus und meldet noch einmal
     if (vorher == wdsf || verbandDesTurniers(*t) == Verband::TAF)
         return;
     Turnier neu = *t;
-    const std::string schluessel = wechselschluessel(*t);
-    const auto gemerkt = m_vorWechsel.find(schluessel);
     if (wdsf)
         if (const QString g = wdsfGruppeZurDtvGruppe(qs(neu.startgruppe)); !g.isEmpty())
             neu.startgruppe = ss(g);
-    if (passeAnZulassung(*m_k.v, neu)) {
-        // Zurück nach einem Fehlgriff: der Stand von vorher. Ohne Frage nur, wenn die Angaben noch die Vorgaben vom Umstellen sind.
-        const bool zurueck = gemerkt != m_vorWechsel.end() && istWdsf(gemerkt->second.vorher.turnierform) == wdsf;
-        if (zurueck)
-            uebernimmAngaben(neu, gemerkt->second.vorher);
-        if (!meisterschaftsplaetzeMoeglich(neu, regelnDesTurniers(*m_k.v, neu)))
-            neu.meisterschaftsplaetze = 0;
-        const bool still = zurueck && gemerkt->second.vorgaben && gleicheAngaben(*t, gemerkt->second.nachher);
-        const bool umstellen = still || bestaetigeUmstellung(*t, neu, wdsf ? Verband::WDSF : Verband::DTV);
-        t = turnier();
-        if (!t)
-            return;
-        if (umstellen) {
-            Verbandswechsel &w = m_vorWechsel[schluessel] = {*t, neu, !zurueck};
-            uebernimmAngaben(*t, neu);
-            m_k.geaendert();
-            zeige(m_turnier); // ergänzt Vorgaben
-            if ((t = turnier()))
-                w.nachher = *t;
-            return;
-        }
+    if (passeAnZulassung(*m_k.v, neu))
+        stelleUm(neu, wdsf);
+    else
+        zeige(m_turnier);
+}
+
+// Nach einer Zulassung, die hier nicht geht: das Feld zurückstellen und den Grund nennen.
+void TurnierSeite::weiseZulassungZurueck(const std::string &grund)
+{
+    Turnier *t = turnier();
+    if (t->zulassung != *m_zulassungVorher) { // unterwegs getippt
+        t->zulassung = *m_zulassungVorher;
+        m_k.geaendert();
     }
+    m_zulassungVorher.reset();
     zeige(m_turnier);
+    const QString text = tr("Die Zulassung bleibt „%1“. %2").arg(t->zulassung.empty() ? tr("leer") : qs(t->zulassung), kernText(grund));
+    m_verbandshinweis ? m_verbandshinweis(text) : void(Systemmeldung::information(this, tr("Zulassung"), text));
+}
+
+// Zwischen DTV und WDSF, auf Wunsch. `neu`: das Turnier mit den Vorgaben des anderen Verbands
+void TurnierSeite::stelleUm(Turnier neu, bool wdsf)
+{
+    Turnier *t = turnier();
+    const std::string schluessel = wechselschluessel(*t);
+    const auto gemerkt = m_vorWechsel.find(schluessel);
+    // Zurück nach einem Fehlgriff: der Stand von vorher. Ohne Frage nur, wenn die Angaben noch die Vorgaben vom Umstellen sind.
+    const bool zurueck = gemerkt != m_vorWechsel.end() && istWdsf(gemerkt->second.vorher.turnierform) == wdsf;
+    if (zurueck)
+        uebernimmAngaben(neu, gemerkt->second.vorher);
+    if (!meisterschaftsplaetzeMoeglich(neu, regelnDesTurniers(*m_k.v, neu)))
+        neu.meisterschaftsplaetze = 0;
+    const bool still = zurueck && gemerkt->second.vorgaben && gleicheAngaben(*t, gemerkt->second.nachher);
+    const bool umstellen = still || bestaetigeUmstellung(*t, neu, wdsf ? Verband::WDSF : Verband::DTV);
+    t = turnier();
+    if (!t)
+        return;
+    if (!umstellen) {
+        zeige(m_turnier);
+        return;
+    }
+    Verbandswechsel &w = m_vorWechsel[schluessel] = {*t, neu, !zurueck};
+    uebernimmAngaben(*t, neu);
+    m_k.geaendert();
+    zeige(m_turnier); // ergänzt Vorgaben
+    if ((t = turnier()))
+        w.nachher = *t;
 }
 
 void TurnierSeite::verbandGewaehlt()
@@ -1853,53 +1861,13 @@ void TurnierSeite::auswahlGeaendert(QComboBox *box)
             return;
         }
     }
-    const auto angaben = [t] { return std::tie(t->wettbewerbsart, t->turnierform, t->startgruppe, t->startklasse, t->turnierart, t->taenze); };
-    const auto vorher = std::make_tuple(t->wettbewerbsart, t->turnierform, t->startgruppe, t->startklasse, t->turnierart, t->taenze);
-    if (box == m_wettbewerbsart) {
-        if (wert != t->wettbewerbsart && turnierGewertet(*t)) { // UX3-4, wie bei der Turnierart
-            fuelleAuswahl();
-            abgewiesen(satz("Für dieses Turnier sind schon Wertungen erfasst. Die Wettbewerbsart lässt sich nicht mehr ändern."));
-            return;
-        }
-        t->wettbewerbsart = wert;
-        // Andere Wettbewerbsart, andere Listen: Was es dort nicht gibt, bekommt den
-        // ersten Wert der Art (Formation: Liga statt Startklasse, „Vortrag“ statt
-        // Tänze). Sind schon Runden angelegt, bleibt alles stehen.
-        if (const Wettbewerbsart *wa = wettbewerbsart(); wa && t->runden.empty())
-            passeAnWettbewerbsart(*t, *wa);
-    } else if (box == m_turnierform) {
-        t->turnierform = wert;
-    } else if (box == m_startgruppe) {
-        // WDSF Solo und Synchro: Juvenile I tanzt weniger Tänze. Nur wenn die Tänze bisher die der alten Gruppe waren.
-        const Wettbewerbsart *wa = wettbewerbsart();
-        const auto alt = wa ? wa->vorbelegteTaenze(t->turnierart, t->startklasse, t->startgruppe) : std::vector<std::string>{};
-        t->startgruppe = wert;
-        const auto neu = wa ? wa->vorbelegteTaenze(t->turnierart, t->startklasse, wert) : alt;
-        if (neu != alt && t->taenze == alt)
-            setzeTaenze(*t, neu); // mit Wertungen bleiben die Tänze stehen
-    } else if (box == m_startklasse) {
-        wechsleStartklasse(*t, wettbewerbsart(), wert); // Tänze folgen der Klasse, eigene Auswahl bleibt
-    } else if (box == m_turnierart) {
-        if (wert != t->turnierart && turnierGewertet(*t)) {
-            abgewiesen(satz("Für dieses Turnier sind schon Wertungen erfasst. Die Turnierart lässt sich nicht mehr ändern."));
-            return;
-        }
-        t->turnierart = wert;
-        const Wettbewerbsart *wa = wettbewerbsart();
-        if (wa && wa->turnierart(wert))
-            belegeTaenzeVor(*t, *wa);
-    }
-    if ((box == m_wettbewerbsart || box == m_turnierform) && m_k.regelwerk && t->stichrunden.empty()) {
-        const Stichrundenregel *q = qualifikationsregel(*t, *m_k.regelwerk);
-        if (q && q->zweck == "qualifikation") {
-            if (t->meisterschaftsplaetze == 0 && q->berechtigt.size() == 1)
-                t->meisterschaftsplaetze = q->berechtigt.front();
-        } else if (!meisterschaftsplaetzeMoeglich(*t, *m_k.regelwerk)) {
-            t->meisterschaftsplaetze = 0;
-        }
-    }
-    if (angaben() != vorher) // UX3-2: Ergebnisliste, Bericht und ESV-Datei nennen diese Angaben
-        unterlagenVeraltet(*t);
+    const Angabe angabe = box == m_wettbewerbsart ? Angabe::Wettbewerbsart
+                          : box == m_turnierform  ? Angabe::Turnierform
+                          : box == m_startgruppe  ? Angabe::Startgruppe
+                          : box == m_startklasse  ? Angabe::Startklasse
+                                                  : Angabe::Turnierart;
+    if (abgewiesen(Turnierangaben(*m_k.v, m_k.regelwerk, *t).setze(angabe, wert)))
+        return;
     fuelleAuswahl();
     fuelleTaenze();
     pruefeWertungsrichter();
