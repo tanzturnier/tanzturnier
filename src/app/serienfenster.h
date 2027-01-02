@@ -12,9 +12,11 @@
 
 class QCloseEvent;
 class QLabel;
+class QHBoxLayout;
 class QLineEdit;
 class QPushButton;
 class QSpinBox;
+class QSplitter;
 class QTableWidget;
 class QTextEdit;
 
@@ -51,6 +53,10 @@ protected:
     void closeEvent(QCloseEvent *e) override;
 
 private:
+    void baueTurnierliste(QSplitter *teiler);
+    void baueWertung(QSplitter *teiler);
+    QHBoxLayout *baueKnopfzeile();
+    void zeigeKnoepfe();
     void fuelleTurniere();
     void fuelleZeile(int zeile, const Serienzeile &x, int gewertet);
     void fuelleOhneWertung(int zeile, const Serienpaar &p);

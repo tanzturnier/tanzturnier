@@ -20,6 +20,7 @@
 
 class QCheckBox;
 class QComboBox;
+class QHBoxLayout;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -27,6 +28,8 @@ class QTableWidget;
 class QTableWidgetItem;
 
 namespace tz {
+
+class Umbruchzeile;
 
 struct Regelwerk;
 
@@ -86,6 +89,14 @@ private:
         Startgeldsatz gesehen;            // Stand, den die Tabelle zeigt
         bool fremdGeaendert = false;      // unter der Vormerkung von anderer Stelle geändert
     };
+    Umbruchzeile *baueFilter();
+    void baueTabelle();
+    QComboBox *baueBetragsfeld(const QString &text, const QString &name, Umbruchzeile *betraege);
+    Umbruchzeile *baueBetraege();
+    QWidget *baueTexte();
+    QHBoxLayout *baueKnopfzeile();
+    void verbinde();
+    void gleicheKnopfhoehenAn();
     void fuelleFilter();
     void fuelleBetraege();
     void filtere();

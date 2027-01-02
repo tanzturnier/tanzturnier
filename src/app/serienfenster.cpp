@@ -95,6 +95,129 @@ std::vector<const Turnier *> waehle(const std::vector<const Turnier *> &da, cons
 
 // --- Fenster ------------------------------------------------------------------------
 
+// Turnierliste mit ihren Knöpfen
+void SerienFenster::baueTurnierliste(QSplitter *teiler)
+{
+    auto *oben = new QWidget(teiler);
+    auto *lo = new QVBoxLayout(oben);
+    lo->setContentsMargins(0, 0, 0, 0);
+    m_turniere = new QTableWidget(0, 6, oben);
+    m_turniere->setAccessibleName(tr("Turniere der Serie"));
+    m_turniere->setHorizontalHeaderLabels({tr("Datum"), tr("Ort"), tr("Turnier"), tr("Art"), tr("Paare"), tr("Quelle")});
+    m_turniere->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_turniere->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_turniere->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
+    m_turniere->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    lo->addWidget(m_turniere);
+    auto *zo = new QHBoxLayout;
+    auto *dateien = new QPushButton(tr("Aus &Dateien hinzufügen …"), oben);
+    setzeHauptaktion(dateien, true);
+    auto *hand = new QPushButton(tr("Von &Hand ergänzen …"), oben);
+    m_abschluss = new QPushButton(tr("Als &Abschlussturnier"), oben);
+    m_einlesen = new QPushButton(tr("&Neu einlesen"), oben);
+    m_entfernen = new QPushButton(tr("Turnier &entfernen"), oben);
+    for (QPushButton *k : {dateien, hand, m_abschluss, m_einlesen, m_entfernen})
+        zo->addWidget(k);
+    zo->addStretch();
+    lo->addLayout(zo);
+    connect(dateien, &QPushButton::clicked, this, &SerienFenster::waehleDateien);
+    connect(hand, &QPushButton::clicked, this, &SerienFenster::frageHandturnier);
+    connect(m_abschluss, &QPushButton::clicked, this, [this] {
+        if (const int t = gewaehltesTurnier(); t >= 0) {
+            setzeAbschlussturnier(m_z, static_cast<std::size_t>(t), !m_z.turniere[static_cast<std::size_t>(t)].abschluss);
+            aendere();
+        }
+    });
+    connect(m_einlesen, &QPushButton::clicked, this, [this] {
+        QString meldung;
+        leseNeuEin(gewaehltesTurnier(), &meldung);
+        if (!meldung.isEmpty())
+            Systemmeldung::warning(this, tr("Neu einlesen"), meldung);
+    });
+    connect(m_entfernen, &QPushButton::clicked, this, [this] {
+        const int t = gewaehltesTurnier();
+        if (t < 0
+            || !Systemmeldung::bestaetige(this, tr("Turnier entfernen"),
+                                          tr("%1 aus der Serienwertung nehmen? Von Hand Eingetragenes geht dabei verloren.")
+                                              .arg(qs(serienturnierName(m_z.turniere[static_cast<std::size_t>(t)]))),
+                                          tr("Entfernen")))
+            return;
+        entferneSerienturnier(m_z, static_cast<std::size_t>(t));
+        aendere();
+    });
+}
+
+// Wertungstabelle, Legende und ihre Knöpfe
+void SerienFenster::baueWertung(QSplitter *teiler)
+{
+    auto *mitte = new QWidget(teiler);
+    auto *lm = new QVBoxLayout(mitte);
+    lm->setContentsMargins(0, 0, 0, 0);
+    m_tabelle = new QTableWidget(mitte);
+    m_tabelle->setAccessibleName(tr("Serienwertung"));
+    m_tabelle->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_tabelle->verticalHeader()->hide();
+    lm->addWidget(m_tabelle);
+    auto *legende = new QLabel(tr("Je Turnier Platz / Punkte; in Klammern: zählt nicht, weil bessere Wertungen vorliegen. Weiße Felder der von Hand "
+                                  "ergänzten Turniere ausfüllen: Platz (bei Platzgleichheit der bessere) oder „D“ für disqualifiziert, leer = nicht dabei."),
+                               mitte);
+    legende->setWordWrap(true);
+    setzeTextrolle(legende, Farbrolle::Gedaempft);
+    lm->addWidget(legende);
+    auto *zm = new QHBoxLayout;
+    auto *paar = new QPushButton(tr("&Paar hinzufügen …"), mitte);
+    m_wertung = new QPushButton(tr("Aus der &Wertung nehmen"), mitte);
+    m_zuordnung = new QPushButton(tr("&Zuordnung …"), mitte);
+    m_zuordnung->setToolTip(tr("Welcher Teilnehmer welches Turniers zu welchem Paar gehört"));
+    for (QPushButton *k : {paar, m_wertung, m_zuordnung})
+        zm->addWidget(k);
+    zm->addStretch();
+    lm->addLayout(zm);
+    connect(paar, &QPushButton::clicked, this, &SerienFenster::fragePaar);
+    connect(m_wertung, &QPushButton::clicked, this, &SerienFenster::wechsleWertung);
+    connect(m_zuordnung, &QPushButton::clicked, this, &SerienFenster::zeigeZuordnung);
+    connect(m_tabelle, &QTableWidget::cellChanged, this, &SerienFenster::uebernimmZelle);
+}
+
+QHBoxLayout *SerienFenster::baueKnopfzeile()
+{
+    auto *zu = new QHBoxLayout;
+    auto *oeffnen = new QPushButton(tr("Ö&ffnen …"), this);
+    auto *speichern = new QPushButton(tr("&Speichern"), this);
+    auto *unter = new QPushButton(tr("Speichern &unter …"), this);
+    m_drucken = new QPushButton(tr("D&rucken …"), this);
+    setzeDrucksymbol(m_drucken);
+    auto *schliessen = new QPushButton(tr("S&chließen"), this);
+    for (QPushButton *k : {oeffnen, speichern, unter, m_drucken})
+        zu->addWidget(k);
+    zu->addStretch();
+    zu->addWidget(schliessen);
+    connect(oeffnen, &QPushButton::clicked, this, &SerienFenster::oeffne);
+    connect(speichern, &QPushButton::clicked, this, &SerienFenster::speichere);
+    connect(unter, &QPushButton::clicked, this, [this] {
+        const QString alt = m_pfad;
+        m_pfad.clear();
+        if (!speichere())
+            m_pfad = alt;
+    });
+    connect(m_drucken, &QPushButton::clicked, this, &SerienFenster::zeigeDruck);
+    connect(schliessen, &QPushButton::clicked, this, &SerienFenster::reject);
+    return zu;
+}
+
+void SerienFenster::zeigeKnoepfe()
+{
+    const int t = gewaehltesTurnier(), p = gewaehltesPaar();
+    const Serienturnier *x = t >= 0 ? &m_z.turniere[static_cast<std::size_t>(t)] : nullptr;
+    m_entfernen->setEnabled(x);
+    m_einlesen->setEnabled(x && !x->vonHand());
+    m_abschluss->setEnabled(x);
+    m_abschluss->setText(x && x->abschluss ? tr("Als Qualifik&ation") : tr("Als &Abschlussturnier"));
+    m_wertung->setEnabled(p > 0);
+    const Serienpaar *q = findeSerienpaar(m_z, p);
+    m_wertung->setText(q && q->ausserWertung ? tr("Wieder in die &Wertung nehmen") : tr("Aus der &Wertung nehmen"));
+}
+
 SerienFenster::SerienFenster(const QString &startordner, QWidget *eltern) : QDialog(eltern), m_ordner(startordner)
 {
     setWindowTitle(tr("Serienwertung") + QStringLiteral("[*]"));
@@ -123,53 +246,8 @@ SerienFenster::SerienFenster(const QString &startordner, QWidget *eltern) : QDia
     l->addLayout(f);
 
     auto *teiler = new QSplitter(Qt::Vertical, this);
-    auto *oben = new QWidget(teiler);
-    auto *lo = new QVBoxLayout(oben);
-    lo->setContentsMargins(0, 0, 0, 0);
-    m_turniere = new QTableWidget(0, 6, oben);
-    m_turniere->setAccessibleName(tr("Turniere der Serie"));
-    m_turniere->setHorizontalHeaderLabels({tr("Datum"), tr("Ort"), tr("Turnier"), tr("Art"), tr("Paare"), tr("Quelle")});
-    m_turniere->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_turniere->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_turniere->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    m_turniere->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-    lo->addWidget(m_turniere);
-    auto *zo = new QHBoxLayout;
-    auto *dateien = new QPushButton(tr("Aus &Dateien hinzufügen …"), oben);
-    setzeHauptaktion(dateien, true);
-    auto *hand = new QPushButton(tr("Von &Hand ergänzen …"), oben);
-    m_abschluss = new QPushButton(tr("Als &Abschlussturnier"), oben);
-    m_einlesen = new QPushButton(tr("&Neu einlesen"), oben);
-    m_entfernen = new QPushButton(tr("Turnier &entfernen"), oben);
-    for (QPushButton *k : {dateien, hand, m_abschluss, m_einlesen, m_entfernen})
-        zo->addWidget(k);
-    zo->addStretch();
-    lo->addLayout(zo);
-
-    auto *mitte = new QWidget(teiler);
-    auto *lm = new QVBoxLayout(mitte);
-    lm->setContentsMargins(0, 0, 0, 0);
-    m_tabelle = new QTableWidget(mitte);
-    m_tabelle->setAccessibleName(tr("Serienwertung"));
-    m_tabelle->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_tabelle->verticalHeader()->hide();
-    lm->addWidget(m_tabelle);
-    auto *legende = new QLabel(tr("Je Turnier Platz / Punkte; in Klammern: zählt nicht, weil bessere Wertungen vorliegen. Weiße Felder der von Hand "
-                                  "ergänzten Turniere ausfüllen: Platz (bei Platzgleichheit der bessere) oder „D“ für disqualifiziert, leer = nicht dabei."),
-                               mitte);
-    legende->setWordWrap(true);
-    setzeTextrolle(legende, Farbrolle::Gedaempft);
-    lm->addWidget(legende);
-    auto *zm = new QHBoxLayout;
-    auto *paar = new QPushButton(tr("&Paar hinzufügen …"), mitte);
-    m_wertung = new QPushButton(tr("Aus der &Wertung nehmen"), mitte);
-    m_zuordnung = new QPushButton(tr("&Zuordnung …"), mitte);
-    m_zuordnung->setToolTip(tr("Welcher Teilnehmer welches Turniers zu welchem Paar gehört"));
-    for (QPushButton *k : {paar, m_wertung, m_zuordnung})
-        zm->addWidget(k);
-    zm->addStretch();
-    lm->addLayout(zm);
-
+    baueTurnierliste(teiler);
+    baueWertung(teiler);
     m_befund = new QTextEdit(teiler);
     m_befund->setReadOnly(true);
     m_befund->setAccessibleName(tr("Hinweise"));
@@ -178,19 +256,7 @@ SerienFenster::SerienFenster(const QString &startordner, QWidget *eltern) : QDia
     teiler->setStretchFactor(2, 1);
     teiler->setChildrenCollapsible(false);
     l->addWidget(teiler, 1);
-
-    auto *zu = new QHBoxLayout;
-    auto *oeffnen = new QPushButton(tr("Ö&ffnen …"), this);
-    auto *speichern = new QPushButton(tr("&Speichern"), this);
-    auto *unter = new QPushButton(tr("Speichern &unter …"), this);
-    m_drucken = new QPushButton(tr("D&rucken …"), this);
-    setzeDrucksymbol(m_drucken);
-    auto *schliessen = new QPushButton(tr("S&chließen"), this);
-    for (QPushButton *k : {oeffnen, speichern, unter, m_drucken})
-        zu->addWidget(k);
-    zu->addStretch();
-    zu->addWidget(schliessen);
-    l->addLayout(zu);
+    l->addLayout(baueKnopfzeile());
     for (QPushButton *k : findChildren<QPushButton *>())
         k->setAutoDefault(false); // Eingabetaste gehört den Zellen
 
@@ -203,58 +269,8 @@ SerienFenster::SerienFenster(const QString &startordner, QWidget *eltern) : QDia
         m_z.qualifikationen = n;
         aendere();
     });
-    connect(dateien, &QPushButton::clicked, this, &SerienFenster::waehleDateien);
-    connect(hand, &QPushButton::clicked, this, &SerienFenster::frageHandturnier);
-    connect(m_abschluss, &QPushButton::clicked, this, [this] {
-        if (const int t = gewaehltesTurnier(); t >= 0) {
-            setzeAbschlussturnier(m_z, static_cast<std::size_t>(t), !m_z.turniere[static_cast<std::size_t>(t)].abschluss);
-            aendere();
-        }
-    });
-    connect(m_einlesen, &QPushButton::clicked, this, [this] {
-        QString meldung;
-        leseNeuEin(gewaehltesTurnier(), &meldung);
-        if (!meldung.isEmpty())
-            Systemmeldung::warning(this, tr("Neu einlesen"), meldung);
-    });
-    connect(m_entfernen, &QPushButton::clicked, this, [this] {
-        const int t = gewaehltesTurnier();
-        if (t < 0
-            || !Systemmeldung::bestaetige(this, tr("Turnier entfernen"),
-                                          tr("%1 aus der Serienwertung nehmen? Von Hand Eingetragenes geht dabei verloren.")
-                                              .arg(qs(serienturnierName(m_z.turniere[static_cast<std::size_t>(t)]))),
-                                          tr("Entfernen")))
-            return;
-        entferneSerienturnier(m_z, static_cast<std::size_t>(t));
-        aendere();
-    });
-    connect(paar, &QPushButton::clicked, this, &SerienFenster::fragePaar);
-    connect(m_wertung, &QPushButton::clicked, this, &SerienFenster::wechsleWertung);
-    connect(m_zuordnung, &QPushButton::clicked, this, &SerienFenster::zeigeZuordnung);
-    connect(m_tabelle, &QTableWidget::cellChanged, this, &SerienFenster::uebernimmZelle);
-    const auto knoepfe = [this] {
-        const int t = gewaehltesTurnier(), p = gewaehltesPaar();
-        const Serienturnier *x = t >= 0 ? &m_z.turniere[static_cast<std::size_t>(t)] : nullptr;
-        m_entfernen->setEnabled(x);
-        m_einlesen->setEnabled(x && !x->vonHand());
-        m_abschluss->setEnabled(x);
-        m_abschluss->setText(x && x->abschluss ? tr("Als Qualifik&ation") : tr("Als &Abschlussturnier"));
-        m_wertung->setEnabled(p > 0);
-        const Serienpaar *q = findeSerienpaar(m_z, p);
-        m_wertung->setText(q && q->ausserWertung ? tr("Wieder in die &Wertung nehmen") : tr("Aus der &Wertung nehmen"));
-    };
-    connect(m_turniere, &QTableWidget::itemSelectionChanged, this, knoepfe);
-    connect(m_tabelle, &QTableWidget::itemSelectionChanged, this, knoepfe);
-    connect(oeffnen, &QPushButton::clicked, this, &SerienFenster::oeffne);
-    connect(speichern, &QPushButton::clicked, this, &SerienFenster::speichere);
-    connect(unter, &QPushButton::clicked, this, [this] {
-        const QString alt = m_pfad;
-        m_pfad.clear();
-        if (!speichere())
-            m_pfad = alt;
-    });
-    connect(m_drucken, &QPushButton::clicked, this, &SerienFenster::zeigeDruck);
-    connect(schliessen, &QPushButton::clicked, this, &SerienFenster::reject);
+    connect(m_turniere, &QTableWidget::itemSelectionChanged, this, &SerienFenster::zeigeKnoepfe);
+    connect(m_tabelle, &QTableWidget::itemSelectionChanged, this, &SerienFenster::zeigeKnoepfe);
     m_z.qualifikationen = m_zahl->value();
     aktualisiere();
 }

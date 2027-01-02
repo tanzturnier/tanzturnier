@@ -105,24 +105,9 @@ std::vector<const Turnier *> waehle(const std::vector<const Turnier *> &da, cons
 
 // --- Fenster ------------------------------------------------------------------------
 
-LigaFenster::LigaFenster(const QString &startordner, QWidget *eltern) : QDialog(eltern), m_ordner(startordner)
+// Turnierliste mit ihren Knöpfen
+void LigaFenster::baueTurnierliste(QSplitter *teiler)
 {
-    setWindowTitle(tr("Ligatabelle") + QStringLiteral("[*]"));
-    setObjectName(QStringLiteral("ligafenster"));
-    resize(1080, 760);
-    auto *l = new QVBoxLayout(this);
-    auto *was = new QLabel(tr("Rangliste der JMC-Formationen über die Ligaturniere einer Saison. Die Turniere kommen aus den "
-                              "Veranstaltungsdateien (sie werden nur gelesen) oder werden von Hand ergänzt."),
-                           this);
-    was->setWordWrap(true);
-    l->addWidget(was);
-    auto *f = new QFormLayout;
-    m_titel = new QLineEdit(this);
-    m_titel->setPlaceholderText(tr("z. B. Regionalliga Süd 2027"));
-    f->addRow(tr("Bezeichnung"), m_titel);
-    l->addLayout(f);
-
-    auto *teiler = new QSplitter(Qt::Vertical, this);
     auto *oben = new QWidget(teiler);
     auto *lo = new QVBoxLayout(oben);
     lo->setContentsMargins(0, 0, 0, 0);
@@ -144,7 +129,30 @@ LigaFenster::LigaFenster(const QString &startordner, QWidget *eltern) : QDialog(
         zo->addWidget(k);
     zo->addStretch();
     lo->addLayout(zo);
+    connect(dateien, &QPushButton::clicked, this, &LigaFenster::waehleDateien);
+    connect(hand, &QPushButton::clicked, this, &LigaFenster::frageHandturnier);
+    connect(m_einlesen, &QPushButton::clicked, this, [this] {
+        QString meldung;
+        leseNeuEin(gewaehltesTurnier(), &meldung);
+        if (!meldung.isEmpty())
+            Systemmeldung::warning(this, tr("Neu einlesen"), meldung);
+    });
+    connect(m_entfernen, &QPushButton::clicked, this, [this] {
+        const int t = gewaehltesTurnier();
+        if (t < 0
+            || !Systemmeldung::bestaetige(this, tr("Turnier entfernen"),
+                                          tr("%1 aus der Ligatabelle nehmen? Von Hand Eingetragenes geht dabei verloren.")
+                                              .arg(qs(ligaturnierName(m_z.turniere[static_cast<std::size_t>(t)]))),
+                                          tr("Entfernen")))
+            return;
+        entferneLigaturnier(m_z, static_cast<std::size_t>(t));
+        aendere();
+    });
+}
 
+// Wertungstabelle, Legende und ihre Knöpfe
+void LigaFenster::baueWertung(QSplitter *teiler)
+{
     auto *mitte = new QWidget(teiler);
     auto *lm = new QVBoxLayout(mitte);
     lm->setContentsMargins(0, 0, 0, 0);
@@ -168,16 +176,14 @@ LigaFenster::LigaFenster(const QString &startordner, QWidget *eltern) : QDialog(
         zm->addWidget(k);
     zm->addStretch();
     lm->addLayout(zm);
+    connect(formation, &QPushButton::clicked, this, &LigaFenster::frageFormation);
+    connect(m_wertung, &QPushButton::clicked, this, &LigaFenster::wechsleWertung);
+    connect(m_zuordnung, &QPushButton::clicked, this, &LigaFenster::zeigeZuordnung);
+    connect(m_tabelle, &QTableWidget::cellChanged, this, &LigaFenster::uebernimmZelle);
+}
 
-    m_befund = new QTextEdit(teiler);
-    m_befund->setReadOnly(true);
-    m_befund->setAccessibleName(tr("Hinweise und Gleichstände"));
-    teiler->setStretchFactor(0, 2);
-    teiler->setStretchFactor(1, 4);
-    teiler->setStretchFactor(2, 2);
-    teiler->setChildrenCollapsible(false);
-    l->addWidget(teiler, 1);
-
+QHBoxLayout *LigaFenster::baueKnopfzeile()
+{
     auto *zu = new QHBoxLayout;
     auto *oeffnen = new QPushButton(tr("Ö&ffnen …"), this);
     auto *speichern = new QPushButton(tr("&Speichern"), this);
@@ -189,48 +195,6 @@ LigaFenster::LigaFenster(const QString &startordner, QWidget *eltern) : QDialog(
         zu->addWidget(k);
     zu->addStretch();
     zu->addWidget(schliessen);
-    l->addLayout(zu);
-    for (QPushButton *k : findChildren<QPushButton *>())
-        k->setAutoDefault(false); // Eingabetaste gehört den Zellen
-
-    connect(m_titel, &QLineEdit::textEdited, this, [this](const QString &t) {
-        m_z.titel = t.trimmed().toStdString();
-        m_geaendert = true;
-        setWindowModified(true);
-    });
-    connect(dateien, &QPushButton::clicked, this, &LigaFenster::waehleDateien);
-    connect(hand, &QPushButton::clicked, this, &LigaFenster::frageHandturnier);
-    connect(m_einlesen, &QPushButton::clicked, this, [this] {
-        QString meldung;
-        leseNeuEin(gewaehltesTurnier(), &meldung);
-        if (!meldung.isEmpty())
-            Systemmeldung::warning(this, tr("Neu einlesen"), meldung);
-    });
-    connect(m_entfernen, &QPushButton::clicked, this, [this] {
-        const int t = gewaehltesTurnier();
-        if (t < 0
-            || !Systemmeldung::bestaetige(this, tr("Turnier entfernen"),
-                                          tr("%1 aus der Ligatabelle nehmen? Von Hand Eingetragenes geht dabei verloren.")
-                                              .arg(qs(ligaturnierName(m_z.turniere[static_cast<std::size_t>(t)]))),
-                                          tr("Entfernen")))
-            return;
-        entferneLigaturnier(m_z, static_cast<std::size_t>(t));
-        aendere();
-    });
-    connect(formation, &QPushButton::clicked, this, &LigaFenster::frageFormation);
-    connect(m_wertung, &QPushButton::clicked, this, &LigaFenster::wechsleWertung);
-    connect(m_zuordnung, &QPushButton::clicked, this, &LigaFenster::zeigeZuordnung);
-    connect(m_tabelle, &QTableWidget::cellChanged, this, &LigaFenster::uebernimmZelle);
-    const auto knoepfe = [this] {
-        const int t = gewaehltesTurnier(), f = gewaehlteFormation();
-        m_entfernen->setEnabled(t >= 0);
-        m_einlesen->setEnabled(t >= 0 && !m_z.turniere[static_cast<std::size_t>(t)].vonHand());
-        m_wertung->setEnabled(f > 0);
-        const Ligaformation *x = findeLigaformation(m_z, f);
-        m_wertung->setText(x && x->ausserWertung ? tr("Wieder in die &Wertung nehmen") : tr("Aus der &Wertung nehmen"));
-    };
-    connect(m_turniere, &QTableWidget::itemSelectionChanged, this, knoepfe);
-    connect(m_tabelle, &QTableWidget::itemSelectionChanged, this, knoepfe);
     connect(oeffnen, &QPushButton::clicked, this, &LigaFenster::oeffne);
     connect(speichern, &QPushButton::clicked, this, &LigaFenster::speichere);
     connect(unter, &QPushButton::clicked, this, [this] {
@@ -241,6 +205,58 @@ LigaFenster::LigaFenster(const QString &startordner, QWidget *eltern) : QDialog(
     });
     connect(m_drucken, &QPushButton::clicked, this, &LigaFenster::zeigeDruck);
     connect(schliessen, &QPushButton::clicked, this, &LigaFenster::reject);
+    return zu;
+}
+
+void LigaFenster::zeigeKnoepfe()
+{
+    const int t = gewaehltesTurnier(), f = gewaehlteFormation();
+    m_entfernen->setEnabled(t >= 0);
+    m_einlesen->setEnabled(t >= 0 && !m_z.turniere[static_cast<std::size_t>(t)].vonHand());
+    m_wertung->setEnabled(f > 0);
+    const Ligaformation *x = findeLigaformation(m_z, f);
+    m_wertung->setText(x && x->ausserWertung ? tr("Wieder in die &Wertung nehmen") : tr("Aus der &Wertung nehmen"));
+}
+
+LigaFenster::LigaFenster(const QString &startordner, QWidget *eltern) : QDialog(eltern), m_ordner(startordner)
+{
+    setWindowTitle(tr("Ligatabelle") + QStringLiteral("[*]"));
+    setObjectName(QStringLiteral("ligafenster"));
+    resize(1080, 760);
+    auto *l = new QVBoxLayout(this);
+    auto *was = new QLabel(tr("Rangliste der JMC-Formationen über die Ligaturniere einer Saison. Die Turniere kommen aus den "
+                              "Veranstaltungsdateien (sie werden nur gelesen) oder werden von Hand ergänzt."),
+                           this);
+    was->setWordWrap(true);
+    l->addWidget(was);
+    auto *f = new QFormLayout;
+    m_titel = new QLineEdit(this);
+    m_titel->setPlaceholderText(tr("z. B. Regionalliga Süd 2027"));
+    f->addRow(tr("Bezeichnung"), m_titel);
+    l->addLayout(f);
+
+    auto *teiler = new QSplitter(Qt::Vertical, this);
+    baueTurnierliste(teiler);
+    baueWertung(teiler);
+    m_befund = new QTextEdit(teiler);
+    m_befund->setReadOnly(true);
+    m_befund->setAccessibleName(tr("Hinweise und Gleichstände"));
+    teiler->setStretchFactor(0, 2);
+    teiler->setStretchFactor(1, 4);
+    teiler->setStretchFactor(2, 2);
+    teiler->setChildrenCollapsible(false);
+    l->addWidget(teiler, 1);
+    l->addLayout(baueKnopfzeile());
+    for (QPushButton *k : findChildren<QPushButton *>())
+        k->setAutoDefault(false); // Eingabetaste gehört den Zellen
+
+    connect(m_titel, &QLineEdit::textEdited, this, [this](const QString &t) {
+        m_z.titel = t.trimmed().toStdString();
+        m_geaendert = true;
+        setWindowModified(true);
+    });
+    connect(m_turniere, &QTableWidget::itemSelectionChanged, this, &LigaFenster::zeigeKnoepfe);
+    connect(m_tabelle, &QTableWidget::itemSelectionChanged, this, &LigaFenster::zeigeKnoepfe);
     aktualisiere();
 }
 

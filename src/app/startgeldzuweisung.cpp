@@ -124,17 +124,8 @@ QPushButton *knopf(const QString &text, QWidget *eltern)
 
 } // namespace
 
-StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldverlauf &verlauf, Startgeldumgebung umgebung,
-                                                   QWidget *eltern)
-    : QDialog(eltern)
-    , m_v(v)
-    , m_verlauf(verlauf)
-    , m_u(std::move(umgebung))
+Umbruchzeile *StartgeldzuweisungDialog::baueFilter()
 {
-    setWindowTitle(tr("Startgelder festlegen"));
-    auto *l = new QVBoxLayout(this);
-
-    // 1. Welche Turniere?
     auto *filterzeile = new Umbruchzeile;
     m_suche = new QLineEdit(this);
     m_suche->setPlaceholderText(tr("Turnier suchen"));
@@ -154,10 +145,11 @@ StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldve
     }
     m_nurOhne = new QCheckBox(tr("Nur &ohne Startgeld"), this);
     filterzeile->addWidget(m_nurOhne);
-    l->addLayout(filterzeile);
+    return filterzeile;
+}
 
-    m_alle = new QCheckBox(this);
-    l->addWidget(m_alle);
+void StartgeldzuweisungDialog::baueTabelle()
+{
     m_tabelle = new QTableWidget(0, 6, this);
     m_tabelle->setHorizontalHeaderLabels(
         {tr("Turnier"), tr("Beginn"), tr("Meldungen"), tr("Startgeld"), tr("Zuschlag"), tr("Hinweis")});
@@ -183,59 +175,69 @@ StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldve
     m_leer->setWordWrap(true);
     m_leer->setAttribute(Qt::WA_TransparentForMouseEvents);
     (new QVBoxLayout(m_tabelle->viewport()))->addWidget(m_leer);
-    l->addWidget(m_tabelle, 1);
+}
 
-    // 2. Welcher Betrag? Schon benutzte Beträge stehen in der Liste.
+QComboBox *StartgeldzuweisungDialog::baueBetragsfeld(const QString &text, const QString &name, Umbruchzeile *betraege)
+{
+    auto *paar = new QWidget(this);
+    auto *p = new QHBoxLayout(paar);
+    p->setContentsMargins(0, 0, 0, 0);
+    auto *b = new QComboBox(paar);
+    b->setEditable(true);
+    b->setInsertPolicy(QComboBox::NoInsert);
+    b->setCompleter(nullptr); // sonst wird aus „1“ von selbst „15,00“
+    b->lineEdit()->setPlaceholderText(tr("unverändert"));
+    b->setAccessibleName(name);
+    b->setMinimumWidth(130);
+    auto *t = new QLabel(text, paar);
+    t->setBuddy(b);
+    p->addWidget(t);
+    p->addWidget(b);
+    betraege->addWidget(paar);
+    connect(b, &QComboBox::editTextChanged, this, [this] {
+        melde(QString(), "hinweis");
+        zeigeKnoepfe();
+    });
+    connect(b->lineEdit(), &QLineEdit::returnPressed, this, [this] {
+        if (angekreuzt() > 0 || betragOffen()) // zweites Enter nach dem Zuweisen: nichts zu tun
+            weiseZu();
+    });
+    return b;
+}
+
+Umbruchzeile *StartgeldzuweisungDialog::baueBetraege()
+{
     auto *betraege = new Umbruchzeile;
-    auto feld = [this, betraege](const QString &text, const QString &name) {
-        auto *paar = new QWidget(this);
-        auto *p = new QHBoxLayout(paar);
-        p->setContentsMargins(0, 0, 0, 0);
-        auto *b = new QComboBox(paar);
-        b->setEditable(true);
-        b->setInsertPolicy(QComboBox::NoInsert);
-        b->setCompleter(nullptr); // sonst wird aus „1“ von selbst „15,00“
-        b->lineEdit()->setPlaceholderText(tr("unverändert"));
-        b->setAccessibleName(name);
-        b->setMinimumWidth(130);
-        auto *t = new QLabel(text, paar);
-        t->setBuddy(b);
-        p->addWidget(t);
-        p->addWidget(b);
-        betraege->addWidget(paar);
-        connect(b, &QComboBox::editTextChanged, this, [this] {
-            melde(QString(), "hinweis");
-            zeigeKnoepfe();
-        });
-        connect(b->lineEdit(), &QLineEdit::returnPressed, this, [this] {
-            if (angekreuzt() > 0 || betragOffen()) // zweites Enter nach dem Zuweisen: nichts zu tun
-                weiseZu();
-        });
-        return b;
-    };
-    m_startgeld = feld(tr("&Startgeld je Meldung (€)"), tr("Startgeld je Meldung"));
-    m_zuschlag = feld(tr("&Zuschlag bei Nachmeldung (€)"), tr("Nachmeldezuschlag"));
+    m_startgeld = baueBetragsfeld(tr("&Startgeld je Meldung (€)"), tr("Startgeld je Meldung"), betraege);
+    m_zuschlag = baueBetragsfeld(tr("&Zuschlag bei Nachmeldung (€)"), tr("Nachmeldezuschlag"), betraege);
     m_zuweisen = knopf(QString(), this);
     betraege->addWidget(m_zuweisen);
-    l->addLayout(betraege);
-    // Meldung und Stand in einem Bereich fester Mindesthöhe, damit die Betragsfelder nicht unter der Maus wandern.
+    return betraege;
+}
+
+// Meldung und Stand
+QWidget *StartgeldzuweisungDialog::baueTexte()
+{
     auto *texte = new QWidget(this);
     auto *tl = new QVBoxLayout(texte);
     tl->setContentsMargins(0, 0, 0, 0);
     texte->setMinimumHeight(3 * fontMetrics().lineSpacing() + tl->spacing() + 4);
-    l->addWidget(texte);
     m_meldung = new QLabel(this);
     m_meldung->setWordWrap(true);
     m_meldung->hide();
     tl->addWidget(m_meldung);
 
-    // 3. Was ändert sich?
+    // Was ändert sich?
     m_stand = new QLabel(this);
     m_stand->setWordWrap(true);
     m_stand->setTextFormat(Qt::RichText);
     tl->addWidget(m_stand);
     tl->addStretch();
+    return texte;
+}
 
+QHBoxLayout *StartgeldzuweisungDialog::baueKnopfzeile()
+{
     auto *unten = new QHBoxLayout;
     m_zurueck = knopf(QString(), this);
     m_entfernen = knopf(QString(), this);
@@ -246,10 +248,11 @@ StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldve
     unten->addStretch();
     unten->addWidget(m_schliessen);
     unten->addWidget(m_uebernehmen);
-    l->addLayout(unten);
-    setMinimumWidth(640);
-    resize(940, 620);
+    return unten;
+}
 
+void StartgeldzuweisungDialog::verbinde()
+{
     connect(m_suche, &QLineEdit::textChanged, this, [this] { filtere(); });
     connect(m_nurOhne, &QCheckBox::toggled, this, [this] { filtere(); });
     connect(m_alle, &QCheckBox::clicked, this, [this] {
@@ -266,14 +269,50 @@ StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldve
     connect(m_uebernehmen, &QPushButton::clicked, this, [this] { uebernimm(); });
     connect(m_zurueck, &QPushButton::clicked, this, [this] { nimmZurueck(); });
     connect(m_schliessen, &QPushButton::clicked, this, &QDialog::reject);
-    aktualisiere();
-    for (QPushButton *k : {m_zuweisen, m_uebernehmen}) { // gleich hoch, ob Hauptaktion oder nicht
+}
+
+// Gleich hoch, ob Hauptaktion oder nicht
+void StartgeldzuweisungDialog::gleicheKnopfhoehenAn()
+{
+    for (QPushButton *k : {m_zuweisen, m_uebernehmen}) {
         const bool war = k->property("hauptaktion").toBool();
         const int h = k->sizeHint().height();
         setzeHauptaktion(k, !war);
         k->setMinimumHeight(std::max(h, k->sizeHint().height()));
         setzeHauptaktion(k, war);
     }
+}
+
+StartgeldzuweisungDialog::StartgeldzuweisungDialog(Veranstaltung &v, Startgeldverlauf &verlauf, Startgeldumgebung umgebung,
+                                                   QWidget *eltern)
+    : QDialog(eltern)
+    , m_v(v)
+    , m_verlauf(verlauf)
+    , m_u(std::move(umgebung))
+{
+    setWindowTitle(tr("Startgelder festlegen"));
+    auto *l = new QVBoxLayout(this);
+
+    // 1. Welche Turniere?
+    l->addLayout(baueFilter());
+
+    m_alle = new QCheckBox(this);
+    l->addWidget(m_alle);
+    baueTabelle();
+    l->addWidget(m_tabelle, 1);
+
+    // 2. Welcher Betrag? Schon benutzte Beträge stehen in der Liste.
+    l->addLayout(baueBetraege());
+    // Meldung und Stand in einem Bereich fester Mindesthöhe, damit die Betragsfelder nicht unter der Maus wandern.
+    l->addWidget(baueTexte());
+
+    l->addLayout(baueKnopfzeile());
+    setMinimumWidth(640);
+    resize(940, 620);
+
+    verbinde();
+    aktualisiere();
+    gleicheKnopfhoehenAn();
     m_suche->setFocus();
 }
 
