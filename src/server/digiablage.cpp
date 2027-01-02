@@ -291,7 +291,7 @@ void DigiDienst::gleicheGeladenesAb()
     m_zugang.pruefeDigiHerkunft();
     for (DigiFreigabe &f : m_stand.freigaben)
         f.passt = passtNoch(m_stand.veranstaltung, f);
-    leseHandstand();
+    m_handstand = handstaendeAus(m_protokoll.eintraege());
     pruefeHandaenderungen(m_stand.veranstaltung, {}, true); // vor dem Eintragen: noch steht hier der Stand der Datei
     for (const auto &[schluessel, b] : m_stand.boegen)
         if (b.abgesendet)

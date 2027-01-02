@@ -25,6 +25,7 @@
 #include "server/digiauftrag.h"
 #include "server/digibogen.h"
 #include "server/digidaten.h"
+#include "server/digihandstand.h"
 #include "server/digiprotokoll.h"
 #include "server/digiregeln.h"
 #include "server/digitexte.h"
@@ -67,7 +68,6 @@ QStringList digiAdressen(quint16 port);
 
 namespace digi {
 struct DigiEingabe;
-struct Protokolleintrag;
 }
 
 class DigiDienst : public QObject {
@@ -316,10 +316,6 @@ signals:
 private:
     using Sitzung = DigiSitzung;
     using Schluessel = DigiSchluessel;
-    // Gültige Werte, soweit sie seit der Abgabe schon einmal geändert und festgehalten wurden: (Tanz, Startnummer).
-    using Handstand = std::map<std::pair<int, int>, DigiWert>;
-    void leseHandstand();
-    void trenneErsetzteRunden(const Veranstaltung &v);
     qint64 jetzt() const { return m_uhr ? m_uhr() : 0; }
     // Geprüfte Eingabe buchen, protokollieren und melden.
     Antwort buche(const Sitzung &s, const DigiFreigabe &f, const digi::DigiEingabe &e, bool nurEntwurf);
@@ -351,7 +347,7 @@ private:
 
     DigiStand m_stand;
     DigiZugang m_zugang;
-    std::map<Schluessel, Handstand> m_handstand;
+    digi::Handstaende m_handstand;
     QString m_bediener;
     // Abgeleitete Schlüssel der Prüfsummen (summenschutz.h), damit nicht jedes Speichern neu ableitet.
     mutable QHash<int, Summenschluessel> m_summenschluessel;
