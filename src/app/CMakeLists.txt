@@ -111,7 +111,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ablaufplanansicht.h ablaufplanansicht.cpp
     ablaufseite.h
     ablaufseite.cpp
-    ablaufdialog.h ablaufdialog.cpp wrausfalldialog.h wrausfalldialog.cpp
+    ablaufdialog.h ablaufdialog.cpp wrausfalldialog.h wrausfalldialog.cpp zetteltabelle.h zetteltabelle.cpp
     ausfalldialog.h ausfalldialog.cpp nichtangetretendialog.h nichtangetretendialog.cpp rueckzugdialog.h rueckzugdialog.cpp
     schrittdialog.h schrittdialog.cpp verwarnungdialog.h verwarnungdialog.cpp trickdialog.h trickdialog.cpp
     beschlussdialog.h beschlussdialog.cpp kreuzeumsetzendialog.h kreuzeumsetzendialog.cpp solotaenzedialog.h solotaenzedialog.cpp
