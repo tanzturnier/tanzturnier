@@ -7370,7 +7370,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 3,
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -7405,7 +7410,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Vorrunde",
     "runde": 0,
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -7544,7 +7554,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "1. Zwischenrunde",
     "runde": 1,
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -7651,7 +7666,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "2. Zwischenrunde",
     "runde": 2,
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -7710,7 +7730,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 3,
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -7745,7 +7770,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 3,
     "rundenname": "Endrunde",
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "auslosung"
 }
 
@@ -7754,7 +7784,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 0,
     "rundenname": "Vorrunde",
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "auslosung"
 }
 
@@ -7763,7 +7798,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "1. Zwischenrunde",
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "auslosung"
 }
 
@@ -7772,7 +7812,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 2,
     "rundenname": "2. Zwischenrunde",
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "auslosung"
 }
 
@@ -7781,7 +7826,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 3,
     "rundenname": "Endrunde",
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "auslosung"
 }
 
@@ -13916,7 +13966,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 3,
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -13951,7 +14006,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Vorrunde",
     "runde": 0,
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -14090,7 +14150,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "1. Zwischenrunde",
     "runde": 1,
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -14197,7 +14262,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "2. Zwischenrunde",
     "runde": 2,
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -14256,7 +14326,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "ausgelost": false,
     "grundlage": "Endrunde",
     "runde": 3,
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "vorstellung",
     "zeilen": [
         {
@@ -14291,7 +14366,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 3,
     "rundenname": "Endrunde",
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "auslosung"
 }
 
@@ -14300,7 +14380,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 0,
     "rundenname": "Vorrunde",
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "auslosung"
 }
 
@@ -14309,7 +14394,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 1,
     "rundenname": "1. Zwischenrunde",
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "auslosung"
 }
 
@@ -14318,7 +14408,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 2,
     "rundenname": "2. Zwischenrunde",
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "auslosung"
 }
 
@@ -14327,7 +14422,12 @@ Stand: 01.12.2026, 12:00 Uhr
     "grund": "Runde noch nicht ausgelost",
     "runde": 3,
     "rundenname": "Endrunde",
-    "tanzfolge": "LW, TG, WW, SF",
+    "tanzfolge": [
+        "LW",
+        "TG",
+        "WW",
+        "SF"
+    ],
     "teil": "auslosung"
 }
 

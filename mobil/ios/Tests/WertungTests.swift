@@ -60,6 +60,10 @@ final class WertungTests: XCTestCase {
             case "maengel": ist = Regeln.maengel(r!, b!).map { texte.text("de", $0) }
             case "uebernimmPunkte": Regeln.uebernimmPunkte(r!, b!); ist = b!.werte
             case "uebernimmMerk": Regeln.uebernimmMerk(r!, b!, tanz, zahl(f["punkte"])!); ist = b!.werte[tanz]
+            case "gleicheAb":
+                let hinweis = b!.gleicheAb(r!) ?? ""
+                ist = ["hinweis": hinweis, "werte": b!.werte, "revision": b!.revision, "abgesendet": b!.abgesendet,
+                       "ausstehend": b!.ausstehend, "fest": b!.fest, "unterschrift": b!.unterschrift] as Nachricht
             case "auffuellbar": ist = Regeln.auffuellbar(r!, b!, tanz)
             case "merken":
                 let nr = zahl(f["nr"])!

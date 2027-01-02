@@ -3,7 +3,9 @@
 // eingeschränkte offene /api/veranstaltung. Alle Daten sind erfunden; der
 // Kopplungscode ist ein Testwert.
 #include "kern/ajs.h"
+#include "kern/eingabemaske.h"
 #include "kern/solofinale.h"
+#include "server/antwortsprache.h"
 #include "server/leitungsdaten.h"
 #include "server/leitungszugang.h"
 #include "server/webserver.h"
@@ -530,7 +532,16 @@ private slots:
         const Veranstaltung v = veranstaltung("2026-12-20");
         const Turnier &t = turnierMit(v, 2);
         for (const char *teil : {"vorstellung", "auslosung"})
-            QCOMPARE(leitungTeil(v, t, QString::fromLatin1(teil), 0)["tanzfolge"].toString(), QString("Langsamer Walzer, Quickstep"));
+            QCOMPARE(leitungTeil(v, t, QString::fromLatin1(teil), 0)["tanzfolge"].toArray(), (QJsonArray{"Langsamer Walzer", "Quickstep"}));
+    }
+
+    // R4-MT-5: Auf Englisch stehen auch die Tänze der Runde englisch da.
+    void tanzfolgeEnglisch()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        const Turnier &t = turnierMit(v, 2);
+        for (const char *teil : {"vorstellung", "auslosung"})
+            QCOMPARE(englischeAntwort(leitungTeil(v, t, QString::fromLatin1(teil), 0))["tanzfolge"].toArray(), (QJsonArray{"Waltz", "Quickstep"}));
     }
 
     // R2-MT-7: LTV der Paare und Wertungsrichter auf dem Tablet.
@@ -544,6 +555,36 @@ private slots:
         QCOMPARE(leitungTeil(v, t, QStringLiteral("vorstellung"), 0)["zeilen"].toArray()[0].toObject()["land"].toString(), QString("HATV"));
         const QJsonObject b = leitungBesetzung(v)["turniere"].toArray()[0].toObject();
         QCOMPARE(b["wertungsgericht"].toArray()[0].toObject()["land"].toString(), QString("TNW"));
+    }
+
+    // R4-MT-2: Land auch bei Ergebnis, Siegerehrung, Zwischenstand, Starterliste und Stichrunde, nicht nur bei der Vorstellung.
+    void landInAllenListen()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        for (Starter &s : v.starter) {
+            s.verein.ltv = "HATV";
+            s.verein.nation = "GER";
+        }
+        Stichrunde st;
+        st.zweck = Stichrundenzweck::Meisterschaft;
+        st.nachRunde = 0;
+        st.startnummern = {204, 205};
+        v.turniere[1].stichrunden = {st};
+        const auto pruefe = [&](const QString &erwartet) {
+            const auto land = [&](int turnier, const char *teil, const char *liste) {
+                return leitungTeil(v, turnierMit(v, turnier), QString::fromLatin1(teil), 0)[QLatin1String(liste)].toArray()[0].toObject()["land"].toString();
+            };
+            QCOMPARE(land(4, "ergebnis", "zeilen"), erwartet);
+            QCOMPARE(land(3, "zwischenstand", "qualifiziert"), erwartet);
+            QCOMPARE(land(3, "zwischenstand", "ausgeschieden"), erwartet);
+            QCOMPARE(land(3, "starter", "zeilen"), erwartet);
+            const QJsonArray s = leitungTeil(v, turnierMit(v, 2), QStringLiteral("vorstellung"), 0)["stichrunden"].toArray();
+            QCOMPARE(s[0].toObject()["zeilen"].toArray()[0].toObject()["land"].toString(), erwartet);
+        };
+        pruefe("HATV"); // DTV: nur der Landesverband, solange alle aus einem Land kommen
+        for (Turnier &t : v.turniere)
+            t.turnierform = "WDSF Open";
+        pruefe("GER"); // WDSF: die Nation
     }
 
     // MT3-3: Gericht des führenden Turniers, Ausgefallene gekennzeichnet.
@@ -583,12 +624,66 @@ private slots:
         QCOMPARE(r["fehlen"].toString(), QString("B, C"));
     }
 
+    // R4-MT-4: Bei Kreuzsummen je Paar gibt es keinen Zettel je Wertungsrichter, also fehlt auch keiner. Bei Kreuzsummen
+    // je Wertungsrichter fehlen nur die, deren Zettel offen ist.
+    void fehlendeWertungsrichterBeiKreuzsummen()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        Turnier &t = v.turniere[1];
+        Runde &r = t.runden[0];
+        r.eingabeart = Eingabeart::Kreuzsumme;
+        r.erfassteZettel.clear();
+        r.kreuzsummen.assign(r.startnummern.size(), -1);
+        const auto fehlen = [&] { return leitungTurnier(v, t)["runden"].toArray()[0].toObject()["fehlen"].toString(); };
+        QCOMPARE(fehlen(), QString());
+        r.maske = Eingabemaske::Summenzettel;
+        QCOMPARE(fehlen(), QString("A, B, C"));
+        for (std::size_t i = 0; i < r.startnummern.size(); ++i) // 3 Kreuze je Tanz, zwei Tänze
+            setzeZettelsumme(t, r, 2, r.startnummern[i], i < 3 ? 2 : 0);
+        QCOMPARE(fehlen(), QString("A, C"));
+    }
+
     // R2-MT-12: Zeit der Auslosung.
     void zeitDerAuslosung()
     {
         Veranstaltung v = veranstaltung("2026-12-20");
         v.turniere[1].runden[0].auslosung.zeitpunkt = "2026-12-20T14:03:00";
         QCOMPARE(leitungTeil(v, v.turniere[1], QStringLiteral("auslosung"), 0)["zeitpunkt"].toString(), QString("2026-12-20T14:03:00"));
+    }
+
+    // R4-DTV-2: Vor dem Start einer Meisterschaft gibt auch die offene Schnittstelle keine Startnummer her, auch nicht über die Reihenfolge.
+    void startnummernVorDemStartVerdeckt()
+    {
+        Veranstaltung v = veranstaltung("2026-12-20");
+        const char *const namen[] = {"Zander", "Öhler", "Ohm", "Adler"}; // zu 101 bis 104
+        for (int i = 0; i < 4; ++i)
+            v.starter[static_cast<std::size_t>(i)].partner.nachname = namen[i];
+        const auto starter = [&](int turnier) { return oeffentlicheVeranstaltung(v)["turniere"].toArray()[turnier].toObject()["starter"].toArray(); };
+        QCOMPARE(starter(0)[0].toObject()["startnummer"].toInt(), 101);
+        v.turniere[0].turnierform = "DM";
+        QStringList folge;
+        for (const QJsonValue &s : starter(0)) {
+            QCOMPARE(s.toObject()["startnummer"].toInt(-1), 0);
+            folge << s.toObject()["partner"].toObject()["nachname"].toString();
+        }
+        QCOMPARE(folge, (QStringList{"Adler", "Öhler", "Ohm", "Zander"}));
+        // Gemeinsam mit einem anderen Turnier: Auch in dessen Liste stehen die Paare der Meisterschaft.
+        v.turniere[4].kombination.mitTurnierIds = {1};
+        for (const Meldung &m : v.turniere[0].meldungen) {
+            v.turniere[4].meldungen.push_back(m);
+            v.turniere[4].meldungen.back().ursprungTurnierId = 1;
+        }
+        v.turniere[4].runden.clear();
+        v.turniere[4].ablauf = {};
+        for (int i : {0, 4}) {
+            QVERIFY(starter(i).size() >= 4);
+            for (const QJsonValue &s : starter(i))
+                QCOMPARE(s.toObject()["startnummer"].toInt(-1), 0);
+        }
+        // Mit der ersten Runde sind sie öffentlich.
+        v.turniere[4].kombination = {};
+        v.turniere[0].runden = {kreuzrunde(101, 4, false)};
+        QCOMPARE(starter(0)[0].toObject()["startnummer"].toInt(), 101);
     }
 
     // MT3-4: Stichrunde nur um die Meisterschaft: Tablet nennt Paare und Tänze.

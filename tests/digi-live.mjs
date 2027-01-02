@@ -149,6 +149,19 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
     absendefrage: (x) => f.absendefrage(x.runde, x.bogen, x.warnungen),
     uebernimmPunkte: (x) => f.uebernimmPunkte(x.runde, x.bogen).werte,
     uebernimmMerk: (x) => f.uebernimmMerk(x.runde, x.bogen, x.tanz, x.punkte).werte[x.tanz],
+    // Der Abgleich mit dem Turnierrechner; was danach gesendet wird, bleibt ohne Antwort.
+    gleicheAb: async (x) => {
+      daten.clear(); anfragen.length = 0;
+      Object.assign(Z, { wr: { id: 1 }, sitzung: "regeln", aktiv: null, auftrag: { runden: [x.runde] }, hinweise: {} });
+      speichereBogen(x.runde, structuredClone(x.bogen));
+      const lauf = abgleich();
+      anfragen.shift().antwort({ runden: [x.runde] });
+      await setImmediate();
+      for (const a of anfragen.splice(0)) a.reject(new Error("offline"));
+      await lauf;
+      const { werte, revision, abgesendet, ausstehend, fest, unterschrift } = bogenVon(x.runde);
+      return { hinweis: Z.hinweise[x.runde.freigabe] || "", werte, revision, abgesendet, ausstehend, fest, unterschrift };
+    },
     auffuellbar: (x) => f.auffuellbar(x.runde, x.bogen, x.tanz),
     merken: ({ bogen: b, tanz, nr, mal }) => {
       const folge = [f.merkpunkte(b, tanz, nr)];
@@ -157,7 +170,7 @@ for (const [tag, hinweis] of [["heute", "nichtUebertragen"], ["frueher", undefin
     },
   };
   const { faelle } = JSON.parse(readFileSync(new URL("digi-regeln.json", import.meta.url), "utf8"));
-  for (const x of faelle) assert.deepEqual(JSON.parse(JSON.stringify(pruefe[x.op](x))), x.erwartet, x.op + ": " + x.name);
+  for (const x of faelle) assert.deepEqual(JSON.parse(JSON.stringify(await pruefe[x.op](x))), x.erwartet, x.op + ": " + x.name);
   console.log("Digi-Regeln bestanden: " + faelle.length);
 }
 // Rundenende in der App: erst wenn der Turnierrechner die Runde fertig meldet,

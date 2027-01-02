@@ -1,4 +1,5 @@
 #include "digiprotokoll.h"
+#include "daten/speicher.h"
 #include "kern/qsatz.h"
 
 #include <QCryptographicHash>
@@ -77,6 +78,7 @@ DigiProtokollPruefung pruefeDigiProtokoll(const QByteArray &inhalt, qint64 anker
 
 void DigiProtokoll::leere()
 {
+    schreibeOffene();
     m_pfad.clear();
     m_offen.clear();
     m_zeilen.clear();
@@ -115,19 +117,27 @@ bool DigiProtokoll::schreibe(const QByteArray &zeilen, bool neu)
     const QByteArray alles = m_offen + zeilen;
     m_offen = alles; // bleibt stehen, bis es in der Datei ist
     if (!f.open((neu ? QIODevice::WriteOnly | QIODevice::Truncate : QIODevice::WriteOnly | QIODevice::Append) | QIODevice::Unbuffered)) {
-        m_fehler = QSATZ("Protokoll nicht schreibbar: %1").arg(f.errorString());
+        m_fehler = QSATZ("Protokoll nicht schreibbar: %1").arg(mitPlattenursache(m_pfad, f.errorString()));
         return false;
     }
     f.setPermissions(kNurBesitzer); // auch bei einer Datei von früher (R2-DS-4)
     const qint64 vorher = f.size();
     if (f.write(alles) != alles.size() || !f.flush()) {
-        m_fehler = QSATZ("Protokoll nicht schreibbar: %1").arg(f.errorString());
+        // R4-DB-2: Bei voller Platte schreibt das System oft nur einen Teil und nennt dafür keinen Fehler.
+        const QString grund = f.error() == QFileDevice::NoError ? QSATZ("Es wurde nur ein Teil geschrieben.") : f.errorString();
+        m_fehler = QSATZ("Protokoll nicht schreibbar: %1").arg(mitPlattenursache(m_pfad, grund));
         // Volle Platte: den halben Teil abschneiden, sonst klebt die nächste Zeile daran.
         f.resize(vorher);
         return false;
     }
     m_offen.clear();
+    m_fehler.clear(); // die Datei ist wieder vollständig
     return true;
+}
+
+bool DigiProtokoll::schreibeOffene()
+{
+    return m_offen.isEmpty() || schreibe({}, false);
 }
 
 QJsonObject DigiProtokoll::haengeAn(const QString &art, const QString &text, QJsonObject daten, qint64 ms)
@@ -142,6 +152,7 @@ bool DigiProtokoll::setzeDatei(const QString &pfad, qint64 jetztMs)
 {
     if (pfad == m_pfad)
         return true;
+    schreibeOffene(); // noch in die bisherige Datei
     m_fehler.clear();
     m_offen.clear();
     m_pfad = pfad;

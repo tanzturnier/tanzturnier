@@ -59,6 +59,11 @@ class WertungTest {
                 "maengel" -> Regeln.maengel(r!!, b!!).map { texte.text("de", it) }
                 "uebernimmPunkte" -> { Regeln.uebernimmPunkte(r!!, b!!); b.werte }
                 "uebernimmMerk" -> { Regeln.uebernimmMerk(r!!, b!!, tanz, zahl(f["punkte"])!!); b.werte[tanz] }
+                "gleicheAb" -> {
+                    val hinweis = b!!.gleicheAb(r!!) ?: ""
+                    mapOf("hinweis" to hinweis, "werte" to b.werte, "revision" to b.revision, "abgesendet" to b.abgesendet,
+                        "ausstehend" to b.ausstehend, "fest" to b.fest, "unterschrift" to b.unterschrift)
+                }
                 "auffuellbar" -> Regeln.auffuellbar(r!!, b!!, tanz)
                 "merken" -> {
                     val nr = zahl(f["nr"])!!

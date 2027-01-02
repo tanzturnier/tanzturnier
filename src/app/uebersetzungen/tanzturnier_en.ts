@@ -2137,6 +2137,10 @@ On paper: the adjudicator signs a new sheet and you enter it here. This appears 
         <translation> (dropped out)</translation>
     </message>
     <message>
+        <source>Es wurde nur ein Teil geschrieben.</source>
+        <translation>Only part of it was written.</translation>
+    </message>
+    <message>
         <source>%1 von %2 Tänzen</source>
         <translation>%1 of %2 dances</translation>
     </message>
@@ -37600,6 +37604,10 @@ Download from the WDSF anyway?</translation>
         <translation>Planning is done on the main computer, this is view only.</translation>
     </message>
     <message>
+        <source>Der Saalmonitor von „%1“ zieht nicht mit um, das Turnier wird gerade an Rechner „%2“ bearbeitet.</source>
+        <translation>The hall monitor of “%1” does not move along, the competition is currently being edited on computer “%2”.</translation>
+    </message>
+    <message>
         <source>Die Zeitvorgaben von „%1“ bleiben, das Turnier wird gerade an Rechner „%2“ bearbeitet.</source>
         <translation>The default times of “%1” stay as they are, the competition is currently being edited on computer “%2”.</translation>
     </message>
@@ -37864,10 +37872,6 @@ Download from the WDSF anyway?</translation>
         <translation>Split by dance</translation>
     </message>
     <message>
-        <source>%1: In den Turnierdaten steht noch %2. Der Zeitplan ändert sie nicht.</source>
-        <translation>%1: the competition data still says %2. The timetable does not change it.</translation>
-    </message>
-    <message>
         <source>Verstoß: </source>
         <translation>Violation: </translation>
     </message>
@@ -37974,6 +37978,14 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>Unbekannter Inhalt.</source>
         <translation>Unknown content.</translation>
+    </message>
+    <message>
+        <source>Saalmonitor mit umziehen?</source>
+        <translation>Move the hall monitor too?</translation>
+    </message>
+    <message>
+        <source>Soll der Saalmonitor mit auf %1 umziehen? Er zeigt diese Turniere sonst weiter im bisherigen Saal, ebenso das Tablet der Turnierleitung:</source>
+        <translation>Move the hall monitor to %1 as well? Otherwise it keeps showing these competitions in the previous hall, and so does the tablet for officials:</translation>
     </message>
     <message>
         <source>Soll das ganze Turnier „%1“ wechseln oder nur die Auswahl?</source>
@@ -38106,6 +38118,10 @@ Download from the WDSF anyway?</translation>
     <message>
         <source>mit %1 min Umziehpause</source>
         <translation>with %1 min changing break</translation>
+    </message>
+    <message>
+        <source>%1: In den Turnierdaten steht noch %2. Danach richten sich Saalmonitor und Tablet.</source>
+        <translation>%1: the competition data still says %2. The hall monitor and the tablet follow it.</translation>
     </message>
     <message>
         <source>Achtung: Der Plan verstößt an %1 Stellen gegen die Regeln, siehe „Hinweise“.</source>
