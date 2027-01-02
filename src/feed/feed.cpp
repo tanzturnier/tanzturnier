@@ -19,6 +19,7 @@
 
 #include <algorithm>
 #include <map>
+#include <numeric>
 
 namespace tz {
 
@@ -307,47 +308,102 @@ private:
         return -1;
     }
 
-    FeedDokument runde(int ri) const
-    {
-        const Runde &r = t_.runden[static_cast<std::size_t>(ri)];
+    // Was über eine Runde feststeht und wovon ihr Dokument abhängt.
+    struct Rundenbild {
+        const Runde &r;
+        int ri;
         // Absolute Wertung: Punkte, nie die Noten der Wertungsrichter (WDSF CR E.8.6.3).
         // AJS 24 rechnet mit Kreuzen und Plätzen und steht hier wie eine Skatingrunde.
-        const bool ajs = istAjsRunde(r), punktwertung = mitPunkten(r);
-        const bool finale = istPlatzierungsrunde(r), sichtung = !ajs && istGeneralLook(r);
-        const Endrundenauswertung e = finale ? werteEndrundeImTurnier(t_, r) : Endrundenauswertung();
-        const bool frei = rundeFreigegeben(t_, frei_, ri) && (!finale || e.auswertbar);
-        const AjsAuswertung punkte = ajs ? werteAjsRunde(t_, r) : AjsAuswertung();
-        const bool gewertet = finale ? e.auswertbar : ajs ? punkte.auswertbar : !sichtung && kreuzrundeUnvollstaendig(t_, r).empty();
-        const bool zeigen = frei || (regie_ && gewertet);
-        FeedDokument d = dokument("round", QStringLiteral(".r%1").arg(ri + 1),
-                                  frei                ? QStringLiteral("official")
-                                  : zeigen            ? QStringLiteral("unofficial")
-                                  : hatBegonnen(r)    ? QStringLiteral("live")
-                                                      : QStringLiteral("start_list"));
-        QJsonObject kopf{{"name", istHoffnung(ri) ? QStringLiteral("Re-dance") : q(rundenNameEnglisch(t_, ri, regeln_))},
-                         {"kind", finale ? "final" : sichtung ? "general_look" : istHoffnung(ri) ? "redance" : "recall"}};
-        if (finale || punktwertung)
+        bool ajs, punktwertung, finale, sichtung;
+        Endrundenauswertung e;
+        AjsAuswertung punkte;
+        bool frei, zeigen;
+        // Ab hier erst mit setzeWertungen und setzeFolge.
+        bool werte = false, einzeln = false, summiert = false; // summiert: Kreuze aus mehreren Runden
+        std::vector<int> summen, rang;
+        std::vector<std::vector<std::vector<int>>> kreuze;
+        bool weiterBekannt = false, geteilt = false;
+        std::vector<int> weiter, hoffnung;
+
+        bool qualifiziert(int nr) const { return enthaelt(weiter, nr) && !enthaelt(hoffnung, nr); }
+    };
+
+    Rundenbild rundenbild(int ri) const
+    {
+        const Runde &r = t_.runden[static_cast<std::size_t>(ri)];
+        const bool ajs = istAjsRunde(r), finale = istPlatzierungsrunde(r), sichtung = !ajs && istGeneralLook(r);
+        Rundenbild b{r, ri, ajs, mitPunkten(r), finale, sichtung, finale ? werteEndrundeImTurnier(t_, r) : Endrundenauswertung(),
+                     ajs ? werteAjsRunde(t_, r) : AjsAuswertung(), false, false};
+        b.frei = rundeFreigegeben(t_, frei_, ri) && (!finale || b.e.auswertbar);
+        const bool gewertet = finale ? b.e.auswertbar : ajs ? b.punkte.auswertbar : !sichtung && kreuzrundeUnvollstaendig(t_, r).empty();
+        b.zeigen = b.frei || (regie_ && gewertet);
+        return b;
+    }
+
+    void setzeWertungen(Rundenbild &b) const
+    {
+        const Runde &r = b.r;
+        // Ohne Kreuze (Import, General Look) steht nur fest, wer weiter ist.
+        b.werte = b.zeigen && (b.finale || (b.ajs ? b.punkte.auswertbar : kreuzeLiegenVor(r)));
+        b.einzeln = b.werte && !b.ajs && einzelwertungen() && (b.finale || r.eingabeart == Eingabeart::Einzelkreuze);
+        if (!b.finale && !b.ajs) {
+            b.summen = kreuzsummenDerRunde(r);
+            b.summiert = !r.kreuzeAusRunden.empty();
+            b.kreuze = effektiveKreuze(r);
+        }
+        if (b.summiert)
+            b.rang = wertungskreuze(t_, r);
+        if (b.ajs && b.werte)
+            for (const AjsPaarergebnis &p : b.punkte.paare)
+                b.summen.push_back(p.letzter ? 0 : p.gesamt);
+    }
+
+    // Weiter ist, wer in einer späteren Runde steht; wer erst durch die Hoffnungsrunde muss, noch nicht.
+    void setzeFolge(Rundenbild &b) const
+    {
+        const int ri = b.ri;
+        b.weiterBekannt = b.frei && !b.finale && ri + 1 < static_cast<int>(t_.runden.size()) && folgefeldWarnung(t_, ri, regeln_).empty(); // OP-1
+        if (!b.weiterBekannt)
+            return;
+        const Runde &naechste = t_.runden[static_cast<std::size_t>(ri) + 1];
+        b.weiter = weitergekommene(t_, ri);
+        if (istHoffnung(ri + 1))
+            b.hoffnung = naechste.startnummern;
+        // Nach der Vorrunde einer Formation tanzen alle weiter, im Großen oder im Kleinen Finale.
+        b.geteilt = istPlatzierungsrunde(naechste) && anderesFinale(ri + 1) >= 0;
+    }
+
+    QJsonObject rundenkopf(const Rundenbild &b) const
+    {
+        const Runde &r = b.r;
+        const bool hoffnung = istHoffnung(b.ri);
+        QJsonObject kopf{{"name", hoffnung ? QStringLiteral("Re-dance") : q(rundenNameEnglisch(t_, b.ri, regeln_))},
+                         {"kind", b.finale ? "final" : b.sichtung ? "general_look" : hoffnung ? "redance" : "recall"}};
+        if (b.finale || b.punktwertung)
             kopf["scoring"] = wertung(r);
-        else if (!sichtung)
+        else if (!b.sichtung)
             kopf["advance"] = r.zuQualifizieren;
-        if (const int x = anderesFinale(ri); x >= 0 && !r.plaetze.leer()) {
+        if (const int x = anderesFinale(b.ri); x >= 0 && !r.plaetze.leer()) {
             const int ab = r.plaetze.ab > 0 ? r.plaetze.ab : static_cast<int>(t_.runden[static_cast<std::size_t>(x)].startnummern.size()) + 1;
             kopf["places"] = QJsonArray{ab, ab + static_cast<int>(r.startnummern.size()) - 1};
         }
-        d.inhalt["round"] = kopf;
-        QJsonArray taenze = tanzliste(effektiveTaenze(t_, r));
+        return kopf;
+    }
+
+    QJsonArray rundentaenze(const Rundenbild &b) const
+    {
+        QJsonArray taenze = tanzliste(effektiveTaenze(t_, b.r));
         for (int i = 0; i < taenze.size(); ++i)
-            if (ajs ? istAjsSolotanz(r, i) : istSolotanz(t_, r, i)) {
+            if (b.ajs ? istAjsSolotanz(b.r, i) : istSolotanz(t_, b.r, i)) {
                 QJsonObject o = taenze[i].toObject();
                 o["solo"] = true;
                 taenze[i] = o;
             }
-        d.inhalt["dances"] = taenze;
-        if (feldZurueckgehalten(t_, ri, regeln_) || (geprueft_ >= 0 && ri > geprueft_)) { // OP-1: widersprüchliches Feld weder Gruppen noch Paare
-            d.status = QStringLiteral("start_list");
-            d.inhalt["results"] = QJsonArray();
-            return d;
-        }
+        return taenze;
+    }
+
+    static QJsonArray tanzgruppen(const Runde &r)
+    {
         QJsonArray gruppen;
         for (const auto &tanz : r.auslosung.gruppen) {
             QJsonArray g;
@@ -355,63 +411,75 @@ private:
                 g.append(zahlen(x));
             gruppen.append(g);
         }
-        if (!gruppen.isEmpty())
+        return gruppen;
+    }
+
+    // Die Wertung des Paares an Stelle i.
+    void setzeErgebnis(QJsonObject &z, const Rundenbild &b, std::size_t i) const
+    {
+        if (b.ajs && i < b.punkte.paare.size() && b.punkte.paare[i].letzter)
+            return; // vor der Runde zurückgezogen oder disqualifiziert: kein Ergebnis
+        if (b.finale && istSichtung(t_)) { // Klassen statt Punkten: Die Stufen dahinter sind Rechenwerte
+            if (const auto k = klassen_.find(b.r.startnummern[i]); k != klassen_.end())
+                z["class"] = q(k->second);
+        } else if (b.punktwertung) {
+            if (b.werte)
+                setzePunkte(z, b.punkte, i, b.finale);
+        } else if (b.finale) {
+            setzeSkating(z, b.e.wertungen, b.e.ergebnis, i);
+        } else if (b.werte) {
+            z["total"] = i < b.summen.size() ? b.summen[i] : 0;
+            if (b.summiert)
+                z["combinedTotal"] = i < b.rang.size() ? b.rang[i] : 0;
+            if (b.einzeln)
+                z["marks"] = wertungen(b.kreuze, i);
+        }
+    }
+
+    // Ob und wo das Paar weitertanzt.
+    void setzeWeiter(QJsonObject &z, const Rundenbild &b, int nr) const
+    {
+        if (!b.weiterBekannt)
+            return;
+        z["qualified"] = b.qualifiziert(nr);
+        if (enthaelt(b.hoffnung, nr))
+            z["redance"] = true;
+        for (int x = b.ri + 1; b.geteilt && x < static_cast<int>(t_.runden.size()); ++x)
+            if (enthaelt(t_.runden[static_cast<std::size_t>(x)].startnummern, nr))
+                z["next"] = QStringLiteral("t%1.r%2").arg(t_.id).arg(x + 1);
+    }
+
+    FeedDokument runde(int ri) const
+    {
+        Rundenbild b = rundenbild(ri);
+        const Runde &r = b.r;
+        FeedDokument d = dokument("round", QStringLiteral(".r%1").arg(ri + 1),
+                                  b.frei              ? QStringLiteral("official")
+                                  : b.zeigen          ? QStringLiteral("unofficial")
+                                  : hatBegonnen(r)    ? QStringLiteral("live")
+                                                      : QStringLiteral("start_list"));
+        d.inhalt["round"] = rundenkopf(b);
+        d.inhalt["dances"] = rundentaenze(b);
+        if (feldZurueckgehalten(t_, ri, regeln_) || (geprueft_ >= 0 && ri > geprueft_)) { // OP-1: widersprüchliches Feld weder Gruppen noch Paare
+            d.status = QStringLiteral("start_list");
+            d.inhalt["results"] = QJsonArray();
+            return d;
+        }
+        if (const QJsonArray gruppen = tanzgruppen(r); !gruppen.isEmpty())
             d.inhalt["heats"] = gruppen;
-
-        // Ohne Kreuze (Import, General Look) steht nur fest, wer weiter ist.
-        const bool werte = zeigen && (finale || (ajs ? punkte.auswertbar : kreuzeLiegenVor(r)));
-        const bool einzeln = werte && !ajs && einzelwertungen() && (finale || r.eingabeart == Eingabeart::Einzelkreuze);
-        if (einzeln)
+        setzeWertungen(b);
+        setzeFolge(b);
+        if (b.einzeln)
             d.inhalt["judges"] = buchstaben(effektiveWertungsrichter(t_, r));
-
-        std::vector<int> summen = finale || ajs ? std::vector<int>() : kreuzsummenDerRunde(r);
-        const bool summiert = !finale && !ajs && !r.kreuzeAusRunden.empty();
-        const std::vector<int> rang = summiert ? wertungskreuze(t_, r) : std::vector<int>();
-        if (ajs && werte)
-            for (const AjsPaarergebnis &p : punkte.paare)
-                summen.push_back(p.letzter ? 0 : p.gesamt);
-        const auto kreuze = finale || ajs ? std::vector<std::vector<std::vector<int>>>() : effektiveKreuze(r);
-        // Weiter ist, wer in einer späteren Runde steht; wer erst durch die Hoffnungsrunde muss, noch nicht.
-        const bool weiterBekannt = frei && !finale && ri + 1 < static_cast<int>(t_.runden.size())
-                                   && folgefeldWarnung(t_, ri, regeln_).empty(); // OP-1
-        const std::vector<int> weiter = weiterBekannt ? weitergekommene(t_, ri) : std::vector<int>();
-        const std::vector<int> hoffnung = weiterBekannt && istHoffnung(ri + 1) ? t_.runden[static_cast<std::size_t>(ri) + 1].startnummern : std::vector<int>();
-        // Nach der Vorrunde einer Formation tanzen alle weiter, im Großen oder im Kleinen Finale.
-        const bool geteilt = weiterBekannt && istPlatzierungsrunde(t_.runden[static_cast<std::size_t>(ri) + 1]) && anderesFinale(ri + 1) >= 0;
-        const auto qualifiziert = [&](int nr) { return enthaelt(weiter, nr) && !enthaelt(hoffnung, nr); };
-
         QJsonArray results;
-        for (std::size_t i : reihenfolge(r, ri, zeigen, e, summiert ? rang : summen, qualifiziert)) {
+        for (std::size_t i : reihenfolge(b)) {
             const int nr = r.startnummern[i];
             QJsonObject z = zeile(nr, static_cast<int>(results.size()) + 1);
-            if (zeigen) {
+            if (b.zeigen) {
                 if (const char *irm = ausfall(r, nr))
                     z["irm"] = irm;
-                if (ajs && i < punkte.paare.size() && punkte.paare[i].letzter)
-                    ; // vor der Runde zurückgezogen oder disqualifiziert: kein Ergebnis
-                else if (const auto k = klassen_.find(nr); finale && istSichtung(t_)) { // Klassen statt Punkten: Die Stufen dahinter sind Rechenwerte
-                    if (k != klassen_.end())
-                        z["class"] = q(k->second);
-                } else if (punktwertung) {
-                    if (werte)
-                        setzePunkte(z, punkte, i, finale);
-                } else if (finale)
-                    setzeSkating(z, e.wertungen, e.ergebnis, i);
-                else if (werte) {
-                    z["total"] = i < summen.size() ? summen[i] : 0;
-                    if (summiert)
-                        z["combinedTotal"] = i < rang.size() ? rang[i] : 0;
-                    if (einzeln)
-                        z["marks"] = wertungen(kreuze, i);
-                }
-                if (weiterBekannt) {
-                    z["qualified"] = qualifiziert(nr);
-                    if (enthaelt(hoffnung, nr))
-                        z["redance"] = true;
-                    for (int x = ri + 1; geteilt && x < static_cast<int>(t_.runden.size()); ++x)
-                        if (enthaelt(t_.runden[static_cast<std::size_t>(x)].startnummern, nr))
-                            z["next"] = QStringLiteral("t%1.r%2").arg(t_.id).arg(x + 1);
-                }
+                setzeErgebnis(z, b, i);
+                setzeWeiter(z, b, nr);
                 // Der Platz aus dem Gesamtstand, damit beide Dokumente dasselbe sagen.
                 if (const Platzbereich *p = platzAusRunde(nr, ri))
                     setzePlatz(z, *p);
@@ -431,44 +499,50 @@ private:
     }
 
     // Stellen in r.startnummern: ohne Ergebnis nach Startnummer, sonst bester zuerst.
-    template <typename F>
-    std::vector<std::size_t> reihenfolge(const Runde &r, int ri, bool zeigen, const Endrundenauswertung &e, const std::vector<int> &summen, const F &qualifiziert) const
+    std::vector<std::size_t> reihenfolge(const Rundenbild &b) const
     {
-        if (zeigen && istPlatzierungsrunde(r) && istSichtung(t_)) {
+        const Runde &r = b.r;
+        if (b.zeigen && b.finale && istSichtung(t_)) {
             std::vector<std::size_t> l;
             for (const Ergebniszeile &z : stand_.zeilen)
                 if (const auto it = std::find(r.startnummern.begin(), r.startnummern.end(), z.startnummer); it != r.startnummern.end())
                     l.push_back(static_cast<std::size_t>(it - r.startnummern.begin()));
             return l;
         }
-        if (zeigen && istPlatzierungsrunde(r))
-            return endrundenAnzeigefolge(t_, r, e.ergebnis.plaetze);
+        if (b.zeigen && b.finale)
+            return endrundenAnzeigefolge(t_, r, b.e.ergebnis.plaetze);
         std::vector<std::size_t> l(r.startnummern.size());
-        for (std::size_t i = 0; i < l.size(); ++i)
-            l[i] = i;
-        const auto hinten = [&](int nr) {
-            const char *k = ausfall(r, nr);
-            return k && qstrcmp(k, "DNF") != 0;
-        };
-        const auto platz = [&](int nr) {
-            const Platzbereich *p = platzAusRunde(nr, ri);
-            return p && !p->ohnePlatz() ? p->von : 0;
-        };
-        std::sort(l.begin(), l.end(), [&](std::size_t a, std::size_t b) {
-            const int x = r.startnummern[a], y = r.startnummern[b];
-            if (zeigen) {
-                if (hinten(x) != hinten(y))
-                    return hinten(y);
-                if (a < summen.size() && b < summen.size() && summen[a] != summen[b])
-                    return summen[a] > summen[b];
-                if (qualifiziert(x) != qualifiziert(y))
-                    return static_cast<bool>(qualifiziert(x));
-                if (platz(x) != platz(y))
-                    return platz(x) < platz(y);
-            }
-            return x < y;
+        std::iota(l.begin(), l.end(), std::size_t{0});
+        std::sort(l.begin(), l.end(), [&](std::size_t x, std::size_t y) {
+            const int folge = b.zeigen ? besser(b, x, y) : 0;
+            return folge != 0 ? folge > 0 : r.startnummern[x] < r.startnummern[y];
         });
         return l;
+    }
+
+    // Nicht angetreten oder disqualifiziert: hinter allen, die getanzt haben.
+    static bool hinten(const Runde &r, int nr)
+    {
+        const char *k = ausfall(r, nr);
+        return k && qstrcmp(k, "DNF") != 0;
+    }
+
+    // > 0: Das Paar an Stelle a steht vor dem an Stelle b, < 0: dahinter, 0: gleich.
+    int besser(const Rundenbild &bild, std::size_t a, std::size_t b) const
+    {
+        const std::vector<int> &summen = bild.summiert ? bild.rang : bild.summen;
+        const int x = bild.r.startnummern[a], y = bild.r.startnummern[b];
+        const auto platz = [&](int nr) {
+            const Platzbereich *p = platzAusRunde(nr, bild.ri);
+            return p && !p->ohnePlatz() ? p->von : 0;
+        };
+        if (const int h = int(hinten(bild.r, y)) - int(hinten(bild.r, x)))
+            return h;
+        if (a < summen.size() && b < summen.size() && summen[a] != summen[b])
+            return summen[a] > summen[b] ? 1 : -1;
+        if (const int w = int(bild.qualifiziert(x)) - int(bild.qualifiziert(y)))
+            return w;
+        return platz(y) - platz(x);
     }
 
     // Eine Stichrunde verrät den Gleichstand. Öffentlich erscheint sie wie auf den
@@ -529,39 +603,50 @@ private:
 
     bool nochDabei(int nr) const { return offen_ >= 0 && enthaelt(nochImTurnier(t_, offen_), nr); }
 
+    // Plätze je Ursprungsturnier wie auf den Webseiten erst mit dem Endergebnis.
+    std::map<int, Platzbereich> ursprungsplaetze() const
+    {
+        std::map<int, Platzbereich> eigene;
+        if (!partner_.empty() && (frei_.ergebnisFertig || vorab_))
+            for (const Teilergebnis &te : teilergebnisse(v_, t_, stand_))
+                for (const Teilzeile &z : te.zeilen)
+                    eigene[z.startnummer] = z.turnier;
+        return eigene;
+    }
+
+    // Platz, Klasse und letzte Runde eines Paares, das nicht mehr im Turnier ist.
+    void setzeEndstand(QJsonObject &o, const Ergebniszeile &z, const std::map<int, Platzbereich> &eigene) const
+    {
+        setzePlatz(o, z.platz);
+        if (const auto k = klassen_.find(z.startnummer); k != klassen_.end() && (frei_.ergebnisFertig || vorab_))
+            o["class"] = q(k->second);
+        if (const auto it = eigene.find(z.startnummer); it != eigene.end() && !it->second.ohnePlatz()) {
+            o["originRank"] = it->second.von;
+            o["originRankTo"] = it->second.bis;
+        }
+        if (z.letzteRunde >= 0 && z.letzteRunde < static_cast<int>(t_.runden.size())) {
+            o["lastRound"] = QStringLiteral("t%1.r%2").arg(t_.id).arg(z.letzteRunde + 1);
+            if (const char *irm = ausfall(t_.runden[static_cast<std::size_t>(z.letzteRunde)], z.startnummer))
+                o["irm"] = irm;
+        }
+        if (z.status == Ergebnisstatus::Disqualifiziert)
+            o["irm"] = "DSQ";
+    }
+
     FeedDokument rangliste() const
     {
         FeedDokument d = dokument("ranking", {},
                                   frei_.ergebnisFertig ? QStringLiteral("official")
                                   : vorab_             ? QStringLiteral("unofficial")
                                                        : QStringLiteral("live"));
-        // Plätze je Ursprungsturnier wie auf den Webseiten erst mit dem Endergebnis.
-        std::map<int, Platzbereich> eigene;
-        if (!partner_.empty() && (frei_.ergebnisFertig || vorab_))
-            for (const Teilergebnis &te : teilergebnisse(v_, t_, stand_))
-                for (const Teilzeile &z : te.zeilen)
-                    eigene[z.startnummer] = z.turnier;
+        const std::map<int, Platzbereich> eigene = ursprungsplaetze();
         QJsonArray a;
         for (const Ergebniszeile &z : stand_.zeilen) {
             QJsonObject o = zeile(z.startnummer, static_cast<int>(a.size()) + 1);
-            if (nochDabei(z.startnummer)) {
+            if (nochDabei(z.startnummer))
                 o["competing"] = true;
-            } else {
-                setzePlatz(o, z.platz);
-                if (const auto k = klassen_.find(z.startnummer); k != klassen_.end() && (frei_.ergebnisFertig || vorab_))
-                    o["class"] = q(k->second);
-                if (const auto it = eigene.find(z.startnummer); it != eigene.end() && !it->second.ohnePlatz()) {
-                    o["originRank"] = it->second.von;
-                    o["originRankTo"] = it->second.bis;
-                }
-                if (z.letzteRunde >= 0 && z.letzteRunde < static_cast<int>(t_.runden.size())) {
-                    o["lastRound"] = QStringLiteral("t%1.r%2").arg(t_.id).arg(z.letzteRunde + 1);
-                    if (const char *irm = ausfall(t_.runden[static_cast<std::size_t>(z.letzteRunde)], z.startnummer))
-                        o["irm"] = irm;
-                }
-                if (z.status == Ergebnisstatus::Disqualifiziert)
-                    o["irm"] = "DSQ";
-            }
+            else
+                setzeEndstand(o, z, eigene);
             a.append(o);
         }
         d.inhalt["results"] = a;
