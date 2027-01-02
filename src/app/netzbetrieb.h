@@ -519,6 +519,23 @@ private:
     void folgeAdresse(const Netzziel &z);
     void meldeUebersicht();
     void anwenden();
+    struct Eingang { // was anwenden() aus dem Protokoll übernimmt
+        netz::Position pos;
+        bool voll = false, kopfNeu = false;
+        QJsonObject kopf;
+        QMap<int, QJsonObject> teile;
+        QList<int> neu;
+        QSet<int> echo; // im empfangenen Stand nachziehen, aber nicht anzeigen
+        QSet<int> checkinTurniere;
+    };
+    Eingang liesEingang(const netz::Aenderungsprotokoll &p);
+    void liesTurnieraenderung(const netz::Aenderung &a, int id, Eingang &e);
+    bool uebernimmEingang(Eingang &e);
+    bool setzeEmpfangenesZusammen(quint64 stand, QString &grund);
+    bool liesTurniere(const Eingang &e);
+    bool meldeZuAlt(const QString &grund);
+    void gleicheGehalteneAb(const netz::Aenderungsprotokoll &p, Eingang &e);
+    bool fuehreAnwesenheitZusammen(int id, Eingang &e);
     void sendeStand();
     void oeffneKanal();
     void verknuepfeKnoten();
@@ -549,6 +566,7 @@ private:
     bool trageOffeneCheckinsNach(Turnier &t, const QJsonArray &kennt); // kennt: Kennungen, die schon darin sind
     void meldeDoppelteNummer(int id);
     void sendeKopfteile(const Veranstaltung &v, const QJsonObject &kopf);
+    void gebeWartendeFrei();
     void sendeTurnier(int id, const QJsonObject &teil, const QJsonArray &starter, const QElapsedTimer &uhr);
     void apErledigt(quint64 auftragNr, quint64 nummer, const QString &ungesichert);
     void zahlungErledigt(quint64 auftragNr, const Zahlung &zahlung, const QString &ungesichert);
@@ -619,6 +637,7 @@ private:
     void fordereLaufende();
     void nimmLaufendAuf(int turnierId, bool erteilt);
     void hebeUnlesbarenAuf(int turnierId);
+    void nimmWiederAuf(int turnierId, const Turnier &t, const QString &heute, const QJsonArray &starter);
     bool passtZumHeutigen(int turnierId, Turnier &t, const QJsonObject &o, bool eintragen) const;
     static QString bereitstellung(quint64 amtszeit, const QString &rechner);
     QString bereitstellungJetzt() const; // mit der verbunden ist
@@ -650,6 +669,7 @@ private:
     QString pruefeCheckinauftrag(const Veranstaltung &v, const netz::Auftrag &a) const;
     QString pruefeTurnierauftrag(const Veranstaltung &v, int id, netz::Auftrag &a);
     QString pruefeNachgemeldeteNummern(const Veranstaltung &v, const Turnier &dort, const Turnier &neu);
+    QString pruefeGeloeschte(const Veranstaltung &v, const netz::Auftrag &a, const QJsonObject &teil) const;
     QString pruefeKopfauftrag(const Veranstaltung &v, const netz::Auftrag &a) const;
     void checkinsEintragen(int turnierId); // AP: noch nicht eingetragene Buchungen des gehaltenen Turniers
     // HR: Turniere der Nachmeldungen, die ein anderer Rechner gerade hält, als Sätze.
@@ -753,6 +773,7 @@ private:
     // Bestätigte Änderungen, deren Kopf da ist: Was der Hauptrechner davon nicht eingetragen hat, kommt in die Prüfliste.
     bool schliesseTeamsAb(bool voll); // true = etwas davon fehlt dort
     void merkeTeam(int id, const Teamstand &x);
+    void meldeOffeneTeams(int id, const QMap<int, Teamstand> &offen, const QStringList &namen, bool ausstehend);
     QString sichereOffeneTeams(int id, const QMap<int, Teamstand> &offen);
     QString sichereFehlendeTeams(int id, const QMap<int, Teamstand> &teams, const QJsonObject &dort);
     QHash<int, QMap<int, Teamstand>> m_teams;
