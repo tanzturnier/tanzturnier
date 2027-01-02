@@ -56,6 +56,8 @@ struct Gpukern {
     bool bereite(const QSize &g, QRhiRenderPassDescriptor *art, QRhiResourceUpdateBatch *u);
     void lade(const QImage &bild, QRhiResourceUpdateBatch *u);
     void zeichne(QRhiCommandBuffer *cb, QRhiRenderTarget *ziel, QRhiResourceUpdateBatch *u);
+    // Füllt das begonnene Bild der Kette, vorher mit neuem Inhalt (`bild`, sonst nullptr). false: passt nicht auf die Karte.
+    bool fuelle(const QSize &g, const QImage *bild);
     bool ketteAnpassen(QWindow *fenster);
     void ketteWeg();
 };
@@ -168,6 +170,20 @@ void Gpukern::zeichne(QRhiCommandBuffer *cb, QRhiRenderTarget *ziel, QRhiResourc
     cb->setVertexInput(0, 1, &ein);
     cb->draw(4);
     cb->endPass();
+}
+
+bool Gpukern::fuelle(const QSize &g, const QImage *bild)
+{
+    QRhiResourceUpdateBatch *u = rhi->nextResourceUpdateBatch();
+    const bool bereit = bereite(g, ketteArt.get(), u);
+    if (bereit) {
+        if (bild)
+            lade(*bild, u);
+        zeichne(kette->currentFrameCommandBuffer(), kette->currentFrameRenderTarget(), u);
+    } else {
+        u->release();
+    }
+    return bereit;
 }
 
 bool Gpukern::ketteAnpassen(QWindow *fenster)
@@ -284,6 +300,17 @@ void VideoGpuflaeche::exposeEvent(QExposeEvent *)
     zeige();
 }
 
+// Größenwechsel und Ähnliches: beim nächsten Bildwechsel noch einmal.
+void VideoGpuflaeche::versucheNochmal()
+{
+    m_neu = true;
+    m_wartet = true;
+    if (++m_fehlversuche >= 5)
+        falleAus(tr("Die Grafikkarte nimmt keine Bilder mehr an."));
+    else
+        requestUpdate();
+}
+
 void VideoGpuflaeche::zeige()
 {
     if (m_ausgefallen || !isExposed())
@@ -311,15 +338,7 @@ void VideoGpuflaeche::zeige()
     if (ergebnis == QRhi::FrameOpSwapChainOutOfDate && k.ketteAnpassen(this))
         ergebnis = k.rhi->beginFrame(k.kette.get());
     if (ergebnis == QRhi::FrameOpSuccess) {
-        QRhiResourceUpdateBatch *u = k.rhi->nextResourceUpdateBatch();
-        const bool bereit = k.bereite(g, k.ketteArt.get(), u);
-        if (bereit) {
-            if (laden)
-                k.lade(m_bild, u);
-            k.zeichne(k.kette->currentFrameCommandBuffer(), k.kette->currentFrameRenderTarget(), u);
-        } else {
-            u->release();
-        }
+        const bool bereit = k.fuelle(g, laden ? &m_bild : nullptr);
         ergebnis = k.rhi->endFrame(k.kette.get());
         if (!bereit) {
             falleAus(tr("Die Grafikkarte kann ein Bild mit %1×%2 Bildpunkten nicht aufnehmen.").arg(g.width()).arg(g.height()));
@@ -333,13 +352,7 @@ void VideoGpuflaeche::zeige()
         return;
     }
     if (ergebnis != QRhi::FrameOpSuccess) {
-        // Größenwechsel und Ähnliches: beim nächsten Bildwechsel noch einmal.
-        m_neu = true;
-        m_wartet = true;
-        if (++m_fehlversuche >= 5)
-            falleAus(tr("Die Grafikkarte nimmt keine Bilder mehr an."));
-        else
-            requestUpdate();
+        versucheNochmal();
         return;
     }
     m_fehlversuche = 0;
