@@ -33,6 +33,7 @@
 
 #include <algorithm>
 #include <map>
+#include <numeric>
 #include <set>
 
 namespace tz {
@@ -628,6 +629,26 @@ Dokument turnierbericht(const Veranstaltung &v, int ti, DruckSprache sprache)
 
 // --- Startliste mit Ergebnis -------------------------------------------------------
 
+// Platz, erreichte Runde und geschlagene Paare; leer ohne Ergebnis.
+static QStringList ergebniszellen(const Turnier &t, const Ergebniszeile *z)
+{
+    if (!z)
+        return {QString(), QString(), QString()};
+    return {platzZelle(*z), z->letzteRunde >= 0 ? rundeName(t, z->letzteRunde) : QString(),
+            z->geschlagen < 0 ? QStringLiteral("–") : QString::number(z->geschlagen)}; // C 16.2.2
+}
+
+// Paarname mit Sonderstart und Aufstieg durch Beschluss; `g`: Ergebnis des gemeinsamen Feldes.
+static QString paarMitVermerken(const Veranstaltung &v, const Turnier &t, const Gesamtergebnis &g, const Meldung &m, const Starter *s)
+{
+    QString p = s ? paar(*s) : QString();
+    if (const QString so = sonderstartText(m.sonderstart); !so.isEmpty())
+        p += QStringLiteral(" (") + so + u')';
+    if (m.status != Meldestatus::Abgemeldet && beschlussWirksam(t, regelnDesTurniers(v, t), g, m.startnummer, beschlussangaben(v, t)))
+        p += QStringLiteral(" (") + tx("Aufstieg durch Beschluss") + u')'; // F I 7.2.4
+    return p;
+}
+
 Dokument startlisteMitErgebnis(const Veranstaltung &v, int ti, DruckSprache sprache)
 {
     const Sprachrahmen sprachrahmen(sprache);
@@ -659,22 +680,10 @@ Dokument startlisteMitErgebnis(const Veranstaltung &v, int ti, DruckSprache spra
                  {tx("Geschl."), 1.0, true}};
     for (const Meldung *m : ms) {
         const Starter *s = findeStarter(v, m->starterId);
-        QString platz, erreicht, geschlagen;
-        auto it = nachNummer.find(m->startnummer);
-        if (it != nachNummer.end()) {
-            const Ergebniszeile &z = *it->second;
-            platz = platzZelle(z);
-            erreicht = z.letzteRunde >= 0 ? rundeName(t, z.letzteRunde) : QString();
-            geschlagen = z.geschlagen < 0 ? QStringLiteral("–") : QString::number(z.geschlagen); // C 16.2.2
-        }
-        QString p = s ? paar(*s) : QString();
-        if (const QString so = sonderstartText(m->sonderstart); !so.isEmpty())
-            p += QStringLiteral(" (") + so + u')';
-        if (m->status != Meldestatus::Abgemeldet
-            && beschlussWirksam(t, regelnDesTurniers(v, t), gemeinsam, m->startnummer, beschlussangaben(v, t)))
-            p += QStringLiteral(" (") + tx("Aufstieg durch Beschluss") + u')'; // F I 7.2.4
-        a.zeilen.append({{QString::number(m->startnummer), p, vereinUndLtv(t, s), startet(*m) && nieGestartet(t, m->startnummer) ? tx("nicht angetreten") : anwesenheitText(*m),
-                          platz, erreicht, geschlagen}});
+        const auto it = nachNummer.find(m->startnummer);
+        a.zeilen.append({QStringList{QString::number(m->startnummer), paarMitVermerken(v, t, gemeinsam, *m, s), vereinUndLtv(t, s),
+                                     startet(*m) && nieGestartet(t, m->startnummer) ? tx("nicht angetreten") : anwesenheitText(*m)}
+                         + ergebniszellen(t, it == nachNummer.end() ? nullptr : it->second)});
     }
     if (stand.kombiniert)
         a.hinweise << tx("Kombiniertes Turnier: gemeinsam getanzt in „%1“, Plätze getrennt je Ursprungsturnier.").arg(bezeichnung(turnierBezeichnung(t)));
@@ -706,6 +715,100 @@ Dokument wertungstabelleGesamt(const Veranstaltung &v, int ti, DruckSprache spra
 
 // --- Qualifikationsübersicht -------------------------------------------------------
 
+// Wie viele weiter sind, wohin die Übrigen kommen und warum so geschnitten wurde.
+static QStringList qualifikationskopf(const Veranstaltung &v, const Turnier &t, int ri, int weiter)
+{
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    QStringList l;
+    if (const std::string w = folgefeldWarnung(t, ri, regelnDesTurniers(v, t)); !w.empty())
+        l << kernsatz(q(w));
+    l << tx("%1 Paare, Kreuzvorgabe %2, weiter: %3 Paare").arg(gestartetePaare(t, r)).arg(r.zuQualifizieren).arg(weiter);
+    if (folgtKleinesFinale(t, ri))
+        l << tx("%1 im Großen Finale, %2 im Kleinen Finale").arg(weiter).arg(t.runden[static_cast<std::size_t>(ri) + 1].startnummern.size());
+    else if (folgtHoffnungsrunde(t, ri))
+        l << tx("%1 direkt weiter, %2 in der Hoffnungsrunde").arg(weiter).arg(t.runden[static_cast<std::size_t>(ri) + 1].startnummern.size());
+    else if (const auto direkt = direktQualifizierte(t, ri).size(); direkt > 0)
+        l << tx("dazu %1 direkt Qualifizierte").arg(direkt);
+    else
+        for (int j : rundenDerUebrigen(t, ri))
+            l << tx("%1: %2 Paare").arg(rundeName(t, j)).arg(t.runden[static_cast<std::size_t>(j)].startnummern.size());
+    if (!r.schnittBegruendung.empty())
+        l << (verbandDesTurniers(t) == Verband::TAF ? tx("Begründung des Supervisors: ") : verbandDesTurniers(t) == Verband::WDSF ? tx("Begründung der Chairperson: ") : tx("Begründung des Turnierleiters: ")) + q(r.schnittBegruendung);
+    return l;
+}
+
+// Stellen in r.startnummern, bester zuerst.
+static std::vector<std::size_t> qualifikationsfolge(const Turnier &t, int ri, const std::vector<int> &summen)
+{
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    std::vector<std::size_t> idx(r.startnummern.size());
+    std::iota(idx.begin(), idx.end(), std::size_t{0});
+    const std::vector<int> dq = disqualifizierteBis(t, ri);
+    const std::vector<int> da = antretendePaare(r);
+    const auto abwesend = [&](std::size_t i) { return std::find(da.begin(), da.end(), r.startnummern[i]) == da.end(); };
+    const auto disqualifiziert = [&](std::size_t i) { return std::binary_search(dq.begin(), dq.end(), r.startnummern[i]); };
+    std::stable_sort(idx.begin(), idx.end(), [&](std::size_t x, std::size_t y) {
+        if (const bool dx = disqualifiziert(x), dy = disqualifiziert(y); dx != dy)
+            return dy; // Disqualifizierte ohne Platz am Ende
+        const int sx = x < summen.size() ? summen[x] : 0, sy = y < summen.size() ? summen[y] : 0;
+        if (sx != sy)
+            return sx > sy;
+        const bool ax = abwesend(x), ay = abwesend(y); // wie am Bildschirm: hinter den Angetretenen mit 0 Kreuzen
+        return ax != ay ? ay : r.startnummern[x] < r.startnummern[y];
+    });
+    return idx;
+}
+
+// Spalte „Ergebnis“ der Paare, die nicht weiter sind.
+static std::map<int, QString> ergebnisDerUebrigen(const Turnier &t, int ri)
+{
+    std::map<int, QString> platzAus;
+    for (const auto &p : ausgeschiedenePaare(t, ri))
+        platzAus[p.startnummer] = p.platzVon > 0 ? tx("ausgeschieden ") + platzBereich(p.platzVon, p.platzBis)
+                                                  + (p.disqualifiziert ? u' ' + txk("Platzzelle", "D") : QString()) // R2-AG-5
+                                            : tx("disqualifiziert");
+    for (int nr : t.runden[static_cast<std::size_t>(ri)].startnummern)
+        if (nieGestartet(t, nr))
+            platzAus[nr] = tx("nicht angetreten");
+    const bool hoffnung = folgtHoffnungsrunde(t, ri);
+    for (int j : rundenDerUebrigen(t, ri)) // tanzen dort noch und sind nicht ausgeschieden
+        for (int nr : t.runden[static_cast<std::size_t>(j)].startnummern)
+            platzAus[nr] = hoffnung ? tx("Hoffnungsrunde") : rundeName(t, j);
+    return platzAus;
+}
+
+static Abschnitt qualifikation(const Veranstaltung &v, const Turnier &t, int ri)
+{
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    const auto spaeter = weitergekommene(t, ri);
+    const auto istWeiter = [&](int nr) { return std::binary_search(spaeter.begin(), spaeter.end(), nr); };
+    const bool summiert = !r.kreuzeAusRunden.empty(); // Diamond Cup: beide Runden zusammen
+    const auto summen = summiert ? wertungskreuze(t, r) : rundensummen(t, r);
+    const bool liegenVor = rundensummenLiegenVor(t, r);
+    Abschnitt a;
+    // Ziel der Gewählten; die angelegte nächste Runde kann die der Übrigen sein (Kleines Finale, Platzierungsrunde).
+    const int ziel = rundeDerGewaehlten(t, ri);
+    a.ueberschrift = rundeName(t, ri) + QStringLiteral(" → ") + (ziel >= 0 ? rundeName(t, ziel) : tx("nächste Runde"));
+    a.kopfzeilen = qualifikationskopf(v, t, ri, static_cast<int>(std::count_if(r.startnummern.begin(), r.startnummern.end(), istWeiter)));
+    a.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4}, {tx("Verein"), 3.2},
+                 {istAjsRunde(r) && !ajsMitSkating(r.ajs.regeln) ? tx("Punkte") : tx("Kreuze"), summiert ? 1.6 : 0.9, true}, {tx("Ergebnis"), 3}};
+    if (summiert)
+        a.hinweise << tx("In Klammern stehen die Kreuze der einzelnen Runden; für Weiterkommen und Platz zählt die Summe.");
+    std::map<int, QString> platzAus = ergebnisDerUebrigen(t, ri);
+    for (std::size_t i : qualifikationsfolge(t, ri, summen)) {
+        const int nr = r.startnummern[i];
+        const Starter *s = starterMitNummer(v, t, nr);
+        const bool w = istWeiter(nr);
+        Zeile z;
+        z.zellen << QString::number(nr) << (s ? paar(*s) : QString()) << vereinUndNation(t, s) // R4-WC-2
+                 << (liegenVor && i < summen.size() ? (summiert ? q(wertungskreuzeText(t, r, nr)) : summenText(r, summen[i])) : QStringLiteral("–"))
+                 << (w ? tx("weiter") : platzAus[nr]);
+        z.hervorheben = w;
+        a.zeilen << z;
+    }
+    return a;
+}
+
 Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache sprache)
 {
     const Sprachrahmen sprachrahmen(sprache);
@@ -714,80 +817,9 @@ Dokument qualifikationsuebersicht(const Veranstaltung &v, int ti, DruckSprache s
     if (!d.fehler.isEmpty())
         return d;
     const Turnier &t = turnierVon(v, ti);
-    for (int ri = 0; ri + 1 < static_cast<int>(t.runden.size()); ++ri) {
-        const Runde &r = t.runden[static_cast<std::size_t>(ri)];
-        if (istPlatzierungsrunde(r))
-            continue;
-        const auto spaeter = weitergekommene(t, ri);
-        const bool summiert = !r.kreuzeAusRunden.empty(); // Diamond Cup: beide Runden zusammen
-        const auto summen = summiert ? wertungskreuze(t, r) : rundensummen(t, r);
-        const bool liegenVor = rundensummenLiegenVor(t, r);
-        Abschnitt a;
-        const bool hoffnung = folgtHoffnungsrunde(t, ri);
-        // Ziel der Gewählten; die angelegte nächste Runde kann die der Übrigen sein (Kleines Finale, Platzierungsrunde).
-        const int ziel = rundeDerGewaehlten(t, ri);
-        a.ueberschrift = rundeName(t, ri) + QStringLiteral(" → ") + (ziel >= 0 ? rundeName(t, ziel) : tx("nächste Runde"));
-        if (const std::string w = folgefeldWarnung(t, ri, regelnDesTurniers(v, t)); !w.empty())
-            a.kopfzeilen << kernsatz(q(w));
-        int weiter = 0;
-        for (int nr : r.startnummern)
-            weiter += std::binary_search(spaeter.begin(), spaeter.end(), nr);
-        a.kopfzeilen << tx("%1 Paare, Kreuzvorgabe %2, weiter: %3 Paare").arg(gestartetePaare(t, r)).arg(r.zuQualifizieren).arg(weiter);
-        if (folgtKleinesFinale(t, ri))
-            a.kopfzeilen << tx("%1 im Großen Finale, %2 im Kleinen Finale").arg(weiter).arg(t.runden[static_cast<std::size_t>(ri) + 1].startnummern.size());
-        else if (hoffnung)
-            a.kopfzeilen << tx("%1 direkt weiter, %2 in der Hoffnungsrunde").arg(weiter).arg(t.runden[static_cast<std::size_t>(ri) + 1].startnummern.size());
-        else if (const auto direkt = direktQualifizierte(t, ri).size(); direkt > 0)
-            a.kopfzeilen << tx("dazu %1 direkt Qualifizierte").arg(direkt);
-        else
-            for (int j : rundenDerUebrigen(t, ri))
-                a.kopfzeilen << tx("%1: %2 Paare").arg(rundeName(t, j)).arg(t.runden[static_cast<std::size_t>(j)].startnummern.size());
-        if (!r.schnittBegruendung.empty())
-            a.kopfzeilen << (verbandDesTurniers(t) == Verband::TAF ? tx("Begründung des Supervisors: ") : verbandDesTurniers(t) == Verband::WDSF ? tx("Begründung der Chairperson: ") : tx("Begründung des Turnierleiters: ")) + q(r.schnittBegruendung);
-        a.spalten = {{tx("Nr."), 0.6, true}, {tx("Paar"), 4}, {tx("Verein"), 3.2},
-                     {istAjsRunde(r) && !ajsMitSkating(r.ajs.regeln) ? tx("Punkte") : tx("Kreuze"), summiert ? 1.6 : 0.9, true}, {tx("Ergebnis"), 3}};
-        if (summiert)
-            a.hinweise << tx("In Klammern stehen die Kreuze der einzelnen Runden; für Weiterkommen und Platz zählt die Summe.");
-        std::vector<std::size_t> idx(r.startnummern.size());
-        for (std::size_t i = 0; i < idx.size(); ++i)
-            idx[i] = i;
-        const std::vector<int> dq = disqualifizierteBis(t, ri);
-        const std::vector<int> da = antretendePaare(r);
-        const auto abwesend = [&](std::size_t i) { return std::find(da.begin(), da.end(), r.startnummern[i]) == da.end(); };
-        const auto disqualifiziert = [&](std::size_t i) { return std::binary_search(dq.begin(), dq.end(), r.startnummern[i]); };
-        std::stable_sort(idx.begin(), idx.end(), [&](std::size_t x, std::size_t y) {
-            if (const bool dx = disqualifiziert(x), dy = disqualifiziert(y); dx != dy)
-                return dy; // Disqualifizierte ohne Platz am Ende
-            const int sx = x < summen.size() ? summen[x] : 0, sy = y < summen.size() ? summen[y] : 0;
-            if (sx != sy)
-                return sx > sy;
-            const bool ax = abwesend(x), ay = abwesend(y); // wie am Bildschirm: hinter den Angetretenen mit 0 Kreuzen
-            return ax != ay ? ay : r.startnummern[x] < r.startnummern[y];
-        });
-        std::map<int, QString> platzAus;
-        for (const auto &p : ausgeschiedenePaare(t, ri))
-            platzAus[p.startnummer] = p.platzVon > 0 ? tx("ausgeschieden ") + platzBereich(p.platzVon, p.platzBis)
-                                                      + (p.disqualifiziert ? u' ' + txk("Platzzelle", "D") : QString()) // R2-AG-5
-                                                : tx("disqualifiziert");
-        for (int nr : r.startnummern)
-            if (nieGestartet(t, nr))
-                platzAus[nr] = tx("nicht angetreten");
-        for (int j : rundenDerUebrigen(t, ri)) // tanzen dort noch und sind nicht ausgeschieden
-            for (int nr : t.runden[static_cast<std::size_t>(j)].startnummern)
-                platzAus[nr] = hoffnung ? tx("Hoffnungsrunde") : rundeName(t, j);
-        for (std::size_t i : idx) {
-            const int nr = r.startnummern[i];
-            const Starter *s = starterMitNummer(v, t, nr);
-            const bool w = std::binary_search(spaeter.begin(), spaeter.end(), nr);
-            Zeile z;
-            z.zellen << QString::number(nr) << (s ? paar(*s) : QString()) << vereinUndNation(t, s) // R4-WC-2
-                     << (liegenVor && i < summen.size() ? (summiert ? q(wertungskreuzeText(t, r, nr)) : summenText(r, summen[i])) : QStringLiteral("–"))
-                     << (w ? tx("weiter") : platzAus[nr]);
-            z.hervorheben = w;
-            a.zeilen << z;
-        }
-        d.abschnitte << a;
-    }
+    for (int ri = 0; ri + 1 < static_cast<int>(t.runden.size()); ++ri)
+        if (!istPlatzierungsrunde(t.runden[static_cast<std::size_t>(ri)]))
+            d.abschnitte << qualifikation(v, t, ri);
     if (d.abschnitte.isEmpty())
         d.fehler = QSATZ("Das Turnier hat keine ausgewertete Vor- oder Zwischenrunde.");
     return d;
