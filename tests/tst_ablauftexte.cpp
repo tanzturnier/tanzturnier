@@ -1726,7 +1726,7 @@ Wechsel: 2→0 ab 0, 1 2 3 4 5 → 1 3 4 5
 Starter: 1 2 3 4 5 6
 Wertungen: 5x6x4
 Vermerk: Wertungsgericht: Ersatz von Wertungsrichter B WR B durch H WR H zurückgenommen; das bisherige Wertungsgericht gilt wieder. Begründung: Irrtum)"},
-        {"Wechsel zurück: absolute Wertung, Ausfall", [](Veranstaltung &v, auto &) { ajsWerte(v.turniere[0], ajsFinale(v), 5); faelltAus(v.turniere[0], 4); }, nehmeZurueck, R"(ja
+        {"Wechsel zurück: absolute Wertung, Ausfall", [](Veranstaltung &v, auto &) { Runde &r = ajsFinale(v); ajsWerte(v.turniere[0], r, 5); faelltAus(v.turniere[0], 4); }, nehmeZurueck, R"(ja
 Gericht: 1 2 3 4 5 6 7 8 9
 -- Runde 0
 Starter: 1 2 3 4 5 6
