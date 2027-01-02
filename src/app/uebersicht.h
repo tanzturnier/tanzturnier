@@ -48,9 +48,11 @@ signals:
 
 private:
     void baue();
+    struct Teile; // Vorbereitung und Turniertag
+    QString kopfzeile(const Uebersichtsfilter &filter, const std::string &aktuell) const;
     void zeigeBand(const Uebersicht &u, const QString &zeit);
-    QWidget *baueVorbereitung(const Uebersicht &u);
-    QWidget *baueTurniertag(const Uebersicht &u);
+    QWidget *fortschrittszahl(const Uebersicht &u) const;
+    QWidget *verspaetungszahl(const Uebersicht &u) const;
     QString flaechenName(int id) const;
     // Klick mit Turnier-ID: Der Index kann sich bis zum Klick verschieben.
     std::function<void()> beiKlick(int turnier, void (UebersichtSeite::*signal)(int));
