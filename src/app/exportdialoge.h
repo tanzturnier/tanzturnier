@@ -31,6 +31,7 @@
 #include <functional>
 #include <memory>
 
+class QHBoxLayout;
 class QCheckBox;
 class QComboBox;
 class QLabel;
@@ -229,6 +230,7 @@ signals:
     void korrekturGewuenscht(tz::EsvDialog::Korrektur ziel);
 
 private:
+    QHBoxLayout *baueKorrekturzeile();
     struct Gruppe {
         esv::Schwere schwere = esv::Schwere::Hinweis;
         QString titel;          // Kopfzeile (bei einem Eintrag: der Befundtext)

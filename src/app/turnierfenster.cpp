@@ -64,6 +64,41 @@ QString stationsstand(Turnierzustand z)
 
 } // namespace
 
+// Kopfzeile über den Reitern: Stand links, „Drucken …“ rechts (Dialog mit diesem
+// Turnier und der gezeigten Runde). B18: nicht mehr in der Eckzone der Reiterleiste,
+// dort war das Zustandsfeld in der Höhe abgeschnitten.
+QWidget *TurnierFenster::baueKopfzeile()
+{
+    auto *ecke = new QWidget(this);
+    auto *el = new QHBoxLayout(ecke);
+    el->setContentsMargins(0, 0, 0, abstand::kEng);
+    el->addWidget(m_stand);
+    m_sperrHinweis = new QLabel(ecke);
+    m_sperrHinweis->setObjectName(QStringLiteral("sperrhinweis"));
+    m_sperrHinweis->setWordWrap(true);
+    setzeTextrolle(m_sperrHinweis, Farbrolle::Fehler, true);
+    m_sperrHinweis->hide();
+    el->addWidget(m_sperrHinweis, 1); // bricht erst um, wenn der Platz fehlt
+    m_sperrErneut = new QPushButton(tr("Bearbeiten übernehmen"), ecke);
+    m_sperrErneut->setObjectName(QStringLiteral("bearbeitenUebernehmen"));
+    m_sperrErneut->setToolTip(tr("Erneut versuchen, dieses Turnier an diesem Rechner zur Bearbeitung zu übernehmen. "
+                                 "Das gelingt nur, wenn es an keinem anderen Rechner geöffnet ist."));
+    m_sperrErneut->hide();
+    el->addWidget(m_sperrErneut);
+    el->addStretch(1);
+    m_digiKnopf = new QPushButton(tr("Digis einrichten …"), ecke);
+    m_digiKnopf->setObjectName(QStringLiteral("digisEinrichten"));
+    m_digiKnopf->setToolTip(tr("PINs freigeben, Geräte und das Tablet der Turnierleitung koppeln, Verbindung prüfen"));
+    el->addWidget(m_digiKnopf);
+    connect(m_digiKnopf, &QPushButton::clicked, this, [this] { m_digis->zeigeEinrichtung(turnierIndex()); });
+    m_drucken = new QPushButton(tr("Drucken …"), ecke);
+    setzeDrucksymbol(m_drucken);
+    m_drucken->setToolTip(tr("Listen dieses Turniers drucken, mit Vorschau (Tastenkürzel %1P)").arg(strgPlus()));
+    m_drucken->setShortcut(QKeySequence::Print); // das Kürzel im Menü gilt nur im Hauptfenster
+    el->addWidget(m_drucken);
+    return ecke;
+}
+
 TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *eltern)
     : QWidget(eltern, Qt::Window)
     , m_k(kontext)
@@ -115,37 +150,7 @@ TurnierFenster::TurnierFenster(const Kontext &kontext, int turnierId, QWidget *e
     });
     m_reiter->setUsesScrollButtons(true); // viele Runden: blättern statt das Fenster zu verbreitern
     connect(m_runden, &RundenSeite::rundeGewaehlt, this, &TurnierFenster::folgeRunde);
-    // Kopfzeile über den Reitern: Stand links, „Drucken …“ rechts (Dialog mit diesem
-    // Turnier und der gezeigten Runde). B18: nicht mehr in der Eckzone der Reiterleiste,
-    // dort war das Zustandsfeld in der Höhe abgeschnitten.
-    auto *ecke = new QWidget(this);
-    auto *el = new QHBoxLayout(ecke);
-    el->setContentsMargins(0, 0, 0, abstand::kEng);
-    el->addWidget(m_stand);
-    m_sperrHinweis = new QLabel(ecke);
-    m_sperrHinweis->setObjectName(QStringLiteral("sperrhinweis"));
-    m_sperrHinweis->setWordWrap(true);
-    setzeTextrolle(m_sperrHinweis, Farbrolle::Fehler, true);
-    m_sperrHinweis->hide();
-    el->addWidget(m_sperrHinweis, 1); // bricht erst um, wenn der Platz fehlt
-    m_sperrErneut = new QPushButton(tr("Bearbeiten übernehmen"), ecke);
-    m_sperrErneut->setObjectName(QStringLiteral("bearbeitenUebernehmen"));
-    m_sperrErneut->setToolTip(tr("Erneut versuchen, dieses Turnier an diesem Rechner zur Bearbeitung zu übernehmen. "
-                                 "Das gelingt nur, wenn es an keinem anderen Rechner geöffnet ist."));
-    m_sperrErneut->hide();
-    el->addWidget(m_sperrErneut);
-    el->addStretch(1);
-    m_digiKnopf = new QPushButton(tr("Digis einrichten …"), ecke);
-    m_digiKnopf->setObjectName(QStringLiteral("digisEinrichten"));
-    m_digiKnopf->setToolTip(tr("PINs freigeben, Geräte und das Tablet der Turnierleitung koppeln, Verbindung prüfen"));
-    el->addWidget(m_digiKnopf);
-    connect(m_digiKnopf, &QPushButton::clicked, this, [this] { m_digis->zeigeEinrichtung(turnierIndex()); });
-    m_drucken = new QPushButton(tr("Drucken …"), ecke);
-    setzeDrucksymbol(m_drucken);
-    m_drucken->setToolTip(tr("Listen dieses Turniers drucken, mit Vorschau (Tastenkürzel %1P)").arg(strgPlus()));
-    m_drucken->setShortcut(QKeySequence::Print); // das Kürzel im Menü gilt nur im Hauptfenster
-    el->addWidget(m_drucken);
-    layout->addWidget(ecke);
+    layout->addWidget(baueKopfzeile());
     m_ohneVerbindung = new QLabel(this);
     m_ohneVerbindung->setObjectName(QStringLiteral("ohneVerbindung"));
     m_ohneVerbindung->setWordWrap(true);

@@ -65,6 +65,7 @@ protected:
     void changeEvent(QEvent *e) override;
 
 private:
+    QWidget *baueKopfzeile();
     void zeigeReiter();
     void passeReiterzahlAn(size_t anzahl);
     void beschrifteRundenreiter(const Turnier &t, size_t k, const QString &plan);

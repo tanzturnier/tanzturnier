@@ -18,6 +18,7 @@
 
 #include <functional>
 
+class QHBoxLayout;
 class QCheckBox;
 class QPushButton;
 class QComboBox;
@@ -121,6 +122,8 @@ public:
     QComboBox *sprache() const { return m_sprache; }
 
 private:
+    void fuelleTurnierwahl(int turnier);
+    QHBoxLayout *baueBildzeile();
     std::vector<const Turnier *> gewaehlteTurniere() const;
     void stelleVorlageEin();
     QString druckumfang(const Veranstaltung &v, int blaetter, const std::vector<const Turnier *> &turniere) const;
@@ -157,6 +160,8 @@ public:
     QComboBox *sprache() const { return m_sprache; }
 
 private:
+    QHBoxLayout *baueMasse();
+    QHBoxLayout *baueBildzeile();
     void aktualisiere();
     const Veranstaltung &m_v;
     int m_turnierIndex, m_kombination;

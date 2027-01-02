@@ -87,25 +87,8 @@ void zeigeWdsfBericht(QWidget *eltern, const QString &titel, const QString &zusa
     zeigeImportbericht(eltern, titel, zusammenfassung, punkteAusHinweisen(hinweise));
 }
 
-WdsfTurnierDialog::WdsfTurnierDialog(const QString &token, const Veranstaltung &v, int turnierId, QWidget *eltern, bool nurOffizielle)
-    : QDialog(eltern), m_v(v), m_turnierId(turnierId), m_lader(m_client)
+QFormLayout *WdsfTurnierDialog::baueFormular(const Turnier *t, bool nurOffizielle)
 {
-    setWindowTitle(nurOffizielle ? tr("WDSF: Offizielle herunterladen") : tr("WDSF: Offizielle und Startliste übernehmen"));
-    richteWdsfEin(m_client, token);
-    auto *layout = new QVBoxLayout(this);
-    const Turnier *t = turnier();
-    const int index = t ? static_cast<int>(t - m_v.turniere.data()) : -1;
-
-    auto *kopf = new QLabel(tr("Turnier: %1").arg(t ? anzeigeTitel(*t, index) : QString()), this);
-    setzeTextrolle(kopf, Farbrolle::Keine, true);
-    layout->addWidget(kopf);
-    auto *erklaerung = new QLabel(tr("Holt Wertungsrichter, Chairperson und gemeldete Paare oder Formationen des Wettbewerbs aus der WDSF-Datenbank. Bekannte "
-                                     "Personen, Paare und Teams werden wiedererkannt und ergänzt; niemand wird entfernt oder abgemeldet. Es wird nur "
-                                     "gelesen, nichts an die WDSF gesendet."),
-                                  this);
-    erklaerung->setWordWrap(true);
-    layout->addWidget(erklaerung);
-
     auto *form = new QFormLayout;
     m_nummer = new QLineEdit(this);
     m_nummer->setValidator(new QIntValidator(1, 99999999, this));
@@ -135,7 +118,62 @@ WdsfTurnierDialog::WdsfTurnierDialog(const QString &token, const Veranstaltung &
                                static_cast<int>(t->runden.size())));
         form->addRow(QString(), m_ersetzen);
     }
-    layout->addLayout(form);
+    return form;
+}
+
+void WdsfTurnierDialog::verbindeLader()
+{
+    connect(&m_lader, &WdsfVeranstaltungslader::fortschritt, this, [this](int erledigt, int gesamt) {
+        m_fortschritt->setRange(0, gesamt);
+        m_fortschritt->setValue(erledigt);
+    });
+    connect(&m_lader, &WdsfVeranstaltungslader::fehlgeschlagen, this, [this](const QString &text) {
+        m_laedt = false;
+        m_fortschritt->hide();
+        zeige(text, true);
+        aktualisiere();
+    });
+    connect(&m_lader, &WdsfVeranstaltungslader::datenGeladen, this, [this](const WdsfVeranstaltungsdaten &daten) {
+        m_laedt = false;
+        m_fortschritt->hide();
+        const Turnier *t = turnier();
+        if (daten.wettbewerbe.isEmpty() || !t)
+            return;
+        m_daten = daten.wettbewerbe.first();
+        // Vorschau auf einer Kopie; übernommen wird später in den dann aktuellen Stand.
+        Veranstaltung kopie = m_v;
+        WdsfImportbericht b;
+        Turnier &ziel = kopie.turniere[static_cast<size_t>(t - m_v.turniere.data())];
+        uebernimmWdsf(kopie, ziel, m_daten, auswahl(), b, [this](const QString &land) { return kuerzel(land); },
+                      QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
+        m_vorschau->setPlainText(wdsfUebernahmeText(b, auswahl()));
+        m_geladen = true;
+        const WdsfWettbewerb &w = m_daten.wettbewerb;
+        zeige(tr("Abgerufen: %1, %2 Offizielle, %3 Teilnehmer.").arg(w.name).arg(m_daten.offizielle.size()).arg(m_daten.teilnehmer.size()));
+        aktualisiere();
+    });
+}
+
+WdsfTurnierDialog::WdsfTurnierDialog(const QString &token, const Veranstaltung &v, int turnierId, QWidget *eltern, bool nurOffizielle)
+    : QDialog(eltern), m_v(v), m_turnierId(turnierId), m_lader(m_client)
+{
+    setWindowTitle(nurOffizielle ? tr("WDSF: Offizielle herunterladen") : tr("WDSF: Offizielle und Startliste übernehmen"));
+    richteWdsfEin(m_client, token);
+    auto *layout = new QVBoxLayout(this);
+    const Turnier *t = turnier();
+    const int index = t ? static_cast<int>(t - m_v.turniere.data()) : -1;
+
+    auto *kopf = new QLabel(tr("Turnier: %1").arg(t ? anzeigeTitel(*t, index) : QString()), this);
+    setzeTextrolle(kopf, Farbrolle::Keine, true);
+    layout->addWidget(kopf);
+    auto *erklaerung = new QLabel(tr("Holt Wertungsrichter, Chairperson und gemeldete Paare oder Formationen des Wettbewerbs aus der WDSF-Datenbank. Bekannte "
+                                     "Personen, Paare und Teams werden wiedererkannt und ergänzt; niemand wird entfernt oder abgemeldet. Es wird nur "
+                                     "gelesen, nichts an die WDSF gesendet."),
+                                  this);
+    erklaerung->setWordWrap(true);
+    layout->addWidget(erklaerung);
+
+    layout->addLayout(baueFormular(t, nurOffizielle));
 
     auto *zeile = new QHBoxLayout;
     m_abrufen = new QPushButton(tr("Abrufen und vergleichen"), this);
@@ -179,35 +217,7 @@ WdsfTurnierDialog::WdsfTurnierDialog(const QString &token, const Veranstaltung &
     connect(m_uebernehmen, &QPushButton::clicked, this, &QDialog::accept);
     connect(knoepfe, &QDialogButtonBox::rejected, this, &WdsfTurnierDialog::reject);
 
-    connect(&m_lader, &WdsfVeranstaltungslader::fortschritt, this, [this](int erledigt, int gesamt) {
-        m_fortschritt->setRange(0, gesamt);
-        m_fortschritt->setValue(erledigt);
-    });
-    connect(&m_lader, &WdsfVeranstaltungslader::fehlgeschlagen, this, [this](const QString &text) {
-        m_laedt = false;
-        m_fortschritt->hide();
-        zeige(text, true);
-        aktualisiere();
-    });
-    connect(&m_lader, &WdsfVeranstaltungslader::datenGeladen, this, [this](const WdsfVeranstaltungsdaten &daten) {
-        m_laedt = false;
-        m_fortschritt->hide();
-        const Turnier *t = turnier();
-        if (daten.wettbewerbe.isEmpty() || !t)
-            return;
-        m_daten = daten.wettbewerbe.first();
-        // Vorschau auf einer Kopie; übernommen wird später in den dann aktuellen Stand.
-        Veranstaltung kopie = m_v;
-        WdsfImportbericht b;
-        Turnier &ziel = kopie.turniere[static_cast<size_t>(t - m_v.turniere.data())];
-        uebernimmWdsf(kopie, ziel, m_daten, auswahl(), b, [this](const QString &land) { return kuerzel(land); },
-                      QDateTime::currentDateTime().toString(Qt::ISODate).toStdString());
-        m_vorschau->setPlainText(wdsfUebernahmeText(b, auswahl()));
-        m_geladen = true;
-        const WdsfWettbewerb &w = m_daten.wettbewerb;
-        zeige(tr("Abgerufen: %1, %2 Offizielle, %3 Teilnehmer.").arg(w.name).arg(m_daten.offizielle.size()).arg(m_daten.teilnehmer.size()));
-        aktualisiere();
-    });
+    verbindeLader();
     aktualisiere();
     QMetaObject::invokeMethod(this, &WdsfTurnierDialog::sucheWettbewerbe, Qt::QueuedConnection);
 }
@@ -423,6 +433,27 @@ std::vector<int> WdsfAktualisierenDialog::wdsfTurniere(const Veranstaltung &v)
     return l;
 }
 
+void WdsfAktualisierenDialog::verbindeLader()
+{
+    connect(&m_lader, &WdsfVeranstaltungslader::fortschritt, this, [this](int erledigt, int gesamt) {
+        m_fortschritt->setRange(0, gesamt);
+        m_fortschritt->setValue(erledigt);
+    });
+    connect(&m_lader, &WdsfVeranstaltungslader::fehlgeschlagen, this, [this](const QString &text) {
+        m_laedt = false;
+        m_fortschritt->hide();
+        zeige(text, true);
+        aktualisiere();
+    });
+    connect(&m_lader, &WdsfVeranstaltungslader::datenGeladen, this, [this](const WdsfVeranstaltungsdaten &daten) {
+        m_laedt = false;
+        m_fortschritt->hide();
+        m_daten = daten;
+        m_abgerufen = QTime::currentTime();
+        zeigeVorschau();
+    });
+}
+
 WdsfAktualisierenDialog::WdsfAktualisierenDialog(const QString &token, const Veranstaltung &v, QWidget *eltern)
     : QDialog(eltern), m_v(v), m_lader(m_client)
 {
@@ -493,23 +524,7 @@ WdsfAktualisierenDialog::WdsfAktualisierenDialog(const QString &token, const Ver
     connect(m_abrufen, &QPushButton::clicked, this, &WdsfAktualisierenDialog::rufeAb);
     connect(m_uebernehmen, &QPushButton::clicked, this, &WdsfAktualisierenDialog::uebernimm);
     connect(knoepfe, &QDialogButtonBox::rejected, this, &WdsfAktualisierenDialog::reject);
-    connect(&m_lader, &WdsfVeranstaltungslader::fortschritt, this, [this](int erledigt, int gesamt) {
-        m_fortschritt->setRange(0, gesamt);
-        m_fortschritt->setValue(erledigt);
-    });
-    connect(&m_lader, &WdsfVeranstaltungslader::fehlgeschlagen, this, [this](const QString &text) {
-        m_laedt = false;
-        m_fortschritt->hide();
-        zeige(text, true);
-        aktualisiere();
-    });
-    connect(&m_lader, &WdsfVeranstaltungslader::datenGeladen, this, [this](const WdsfVeranstaltungsdaten &daten) {
-        m_laedt = false;
-        m_fortschritt->hide();
-        m_daten = daten;
-        m_abgerufen = QTime::currentTime();
-        zeigeVorschau();
-    });
+    verbindeLader();
     m_client.laender([this](const WdsfErgebnis<QList<WdsfLand>> &e) {
         for (const WdsfLand &l : e.wert)
             if (const QString k = laenderkennung(l.iso2.toStdString()); !k.isEmpty())

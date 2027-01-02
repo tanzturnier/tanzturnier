@@ -62,9 +62,9 @@ QJsonObject mit(QJsonObject a, const QJsonObject &b)
 
 QJsonObject welche() { return text("Kennung einer Vorlage oder eines Vorschlags (aus video_vorlagen_auflisten) oder „mitgeliefert“ für den Auslieferungszustand", 80); }
 
-const QList<Werkzeug> &werkzeuge()
+QList<Werkzeug> vorlagenwerkzeuge()
 {
-    static const QList<Werkzeug> w = {
+    return {
         {assistent::kStatuswerkzeug, "Stand der Verbindung", "Sagt, ob die Verbindung steht, welche Bereiche der Anwender freigegeben hat und wie viele Vorschläge offen sind.",
          std::nullopt, objekt({})},
         {"video_vorlagen_auflisten", "Videovorlagen auflisten",
@@ -108,6 +108,12 @@ const QList<Werkzeug> &werkzeuge()
                                                 {"text", QJsonObject{{"type", "string"}, {"maxLength", 500}}}},
                                                {"aktion"})}}}},
                 {"vorschlag", "aktionen"})},
+    };
+}
+
+QList<Werkzeug> pruefwerkzeuge()
+{
+    return {
         {"video_pruefen", "Vorlage prüfen",
          "Zeichnet die Einblendungen mit üblichen und langen Namen, mit und ohne Flagge und Logo, und nennt, was auffällt: zu kleine, gekürzte, verdeckte oder kontrastarme Schrift, "
          "Überstand über den Rand, fehlende Bilder. Ersetzt den Blick auf die Vorschau nicht.",
@@ -125,6 +131,12 @@ const QList<Werkzeug> &werkzeuge()
                  {"zeitpunkt", QJsonObject{{"type", "integer"}, {"minimum", 0}, {"maximum", 10000}, {"description", "ms seit Beginn des Auftritts; ohne: fertiges Bild"}}},
                  {"breite", QJsonObject{{"type", "integer"}, {"minimum", 640}, {"maximum", 1280}, {"description", "Bildbreite; Vorgabe 960"}}}},
                 {"vorlage", "einblendung"})},
+    };
+}
+
+QList<Werkzeug> uebrigeWerkzeuge()
+{
+    return {
         {"hilfe_suchen", "In der Anleitung suchen",
          "Sucht in der mitgelieferten Anleitung von Tanzturnier und nennt passende Abschnitte mit Kennung. Bei jeder Frage zur Bedienung zuerst hier suchen, nicht aus dem Gedächtnis "
          "antworten; Bedienwege wörtlich aus der Anleitung nennen. Nur Stichwörter zur Bedienung verwenden, keine Namen von Personen oder Vereinen.",
@@ -172,6 +184,11 @@ const QList<Werkzeug> &werkzeuge()
         {"vorschlag_verwerfen", "Vorschlag verwerfen", "Löscht einen offenen Vorschlag.", Assistentstufe::Vorschlagen,
          objekt({{"vorschlag", text("Kennung des Vorschlags, etwa v3", 20)}}, {"vorschlag"})},
     };
+}
+
+const QList<Werkzeug> &werkzeuge()
+{
+    static const QList<Werkzeug> w = vorlagenwerkzeuge() + pruefwerkzeuge() + uebrigeWerkzeuge();
     return w;
 }
 

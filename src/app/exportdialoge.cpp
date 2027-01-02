@@ -822,6 +822,27 @@ bool HtmlExportDialog::exportiere()
 // ESV-Datei
 // ---------------------------------------------------------------------------
 
+// Weg zur Korrektur: Knöpfe je Ziel (nur, wenn das Hauptfenster die Seite
+// öffnen kann), sonst ein Hinweis, wo korrigiert wird.
+QHBoxLayout *EsvDialog::baueKorrekturzeile()
+{
+    auto *korrekturZeile = new QHBoxLayout;
+    korrekturZeile->setContentsMargins(0, 0, 0, 0);
+    const QStringList knopfTexte{tr("Wertungsrichter bearbeiten …"), tr("Offizielle bearbeiten …"),
+                                 tr("Starter bearbeiten …"), tr("Turnierdaten bearbeiten …")};
+    for (int i = 0; i < knopfTexte.size(); ++i) {
+        auto *k = new QPushButton(knopfTexte[i], this);
+        k->setAutoDefault(false);
+        k->setVisible(false);
+        const auto ziel = static_cast<Korrektur>(i + 1);
+        connect(k, &QPushButton::clicked, this, [this, ziel] { korrigiere(ziel); });
+        korrekturZeile->addWidget(k);
+        m_korrekturKnoepfe << k;
+    }
+    korrekturZeile->addStretch();
+    return korrekturZeile;
+}
+
 EsvDialog::EsvDialog(const Veranstaltung &v, int turnierIndex, Art art, QWidget *eltern)
     : QDialog(eltern), m_v(v), m_turnier(turnierIndex), m_art(art)
 {
@@ -871,23 +892,7 @@ EsvDialog::EsvDialog(const Veranstaltung &v, int turnierIndex, Art art, QWidget 
     connect(m_liste, &QListWidget::itemClicked, this, &EsvDialog::klappe);
     connect(m_liste, &QListWidget::itemActivated, this, &EsvDialog::klappe);
 
-    // Weg zur Korrektur: Knöpfe je Ziel (nur, wenn das Hauptfenster die Seite
-    // öffnen kann), sonst ein Hinweis, wo korrigiert wird.
-    auto *korrekturZeile = new QHBoxLayout;
-    korrekturZeile->setContentsMargins(0, 0, 0, 0);
-    const QStringList knopfTexte{tr("Wertungsrichter bearbeiten …"), tr("Offizielle bearbeiten …"),
-                                 tr("Starter bearbeiten …"), tr("Turnierdaten bearbeiten …")};
-    for (int i = 0; i < knopfTexte.size(); ++i) {
-        auto *k = new QPushButton(knopfTexte[i], this);
-        k->setAutoDefault(false);
-        k->setVisible(false);
-        const auto ziel = static_cast<Korrektur>(i + 1);
-        connect(k, &QPushButton::clicked, this, [this, ziel] { korrigiere(ziel); });
-        korrekturZeile->addWidget(k);
-        m_korrekturKnoepfe << k;
-    }
-    korrekturZeile->addStretch();
-    l->addLayout(korrekturZeile);
+    l->addLayout(baueKorrekturzeile());
     m_korrekturHinweis = new QLabel(this);
     m_korrekturHinweis->setObjectName(QStringLiteral("hinweis"));
     m_korrekturHinweis->setWordWrap(true);

@@ -10,6 +10,7 @@
 #include <QDialog>
 #include <QTime>
 
+class QFormLayout;
 class QCheckBox;
 class QComboBox;
 class QLabel;
@@ -63,6 +64,8 @@ public:
     void reject() override;
 
 private:
+    QFormLayout *baueFormular(const Turnier *t, bool nurOffizielle);
+    void verbindeLader();
     const Turnier *turnier() const;
     void rufeAb();
     void aktualisiere();
@@ -120,6 +123,7 @@ public:
     void reject() override;
 
 private:
+    void verbindeLader();
     void rufeAb();
     void aktualisiere();
     void uebernimm();

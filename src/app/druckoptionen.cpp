@@ -301,6 +301,43 @@ bool LayoutWahl::uebernimm(Veranstaltung &v, bool mitWahl) const
 
 // --- Startnummern ---------------------------------------------------------------
 
+void StartnummernDialog::fuelleTurnierwahl(int turnier)
+{
+    m_turnier->addItem(tr("Alle Turniere der Veranstaltung"), -1);
+    std::set<std::string> tage;
+    for (const Turnier &t : m_v.turniere)
+        tage.insert(nummerntag(m_v, t));
+    if (tage.size() > 1)
+        for (const std::string &tag : tage) {
+            m_turnier->addItem(tr("Alle Turniere am %1").arg(tagFilterText(tag)), -1);
+            m_turnier->setItemData(m_turnier->count() - 1, qs(tag), Qt::UserRole + 1);
+        }
+    for (int i = 0; i < static_cast<int>(m_v.turniere.size()); ++i)
+        m_turnier->addItem(anzeigeTitel(m_v.turniere[static_cast<size_t>(i)], i), i);
+    m_turnier->setCurrentIndex(std::max(0, m_turnier->findData(turnier)));
+}
+
+QHBoxLayout *StartnummernDialog::baueBildzeile()
+{
+    auto *bildZeile = new QHBoxLayout;
+    m_bildWahl = new QPushButton(this);
+    m_bildWahl->setAutoDefault(false);
+    m_bildWahl->setToolTip(tr("Logo oder Banner für die Werbefläche der WDSF-Karten. Es wird ohne Verzerrung eingepasst "
+                              "und mit der Veranstaltung gespeichert."));
+    m_bildWeg = new QPushButton(tr("Entfernen"), this);
+    m_bildWeg->setAutoDefault(false);
+    bildZeile->addWidget(m_bildWahl, 1);
+    bildZeile->addWidget(m_bildWeg);
+    connect(m_bildWahl, &QPushButton::clicked, this, [this] {
+        const QString pfad = QFileDialog::getOpenFileName(this, tr("Bild wählen"), QString(),
+                                                          tr("Bilder (*.png *.jpg *.jpeg)"));
+        if (!pfad.isEmpty() && !setzeWerbebild(pfad))
+            Systemmeldung::warning(this, tr("Werbebild"), tr("Das Bild lässt sich nicht lesen."));
+    });
+    connect(m_bildWeg, &QPushButton::clicked, this, [this] { setzeWerbebild({}); });
+    return bildZeile;
+}
+
 StartnummernDialog::StartnummernDialog(const Veranstaltung &v, int turnier, QWidget *eltern)
     : QDialog(eltern)
     , m_v(v)
@@ -308,22 +345,11 @@ StartnummernDialog::StartnummernDialog(const Veranstaltung &v, int turnier, QWid
     setWindowTitle(tr("Startnummern drucken"));
     auto *form = new QFormLayout;
     m_turnier = new QComboBox(this);
-    m_turnier->addItem(tr("Alle Turniere der Veranstaltung"), -1);
-    std::set<std::string> tage;
-    for (const Turnier &t : v.turniere)
-        tage.insert(nummerntag(v, t));
-    if (tage.size() > 1)
-        for (const std::string &tag : tage) {
-            m_turnier->addItem(tr("Alle Turniere am %1").arg(tagFilterText(tag)), -1);
-            m_turnier->setItemData(m_turnier->count() - 1, qs(tag), Qt::UserRole + 1);
-        }
+    fuelleTurnierwahl(turnier);
     int hoechste = 1;
     for (const Turnier &t : v.turniere)
         for (const Meldung &m : t.meldungen)
             hoechste = std::max(hoechste, m.startnummer);
-    for (int i = 0; i < static_cast<int>(v.turniere.size()); ++i)
-        m_turnier->addItem(anzeigeTitel(v.turniere[static_cast<size_t>(i)], i), i);
-    m_turnier->setCurrentIndex(std::max(0, m_turnier->findData(turnier)));
     form->addRow(tr("Für"), m_turnier);
     m_auswahl = new QComboBox(this);
     m_auswahl->addItems({tr("Alle Startnummern"), tr("Nur anwesende Paare"), tr("Nummernbereich"),
@@ -362,23 +388,7 @@ StartnummernDialog::StartnummernDialog(const Veranstaltung &v, int turnier, QWid
     form->addRow(tr("Fußzeile"), m_fuss);
     if (const LayoutBild *b = findeLayoutBild(v.layoutBilder, v.startnummernWerbebild))
         m_werbebild = *b;
-    auto *bildZeile = new QHBoxLayout;
-    m_bildWahl = new QPushButton(this);
-    m_bildWahl->setAutoDefault(false);
-    m_bildWahl->setToolTip(tr("Logo oder Banner für die Werbefläche der WDSF-Karten. Es wird ohne Verzerrung eingepasst "
-                              "und mit der Veranstaltung gespeichert."));
-    m_bildWeg = new QPushButton(tr("Entfernen"), this);
-    m_bildWeg->setAutoDefault(false);
-    bildZeile->addWidget(m_bildWahl, 1);
-    bildZeile->addWidget(m_bildWeg);
-    form->addRow(tr("Werbebild"), bildZeile);
-    connect(m_bildWahl, &QPushButton::clicked, this, [this] {
-        const QString pfad = QFileDialog::getOpenFileName(this, tr("Bild wählen"), QString(),
-                                                          tr("Bilder (*.png *.jpg *.jpeg)"));
-        if (!pfad.isEmpty() && !setzeWerbebild(pfad))
-            Systemmeldung::warning(this, tr("Werbebild"), tr("Das Bild lässt sich nicht lesen."));
-    });
-    connect(m_bildWeg, &QPushButton::clicked, this, [this] { setzeWerbebild({}); });
+    form->addRow(tr("Werbebild"), baueBildzeile());
     m_sprache = druckSpracheAuswahl(this);
     form->addRow(tr("Sprache"), m_sprache);
     m_info = new QLabel(this);
@@ -525,6 +535,51 @@ void StartnummernDialog::aktualisiere()
 
 // --- Urkunden -------------------------------------------------------------------
 
+QHBoxLayout *UrkundenDialog::baueMasse()
+{
+    auto *masse = new QHBoxLayout;
+    m_oben = new QDoubleSpinBox(this);
+    m_links = new QDoubleSpinBox(this);
+    m_rechts = new QDoubleSpinBox(this);
+    for (QDoubleSpinBox *s : {m_oben, m_links, m_rechts}) {
+        s->setRange(0, 250);
+        s->setDecimals(0);
+        s->setSuffix(tr(" mm"));
+    }
+    m_oben->setValue(m_v.urkunden.obenMm);
+    m_links->setValue(m_v.urkunden.linksMm);
+    m_rechts->setValue(m_v.urkunden.rechtsMm);
+    masse->addWidget(new QLabel(tr("oben"), this));
+    masse->addWidget(m_oben);
+    masse->addWidget(new QLabel(tr("links"), this));
+    masse->addWidget(m_links);
+    masse->addWidget(new QLabel(tr("rechts"), this));
+    masse->addWidget(m_rechts);
+    return masse;
+}
+
+QHBoxLayout *UrkundenDialog::baueBildzeile()
+{
+    auto *bildZeile = new QHBoxLayout;
+    m_bild = new QLineEdit(qs(m_v.urkunden.bildPfad), this);
+    m_bild->setPlaceholderText(tr("kein Hintergrundbild"));
+    auto *waehlen = new QPushButton(tr("Wählen …"), this);
+    auto *weg = new QPushButton(tr("Entfernen"), this);
+    for (QPushButton *b : {waehlen, weg})
+        b->setAutoDefault(false);
+    bildZeile->addWidget(m_bild, 1);
+    bildZeile->addWidget(waehlen);
+    bildZeile->addWidget(weg);
+    connect(waehlen, &QPushButton::clicked, this, [this] {
+        const QString pfad = QFileDialog::getOpenFileName(this, tr("Hintergrundbild wählen"), QString(),
+                                                          tr("Bilder (*.png *.jpg *.jpeg)"));
+        if (!pfad.isEmpty())
+            m_bild->setText(pfad);
+    });
+    connect(weg, &QPushButton::clicked, m_bild, &QLineEdit::clear);
+    return bildZeile;
+}
+
 UrkundenDialog::UrkundenDialog(const Veranstaltung &v, int turnier, QWidget *eltern, int kombination)
     : QDialog(eltern)
     , m_v(v)
@@ -575,36 +630,8 @@ UrkundenDialog::UrkundenDialog(const Veranstaltung &v, int turnier, QWidget *elt
     art->addWidget(m_komplett);
     art->addWidget(m_vordruck);
     form->addRow(tr("Druck"), art);
-    auto *masse = new QHBoxLayout;
-    m_oben = new QDoubleSpinBox(this);
-    m_links = new QDoubleSpinBox(this);
-    m_rechts = new QDoubleSpinBox(this);
-    for (QDoubleSpinBox *s : {m_oben, m_links, m_rechts}) {
-        s->setRange(0, 250);
-        s->setDecimals(0);
-        s->setSuffix(tr(" mm"));
-    }
-    m_oben->setValue(v.urkunden.obenMm);
-    m_links->setValue(v.urkunden.linksMm);
-    m_rechts->setValue(v.urkunden.rechtsMm);
-    masse->addWidget(new QLabel(tr("oben"), this));
-    masse->addWidget(m_oben);
-    masse->addWidget(new QLabel(tr("links"), this));
-    masse->addWidget(m_links);
-    masse->addWidget(new QLabel(tr("rechts"), this));
-    masse->addWidget(m_rechts);
-    form->addRow(tr("Vordruck"), masse);
-    auto *bildZeile = new QHBoxLayout;
-    m_bild = new QLineEdit(qs(v.urkunden.bildPfad), this);
-    m_bild->setPlaceholderText(tr("kein Hintergrundbild"));
-    auto *waehlen = new QPushButton(tr("Wählen …"), this);
-    auto *weg = new QPushButton(tr("Entfernen"), this);
-    for (QPushButton *b : {waehlen, weg})
-        b->setAutoDefault(false);
-    bildZeile->addWidget(m_bild, 1);
-    bildZeile->addWidget(waehlen);
-    bildZeile->addWidget(weg);
-    form->addRow(tr("Hintergrund"), bildZeile);
+    form->addRow(tr("Vordruck"), baueMasse());
+    form->addRow(tr("Hintergrund"), baueBildzeile());
     m_sprache = druckSpracheAuswahl(this);
     form->addRow(tr("Sprache"), m_sprache);
     m_info = new QLabel(this);
@@ -618,13 +645,6 @@ UrkundenDialog::UrkundenDialog(const Veranstaltung &v, int turnier, QWidget *elt
     l->addLayout(form);
     l->addWidget(m_info);
     l->addWidget(knoepfe);
-    connect(waehlen, &QPushButton::clicked, this, [this] {
-        const QString pfad = QFileDialog::getOpenFileName(this, tr("Hintergrundbild wählen"), QString(),
-                                                          tr("Bilder (*.png *.jpg *.jpeg)"));
-        if (!pfad.isEmpty())
-            m_bild->setText(pfad);
-    });
-    connect(weg, &QPushButton::clicked, m_bild, &QLineEdit::clear);
     connect(m_auswahl, &QComboBox::currentIndexChanged, this, &UrkundenDialog::aktualisiere);
     for (QSpinBox *s : {m_von, m_bis, m_nr})
         connect(s, &QSpinBox::valueChanged, this, &UrkundenDialog::aktualisiere);

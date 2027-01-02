@@ -111,6 +111,7 @@ protected:
     bool eventFilter(QObject *o, QEvent *e) override;
 
 private:
+    void nimmGewaehlteZurueck();
     void meldeAenderung(const StartgeldStarter &s);
     void zeigeAnteile(const StartgeldStarter &s);
     void fuelleZahlungen(const std::vector<const Zahlung *> &liste);

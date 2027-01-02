@@ -29,37 +29,8 @@
 
 namespace tz {
 
-AufstellungsDialog::AufstellungsDialog(const Veranstaltung &v, int turnierId, int runde, QWidget *eltern)
-    : QDialog(eltern), m_v(v), m_turnier(-1), m_runde(runde), m_aktuell(runde)
+QHBoxLayout *AufstellungsDialog::baueTeams()
 {
-    for (std::size_t i = 0; i < m_v.turniere.size(); ++i)
-        if (m_v.turniere[i].id == turnierId)
-            m_turnier = static_cast<int>(i);
-    setWindowTitle(tr("Aufstellungen"));
-    auto *l = new QVBoxLayout(this);
-    auto *was = new QLabel(tr("Angekreuzt ist, wer in dieser Runde tanzt. Spätere Runden übernehmen die Aufstellung, bis sie geändert wird."), this);
-    if (turnier() && hatErsatz(*turnier(), regelnDesTurniers(m_v, *turnier())))
-        was->setText(was->text() + QLatin1Char('\n')
-                     + tr("Den Ersatz melden Sie einmal, in der ersten Runde des Teams. Danach lassen sich nur diese Personen einwechseln."));
-    was->setWordWrap(true);
-    l->addWidget(was);
-    if (m_turnier >= 0 && m_v.turniere[static_cast<std::size_t>(m_turnier)].runden.size() > 1) {
-        const Turnier &t = m_v.turniere[static_cast<std::size_t>(m_turnier)];
-        auto *zeile = new QFormLayout;
-        m_rundenwahl = new QComboBox(this);
-        for (int i = 0; i < static_cast<int>(t.runden.size()); ++i)
-            m_rundenwahl->addItem(anzeigeRunde(m_v, t, i));
-        m_rundenwahl->setCurrentIndex(m_runde);
-        m_rundenwahl->setToolTip(tr("Eine frühere Runde berichtigen. Die Runden danach behalten ihre Aufstellung."));
-        zeile->addRow(tr("Runde"), m_rundenwahl);
-        l->addLayout(zeile);
-        connect(m_rundenwahl, &QComboBox::currentIndexChanged, this, [this](int i) {
-            m_runde = i;
-            m_vorschau.clear();
-            m_esvMeldung->hide();
-            zeigeRunde();
-        });
-    }
     auto *z = new QHBoxLayout;
     m_teams = new QListWidget(this);
     m_teams->setAccessibleName(tr("Teams"));
@@ -99,10 +70,11 @@ AufstellungsDialog::AufstellungsDialog(const Veranstaltung &v, int turnierId, in
     m_alle = knopf(tr("Alle ankreuzen"), [this] { kreuzeAlleAn(); });
     rechts->addLayout(leiste);
     z->addLayout(rechts, 2);
-    l->addLayout(z, 1);
-    m_befund = new QLabel(this);
-    m_befund->setWordWrap(true);
-    l->addWidget(m_befund);
+    return z;
+}
+
+void AufstellungsDialog::baueEsv()
+{
     m_esv = new QGroupBox(tr("Digitale Startaufstellung (ESV)"), this);
     auto *e = new QVBoxLayout(m_esv);
     m_esvStand = new QLabel(m_esv);
@@ -136,6 +108,44 @@ AufstellungsDialog::AufstellungsDialog(const Veranstaltung &v, int turnierId, in
     m_esvMeldung->setTextFormat(Qt::PlainText);
     e->addWidget(m_esvMeldung);
     m_esvMeldung->hide();
+}
+
+AufstellungsDialog::AufstellungsDialog(const Veranstaltung &v, int turnierId, int runde, QWidget *eltern)
+    : QDialog(eltern), m_v(v), m_turnier(-1), m_runde(runde), m_aktuell(runde)
+{
+    for (std::size_t i = 0; i < m_v.turniere.size(); ++i)
+        if (m_v.turniere[i].id == turnierId)
+            m_turnier = static_cast<int>(i);
+    setWindowTitle(tr("Aufstellungen"));
+    auto *l = new QVBoxLayout(this);
+    auto *was = new QLabel(tr("Angekreuzt ist, wer in dieser Runde tanzt. Spätere Runden übernehmen die Aufstellung, bis sie geändert wird."), this);
+    if (turnier() && hatErsatz(*turnier(), regelnDesTurniers(m_v, *turnier())))
+        was->setText(was->text() + QLatin1Char('\n')
+                     + tr("Den Ersatz melden Sie einmal, in der ersten Runde des Teams. Danach lassen sich nur diese Personen einwechseln."));
+    was->setWordWrap(true);
+    l->addWidget(was);
+    if (m_turnier >= 0 && m_v.turniere[static_cast<std::size_t>(m_turnier)].runden.size() > 1) {
+        const Turnier &t = m_v.turniere[static_cast<std::size_t>(m_turnier)];
+        auto *zeile = new QFormLayout;
+        m_rundenwahl = new QComboBox(this);
+        for (int i = 0; i < static_cast<int>(t.runden.size()); ++i)
+            m_rundenwahl->addItem(anzeigeRunde(m_v, t, i));
+        m_rundenwahl->setCurrentIndex(m_runde);
+        m_rundenwahl->setToolTip(tr("Eine frühere Runde berichtigen. Die Runden danach behalten ihre Aufstellung."));
+        zeile->addRow(tr("Runde"), m_rundenwahl);
+        l->addLayout(zeile);
+        connect(m_rundenwahl, &QComboBox::currentIndexChanged, this, [this](int i) {
+            m_runde = i;
+            m_vorschau.clear();
+            m_esvMeldung->hide();
+            zeigeRunde();
+        });
+    }
+    l->addLayout(baueTeams(), 1);
+    m_befund = new QLabel(this);
+    m_befund->setWordWrap(true);
+    l->addWidget(m_befund);
+    baueEsv();
     l->addWidget(m_esv);
     m_esv->setVisible(turnier() && hatDigitaleAufstellung(m_v, *turnier(), true));
     auto *k = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);

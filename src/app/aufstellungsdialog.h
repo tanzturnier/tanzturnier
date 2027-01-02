@@ -19,6 +19,7 @@
 #include <QDialog>
 #include <QHash>
 
+class QHBoxLayout;
 class QComboBox;
 class QGroupBox;
 class QLabel;
@@ -82,6 +83,8 @@ public:
     bool laeuft() const { return m_laeuft; }
 
 private:
+    QHBoxLayout *baueTeams();
+    void baueEsv();
     void zeigeRunde();
     void zeigeTeam();
     void uebernimm(QTableWidgetItem *was = nullptr);

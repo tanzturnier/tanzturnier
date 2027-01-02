@@ -149,6 +149,21 @@ Zahlung neueZahlung(int starterId, Cent betrag, Zahlart art, const Kasse &k, con
 
 // --- Bereich im Paar-Dialog ------------------------------------------------------
 
+void StartgeldBereich::nimmGewaehlteZurueck()
+{
+    const QTableWidgetItem *i = m_tabelle->currentRow() >= 0 ? m_tabelle->item(m_tabelle->currentRow(), 0) : nullptr;
+    QString f;
+    if (!i)
+        melde(tr("Bitte zuerst die zurückzunehmende Buchung wählen."));
+    else {
+        const std::string kennung = i->data(Qt::UserRole).toString().toStdString();
+        const Cent rest = nochRuecknehmbar(m_v, kennung);
+        const Zahlung *o = findeZahlung(m_v, kennung);
+        if (const auto wahl = frageRuecknahme(rest, o ? o->art : Zahlart::Bar); wahl && !nimmZurueck(kennung, &f, wahl->betrag, wahl->grund, wahl->art))
+            melde(f);
+    }
+}
+
 StartgeldBereich::StartgeldBereich(const Veranstaltung &v, int starterId, QWidget *eltern)
     : QGroupBox(tr("Startgeld"), eltern)
     , m_v(v)
@@ -215,19 +230,7 @@ StartgeldBereich::StartgeldBereich(const Veranstaltung &v, int starterId, QWidge
     // Eingabetaste im Betragsfeld bucht und geht NICHT an den Dialog weiter
     // (dort wäre sie „Speichern und Startnummer drucken“).
     m_betrag->installEventFilter(this);
-    connect(m_zurueck, &QPushButton::clicked, this, [this] {
-        const QTableWidgetItem *i = m_tabelle->currentRow() >= 0 ? m_tabelle->item(m_tabelle->currentRow(), 0) : nullptr;
-        QString f;
-        if (!i)
-            melde(tr("Bitte zuerst die zurückzunehmende Buchung wählen."));
-        else {
-            const std::string kennung = i->data(Qt::UserRole).toString().toStdString();
-            const Cent rest = nochRuecknehmbar(m_v, kennung);
-            const Zahlung *o = findeZahlung(m_v, kennung);
-            if (const auto wahl = frageRuecknahme(rest, o ? o->art : Zahlart::Bar); wahl && !nimmZurueck(kennung, &f, wahl->betrag, wahl->grund, wahl->art))
-                melde(f);
-        }
-    });
+    connect(m_zurueck, &QPushButton::clicked, this, &StartgeldBereich::nimmGewaehlteZurueck);
     connect(m_quittung, &QPushButton::clicked, this, [this] {
         QString f;
         if (!zeigeQuittung(&f))
