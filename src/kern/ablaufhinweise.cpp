@@ -62,6 +62,35 @@ bool nochNichtGestartet(const Turnier &t)
            && !turnierHatBegonnen(t);
 }
 
+// Zwei Turniere am selben Tag in derselben Startgruppe und Turnierart.
+bool gleicheReihe(const Turnier &t, const Turnier &u)
+{
+    return u.id != t.id && u.startgruppe == t.startgruppe && u.turnierart == t.turnierart
+           && u.datum.size() >= 10 && t.datum.size() >= 10 && u.datum.compare(0, 10, t.datum, 0, 10) == 0;
+}
+
+std::string sonderstartName(Sonderstart s)
+{
+    return s == Sonderstart::Aufsteiger ? "Aufsteiger" : satz("mittanzender Sieger");
+}
+
+// Meldung `m` in `t` gegen die Meldung `o` desselben Paars in `u`.
+void dazuSonderstart(std::vector<std::string> &h, const Turnier &t, const Meldung &m, const Turnier &u, const Meldung &o)
+{
+    const int rt = klassenrang(t.startklasse), ru = klassenrang(u.startklasse);
+    if (rt < 0 || ru < 0 || rt == ru)
+        return;
+    const bool hier = m.sonderstart != Sonderstart::Keine, dort = o.sonderstart != Sonderstart::Keine;
+    if (hier && !dort && ru < rt && nochNichtGestartet(u))
+        h.push_back(satz("Nr. %1 startet hier als %2 und steht noch im Turnier der niedrigeren Klasse %3 (Nr. %4): dort "
+                         "aus dem Turnier nehmen (TSO F I 6.6).",
+                         std::to_string(m.startnummer), sonderstartName(m.sonderstart), u.startklasse, std::to_string(o.startnummer)));
+    if (dort && !hier && rt < ru && nochNichtGestartet(t))
+        h.push_back(satz(
+            "Nr. %1 ist im Turnier der höheren Klasse %2 als %3 gemeldet: hier aus dem Turnier nehmen (TSO F I 6.6).",
+            std::to_string(m.startnummer), u.startklasse, sonderstartName(o.sonderstart)));
+}
+
 // F I 6.6, C 16.3.4: Ein Paar, das in einem Turnier als mittanzender Sieger
 // oder Aufsteiger startet, steht am selben Tag in derselben Startgruppe und Turnierart
 // nicht mehr in einem noch nicht begonnenen Turnier der niedrigeren Klasse. Nur Hinweis:
@@ -69,36 +98,12 @@ bool nochNichtGestartet(const Turnier &t)
 std::vector<std::string> sonderstartDoppelmeldungen(const Veranstaltung &v, const Turnier &t)
 {
     std::vector<std::string> h;
-    auto gleicheReihe = [&](const Turnier &u) {
-        return u.id != t.id && u.startgruppe == t.startgruppe && u.turnierart == t.turnierart
-               && u.datum.size() >= 10 && t.datum.size() >= 10 && u.datum.compare(0, 10, t.datum, 0, 10) == 0;
-    };
-    auto nr = [](const Meldung &m) { return std::to_string(m.startnummer); };
     for (const Meldung &m : t.meldungen) {
         if (!startet(m))
             continue;
-        for (const Turnier &u : v.turniere) {
-            if (!gleicheReihe(u))
-                continue;
-            const Meldung *o = meldungVon(u, m.starterId);
-            if (!o || !startet(*o))
-                continue;
-            const int rt = klassenrang(t.startklasse), ru = klassenrang(u.startklasse);
-            if (rt < 0 || ru < 0 || rt == ru)
-                continue;
-            if (m.sonderstart != Sonderstart::Keine && o->sonderstart == Sonderstart::Keine && ru < rt
-                && nochNichtGestartet(u))
-                h.push_back(satz("Nr. %1 startet hier als %2 und steht noch im Turnier der niedrigeren Klasse %3 (Nr. %4): dort "
-                                 "aus dem Turnier nehmen (TSO F I 6.6).",
-                                 nr(m), (m.sonderstart == Sonderstart::Aufsteiger ? "Aufsteiger" : satz("mittanzender Sieger")),
-                                 u.startklasse, nr(*o)));
-            if (o->sonderstart != Sonderstart::Keine && m.sonderstart == Sonderstart::Keine && rt < ru
-                && nochNichtGestartet(t))
-                h.push_back(satz(
-                    "Nr. %1 ist im Turnier der höheren Klasse %2 als %3 gemeldet: hier aus dem Turnier nehmen (TSO F I 6.6).",
-                    nr(m), u.startklasse,
-                    (o->sonderstart == Sonderstart::Aufsteiger ? "Aufsteiger" : satz("mittanzender Sieger"))));
-        }
+        for (const Turnier &u : v.turniere)
+            if (const Meldung *o = gleicheReihe(t, u) ? meldungVon(u, m.starterId) : nullptr; o && startet(*o))
+                dazuSonderstart(h, t, m, u, *o);
     }
     return h;
 }
