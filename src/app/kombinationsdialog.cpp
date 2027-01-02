@@ -57,6 +57,19 @@ KombinationsDialog::KombinationsDialog(Kontext &k, QWidget *eltern)
     was->setWordWrap(true);
     l->addWidget(was);
 
+    baueNeu(l);
+    baueErgebnis(l);
+    const QPushButton *zu = baueKnoepfe(l);
+    for (QPushButton *b : findChildren<QPushButton *>())
+        b->setAutoDefault(false); // Eingabe im Titel soll nichts auslösen
+
+    verbinde(zu);
+    fuelleAuswahl();
+    fuelleListe(0);
+}
+
+void KombinationsDialog::baueNeu(QVBoxLayout *l)
+{
     auto *neu = new QGroupBox(tr("Neue Kombination"), this);
     auto *form = new QFormLayout(neu);
     m_vorschlag = new QComboBox(neu);
@@ -77,7 +90,10 @@ KombinationsDialog::KombinationsDialog(Kontext &k, QWidget *eltern)
     form->addRow(QString(), zeile);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     l->addWidget(neu);
+}
 
+void KombinationsDialog::baueErgebnis(QVBoxLayout *l)
+{
     auto *mitte = new QHBoxLayout;
     auto *links = new QVBoxLayout;
     m_liste = new QListWidget(this);
@@ -114,7 +130,10 @@ KombinationsDialog::KombinationsDialog(Kontext &k, QWidget *eltern)
     rechts->addWidget(m_stand);
     mitte->addLayout(rechts, 1);
     l->addLayout(mitte, 1);
+}
 
+QPushButton *KombinationsDialog::baueKnoepfe(QVBoxLayout *l)
+{
     auto *unten = new QHBoxLayout;
     m_drucken = knopf(tr("Liste drucken …"), this);
     m_siegerehrung = knopf(tr("Siegerehrungsliste …"), this);
@@ -125,9 +144,11 @@ KombinationsDialog::KombinationsDialog(Kontext &k, QWidget *eltern)
     unten->addStretch();
     unten->addWidget(zu);
     l->addLayout(unten);
-    for (QPushButton *b : findChildren<QPushButton *>())
-        b->setAutoDefault(false); // Eingabe im Titel soll nichts auslösen
+    return zu;
+}
 
+void KombinationsDialog::verbinde(const QPushButton *zu)
+{
     connect(m_vorschlag, &QComboBox::activated, this, [this] {
         const QPoint p = m_vorschlag->currentData().toPoint();
         m_standard->setCurrentIndex(m_standard->findData(p.x()));
@@ -158,9 +179,6 @@ KombinationsDialog::KombinationsDialog(Kontext &k, QWidget *eltern)
     connect(m_siegerehrung, &QPushButton::clicked, this, [this] { druckeListe(true); });
     connect(m_urkunden, &QPushButton::clicked, this, &KombinationsDialog::druckeUrkunden);
     connect(zu, &QPushButton::clicked, this, &QDialog::accept);
-
-    fuelleAuswahl();
-    fuelleListe(0);
 }
 
 int KombinationsDialog::gewaehlt() const

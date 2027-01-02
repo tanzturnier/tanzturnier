@@ -19,6 +19,8 @@ class QPrintPreviewWidget;
 class QLabel;
 class QAction;
 class QShortcut;
+class QToolBar;
+class QVBoxLayout;
 
 namespace tz {
 
@@ -46,6 +48,10 @@ public:
     bool druckenVorgewaehlt() const; // die Eingabetaste druckt
 
 private:
+    void stelleBlattEin();
+    void baueLeiste(QToolBar *leiste, Vorschauweg weg);
+    void baueLage(QToolBar *leiste);
+    void zeigeWarnungen(QVBoxLayout *layout);
     void drucken();
     void alsPdf();
     void aktualisiereSeite();

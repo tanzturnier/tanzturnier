@@ -19,6 +19,7 @@ class QDateTimeEdit;
 class QLabel;
 class QLineEdit;
 class QListWidget;
+class QVBoxLayout;
 
 namespace tz {
 
@@ -53,6 +54,10 @@ private:
         QCheckBox *endet;
         QDateTimeEdit *bis;
     };
+    void baueAdressen(const Veranstaltung &v, const QString &adresse, QVBoxLayout *layout);
+    static Zeile baueZeile(int z, const Zeitplanhinweis &h, const Veranstaltung &v, QWidget *texte);
+    void baueHinweise(const Veranstaltung &v, QVBoxLayout *layout);
+    void baueBilder(const Veranstaltung &v, const Anzeigebilder &bilder, QVBoxLayout *layout);
     QStringList waehleBilder(bool mehrere);
     void pruefe();
 

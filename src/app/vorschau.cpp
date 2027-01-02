@@ -70,6 +70,26 @@ Vorschau::Vorschau(const QList<Dokument> &dokumente, const QString &vorschlag, c
     m_drucker = new QPrinter(QPrinter::HighResolution);
     stelleDruckerEin(*m_drucker);
     m_drucker->setDocName(QFileInfo(vorschlag).completeBaseName());
+    stelleBlattEin();
+
+    auto *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    auto *leiste = new QToolBar(this);
+    leiste->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    m_widget = new QPrintPreviewWidget(m_drucker, this);
+    connect(m_widget, &QPrintPreviewWidget::paintRequested, this, [this](QPrinter *p) { drucke(m_dok, *p); });
+    connect(m_widget, &QPrintPreviewWidget::previewChanged, this, &Vorschau::aktualisiereSeite);
+
+    baueLeiste(leiste, weg);
+    layout->addWidget(leiste);
+    zeigeWarnungen(layout);
+    layout->addWidget(m_widget, 1);
+    resize(m_quer ? 1150 : 900, 960);
+    m_widget->fitToWidth();
+}
+
+void Vorschau::stelleBlattEin()
+{
     // Layout mit eigener Blattgröße (Designer): das Blatt muss vor der Vorschau stehen, während des
     // Zeichnens nimmt der Vorschaudrucker kein neues Seitenlayout mehr an.
     if (!m_dok.isEmpty() && m_dok.front().seiteBreiteMm > 0 && m_dok.front().seiteHoeheMm > 0) {
@@ -82,15 +102,10 @@ Vorschau::Vorschau(const QList<Dokument> &dokumente, const QString &vorschlag, c
         m_drucker->setPageOrientation(quer ? QPageLayout::Landscape : QPageLayout::Portrait);
         m_drucker->setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout::Millimeter);
     }
+}
 
-    auto *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    auto *leiste = new QToolBar(this);
-    leiste->setToolButtonStyle(Qt::ToolButtonTextOnly);
-    m_widget = new QPrintPreviewWidget(m_drucker, this);
-    connect(m_widget, &QPrintPreviewWidget::paintRequested, this, [this](QPrinter *p) { drucke(m_dok, *p); });
-    connect(m_widget, &QPrintPreviewWidget::previewChanged, this, &Vorschau::aktualisiereSeite);
-
+void Vorschau::baueLeiste(QToolBar *leiste, Vorschauweg weg)
+{
     leiste->addAction(tr("◀"), this, [this] {
         m_widget->setCurrentPage(m_widget->currentPage() - 1);
         aktualisiereSeite();
@@ -109,23 +124,7 @@ Vorschau::Vorschau(const QList<Dokument> &dokumente, const QString &vorschlag, c
     leiste->addAction(tr("Ganze Seite"), m_widget, &QPrintPreviewWidget::fitInView);
     leiste->addAction(tr("Seitenbreite"), m_widget, &QPrintPreviewWidget::fitToWidth);
     leiste->addSeparator();
-    auto *gruppe = new QActionGroup(this);
-    m_hoch = leiste->addAction(tr("A4 hoch"), this, [this] { setzeQuer(false); });
-    m_querAktion = leiste->addAction(tr("A4 quer"), this, [this] { setzeQuer(true); });
-    for (QAction *a : {m_hoch, m_querAktion}) {
-        a->setCheckable(true);
-        gruppe->addAction(a);
-    }
-    (m_quer ? m_querAktion : m_hoch)->setChecked(true);
-    // Layouts mit eigener Blattgröße (Designer): Größe und Lage kommen aus dem Layout.
-    const bool eigeneGroesse = !m_dok.isEmpty() && std::all_of(m_dok.cbegin(), m_dok.cend(), [](const Dokument &d) {
-        return d.seiteBreiteMm > 0 && d.seiteHoeheMm > 0;
-    });
-    if (eigeneGroesse)
-        for (QAction *a : {m_hoch, m_querAktion}) {
-            a->setEnabled(false);
-            a->setToolTip(tr("Blattgröße und Lage stehen im Layout"));
-        }
+    baueLage(leiste);
     leiste->addSeparator();
     QAction *druck = leiste->addAction(tr("Drucken …"), QKeySequence(QKeySequence::Print), this, &Vorschau::drucken);
     if (weg == Vorschauweg::Drucken) {
@@ -143,7 +142,32 @@ Vorschau::Vorschau(const QList<Dokument> &dokumente, const QString &vorschlag, c
     abstand->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     leiste->addWidget(abstand);
     leiste->addAction(tr("Schließen"), this, &QDialog::reject);
-    layout->addWidget(leiste);
+}
+
+// Hoch oder quer.
+void Vorschau::baueLage(QToolBar *leiste)
+{
+    auto *gruppe = new QActionGroup(this);
+    m_hoch = leiste->addAction(tr("A4 hoch"), this, [this] { setzeQuer(false); });
+    m_querAktion = leiste->addAction(tr("A4 quer"), this, [this] { setzeQuer(true); });
+    for (QAction *a : {m_hoch, m_querAktion}) {
+        a->setCheckable(true);
+        gruppe->addAction(a);
+    }
+    (m_quer ? m_querAktion : m_hoch)->setChecked(true);
+    // Layouts mit eigener Blattgröße (Designer): Größe und Lage kommen aus dem Layout.
+    const bool eigeneGroesse = !m_dok.isEmpty() && std::all_of(m_dok.cbegin(), m_dok.cend(), [](const Dokument &d) {
+        return d.seiteBreiteMm > 0 && d.seiteHoeheMm > 0;
+    });
+    if (eigeneGroesse)
+        for (QAction *a : {m_hoch, m_querAktion}) {
+            a->setEnabled(false);
+            a->setToolTip(tr("Blattgröße und Lage stehen im Layout"));
+        }
+}
+
+void Vorschau::zeigeWarnungen(QVBoxLayout *layout)
+{
     QStringList warnungen;
     for (const Dokument &d : m_dok)
         if (!d.warnung.isEmpty() && !warnungen.contains(kernText(d.warnung)))
@@ -156,9 +180,6 @@ Vorschau::Vorschau(const QList<Dokument> &dokumente, const QString &vorschlag, c
         warnung->setContentsMargins(12, 8, 12, 8);
         layout->addWidget(warnung);
     }
-    layout->addWidget(m_widget, 1);
-    resize(m_quer ? 1150 : 900, 960);
-    m_widget->fitToWidth();
 }
 
 Vorschau::~Vorschau()

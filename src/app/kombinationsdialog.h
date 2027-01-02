@@ -14,6 +14,7 @@ class QLineEdit;
 class QListWidget;
 class QPushButton;
 class QTableWidget;
+class QVBoxLayout;
 
 namespace tz {
 
@@ -40,6 +41,10 @@ public:
     QPushButton *urkunden() const { return m_urkunden; }
 
 private:
+    void baueNeu(QVBoxLayout *l);
+    void baueErgebnis(QVBoxLayout *l);
+    QPushButton *baueKnoepfe(QVBoxLayout *l); // liefert „Schließen“
+    void verbinde(const QPushButton *zu);
     void fuelleListe(int auswahl);
     void fuelleAuswahl();
     void zeige();

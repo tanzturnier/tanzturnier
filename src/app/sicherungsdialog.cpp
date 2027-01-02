@@ -63,6 +63,22 @@ SicherungsDialog::SicherungsDialog(Sicherungsdienst *dienst, std::function<const
     m_meldung->setWordWrap(true);
     lay->addWidget(m_meldung);
 
+    baueKnoepfe(lay);
+    verbindeEinstellungen(baueEinstellungen(lay));
+
+    // Beschriftung ausdrücklich deutsch (wie in den übrigen Dialogen), auch wenn
+    // die Qt-Übersetzung einmal fehlt.
+    auto *box = new QDialogButtonBox;
+    box->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
+    connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    lay->addWidget(box);
+
+    connect(m_dienst, &Sicherungsdienst::gesichert, this, [this] { aktualisiere(); });
+    aktualisiere();
+}
+
+void SicherungsDialog::baueKnoepfe(QVBoxLayout *lay)
+{
     auto *knoepfe = new QHBoxLayout;
     m_jetzt = new QPushButton(tr("Jetzt sichern"));
     m_wiederherstellen = new QPushButton(tr("Wiederherstellen …"));
@@ -85,7 +101,10 @@ SicherungsDialog::SicherungsDialog(Sicherungsdienst *dienst, std::function<const
             QDesktopServices::openUrl(QUrl::fromLocalFile(o));
     });
     connect(m_liste, &QTreeWidget::itemSelectionChanged, this, &SicherungsDialog::auswahlGeaendert);
+}
 
+QPushButton *SicherungsDialog::baueEinstellungen(QVBoxLayout *lay)
+{
     // Einstellungen (programmweit)
     auto *gruppe = new QGroupBox(tr("Automatische Sicherung"));
     auto *form = new QFormLayout(gruppe);
@@ -120,7 +139,11 @@ SicherungsDialog::SicherungsDialog(Sicherungsdienst *dienst, std::function<const
                                 "Rundenenden zwei Tage lang alle, danach je Stunde das letzte."));
     form->addRow(tr("Höchstens"), m_obergrenze);
     lay->addWidget(gruppe);
+    return waehle;
+}
 
+void SicherungsDialog::verbindeEinstellungen(const QPushButton *waehle)
+{
     const Sicherungseinstellungen &e = m_dienst->einstellungen();
     m_fuelle = true;
     m_aktiv->setChecked(e.aktiv);
@@ -144,16 +167,6 @@ SicherungsDialog::SicherungsDialog(Sicherungsdienst *dienst, std::function<const
             uebernehmeEinstellungen();
         }
     });
-
-    // Beschriftung ausdrücklich deutsch (wie in den übrigen Dialogen), auch wenn
-    // die Qt-Übersetzung einmal fehlt.
-    auto *box = new QDialogButtonBox;
-    box->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
-    connect(box, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    lay->addWidget(box);
-
-    connect(m_dienst, &Sicherungsdienst::gesichert, this, [this] { aktualisiere(); });
-    aktualisiere();
 }
 
 void SicherungsDialog::uebernehmeEinstellungen()
