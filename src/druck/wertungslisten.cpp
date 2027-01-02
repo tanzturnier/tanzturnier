@@ -296,6 +296,173 @@ Dokument druckintern::vorlaeufigeWertungstabelle(const Veranstaltung &v, int ti)
 
 // --- Skating-Tabelle -----------------------------------------------------------
 
+namespace {
+
+// Rechenweg der Endrunde nach Regel 10 und 11 für die Paare mit gleicher Summe.
+class Gleichstandsrechnung {
+public:
+    // `ordnung`: Stellen der Paare, die auf der Fläche standen, in der Reihenfolge der Tabelle.
+    Gleichstandsrechnung(const Endrundenauswertung &e, std::size_t paare, const std::vector<std::size_t> &ordnung);
+
+    // Das Paar steht in der Tabelle der Regel.
+    bool gilt(std::size_t i, int regel) const
+    {
+        return gruppe_[i].groesse > 1 && (regel == 10 || plaetze_[i].regel == 11 || plaetze_[i].geteilt);
+    }
+    int letzteSpalte(std::size_t i, int regel) const;
+    QString zelle(std::size_t i, int c, int regel, int letzte) const;
+
+private:
+    // Gleichstandsgruppe eines Paares: erster umstrittener Platz und Größe.
+    struct Gruppe {
+        int ab = 1, groesse = 0;
+    };
+    std::pair<int, double> zaehle(std::size_t i, int c, int regel) const;
+    bool gleicheGruppe(std::size_t i, std::size_t j, int regel) const { return gilt(j, regel) && plaetze_[j].summe == plaetze_[i].summe; }
+    bool mehrheitErreicht(std::size_t i, int c) const;
+
+    const Endrundenauswertung &e_;
+    const std::vector<Endplatz> &plaetze_;
+    std::vector<Gruppe> gruppe_;
+    int mehrheit_;
+};
+
+Gleichstandsrechnung::Gleichstandsrechnung(const Endrundenauswertung &e, std::size_t paare, const std::vector<std::size_t> &ordnung)
+    : e_(e), plaetze_(e.ergebnis.plaetze), gruppe_(paare)
+{
+    for (std::size_t i = 0; i < paare; ++i)
+        for (std::size_t j : ordnung) {
+            gruppe_[i].ab += plaetze_[j].summe < plaetze_[i].summe;
+            gruppe_[i].groesse += plaetze_[j].summe == plaetze_[i].summe;
+        }
+    const int wr = paare && !e.wertungen.empty() ? static_cast<int>(e.wertungen[0][0].size()) : 0;
+    mehrheit_ = wr * static_cast<int>(e.wertungen.size()) / 2 + 1;
+}
+
+// Anzahl und Summe der Plätze bis c: Regel 10 über die Tanzplätze, Regel 11 über alle Einzelwertungen.
+std::pair<int, double> Gleichstandsrechnung::zaehle(std::size_t i, int c, int regel) const
+{
+    std::pair<int, double> x{0, 0};
+    const auto nimm = [&](double platz) {
+        if (platz <= c) {
+            ++x.first;
+            x.second += platz;
+        }
+    };
+    if (regel == 10) {
+        for (const auto &tanz : e_.ergebnis.tanzplaetze)
+            nimm(tanz[i]);
+        return x;
+    }
+    for (const auto &tanz : e_.wertungen)
+        for (int p : tanz[i])
+            if (p > 0)
+                nimm(p);
+    return x;
+}
+
+// Ein Paar der Gruppe hat bei Platz c die Mehrheit der Einzelwertungen.
+bool Gleichstandsrechnung::mehrheitErreicht(std::size_t i, int c) const
+{
+    for (std::size_t j = 0; j < gruppe_.size(); ++j)
+        if (gleicheGruppe(i, j, 11) && zaehle(j, c, 11).first >= mehrheit_)
+            return true;
+    return false;
+}
+
+// Letzter Platz, um den das Paar noch gestritten hat (der letzte Platz einer Gruppe bleibt übrig);
+// 0, wenn die Regel für das Paar nicht gebraucht wurde.
+int Gleichstandsrechnung::letzteSpalte(std::size_t i, int regel) const
+{
+    if (!gilt(i, regel))
+        return 0;
+    int letzte = std::clamp(static_cast<int>(std::floor(plaetze_[i].platz)), gruppe_[i].ab, gruppe_[i].ab + gruppe_[i].groesse - 2);
+    if (regel == 11) // weiter bis zum Platz, an dem ein Paar der Gruppe die Mehrheit hat
+        while (letzte < static_cast<int>(gruppe_.size()) && !mehrheitErreicht(i, letzte))
+            ++letzte;
+    return letzte;
+}
+
+QString Gleichstandsrechnung::zelle(std::size_t i, int c, int regel, int letzte) const
+{
+    if (letzte == 0 || c < gruppe_[i].ab || c > letzte)
+        return {};
+    const auto x = zaehle(i, c, regel);
+    bool gleich = false; // Summe nur, wo die Anzahl nicht trennt
+    for (std::size_t j = 0; j < gruppe_.size(); ++j)
+        gleich |= j != i && x.first > 0 && gleicheGruppe(i, j, regel) && zaehle(j, c, regel).first == x.first;
+    return gleich ? QStringLiteral("%1 (%2)").arg(x.first).arg(zahl(x.second)) : QString::number(x.first);
+}
+
+// Disqualifiziert nach der Endrunde: Die Rechnung bleibt, der Platz ist der des Endergebnisses.
+// Leer, wenn niemand aus der Endrunde disqualifiziert ist.
+std::map<int, QString> berichtigtePlaetze(const Turnier &t, const Runde &r, const Regelwerk &regeln)
+{
+    std::map<int, QString> berichtigt;
+    if (const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
+        std::any_of(g.zeilen.begin(), g.zeilen.end(), [&](const Ergebniszeile &z) { return z.status == Ergebnisstatus::Disqualifiziert && stelle(r, z.startnummer) >= 0; }))
+        for (const Ergebniszeile &z : g.zeilen)
+            berichtigt[z.startnummer] = platzZelle(z);
+    return berichtigt;
+}
+
+// Plätze je Tanz und ihre Summe. `platz`: Platz des Paares an einer Stelle der Runde.
+template <typename Platz>
+Abschnitt tanzplatztabelle(const Turnier &t, const Runde &r, const Endrundenauswertung &e, const std::vector<std::size_t> &ordnung, Platz platz)
+{
+    const auto &plaetze = e.ergebnis.plaetze;
+    Abschnitt s;
+    s.ueberschrift = tx("Platz in Tanz");
+    s.spaltenlinien = true;
+    s.zusammenhalten = true;
+    s.spalten = {{tx("Nr."), 0.8, true}};
+    for (const auto &tanz : effektiveTaenze(t, r))
+        s.spalten.append({tanzKuerzel(tanz), 1, false, true});
+    s.spalten.append({tx("Summe"), 1.2, false, true});
+    s.spalten.append({tx("Platz"), 1.2, false, true});
+    for (std::size_t i : ordnung) {
+        Zeile z;
+        z.zellen << QString::number(r.startnummern[i]);
+        for (const auto &tanz : e.ergebnis.tanzplaetze)
+            z.zellen << zahlOderLeer(tanz[i]);
+        // Platz nur, wo die Summe allein entschieden hat; sonst steht er unter Regel 10 oder 11.
+        z.zellen << zahlOderLeer(plaetze[i].summe)
+                 << (plaetze[i].regel == 9 && !plaetze[i].geteilt ? platz(i) : QString());
+        s.zeilen << z;
+    }
+    return s;
+}
+
+// Rechenweg nach Regel 10 oder 11.
+template <typename Platz>
+Abschnitt regeltabelle(const Runde &r, const Gleichstandsrechnung &rechnung, const std::vector<Endplatz> &plaetze,
+                       const std::vector<std::size_t> &ordnung, int regel, Platz platz)
+{
+    const int n = static_cast<int>(r.startnummern.size());
+    Abschnitt a;
+    a.ueberschrift = regel == 10 ? tx("Regel 10 (Anzahl der Tanzplätze und deren Summe)")
+                                 : tx("Regel 11 (Anzahl der Einzelwertungen und deren Summe)");
+    a.spaltenlinien = true;
+    a.zusammenhalten = true;
+    a.spalten = {{tx("Nr."), 0.8, true}};
+    for (int c = 1; c <= n; ++c)
+        a.spalten.append({ausrechnungsTitel(c), 1, false, true});
+    a.spalten.append({tx("Platz"), 1.2, false, true});
+    for (std::size_t i : ordnung) {
+        Zeile z;
+        z.zellen << QString::number(r.startnummern[i]);
+        const int letzte = rechnung.letzteSpalte(i, regel);
+        for (int c = 1; c <= n; ++c)
+            z.zellen << rechnung.zelle(i, c, regel, letzte);
+        const bool hier = letzte > 0 && (regel == 11 || (plaetze[i].regel == 10 && !plaetze[i].geteilt));
+        z.zellen << (hier ? platz(i) : QString());
+        a.zeilen << z;
+    }
+    return a;
+}
+
+} // namespace
+
 Dokument druckintern::wertungstabelleSkating(const Veranstaltung &v, int ti)
 {
     Dokument d = kopf(v, ti, Liste::WertungstabelleSkating);
@@ -312,143 +479,31 @@ Dokument druckintern::wertungstabelleSkating(const Veranstaltung &v, int ti)
     }
     const Runde &r = *platzierungsrunde(t);
     const Endrundenauswertung e = werteEndrundeImTurnier(t, r);
-    const auto &taenze = effektiveTaenze(t, r);
-    const std::size_t n = r.startnummern.size();
-    std::vector<std::size_t> ordnung = endrundenAnzeigefolge(t, r, e.ergebnis.plaetze); // ohne Paare, die nie auf der Fläche standen
+    const auto &plaetze = e.ergebnis.plaetze;
+    std::vector<std::size_t> ordnung = endrundenAnzeigefolge(t, r, plaetze); // ohne Paare, die nie auf der Fläche standen
     std::sort(ordnung.begin(), ordnung.end(),
               [&](std::size_t a, std::size_t b) { return r.startnummern[a] < r.startnummern[b]; });
-    const auto &plaetze = e.ergebnis.plaetze;
-    // Disqualifiziert nach der Endrunde: Die Rechnung bleibt, der Platz ist der des Endergebnisses.
-    std::map<int, QString> berichtigt;
-    if (const Gesamtergebnis g = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
-        std::any_of(g.zeilen.begin(), g.zeilen.end(), [&](const Ergebniszeile &z) { return z.status == Ergebnisstatus::Disqualifiziert && stelle(r, z.startnummer) >= 0; }))
-        for (const Ergebniszeile &z : g.zeilen)
-            berichtigt[z.startnummer] = platzZelle(z);
-    const auto platzText = [&](std::size_t i) {
+    const std::map<int, QString> berichtigt = berichtigtePlaetze(t, r, regelnDesTurniers(v, t));
+    const auto platz = [&](std::size_t i) {
         const auto b = berichtigt.find(r.startnummern[i]);
         return b == berichtigt.end() ? zahl(plaetze[i].platz) : b->second;
     };
-
-    Abschnitt s;
-    s.ueberschrift = tx("Platz in Tanz");
-    s.spaltenlinien = true;
-    s.zusammenhalten = true;
-    s.spalten = {{tx("Nr."), 0.8, true}};
-    for (const auto &tanz : taenze)
-        s.spalten.append({tanzKuerzel(tanz), 1, false, true});
-    s.spalten.append({tx("Summe"), 1.2, false, true});
-    s.spalten.append({tx("Platz"), 1.2, false, true});
-    for (std::size_t i : ordnung) {
-        Zeile z;
-        z.zellen << QString::number(r.startnummern[i]);
-        for (const auto &tanz : e.ergebnis.tanzplaetze)
-            z.zellen << zahlOderLeer(tanz[i]);
-        // Platz nur, wo die Summe allein entschieden hat; sonst steht er unter Regel 10 oder 11.
-        z.zellen << zahlOderLeer(plaetze[i].summe)
-                 << (plaetze[i].regel == 9 && !plaetze[i].geteilt ? platzText(i) : QString());
-        s.zeilen << z;
-    }
-    d.abschnitte << s;
-
-    // Gleichstandsgruppe eines Paares: erster umstrittener Platz und Größe.
-    struct Gruppe {
-        int ab = 0, groesse = 0;
-    };
-    std::vector<Gruppe> gruppe(n);
-    for (std::size_t i = 0; i < n; ++i) {
-        gruppe[i].ab = 1;
-        for (std::size_t j : ordnung) {
-            gruppe[i].ab += plaetze[j].summe < plaetze[i].summe;
-            gruppe[i].groesse += plaetze[j].summe == plaetze[i].summe;
-        }
-    }
-    auto geltung = [&](std::size_t i, int regel) {
-        return gruppe[i].groesse > 1 && (regel == 10 || plaetze[i].regel == 11 || plaetze[i].geteilt);
-    };
-    // Letzter Platz, um den das Paar noch gestritten hat (der letzte Platz einer Gruppe bleibt übrig).
-    auto bis = [&](std::size_t i) {
-        return std::clamp(static_cast<int>(std::floor(plaetze[i].platz)), gruppe[i].ab, gruppe[i].ab + gruppe[i].groesse - 2);
-    };
-    const int wr = n && !e.wertungen.empty() ? static_cast<int>(e.wertungen[0][0].size()) : 0;
-    const int mehrheit = wr * static_cast<int>(e.wertungen.size()) / 2 + 1;
-    // Anzahl und Summe der Plätze bis c: Regel 10 über die Tanzplätze, Regel 11 über alle Einzelwertungen.
-    auto zaehle = [&](std::size_t i, int c, int regel) {
-        std::pair<int, double> x{0, 0};
-        if (regel == 10) {
-            for (const auto &tanz : e.ergebnis.tanzplaetze)
-                if (tanz[i] <= c) {
-                    ++x.first;
-                    x.second += tanz[i];
-                }
-        } else {
-            for (const auto &tanz : e.wertungen)
-                for (int p : tanz[i])
-                    if (p > 0 && p <= c) {
-                        ++x.first;
-                        x.second += p;
-                    }
-        }
-        return x;
-    };
-    for (int regel : {10, 11}) {
-        Abschnitt a;
-        a.ueberschrift = regel == 10 ? tx("Regel 10 (Anzahl der Tanzplätze und deren Summe)")
-                                     : tx("Regel 11 (Anzahl der Einzelwertungen und deren Summe)");
-        a.spaltenlinien = true;
-        a.zusammenhalten = true;
-        a.spalten = {{tx("Nr."), 0.8, true}};
-        for (int c = 1; c <= static_cast<int>(n); ++c)
-            a.spalten.append({ausrechnungsTitel(c), 1, false, true});
-        a.spalten.append({tx("Platz"), 1.2, false, true});
-        bool gebraucht = false;
-        for (std::size_t i : ordnung) {
-            Zeile z;
-            z.zellen << QString::number(r.startnummern[i]);
-            int letzte = 0;
-            if (geltung(i, regel)) {
-                gebraucht = true;
-                letzte = bis(i);
-                if (regel == 11) { // weiter bis zum Platz, an dem ein Paar der Gruppe die Mehrheit hat
-                    auto erreicht = [&](int c) {
-                        for (std::size_t j = 0; j < n; ++j)
-                            if (geltung(j, 11) && plaetze[j].summe == plaetze[i].summe && zaehle(j, c, 11).first >= mehrheit)
-                                return true;
-                        return false;
-                    };
-                    while (letzte < static_cast<int>(n) && !erreicht(letzte))
-                        ++letzte;
-                }
-            }
-            for (int c = 1; c <= static_cast<int>(n); ++c) {
-                if (letzte == 0 || c < gruppe[i].ab || c > letzte) {
-                    z.zellen << QString();
-                    continue;
-                }
-                const auto x = zaehle(i, c, regel);
-                bool gleich = false; // Summe nur, wo die Anzahl nicht trennt
-                for (std::size_t j = 0; j < n; ++j)
-                    gleich |= j != i && x.first > 0 && geltung(j, regel) && plaetze[j].summe == plaetze[i].summe
-                              && zaehle(j, c, regel).first == x.first;
-                z.zellen << (gleich ? QStringLiteral("%1 (%2)").arg(x.first).arg(zahl(x.second)) : QString::number(x.first));
-            }
-            const Endplatz &p = plaetze[i];
-            const bool hier = letzte > 0 && (regel == 11 || (p.regel == 10 && !p.geteilt));
-            z.zellen << (hier ? platzText(i) : QString());
-            a.zeilen << z;
-        }
-        if (gebraucht)
-            d.abschnitte << a;
-    }
+    d.abschnitte << tanzplatztabelle(t, r, e, ordnung, platz);
+    const Gleichstandsrechnung rechnung(e, r.startnummern.size(), ordnung);
+    for (int regel : {10, 11})
+        if (std::any_of(ordnung.begin(), ordnung.end(), [&](std::size_t i) { return rechnung.gilt(i, regel); }))
+            d.abschnitte << regeltabelle(r, rechnung, plaetze, ordnung, regel, platz);
+    QStringList &hinweise = d.abschnitte.last().hinweise;
     if (std::any_of(plaetze.begin(), plaetze.end(), [](const Endplatz &p) { return p.geteilt; }))
-        d.abschnitte.last().hinweise << tx("Geteilter Platz: auch Regel 11 trennt die Paare nicht.");
+        hinweise << tx("Geteilter Platz: auch Regel 11 trennt die Paare nicht.");
     if (!berichtigt.empty())
-        d.abschnitte.last().hinweise << disqualifikationsHinweis(regelnDesTurniers(v, t));
+        hinweise << disqualifikationsHinweis(regelnDesTurniers(v, t));
     if (d.abschnitte.size() == 1)
-        d.abschnitte.last().hinweise << tx("Kein Gleichstand in der Summe; Regel 10 und 11 wurden nicht gebraucht.");
+        hinweise << tx("Kein Gleichstand in der Summe; Regel 10 und 11 wurden nicht gebraucht.");
     for (const Stichrunde &sr : t.stichrunden)
         if (aendertPlaetze(sr))
             if (const QString x = stichrundenSatz(t, sr, regelnDesTurniers(v, t)); !x.isEmpty())
-                d.abschnitte.last().hinweise << x;
+                hinweise << x;
     setzeUnterschriften(d.abschnitte.last(), v, t);
     return d;
 }
