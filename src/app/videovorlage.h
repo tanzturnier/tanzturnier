@@ -33,7 +33,7 @@
 
 namespace tz {
 
-// Aus videoausgabe.h und dem Kern; die Datei kommt am Ende dazu.
+// Aus videoszene.h, videogestaltung.h und dem Kern; die Dateien kommen am Ende dazu.
 enum class Videobild;
 enum class Videoform;
 struct Videoszene;
@@ -325,4 +325,5 @@ QStringList elementeAusserhalb(const Vorlagenlayout &l);
 
 } // namespace tz
 
-#include "videoausgabe.h"
+#include "videogestaltung.h"
+#include "videoszene.h"

@@ -2,6 +2,7 @@
 // Gezeichnet werden die Elemente in videozeichnen.cpp.
 #include "videovorlage.h"
 
+#include "videoausgabe.h"
 #include "videosaetze.h"
 
 #include "demo.h"

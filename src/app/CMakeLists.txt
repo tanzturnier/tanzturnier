@@ -248,6 +248,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videovorlagenwahl.cpp
     videofreigaben.h
     videofreigaben.cpp
+    videogestaltung.h
     videozeichnen.cpp
     videofenster.cpp
     videogpu.h

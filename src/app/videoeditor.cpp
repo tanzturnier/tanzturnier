@@ -1,6 +1,8 @@
 // Editor für Videovorlagen (siehe videoeditor.h).
 #include "videoeditor.h"
 
+#include "videoausgabe.h"
+
 #include "grafikordnerdialog.h"
 #include "systemmeldung.h"
 #include "umbruchzeile.h"
