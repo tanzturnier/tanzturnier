@@ -140,6 +140,8 @@ tz_test(tst_gruppenregeln daten)
 # Zertifizierung: jeder erfüllte Punkt der Anforderungen nennt einen Test, den es gibt
 tz_test(tst_nachweis Qt6::Core)
 target_compile_definitions(tst_nachweis PRIVATE TZ_WURZEL="${PROJECT_SOURCE_DIR}")
+# Geführter Ablauf: genauer Wortlaut, Reihenfolge und alle Felder von Hindernissen und Hinweisen.
+tz_test(tst_ablauftexte daten)
 # Ablaufplan (kern/ablaufplan.h): Graph und Layout aus den Ablaufdaten der
 # Schema-2-Testdateien und dem impliziten Ablauf der Schema-1-Dateien.
 tz_test(tst_ablaufplan daten)
@@ -226,6 +228,12 @@ if(LINUX AND TANZTURNIER_MAKENSIS AND TANZTURNIER_WINE AND Python3_EXECUTABLE)
     add_test(NAME windows_installer COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/windows-installer.py")
     set_tests_properties(windows_installer PROPERTIES TIMEOUT 300
         ENVIRONMENT "MAKENSIS=${TANZTURNIER_MAKENSIS};WINE=${TANZTURNIER_WINE};PYTHONDONTWRITEBYTECODE=1")
+endif()
+
+# Prüfung der Codegröße (werkzeuge/codegroesse.py); der Test selbst braucht kein clang-tidy.
+if(Python3_EXECUTABLE)
+    add_test(NAME codegroesse COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/codegroesse.py")
+    set_tests_properties(codegroesse PROPERTIES ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
 endif()
 
 # Pushen nach main bei mehreren Sitzungen (werkzeuge/nach-main.sh), an einem eigenen kleinen Repository.
