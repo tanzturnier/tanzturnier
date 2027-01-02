@@ -38,6 +38,10 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ${TANZTURNIER_RAHMEN}
     hauptfenster.h
     hauptfenster.cpp
+    hilfefenster.h
+    hilfefenster.cpp
+    programmstil.h
+    programmstil.cpp
     sprachmenue.h
     sprachmenue.cpp
     seiten.h

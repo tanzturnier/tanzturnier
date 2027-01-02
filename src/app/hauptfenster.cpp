@@ -10,6 +10,8 @@
 #include "anzeigenamen.h"
 
 #include "gestaltung.h"
+#include "hilfefenster.h"
+#include "programmstil.h"
 #include "regelstandabgleich.h"
 #include "sprache.h"
 #include "sprachmenue.h"
@@ -136,25 +138,6 @@
 #include <algorithm>
 
 namespace tz {
-
-namespace {
-// Ruft nach dem siebten Klick auf das Objekt einmal „dann“ auf (Versionsnummer im Über-Fenster).
-class Siebenmal : public QObject {
-public:
-    Siebenmal(QObject *eltern, std::function<void()> dann) : QObject(eltern), m_dann(std::move(dann)) {}
-    bool eventFilter(QObject *o, QEvent *e) override
-    {
-        // Schnelle Klicks meldet Qt als Doppelklick.
-        if ((e->type() == QEvent::MouseButtonPress || e->type() == QEvent::MouseButtonDblClick) && ++m_klicks == 7)
-            QMetaObject::invokeMethod(this, m_dann, Qt::QueuedConnection);
-        return QObject::eventFilter(o, e);
-    }
-
-private:
-    std::function<void()> m_dann;
-    int m_klicks = 0;
-};
-} // namespace
 
 namespace {
 
@@ -307,105 +290,6 @@ QString lokaleAdresse()
 }
 
 enum Rolle { RolleArt = Qt::UserRole, RolleTurnier, RolleTag, RolleFlaeche };
-
-// Programmweites Stylesheet (vom Hauptfenster gesetzt), aus der Farbtabelle (systemfarben.h)
-// erzeugt und bei jedem Wechsel des Farbschemas neu gesetzt. Nur Beschriftungen,
-// Listen und Kästen. Knöpfe zeichnet der native Stil; Ausnahmen sind die Zettelwahl
-// und die eine Hauptaktion eines Schritts (setzeHauptaktion).
-QString hauptStil()
-{
-    const QPalette p = QApplication::palette();
-    const QString text = p.color(QPalette::Text).name();
-    const QString flaeche = flaechenfarbe(Farbrolle::Keine).name();
-    const QString rand = randfarbe(Farbrolle::Keine).name();
-    const QString akzent = akzentfarbe().name();
-    auto f = [](Farbrolle r) { return farbe(r).name(); };
-    auto fl = [](Farbrolle r) { return flaechenfarbe(r).name(); };
-    auto rd = [](Farbrolle r) { return randfarbe(r).name(); };
-    // Schriftgrößen relativ zur Systemschrift (macOS 13 pt, Windows 9 pt Segoe UI),
-    // damit Systemeinstellungen und Plattformgewohnheit greifen (ADR-23).
-    const QString klein = schriftmass(Schriftstufe::Klein), titel = schriftmass(Schriftstufe::Titel);
-    QString s;
-    // Navigationsbäume und die Liste der offenen Fenster bekommen bewusst kein
-    // Stylesheet: Sonst zeichnet Qt sie selbst statt mit dem Systemstil (G2).
-    // Rahmen und Zeilenabstand setzt der Konstruktor im Code.
-    s += QStringLiteral("QWidget#navigationsleiste { background: palette(base); }\n"
-                        "QLabel#hinweis { color: palette(placeholder-text); }\n"
-                        "QLineEdit#filter { margin: 4px 8px 4px 8px; }\n");
-    s += QStringLiteral("QLabel#ueberschrift { font-size: %1; font-weight: 600; padding: 0 0 8px 0; }\n").arg(titel);
-    s += QStringLiteral("QLabel#version { font-weight: 600; padding: 0 0 8px 0; }\n");
-    s += QStringLiteral("QLabel#marke { font-weight: 600; padding: 12px 8px 8px 8px; }\n");
-    s += QStringLiteral("QLabel#warnung { color: %1; }\nQLabel#erfolg { color: %2; }\n").arg(f(Farbrolle::Fehler), f(Farbrolle::Erfolg));
-    s += QStringLiteral("QLabel#abschnitt { font-size: %1; font-weight: 700; letter-spacing: 0.4px; color: %2; "
-                        "background: %3; border-top: 1px solid %4; "
-                        "padding: 8px 8px 4px 8px; margin-top: 8px; }\n")
-             .arg(klein, f(Farbrolle::Gedaempft), flaeche, rand);
-    s += QStringLiteral("QLabel#speicherfehler { color: %1; font-weight: 600; }\n").arg(f(Farbrolle::Fehler));
-    // Statuskästen: Fläche, Rand und Text immer aus demselben Schema.
-    s += QStringLiteral("QLabel#ablaufstatus { background: %1; border: 1px solid %2; "
-                        "border-left: 4px solid %3; border-radius: 4px; color: %4; padding: 8px 12px; margin: 4px 0 8px 0; }\n"
-                        "QLabel#ablaufstatus[leiste=\"true\"] { padding: 4px 8px; margin: 0; }\n"
-                        "QLabel#ablaufstatus[leiste=\"true\"][zustand=\"bereit\"] { background: transparent; border: none; }\n")
-             .arg(flaeche, rand, akzent, text);
-    s += QStringLiteral("QSplitter#arbeitsteiler::handle { background: %1; }\n").arg(rand);
-    auto kasten = [&](const QString &waehler, Farbrolle r) {
-        s += QStringLiteral("%1 { background: %2; border-color: %3; border-left-color: %4; }\n")
-                 .arg(waehler, fl(r), rd(r), f(r));
-    };
-    kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"blockiert\"]"),
-           Farbrolle::Fehler);
-    kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"erledigt\"]"),
-           Farbrolle::Erfolg);
-    kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"wartet\"]"), Farbrolle::Wartet);
-    kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"hinweis\"]"),
-           Farbrolle::Hinweis);
-    // Startwarnung: volle Fläche statt getöntem Kasten; im Puls kurz getönt.
-    kasten(QStringLiteral("QLabel#ablaufstatus[zustand=\"alarm\"]"), Farbrolle::Fehler);
-    s += QStringLiteral("QLabel#ablaufstatus[zustand=\"alarm\"] { background: %1; color: %2; }\n"
-                        "QLabel#ablaufstatus[zustand=\"alarm\"][puls=\"true\"] { background: %2; color: %1; }\n")
-             .arg(f(Farbrolle::Fehler), fl(Farbrolle::Fehler));
-    s += QStringLiteral("QLabel#turnierstand { font-weight: 600; border: 1px solid %1; border-radius: 4px; "
-                        "padding: 4px 8px; margin-right: 8px; background: %2; color: %3; }\n")
-             .arg(rand, flaeche, text);
-    // Zettel je Wertungsrichter (zettelleiste.h): gewählt = fett mit kräftigem Rahmen.
-    s += QStringLiteral("QPushButton#zettelwahl { background: %1; border: 1px solid %2; border-radius: 4px; padding: 0; color: %3; }\n")
-             .arg(flaeche, rand, text);
-    s += QStringLiteral("QPushButton#zettelwahl[zustand=\"fertig\"] { background: %1; border-color: %2; color: %3; }\n")
-             .arg(fl(Farbrolle::Erfolg), rd(Farbrolle::Erfolg), f(Farbrolle::Erfolg));
-    s += QStringLiteral("QPushButton#zettelwahl[zustand=\"abweichend\"] { background: %1; border-color: %2; color: %3; }\n") // sperrt nichts
-             .arg(fl(Farbrolle::Wartet), rd(Farbrolle::Wartet), f(Farbrolle::Wartet));
-    s += QStringLiteral("QPushButton#zettelwahl[zustand=\"fehlerhaft\"] { background: %1; border-color: %2; color: %3; }\n")
-             .arg(fl(Farbrolle::Fehler), rd(Farbrolle::Fehler), f(Farbrolle::Fehler));
-    s += QStringLiteral("QPushButton#zettelwahl:hover, QPushButton#zettelwahl:focus { border-color: %1; }\n"
-                        "QPushButton#zettelwahl:checked { border: 2px solid %1; font-weight: 700; }\n"
-                        "QLabel#zettelname { font-weight: 700; font-size: %2; }\n")
-             .arg(akzent, titel);
-    // Hauptaktion: gefüllt und größer; gesperrt ohne Füllung. Der Tastaturfokus ist ein Rahmen in Textfarbe.
-    const QString haupt = QStringLiteral("QPushButton[hauptaktion=\"true\"]");
-    const Knopffarben kn = hauptaktionsfarben(akzentfarbe());
-    s += QStringLiteral("%1 { background: %2; color: %3; border: 2px solid %2; border-radius: 6px; "
-                        "padding: 8px 16px; font-weight: 600; }\n")
-             .arg(haupt, kn.flaeche.name(), kn.schrift.name());
-    s += QStringLiteral("%1:hover { background: %2; }\n%1:pressed { background: %3; }\n%1:focus { border-color: %4; }\n")
-             .arg(haupt, kn.flaeche.darker(110).name(), kn.flaeche.darker(125).name(), text);
-    s += QStringLiteral("%1:disabled { background: %2; border: 2px solid %3; color: %4; }\n")
-             .arg(haupt, flaeche, rand, p.color(QPalette::Disabled, QPalette::ButtonText).name());
-    auto stand = [&](const char *zustand, Farbrolle flaechenrolle, Farbrolle textrolle) {
-        s += QStringLiteral("QLabel#turnierstand[zustand=\"%1\"] { background: %2; border-color: %3; color: %4; }\n")
-                 .arg(QLatin1String(zustand), fl(flaechenrolle), rd(flaechenrolle), f(textrolle));
-    };
-    stand("bereit", Farbrolle::Hinweis, Farbrolle::Aktiv);
-    stand("laeuft", Farbrolle::Aktiv, Farbrolle::Aktiv);
-    stand("erledigt", Farbrolle::Erfolg, Farbrolle::Erfolg);
-    stand("ausgefallen", Farbrolle::Wartet, Farbrolle::Wartet);
-#ifdef Q_OS_WIN
-    // Gruppen wie die Karten von WinUI: Titel darüber, Fläche mit feinem Rand.
-    s += QStringLiteral("QGroupBox { background: %1; border: 1px solid %2; border-radius: 4px; margin-top: 28px; padding: 4px; }\n"
-                        "QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; padding: 4px 0 4px 0; }\n")
-             .arg(flaeche, rand);
-#endif
-    return s;
-}
 
 bool istTurnierArt(Seitenart a)
 {
@@ -881,10 +765,10 @@ void Hauptfenster::setzeProgrammstil()
 {
     // Programmweit, nicht nur am Hauptfenster: auch Fenster ohne Elternfenster
     // (Check-in, Turnierfenster, Dialoge) brauchen #warnung, #ablaufstatus usw.
-    qApp->setStyleSheet(hauptStil());
+    qApp->setStyleSheet(programmstil());
     // Hell/Dunkel gewechselt: Stylesheet und Zustandsfarben der Navigation neu.
     connect(Farbschema::instanz(), &Farbschema::geaendert, this, [this] {
-        qApp->setStyleSheet(hauptStil());
+        qApp->setStyleSheet(programmstil());
         aktualisiereNavigationsfarben();
     });
 }
@@ -1588,8 +1472,8 @@ void Hauptfenster::baueHilfemenue()
 {
     QMenu *hilfe = menuBar()->addMenu(tr("&Hilfe"));
     hilfe->setObjectName(QStringLiteral("hilfemenue"));
-    hilfe->addAction(tr("&Kurzanleitung …"), this, &Hauptfenster::zeigeKurzanleitung);
-    hilfe->addAction(tr("&Tastenkürzel …"), this, &Hauptfenster::zeigeTastenkuerzel);
+    hilfe->addAction(tr("&Kurzanleitung …"), this, [this] { zeigeKurzanleitung(this); });
+    hilfe->addAction(tr("&Tastenkürzel …"), this, [this] { zeigeTastenkuerzel(this, menuBar()); });
     hilfe->addSeparator();
     m_diagnose = new DiagnoseAnbindung(this);
     m_diagnose->baueMenue(hilfe);
@@ -1613,9 +1497,14 @@ void Hauptfenster::baueHilfemenue()
         return d ? std::optional(Webserver::AppPaket{d->version, d->pfad, d->sha256}) : std::nullopt;
     };
     hilfe->addSeparator();
-    QAction *ueber = hilfe->addAction(tr("Über &Tanzturnier …"), this, &Hauptfenster::zeigeUeber);
+    QAction *ueber = hilfe->addAction(tr("Über &Tanzturnier …"), this, [this] { zeigeUeber(this); });
     ueber->setObjectName(QStringLiteral("ueberAktion"));
     ueber->setMenuRole(QAction::AboutRole); // macOS: im Programmmenü
+}
+
+QString Hauptfenster::tastenkuerzelText() const
+{
+    return tz::tastenkuerzelText(menuBar());
 }
 
 void Hauptfenster::waehleRegelwerk()
@@ -4551,175 +4440,6 @@ void Hauptfenster::closeEvent(QCloseEvent *e)
         e->accept();
     else
         e->ignore();
-}
-
-// ---------------------------------------------------------------------------
-// Menü „Hilfe“
-// ---------------------------------------------------------------------------
-
-namespace {
-
-QDialog *hilfeDialog(QWidget *eltern, const QString &titel, const QString &html, QSize groesse)
-{
-    auto *dlg = new QDialog(eltern);
-    dlg->setAttribute(Qt::WA_DeleteOnClose);
-    dlg->setWindowTitle(titel);
-    dlg->resize(groesse);
-    auto *lay = new QVBoxLayout(dlg);
-    auto *text = new QTextBrowser(dlg);
-    text->setOpenExternalLinks(false);
-    text->setHtml(mitMenuenamen(html));
-    lay->addWidget(text, 1);
-    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Close, dlg);
-    QObject::connect(knoepfe, &QDialogButtonBox::rejected, dlg, &QDialog::close);
-    lay->addWidget(knoepfe);
-    return dlg;
-}
-
-void sammleKuerzel(const QMenu *menue, const QString &pfad, QStringList &zeilen)
-{
-    for (QAction *a : menue->actions()) {
-        if (a->isSeparator())
-            continue;
-        QString name = a->text();
-        name.remove(QLatin1Char('&'));
-        if (a->menu()) {
-            sammleKuerzel(a->menu(), pfad + QStringLiteral(" → ") + name, zeilen);
-            continue;
-        }
-        const QString taste = a->shortcut().toString(QKeySequence::NativeText);
-        if (!taste.isEmpty())
-            zeilen << QStringLiteral("<tr><td style='padding-right:16px'><b>%1</b></td><td>%2 → %3</td></tr>")
-                          .arg(taste.toHtmlEscaped(), pfad.toHtmlEscaped(), name.toHtmlEscaped());
-    }
-}
-
-} // namespace
-
-void Hauptfenster::zeigeKurzanleitung()
-{
-    const QString html = tr(
-        "<h3>Ablauf eines Turniers</h3>"
-        "<p><b>Vorbereitung</b></p><ul>"
-        "<li>Veranstaltung anlegen oder wählen (Datei → Veranstaltung wechseln). Gespeichert wird automatisch.</li>"
-        "<li>Seite <i>Veranstaltung</i>: Titel, Datum, Turnierstätte. Die Regelwerksfassung ergibt sich aus dem Datum.</li>"
-        "<li>Turniere anlegen (Turnier → Neues Turnier oder Seite <i>Turniere</i>) und auf den Seiten darunter Flächen, Wertungsrichter, Turnierleitung und "
-        "Wertungspanels erfassen.</li>"
-        "<li>Startgeld für mehrere Turniere auf einmal: Turnier → Startgelder festlegen.</li>"
-        "<li>Starter melden: Seite <i>Starter</i> oder im Turnier auf dem Reiter <i>Startliste</i>.</li></ul>"
-        "<p><b>Am Turniertag</b></p><ul>"
-        "<li>Check-in (Turnier → Check-in): Paare als anwesend vermerken.</li>"
-        "<li>Turnier öffnen: Doppelklick auf das Turnier in der Liste links (ein einfacher Klick zeigt die "
-        "Turnierdaten). Das Zeichen vor dem Namen zeigt den Stand: ○ nicht begonnen, ● läuft, ✓ abgeschlossen, "
-        "⊘ ausgefallen.</li>"
-        "<li>Im Turnierfenster führt der Kasten <i>Nächster Schritt</i> durch die Runden: Auslosung, Wertungszettel "
-        "erfassen (oder digitale Wertung), Runde auswerten, nächste Runde.</li>"
-        "<li>Fehlt etwas, nennt der Kasten, was fehlt und wie es sich beheben lässt.</li></ul>"
-        "<p><b>Abschluss</b></p><ul>"
-        "<li>Ergebnis prüfen (Reiter <i>Ergebnis</i>) und Listen drucken – jeder Druck zeigt zuerst eine Vorschau.</li>"
-        "<li>Beschlussaufsteiger einer Landesmeisterschaft: nach der Endrunde im Turnierfenster unten <i>Aufstieg durch "
-        "Beschluss …</i>, vor der ESV-Ergebnisdatei.</li>"
-        "<li>ESV-Ergebnisdatei speichern (Menü Turnier) und bei Bedarf Ergebnisse als Webseiten exportieren.</li>"
-        "<li>Sicherungen entstehen von selbst; Datei → Sicherungen zeigt sie.</li></ul>"
-        "<p><b>Mehrere Rechner</b>: Menü Netzwerk. Weitere Rechner verbinden sich als Arbeitsplatz und zeigen den "
-        "Stand des Hauptrechners.</p>");
-    hilfeDialog(this, tr("Kurzanleitung"), html, QSize(620, 560))->show();
-}
-
-QString Hauptfenster::tastenkuerzelText() const
-{
-    QStringList zeilen;
-    for (QAction *a : menuBar()->actions())
-        if (a->menu()) {
-            QString name = a->text();
-            name.remove(QLatin1Char('&'));
-            sammleKuerzel(a->menu(), name, zeilen);
-        }
-    auto zeile = [](const QString &taste, const QString &was) {
-        return QStringLiteral("<tr><td style='padding-right:16px'><b>%1</b></td><td>%2</td></tr>").arg(taste, was);
-    };
-    QString html = tr("<h3>Menüs</h3>") + QStringLiteral("<table>") + zeilen.join(QString()) + QStringLiteral("</table>");
-    html += tr("<h3>Wertungszettel erfassen</h3>") + QStringLiteral("<table>")
-            + zeile(tr("X, 1, +, Leertaste"), tr("Kreuz setzen, weiter zum nächsten Feld (im Reiter der Runde nimmt erneutes Drücken es weg)"))
-            + zeile(tr("-, 0, /, Entf"), tr("kein Kreuz bzw. Eintrag löschen, weiter zum nächsten Feld"))
-            + zeile(tr("Alt+Buchstabe"), tr("Ablauf: Zettel dieses Wertungsrichters öffnen"))
-            + zeile(tr("Rücktaste"), tr("Ablauf: letzte Eingabe zurücknehmen und dorthin zurück"))
-            + zeile(tr("Eingabe"), tr("weiter zum nächsten Feld; am letzten Feld: Zettel übernehmen, wenn Kreuzzahl "
-                                      "bzw. Plätze stimmen, und zum nächsten Wertungsrichter"))
-            + zeile(tr("Ziffern"), tr("Endrunde: Platz eintragen (ab 10 Paaren zweistellig)"))
-            + zeile(tr("L"), tr("Endrunde, Zettel eines Wertungsrichters: Liftwertung eintragen"))
-            + zeile(strgPlus() + tr("Eingabe"), tr("Ablauf: Zettel als vollständig vermerken, weiter zum nächsten "
-                                                   "offenen Wertungsrichter"))
-            + zeile(tr("Bild ab, Bild auf"), tr("Ablauf: nächster bzw. voriger Wertungsrichter"))
-            + QStringLiteral("</table>");
-    html += tr("<h3>Geführter Ablauf (Turnierfenster)</h3>") + QStringLiteral("<table>")
-            + zeile(strgPlus() + QStringLiteral("→"), tr("Weiter: nächsten Schritt ausführen (wenn nicht gesperrt)"))
-            + QStringLiteral("</table>");
-    html += tr("<h3>Weitere</h3>") + QStringLiteral("<table>")
-            + zeile(tr("Eingabe"), tr("Veranstaltungsliste: gewählte Veranstaltung öffnen"))
-            + zeile(tr("Pfeil nach unten"), tr("Check-in: vom Suchfeld in die Trefferliste"))
-            + zeile(tr("Buchstabe auf dem Knopf"), tr("Videoausgabe: Einblendung ein- und wieder ausblenden; ändern unter „Tastenkürzel …“"))
-            + zeile(tr("Esc"), tr("Videoausgabe: Vollbild-Ausgabe schließen"))
-#ifndef Q_OS_MACOS
-            + zeile(strgPlus() + QStringLiteral("F1"), tr("Problem melden, auch wenn gerade ein Dialog offen ist"))
-#endif
-            + zeile(tr("Doppelklick"), tr("Turnier in der Liste links: Turnierfenster öffnen"))
-            + QStringLiteral("</table>");
-    return html;
-}
-
-void Hauptfenster::zeigeTastenkuerzel()
-{
-    hilfeDialog(this, tr("Tastenkürzel"), tastenkuerzelText(), QSize(560, 520))->show();
-}
-
-void Hauptfenster::zeigeUeber()
-{
-    const QString lizenz = lizenzzeile(eingetrageneLizenz());
-    const QString text = tr("<h3>Tanzturnier %1</h3><p>Programm zur Durchführung von Tanzturnieren nach DTV-TSO und "
-                          "WDSF-Regeln: Turniere vorbereiten, Wertungen erfassen und auswerten, Listen drucken.</p>")
-                               .arg(QCoreApplication::applicationVersion().toHtmlEscaped())
-                         + (lizenz.isEmpty() ? QString() : QStringLiteral("<p>%1</p>").arg(lizenz.toHtmlEscaped()))
-                         + tr("<p>Kontakt, Lizenzen und Unterstützung:<br/>%1</p>")
-                                 .arg(QStringLiteral("Johannes Rudolph, "
-                                                     "<a href=\"mailto:johannes.rudolph@gmx.com\">johannes.rudolph@gmx.com</a>"));
-    // Die Überschrift mit der Versionsnummer steht für sich: Siebenmal darauf klicken schaltet den Expertenmodus
-    // frei (app/expertenmodus.h). Bewusst ohne jeden sichtbaren Hinweis.
-    const qsizetype ende = text.indexOf(QStringLiteral("</h3>")) + 5;
-    QDialog dialog(this);
-    dialog.setObjectName(QStringLiteral("ueberFenster"));
-    dialog.setWindowTitle(tr("Über Tanzturnier"));
-    auto *lage = new QVBoxLayout(&dialog);
-    auto *version = new QLabel(text.left(ende), &dialog);
-    version->setObjectName(QStringLiteral("versionsnummer"));
-    version->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
-    lage->addWidget(version);
-    auto *rest = new QLabel(text.mid(ende), &dialog);
-    rest->setWordWrap(true);
-    rest->setOpenExternalLinks(true);
-    rest->setTextInteractionFlags(Qt::TextBrowserInteraction);
-    rest->setMinimumWidth(420);
-    lage->addWidget(rest);
-    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok, &dialog);
-    connect(knoepfe, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    lage->addWidget(knoepfe);
-    version->installEventFilter(new Siebenmal(&dialog, [this, &dialog] {
-        if (expertenmodus())
-            return;
-        const QString frage = tr("Expertenmodus einschalten? Dann ist „Vorläufig sperren …“ sichtbar: Ein gesperrtes Paar verschwindet aus "
-                                 "allen öffentlichen Ausgaben und tritt nicht an. Ausschalten lässt sich der Modus im Menü „%1“.")
-                                  
-#ifdef Q_OS_MACOS
-                                  .arg(tr("Ablage"));
-#else
-                                  .arg(tr("&Datei").remove(u'&'));
-#endif
-        const bool ja = expertenfrageErsatz() ? expertenfrageErsatz()(frage)
-                                              : QMessageBox::question(&dialog, tr("Expertenmodus"), frage) == QMessageBox::Yes;
-        if (ja)
-            setzeExpertenmodus(true);
-    }));
-    dialog.exec();
 }
 
 void Hauptfenster::uebernehmeStarter(const Starter &s)

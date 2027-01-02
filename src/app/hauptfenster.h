@@ -407,9 +407,6 @@ private:
     QComboBox *m_flaechenFilter = nullptr;  // Daten: Flächen-ID, -1 = alle Flächen
     QLabel *m_turnierKopf = nullptr;
     QLabel *m_marke = nullptr; // Kopf der Navigation: Name der Veranstaltung
-    void zeigeKurzanleitung();
-    void zeigeTastenkuerzel();
-    void zeigeUeber();
     QTreeWidgetItem *m_stammdaten = nullptr;  // klappbare Gruppe in m_navigation
     std::vector<Turniergruppe> m_gruppen;     // Stand der Turniernavigation
     QHash<QString, bool> m_klappwunsch;       // Gruppenschlüssel -> vom Nutzer auf/zu
