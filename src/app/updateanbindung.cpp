@@ -386,29 +386,42 @@ void UpdateAnbindung::zeigeLadestand()
 }
 
 // Anzeige in der Statusleiste: nur wenn wirklich etwas geladen wird oder am Ende etwas fehlt.
-void UpdateAnbindung::zeigeVorrat()
+namespace {
+
+struct Vorratsstand {
+    int da = 0, gesamt = 0;
+    bool fehlt = false, taetig = false;
+    QString laeuft; // Prozent des laufenden Downloads
+    QStringList tip;
+};
+
+Vorratsstand zaehleVorrat(const Updatevorrat &vorrat)
 {
     using Z = Updatevorrat::Eintrag::Zustand;
-    const auto &stand = m_vorrat.stand();
-    int da = 0, gesamt = 0;
-    bool fehlt = false;
-    QString laeuft; // Prozent des laufenden Downloads
-    bool taetig = false;
-    QStringList tip;
+    const auto &stand = vorrat.stand();
+    Vorratsstand s;
     for (auto i = stand.begin(); i != stand.end(); ++i) {
         const Updatevorrat::Eintrag &e = *i;
         if (e.zustand == Z::KeinPaket)
             continue;
-        ++gesamt;
-        da += e.zustand == Z::Da;
-        fehlt = fehlt || e.zustand == Z::Fehlt;
+        ++s.gesamt;
+        s.da += e.zustand == Z::Da;
+        s.fehlt = s.fehlt || e.zustand == Z::Fehlt;
         if (e.zustand == Z::Laedt || e.zustand == Z::Wartet) {
-            taetig = true;
-            laeuft = e.zustand == Z::Wartet ? tr(" · wartet") : e.prozent < 0 ? QString() : tr(" · %1 %").arg(e.prozent);
+            s.taetig = true;
+            s.laeuft = e.zustand == Z::Wartet ? UpdateAnbindung::tr(" · wartet") : e.prozent < 0 ? QString() : UpdateAnbindung::tr(" · %1 %").arg(e.prozent);
         }
         if (e.zustand != Z::Da && e.zustand != Z::Geplant)
-            tip << QStringLiteral("%1 %2: %3").arg(systemName(i.key()), e.version, paketstand(e)).simplified();
+            s.tip << QStringLiteral("%1 %2: %3").arg(systemName(i.key()), e.version, paketstand(e)).simplified();
     }
+    return s;
+}
+
+} // namespace
+
+void UpdateAnbindung::zeigeVorrat()
+{
+    auto [da, gesamt, fehlt, taetig, laeuft, tip] = zaehleVorrat(m_vorrat);
     m_vorratAus.stop();
     // Zwischen zwei Paketen stehen lassen, sonst flackert es.
     const bool zeigen = m_vorrat.laeuft() ? taetig || m_vorratAnzeige->isVisibleTo(m_fenster->statusBar())
@@ -655,6 +668,38 @@ void UpdateAnbindung::frageVorgabe()
     m_holer.frageVersion(m_vorgabe);
 }
 
+// Was „Jetzt installieren“ tut oder warum es hier nur von Hand geht.
+QString UpdateAnbindung::vorgabeHinweis(bool selbst, const QString &grund) const
+{
+    const QString eigene = QApplication::applicationVersion();
+    QString text;
+    if (selbst)
+        text = neuereVersion(eigene, m_vorgabe)
+                    ? tr("Damit alle Rechner gleich sind, wird hier die ältere Version %1 installiert. Tanzturnier startet neu und verbindet sich "
+                         "wieder.").arg(m_vorgabe)
+                    : tr("Damit alle Rechner gleich sind, wird hier Version %1 installiert. Tanzturnier startet neu und verbindet sich wieder.")
+                          .arg(m_vorgabe);
+    else
+        text = grund + QStringLiteral("\n\n") + tr("Bitte Version %1 von Hand installieren.").arg(m_vorgabe);
+    if (selbst && ziehtUm())
+        text += QStringLiteral("\n\n") + umzugshinweis();
+    return text;
+}
+
+// Drückt `los` nach kVonSelbst Sekunden; die Beschriftung zählt mit.
+void UpdateAnbindung::zaehleHerunter(QMessageBox &box, QPushButton *los)
+{
+    auto *takt = new QTimer(&box);
+    connect(takt, &QTimer::timeout, &box, [los, rest = kVonSelbst]() mutable {
+        if (--rest <= 0)
+            los->click();
+        else
+            los->setText(tr("Jetzt installieren (%1)").arg(rest));
+    });
+    los->setText(tr("Jetzt installieren (%1)").arg(kVonSelbst));
+    takt->start(1000);
+}
+
 void UpdateAnbindung::bieteVorgabe(const Updateauskunft &a)
 {
     if (!vorgabeGilt()) {
@@ -688,17 +733,7 @@ void UpdateAnbindung::bieteVorgabe(const Updateauskunft &a)
     }
     QString grund;
     const bool selbst = Updateinstallation::moeglich(&grund);
-    text += QStringLiteral("\n\n");
-    if (selbst)
-        text += neuereVersion(eigene, m_vorgabe)
-                    ? tr("Damit alle Rechner gleich sind, wird hier die ältere Version %1 installiert. Tanzturnier startet neu und verbindet sich "
-                         "wieder.").arg(m_vorgabe)
-                    : tr("Damit alle Rechner gleich sind, wird hier Version %1 installiert. Tanzturnier startet neu und verbindet sich wieder.")
-                          .arg(m_vorgabe);
-    else
-        text += grund + QStringLiteral("\n\n") + tr("Bitte Version %1 von Hand installieren.").arg(m_vorgabe);
-    if (selbst && ziehtUm())
-        text += QStringLiteral("\n\n") + umzugshinweis();
+    text += QStringLiteral("\n\n") + vorgabeHinweis(selbst, grund);
     QMessageBox box(QMessageBox::Information, titel, text, QMessageBox::NoButton, m_fenster);
     QPushButton *los = box.addButton(selbst ? tr("Jetzt installieren") : tr("Paket herunterladen"), QMessageBox::AcceptRole);
     QPushButton *spaeter = box.addButton(m_vereinbar ? tr("Später") : tr("Abbrechen"), QMessageBox::RejectRole);
@@ -708,15 +743,7 @@ void UpdateAnbindung::bieteVorgabe(const Updateauskunft &a)
     const Netzbetrieb *b = m_fenster->netz()->betrieb();
     if (selbst && !ziehtUm() && m_schonVerbunden && b->nichtUebertragen() == 0 && !b->haeltEtwas()) {
         box.setDefaultButton(spaeter); // ein Enter mitten in der Arbeit startet nichts
-        auto *takt = new QTimer(&box);
-        connect(takt, &QTimer::timeout, &box, [los, rest = kVonSelbst]() mutable {
-            if (--rest <= 0)
-                los->click();
-            else
-                los->setText(tr("Jetzt installieren (%1)").arg(rest));
-        });
-        los->setText(tr("Jetzt installieren (%1)").arg(kVonSelbst));
-        takt->start(1000);
+        zaehleHerunter(box, los);
         box.setOption(QMessageBox::Option::DontUseNativeDialog); // NSAlert zählt nicht mit
         box.setWindowTitle(titel);
         box.exec();

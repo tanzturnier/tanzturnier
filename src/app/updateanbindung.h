@@ -20,6 +20,8 @@
 class QDialog;
 class QMenu;
 class QProgressDialog;
+class QMessageBox;
+class QPushButton;
 class QToolButton;
 
 namespace tz {
@@ -63,6 +65,8 @@ private:
     QString geltendeVersion() const;
     void frageVorgabe();
     void bieteVorgabe(const Updateauskunft &a);
+    QString vorgabeHinweis(bool selbst, const QString &grund) const;
+    static void zaehleHerunter(QMessageBox &box, QPushButton *los);
     void verschiebeVorgabe();
     void verbindeWieder();
 

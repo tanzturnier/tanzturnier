@@ -422,48 +422,54 @@ void DiagnoseAnbindung::sammleAndere(std::function<void(const Dateiliste &)> fer
     QTimer::singleShot(kAndereMs, halter, ende);
 }
 
+Bericht DiagnoseAnbindung::baueBericht(const Angaben &a, const QList<Befund> &befunde, const Dateiliste &andere) const
+{
+    Bericht b;
+    b.art = QStringLiteral("problem");
+    b.version = QCoreApplication::applicationVersion();
+    b.nimm(QStringLiteral("problem.txt"), (a.text + QStringLiteral("\n\nRückfragen: ") + (a.kontakt.isEmpty() ? QStringLiteral("–") : a.kontakt)).toUtf8());
+    QString netz = Verbindungsbefund::alsText(befunde);
+    if (m_betrieb) {
+        netz += QLatin1Char('\n') + m_betrieb->statusText() + QLatin1Char('\n');
+        for (const Netzbetrieb::Rechnerzeile &r : m_betrieb->rechnerliste())
+            netz += QStringList{r.name, r.rolle, r.zustand, r.stand, r.programm}.join(QStringLiteral(" | ")) + QLatin1Char('\n');
+    }
+    b.nimm(QStringLiteral("verbindung.txt"), netz.toUtf8());
+    b.nimm(QStringLiteral("system.json"), json(systemangaben(*m_fenster)));
+    b.nimm(QStringLiteral("veranstaltung-kurz.json"), json(veranstaltungskurz(*m_fenster)));
+    QJsonArray digis;
+    for (const DigiGeraet &g : m_fenster->server().verbindungen().digis())
+        digis << QJsonObject{{"digi", g.digi}, {"name", g.name}, {"system", g.system}, {"app", g.app}, {"ip", g.ip}, {"wlan", g.wlan},
+                             {"signal", g.signal}, {"akku", g.akku}, {"verbunden", g.verbunden}, {"wertet", g.wertet}, {"sekunden", g.sekunden}};
+    b.nimm(QStringLiteral("digis.json"), json({{"digis", digis}, {"imBrowser", m_fenster->server().browserDigis()},
+                                                {"browserErlaubt", m_fenster->server().browserwertung()}}));
+    for (int i = 0; i < a.bilder.size(); ++i) {
+        QByteArray png;
+        QBuffer puffer(&png);
+        puffer.open(QIODevice::WriteOnly);
+        a.bilder[i].save(&puffer, "PNG");
+        b.nimm(QStringLiteral("bild-%1.png").arg(i + 1), png);
+    }
+    if (!m_fenster->pfad().isEmpty()) {
+        const QByteArray protokoll = inhalt(DigiDienst::begleitdatei(m_fenster->pfad(), QStringLiteral("digiprotokoll")));
+        if (a.veranstaltung) {
+            b.nimm(QStringLiteral("veranstaltung.json"), ohneKennwortPruefwert(inhalt(m_fenster->pfad())));
+            b.nimm(QStringLiteral("veranstaltung.digiprotokoll"), protokoll);
+        } else if (!protokoll.isEmpty()) {
+            b.nimm(QStringLiteral("digiprotokoll-kurz.jsonl"), digiprotokollKurz(protokoll));
+        }
+    }
+    b.nimmLaeufe(basis());
+    for (const auto &[name, daten] : andere)
+        b.nimm(name, daten);
+    return b;
+}
+
 void DiagnoseAnbindung::stelleZusammen(const Angaben &a, std::function<void(const Bericht &)> fertig)
 {
     messeVerbindung([this, a, fertig = std::move(fertig)](const QList<Befund> &befunde) {
         sammleAndere([this, a, befunde, fertig](const Dateiliste &andere) {
-            Bericht b;
-            b.art = QStringLiteral("problem");
-            b.version = QCoreApplication::applicationVersion();
-            b.nimm(QStringLiteral("problem.txt"), (a.text + QStringLiteral("\n\nRückfragen: ") + (a.kontakt.isEmpty() ? QStringLiteral("–") : a.kontakt)).toUtf8());
-            QString netz = Verbindungsbefund::alsText(befunde);
-            if (m_betrieb) {
-                netz += QLatin1Char('\n') + m_betrieb->statusText() + QLatin1Char('\n');
-                for (const Netzbetrieb::Rechnerzeile &r : m_betrieb->rechnerliste())
-                    netz += QStringList{r.name, r.rolle, r.zustand, r.stand, r.programm}.join(QStringLiteral(" | ")) + QLatin1Char('\n');
-            }
-            b.nimm(QStringLiteral("verbindung.txt"), netz.toUtf8());
-            b.nimm(QStringLiteral("system.json"), json(systemangaben(*m_fenster)));
-            b.nimm(QStringLiteral("veranstaltung-kurz.json"), json(veranstaltungskurz(*m_fenster)));
-            QJsonArray digis;
-            for (const DigiGeraet &g : m_fenster->server().verbindungen().digis())
-                digis << QJsonObject{{"digi", g.digi}, {"name", g.name}, {"system", g.system}, {"app", g.app}, {"ip", g.ip}, {"wlan", g.wlan},
-                                     {"signal", g.signal}, {"akku", g.akku}, {"verbunden", g.verbunden}, {"wertet", g.wertet}, {"sekunden", g.sekunden}};
-            b.nimm(QStringLiteral("digis.json"), json({{"digis", digis}, {"imBrowser", m_fenster->server().browserDigis()},
-                                                        {"browserErlaubt", m_fenster->server().browserwertung()}}));
-            for (int i = 0; i < a.bilder.size(); ++i) {
-                QByteArray png;
-                QBuffer puffer(&png);
-                puffer.open(QIODevice::WriteOnly);
-                a.bilder[i].save(&puffer, "PNG");
-                b.nimm(QStringLiteral("bild-%1.png").arg(i + 1), png);
-            }
-            if (!m_fenster->pfad().isEmpty()) {
-                const QByteArray protokoll = inhalt(DigiDienst::begleitdatei(m_fenster->pfad(), QStringLiteral("digiprotokoll")));
-                if (a.veranstaltung) {
-                    b.nimm(QStringLiteral("veranstaltung.json"), ohneKennwortPruefwert(inhalt(m_fenster->pfad())));
-                    b.nimm(QStringLiteral("veranstaltung.digiprotokoll"), protokoll);
-                } else if (!protokoll.isEmpty()) {
-                    b.nimm(QStringLiteral("digiprotokoll-kurz.jsonl"), digiprotokollKurz(protokoll));
-                }
-            }
-            b.nimmLaeufe(basis());
-            for (const auto &[name, daten] : andere)
-                b.nimm(name, daten);
+            const Bericht b = baueBericht(a, befunde, andere);
             Flugschreiber::vermerke(QStringLiteral("Problem gemeldet: %1, Rechner dabei: %2").arg(b.nummer).arg(andere.size() + 1));
             fertig(b);
         });
@@ -485,12 +491,9 @@ void DiagnoseAnbindung::meldeProblem()
     m_dialog->show();
 }
 
-Verbindungslage DiagnoseAnbindung::lage() const
+// Adressen dieses Rechners und ob er nur über WLAN im Netz ist.
+static void nimmAdressen(Verbindungslage &l)
 {
-    Verbindungslage l;
-#ifdef Q_OS_WIN
-    l.windows = true;
-#endif
     bool kabel = false, funk = false;
     for (const QNetworkInterface &i : QNetworkInterface::allInterfaces()) {
         if (!i.flags().testFlag(QNetworkInterface::IsRunning) || i.flags().testFlag(QNetworkInterface::IsLoopBack))
@@ -502,6 +505,15 @@ Verbindungslage DiagnoseAnbindung::lage() const
             }
     }
     l.nurFunk = funk && !kabel;
+}
+
+Verbindungslage DiagnoseAnbindung::lage() const
+{
+    Verbindungslage l;
+#ifdef Q_OS_WIN
+    l.windows = true;
+#endif
+    nimmAdressen(l);
     Webserver &s = m_fenster->server();
     l.port = s.port();
     l.selbstErreichbar = l.port != 0;
@@ -569,6 +581,28 @@ void DiagnoseAnbindung::messe(std::function<void(const Verbindungslage &)> ferti
     }
 }
 
+static QWidget *befundliste(const QList<Befund> &befunde)
+{
+    auto *flaeche = new QWidget;
+    auto *fl = new QVBoxLayout(flaeche);
+    // Fehler zuerst: Die oberste Zeile ist das, was jetzt zu tun ist.
+    for (const Befund::Art art : {Befund::Art::Fehler, Befund::Art::Hinweis, Befund::Art::Gut})
+        for (const Befund &b : befunde) {
+            if (b.art != art)
+                continue;
+            auto *z = new QLabel(QStringLiteral("<b>%1 %2</b>%3")
+                                     .arg(art == Befund::Art::Gut ? QStringLiteral("✓") : art == Befund::Art::Hinweis ? QStringLiteral("!") : QStringLiteral("✗"),
+                                          b.text.toHtmlEscaped(), b.rat.isEmpty() ? QString() : QStringLiteral("<br>") + b.rat.toHtmlEscaped()));
+            z->setTextFormat(Qt::RichText);
+            z->setWordWrap(true);
+            z->setContentsMargins(0, 4, 0, 4);
+            setzeTextrolle(z, art == Befund::Art::Gut ? Farbrolle::Erfolg : art == Befund::Art::Hinweis ? Farbrolle::Wartet : Farbrolle::Fehler);
+            fl->addWidget(z);
+        }
+    fl->addStretch();
+    return flaeche;
+}
+
 void DiagnoseAnbindung::pruefeVerbindung(QWidget *eltern)
 {
     auto *d = new QDialog(eltern ? eltern : m_fenster);
@@ -594,24 +628,7 @@ void DiagnoseAnbindung::pruefeVerbindung(QWidget *eltern)
             if (!ziel)
                 return;
             Flugschreiber::vermerke(QStringLiteral("Verbindung geprüft: ") + Verbindungsbefund::alsText(befunde));
-            auto *flaeche = new QWidget;
-            auto *fl = new QVBoxLayout(flaeche);
-            // Fehler zuerst: Die oberste Zeile ist das, was jetzt zu tun ist.
-            for (const Befund::Art art : {Befund::Art::Fehler, Befund::Art::Hinweis, Befund::Art::Gut})
-                for (const Befund &b : befunde) {
-                    if (b.art != art)
-                        continue;
-                    auto *z = new QLabel(QStringLiteral("<b>%1 %2</b>%3")
-                                             .arg(art == Befund::Art::Gut ? QStringLiteral("✓") : art == Befund::Art::Hinweis ? QStringLiteral("!") : QStringLiteral("✗"),
-                                                  b.text.toHtmlEscaped(), b.rat.isEmpty() ? QString() : QStringLiteral("<br>") + b.rat.toHtmlEscaped()));
-                    z->setTextFormat(Qt::RichText);
-                    z->setWordWrap(true);
-                    z->setContentsMargins(0, 4, 0, 4);
-                    setzeTextrolle(z, art == Befund::Art::Gut ? Farbrolle::Erfolg : art == Befund::Art::Hinweis ? Farbrolle::Wartet : Farbrolle::Fehler);
-                    fl->addWidget(z);
-                }
-            fl->addStretch();
-            rolle->setWidget(flaeche); // löscht die vorige
+            rolle->setWidget(befundliste(befunde)); // löscht die vorige
             nochmal->setEnabled(true);
             nochmal->setText(tr("Noch einmal prüfen"));
         });
