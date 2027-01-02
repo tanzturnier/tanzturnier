@@ -2981,13 +2981,28 @@ void Netzbetrieb::gebeWartendeFrei()
         }
 }
 
+// Eine Eingabe hier beruht auf einem Stand, den der Hauptrechner inzwischen geändert hat.
+bool Netzbetrieb::wartetAufAbgleich() const
+{
+    return std::any_of(m_schmutzig.cbegin(), m_schmutzig.cend(), [this](int id) { return fremdGeaendert(id); })
+           || std::any_of(m_kopfSchmutzig.cbegin(), m_kopfSchmutzig.cend(), [this](const QString &b) { return kopfFremdGeaendert(b); });
+}
+
+// Merkt sich, was nur im Arbeitsspeicher steht (ungesichert).
+void Netzbetrieb::sichereLaufend(int id, const QJsonObject &teil, const QJsonArray &starter)
+{
+    if (schreibeLaufend(id, teil, starter))
+        m_nichtGesichert.remove(id);
+    else
+        m_nichtGesichert.insert(id);
+}
+
 void Netzbetrieb::apSenden()
 {
     if (m_modus != Modus::Arbeitsplatz || !m_knoten || !m_knoten->nimmtTeil() || !m_arbeit)
         return;
     // Empfangen, aber noch nicht angewandt: zuerst berücksichtigen, sonst ginge der alte Stand als neuer hinaus.
-    if (!m_wendetAn && (std::any_of(m_schmutzig.cbegin(), m_schmutzig.cend(), [this](int id) { return fremdGeaendert(id); })
-                        || std::any_of(m_kopfSchmutzig.cbegin(), m_kopfSchmutzig.cend(), [this](const QString &b) { return kopfFremdGeaendert(b); })))
+    if (!m_wendetAn && wartetAufAbgleich())
         anwenden();
     if (m_modus != Modus::Arbeitsplatz) // anwenden() kann die Teilnahme beenden
         return;
@@ -3014,11 +3029,8 @@ void Netzbetrieb::apSenden()
         }
         const auto it = teile.constFind(id);
         const QJsonArray starter = it == teile.constEnd() ? QJsonArray() : starterImAuftrag(id, kopf, it.value());
-        if (it != teile.constEnd()) { // zuerst auf die Platte
-            m_nichtGesichert.remove(id);
-            if (!schreibeLaufend(id, it.value(), starter))
-                m_nichtGesichert.insert(id);
-        }
+        if (it != teile.constEnd())
+            sichereLaufend(id, it.value(), starter); // zuerst auf die Platte
         if (m_unterwegs.contains(id))
             continue; // nach der Bestätigung (erwarteter Stand) erneut
         if (fremdGeaendert(id))

@@ -543,6 +543,8 @@ private:
     void gleicheKopfbereicheAb(Eingang &e);
     bool kopfFremdGeaendert(const QString &bereich) const;
     static QString verlorenText();
+    bool wartetAufAbgleich() const;
+    void sichereLaufend(int id, const QJsonObject &teil, const QJsonArray &starter);
     void merkeKopfgrundlagen();
     bool fuehreAnwesenheitZusammen(int id, Eingang &e);
     void sendeStand();
