@@ -159,90 +159,114 @@ bool festeFarbe(const QString &t)
     return hex.match(t).hasMatch();
 }
 
+QString zahlfehler(const Schluessel &s, const QJsonValue &w, bool ganz)
+{
+    if (!w.isDouble() || !std::isfinite(w.toDouble()))
+        return QStringLiteral("eine Zahl erwartet");
+    if (w.toDouble() < s.von || w.toDouble() > s.bis)
+        return QStringLiteral("erlaubt sind %1 bis %2").arg(s.von).arg(s.bis);
+    return ganz && std::floor(w.toDouble()) != w.toDouble() ? QStringLiteral("eine ganze Zahl erwartet") : QString();
+}
+
+QString textfehler(const Schluessel &s, const QJsonValue &w)
+{
+    if (!w.isString())
+        return QStringLiteral("ein Text erwartet");
+    const QString t = w.toString();
+    if (t.size() > s.bis)
+        return QStringLiteral("höchstens %1 Zeichen").arg(s.bis);
+    for (const QChar c : t)
+        if (!c.isPrint())
+            return QStringLiteral("Zeilenumbrüche und Steuerzeichen sind nicht erlaubt");
+    if (QLatin1String(s.name) != QLatin1String("text"))
+        return {};
+    if (t.count(QLatin1Char('{')) != t.count(QLatin1Char('}')))
+        return QStringLiteral("eine geschweifte Klammer ist offen");
+    for (const QString &n : platzhalterIn(t))
+        if (!istPlatzhalter(n))
+            return QStringLiteral("unbekannter Platzhalter {%1}; video_format nennt die bekannten").arg(n.left(40));
+    return {};
+}
+
+QString farbfehler(const QJsonValue &w)
+{
+    const QString t = w.toString();
+    if (w.isString() && t.startsWith(QLatin1Char('@')))
+        return stilfarben().contains(t.mid(1)) ? QString() : QStringLiteral("unbekannte Stilfarbe; erlaubt: @%1").arg(stilfarben().join(QStringLiteral(", @")));
+    return w.isString() && festeFarbe(t) ? QString() : QStringLiteral("#rrggbb, #aarrggbb oder eine Stilfarbe wie @akzent erwartet");
+}
+
+QString bedingungsfehler(const QJsonValue &w)
+{
+    if (!w.isString())
+        return QStringLiteral("ein Text erwartet");
+    for (const QString &roh : w.toString().split(QLatin1Char(',')))
+        if (!bedingungBekannt(roh))
+            return QStringLiteral("unbekannter Name „%1“ (Platzhalter ohne Klammern oder %2)").arg(roh.trimmed().left(40), bedingungszusatz().join(QStringLiteral(", ")));
+    return {};
+}
+
+QString bildfehler(const Schluessel &s, const QJsonValue &w, const Formatkontext &k)
+{
+    if (w.isString() && ((QLatin1String(s.name) == QLatin1String("logo") && w.toString().isEmpty()) || k.bilder.contains(w.toString())))
+        return {};
+    return k.bilder.isEmpty() ? QStringLiteral("die Vorlage enthält keine Bilder; ein neues fügt nur der Anwender ein")
+                              : QStringLiteral("unbekanntes Bild; in der Vorlage: %1").arg(k.bilder.join(QStringLiteral(", ")));
+}
+
+QString stuetzpunktfehler(qsizetype i, const QJsonObject &o)
+{
+    static const QMap<QString, std::pair<double, double>> felder = {
+        {QStringLiteral("ms"), {0, kVorlageStuetzpunktMax}}, {QStringLiteral("dx"), {-3840, 3840}}, {QStringLiteral("dy"), {-2160, 2160}},
+        {QStringLiteral("deckkraft"), {0, 1}},               {QStringLiteral("aufgedeckt"), {0, 1}}};
+    if (!o.contains(QLatin1String("ms")))
+        return QStringLiteral("Stützpunkt %1: ms fehlt").arg(i);
+    for (auto it = o.constBegin(); it != o.constEnd(); ++it) {
+        if (it.key() == QLatin1String("kurve")) {
+            if (!worte(it.key()).contains(it.value().toString()))
+                return QStringLiteral("Stützpunkt %1, kurve: erlaubt: %2").arg(i).arg(worte(it.key()).join(QStringLiteral(", ")));
+        } else if (const auto f = felder.constFind(it.key()); f == felder.constEnd()) {
+            return QStringLiteral("Stützpunkt %1: unbekannter Schlüssel „%2“").arg(i).arg(it.key().left(40));
+        } else if (!it.value().isDouble() || it.value().toDouble() < f->first || it.value().toDouble() > f->second) {
+            return QStringLiteral("Stützpunkt %1, %2: erlaubt sind %3 bis %4").arg(i).arg(it.key()).arg(f->first).arg(f->second);
+        }
+    }
+    return {};
+}
+
+QString stuetzpunktefehler(const QJsonValue &w)
+{
+    const QJsonArray a = w.toArray();
+    if (!w.isArray() || a.size() > 20)
+        return QStringLiteral("eine Liste mit höchstens 20 Stützpunkten erwartet");
+    for (qsizetype i = 0; i < a.size(); ++i) {
+        if (const QString grund = stuetzpunktfehler(i, a.at(i).toObject()); !grund.isEmpty())
+            return grund;
+    }
+    return {};
+}
+
 QString wertfehler(const Schluessel &s, const QJsonValue &w, const Formatkontext &k)
 {
-    const auto zahl = [&](bool ganz) -> QString {
-        if (!w.isDouble() || !std::isfinite(w.toDouble()))
-            return QStringLiteral("eine Zahl erwartet");
-        if (w.toDouble() < s.von || w.toDouble() > s.bis)
-            return QStringLiteral("erlaubt sind %1 bis %2").arg(s.von).arg(s.bis);
-        return ganz && std::floor(w.toDouble()) != w.toDouble() ? QStringLiteral("eine ganze Zahl erwartet") : QString();
-    };
     switch (s.wert) {
-    case Wert::Zahl: return zahl(false);
-    case Wert::Ganzzahl: return zahl(true);
+    case Wert::Zahl: return zahlfehler(s, w, false);
+    case Wert::Ganzzahl: return zahlfehler(s, w, true);
     case Wert::JaNein: return w.isBool() ? QString() : QStringLiteral("true oder false erwartet");
-    case Wert::Text: {
-        if (!w.isString())
-            return QStringLiteral("ein Text erwartet");
-        const QString t = w.toString();
-        if (t.size() > s.bis)
-            return QStringLiteral("höchstens %1 Zeichen").arg(s.bis);
-        for (const QChar c : t)
-            if (!c.isPrint())
-                return QStringLiteral("Zeilenumbrüche und Steuerzeichen sind nicht erlaubt");
-        if (QLatin1String(s.name) != QLatin1String("text"))
-            return {};
-        if (t.count(QLatin1Char('{')) != t.count(QLatin1Char('}')))
-            return QStringLiteral("eine geschweifte Klammer ist offen");
-        for (const QString &n : platzhalterIn(t))
-            if (!istPlatzhalter(n))
-                return QStringLiteral("unbekannter Platzhalter {%1}; video_format nennt die bekannten").arg(n.left(40));
-        return {};
-    }
+    case Wert::Text: return textfehler(s, w);
     case Wert::Wort: {
         const QStringList erlaubt = worte(QLatin1String(s.name));
         return w.isString() && erlaubt.contains(w.toString()) ? QString() : QStringLiteral("erlaubt: %1").arg(erlaubt.join(QStringLiteral(", ")));
     }
     case Wert::Festfarbe:
         return w.isString() && festeFarbe(w.toString()) ? QString() : QStringLiteral("eine Farbe als #rrggbb erwartet");
-    case Wert::Farbe: {
-        const QString t = w.toString();
-        if (w.isString() && t.startsWith(QLatin1Char('@')))
-            return stilfarben().contains(t.mid(1)) ? QString() : QStringLiteral("unbekannte Stilfarbe; erlaubt: @%1").arg(stilfarben().join(QStringLiteral(", @")));
-        return w.isString() && festeFarbe(t) ? QString() : QStringLiteral("#rrggbb, #aarrggbb oder eine Stilfarbe wie @akzent erwartet");
-    }
-    case Wert::Bedingung: {
-        if (!w.isString())
-            return QStringLiteral("ein Text erwartet");
-        for (const QString &roh : w.toString().split(QLatin1Char(',')))
-            if (!bedingungBekannt(roh))
-                return QStringLiteral("unbekannter Name „%1“ (Platzhalter ohne Klammern oder %2)").arg(roh.trimmed().left(40), bedingungszusatz().join(QStringLiteral(", ")));
-        return {};
-    }
-    case Wert::Bild:
-        if (w.isString() && ((QLatin1String(s.name) == QLatin1String("logo") && w.toString().isEmpty()) || k.bilder.contains(w.toString())))
-            return {};
-        return k.bilder.isEmpty() ? QStringLiteral("die Vorlage enthält keine Bilder; ein neues fügt nur der Anwender ein")
-                                  : QStringLiteral("unbekanntes Bild; in der Vorlage: %1").arg(k.bilder.join(QStringLiteral(", ")));
+    case Wert::Farbe: return farbfehler(w);
+    case Wert::Bedingung: return bedingungsfehler(w);
+    case Wert::Bild: return bildfehler(s, w, k);
     case Wert::Schrift:
         return w.isString() && (w.toString().isEmpty() || k.schriften.contains(w.toString(), Qt::CaseInsensitive))
             ? QString()
             : QStringLiteral("nur Schriften, die auf jedem Rechner da sind: leer oder %1").arg(k.schriften.join(QStringLiteral(", ")));
-    case Wert::Stuetzpunkte: {
-        const QJsonArray a = w.toArray();
-        if (!w.isArray() || a.size() > 20)
-            return QStringLiteral("eine Liste mit höchstens 20 Stützpunkten erwartet");
-        static const QMap<QString, std::pair<double, double>> felder = {
-            {QStringLiteral("ms"), {0, kVorlageStuetzpunktMax}}, {QStringLiteral("dx"), {-3840, 3840}}, {QStringLiteral("dy"), {-2160, 2160}},
-            {QStringLiteral("deckkraft"), {0, 1}},               {QStringLiteral("aufgedeckt"), {0, 1}}};
-        for (qsizetype i = 0; i < a.size(); ++i) {
-            const QJsonObject o = a.at(i).toObject();
-            if (!o.contains(QLatin1String("ms")))
-                return QStringLiteral("Stützpunkt %1: ms fehlt").arg(i);
-            for (auto it = o.constBegin(); it != o.constEnd(); ++it) {
-                if (it.key() == QLatin1String("kurve")) {
-                    if (!worte(it.key()).contains(it.value().toString()))
-                        return QStringLiteral("Stützpunkt %1, kurve: erlaubt: %2").arg(i).arg(worte(it.key()).join(QStringLiteral(", ")));
-                } else if (const auto f = felder.constFind(it.key()); f == felder.constEnd()) {
-                    return QStringLiteral("Stützpunkt %1: unbekannter Schlüssel „%2“").arg(i).arg(it.key().left(40));
-                } else if (!it.value().isDouble() || it.value().toDouble() < f->first || it.value().toDouble() > f->second) {
-                    return QStringLiteral("Stützpunkt %1, %2: erlaubt sind %3 bis %4").arg(i).arg(it.key()).arg(f->first).arg(f->second);
-                }
-            }
-        }
-        return {};
-    }
+    case Wert::Stuetzpunkte: return stuetzpunktefehler(w);
     }
     return {};
 }
