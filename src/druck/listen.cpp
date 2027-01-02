@@ -1510,14 +1510,11 @@ QString ajsPlatz(const AjsPaarergebnis &p, const Gesamtergebnis &gesamt, int ri)
     return platzAusgabe(platzText(p.platz));
 }
 
-// Platz, Tanzergebnisse und Gesamt je Paar.
-Abschnitt ajsGesamttabelle(const Veranstaltung &v, const Turnier &t, const Runde &r, const AjsAuswertung &e)
+// Spalten der Gesamttabelle; `noten`: Team Match, ohne Tänze.
+void setzeAjsGesamtspalten(Abschnitt &erg, const Turnier &t, const Runde &r, const AjsAuswertung &e, bool noten)
 {
     const auto &taenze = effektiveTaenze(t, r);
-    // Team Match hat 20 bis 40 Auftritte: hier nur die Summe, die Noten stehen je Auftritt darunter.
-    const bool noten = ajsNotensumme(r.ajs.regeln);
     const bool punkte = e.art == AjsErgebnisart::Punkte, plaetze = e.art == AjsErgebnisart::Plaetze;
-    Abschnitt erg;
     erg.ueberschrift = noten ? tx("Ergebnis") : tx("Ergebnis (absolute Wertung)");
     erg.spalten = {{tx("Platz"), 0.9}, {tx("Nr."), 0.6, true}, {noten ? tx("Mannschaft") : tx("Paar"), 3.4}};
     for (std::size_t ti = 0; ti < taenze.size() && !noten; ++ti)
@@ -1526,6 +1523,16 @@ Abschnitt ajsGesamttabelle(const Veranstaltung &v, const Turnier &t, const Runde
     erg.spalten.append({punkte ? tx("Gesamt") : plaetze ? tx("Summe") : tx("Kreuze"), 1.0, true});
     if (plaetze)
         erg.spalten.append({tx("Regel"), 0.7, true});
+}
+
+// Platz, Tanzergebnisse und Gesamt je Paar.
+Abschnitt ajsGesamttabelle(const Veranstaltung &v, const Turnier &t, const Runde &r, const AjsAuswertung &e)
+{
+    // Team Match hat 20 bis 40 Auftritte: hier nur die Summe, die Noten stehen je Auftritt darunter.
+    const bool noten = ajsNotensumme(r.ajs.regeln);
+    const bool plaetze = e.art == AjsErgebnisart::Plaetze;
+    Abschnitt erg;
+    setzeAjsGesamtspalten(erg, t, r, e, noten);
     const Gesamtergebnis gesamt = gesamtergebnisImTurnier(t, regelnDesTurniers(v, t));
     for (std::size_t k : e.rangfolge) {
         const AjsPaarergebnis &p = e.paare[k];
