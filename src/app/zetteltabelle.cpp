@@ -166,7 +166,7 @@ int ZettelTabelle::letzteZeile() const
 std::pair<int, int> ZettelTabelle::nachbar(int richtung) const
 {
     const int n = rowCount(), taenze = columnCount();
-    if (currentRow() < 0 || currentColumn() < 0)
+    if (std::min(currentRow(), currentColumn()) < 0)
         return {-1, -1};
     int v = visualRow(currentRow()), s = currentColumn();
     do {
