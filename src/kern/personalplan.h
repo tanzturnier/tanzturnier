@@ -135,6 +135,16 @@ private:
     void pruefeLizenz(Eignung &e, const Turnier &t, Planrolle r, const Eintrag &p) const;
     void pruefeZeit(Eignung &e, const Turnier &t, Planrolle r, const Eintrag &p) const;
     void pruefeRegeln(Eignung &e, const Turnier &t, Planrolle r, const Eintrag &p, int statt) const;
+    void pruefeDtvLizenz(Eignung &e, const Turnier &t, const Eintrag &p) const;
+    void pruefeVerfuegbarkeit(Eignung &e, const Eintrag &p, const std::string &tag, const std::pair<std::string, std::string> &spanne) const;
+    std::map<int, std::set<Planrolle>> andereEinsaetze(const Turnier &t, const Eintrag &p) const;
+    void pruefeAndereEinsaetze(Eignung &e, const Turnier &t, const Eintrag &p, const Einsatzzeit *z, const std::vector<Einsatzzeit::Block> &bloecke) const;
+    void pruefeZweiteAufgabe(Eignung &e, const Turnier &t, Planrolle r, const Eintrag &p) const;
+    void pruefeTanztSelbst(Eignung &e, const Turnier &t, const Eintrag &p) const;
+    struct Gerichtsherkunft;
+    Gerichtsherkunft gerichtsherkunft(const Turnier &t, const Eintrag &p, int statt) const;
+    void pruefeHerkunft(Eignung &e, const Turnier &t, const Eintrag &p, int statt) const;
+    void pruefeGleichenVerein(Eignung &e, const Turnier &t, const Eintrag &p, const Gerichtsherkunft &g, bool startetVerein) const;
 
     const Veranstaltung &m_v;
     Lizenzquellen m_quellen;
