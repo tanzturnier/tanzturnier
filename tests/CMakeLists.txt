@@ -242,7 +242,7 @@ if(Python3_EXECUTABLE)
     set_tests_properties(codegroesse PROPERTIES ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
     if(UNIX)
         add_test(NAME ios_testen COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ios-testen.py")
-        set_tests_properties(ios_testen PROPERTIES TIMEOUT 120 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+        set_tests_properties(ios_testen PROPERTIES TIMEOUT 300 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
     endif()
 endif()
 

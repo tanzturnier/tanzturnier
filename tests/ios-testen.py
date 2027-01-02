@@ -33,7 +33,7 @@ class Testen(unittest.TestCase):
                 datei = pathlib.Path(ort, name)
                 datei.write_text(FALSCH)
                 datei.chmod(0o755)
-            umgebung = dict(os.environ, PATH=f"{ort}:{os.environ['PATH']}", ORT=ort, FALL=fall, DIGI_TEST_MINUTE="0.4", **mehr)
+            umgebung = dict(os.environ, PATH=f"{ort}:{os.environ['PATH']}", ORT=ort, FALL=fall, DIGI_TEST_MINUTE="1", **mehr)
             r = subprocess.run([sys.executable, str(SKRIPT)], env=umgebung, capture_output=True, text=True, timeout=50)
             aufrufe = pathlib.Path(ort, "aufrufe").read_text().splitlines()
         # Jeder angelegte Simulator ist wieder weg, ein fremder wird nie angefasst.

@@ -62,7 +62,7 @@ def laufe(befehl, grenze, beginn=None):
 def simctl(*args, grenze=1):
     """Ausgabe von simctl oder None. Auch simctl selbst kann hängen."""
     try:
-        return subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True, check=True, timeout=grenze * EINHEIT).stdout
+        return subprocess.run(["xcrun", "simctl", *args], capture_output=True, text=True, check=True, timeout=max(10, grenze * EINHEIT)).stdout
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
         print(f"simctl {args[0]}: {e} {getattr(e, 'stderr', None) or ''}", flush=True)
         return None
