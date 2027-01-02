@@ -62,6 +62,7 @@
 #include "chairfreigabe.h"
 #include "systemmeldung.h"
 #include "updateanbindung.h"
+#include "veranstaltungsdatei.h"
 #include "verbandsaktionen.h"
 #include "zugangsdialog.h"
 
@@ -204,8 +205,6 @@ private:
 
 constexpr quint16 kStartPort = 8090;
 constexpr int kPortVersuche = 20;
-constexpr int kSpeicherVerzoegerung = 1000; // ms nach der letzten Änderung
-constexpr int kSpeicherHoechstens = 2000;   // danach schiebt eine weitere Änderung das Speichern nicht mehr auf
 
 QString lokaleAdresse()
 {
@@ -223,6 +222,9 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     , m_server(this)
 {
     m_verband = new Verbandsaktionen(fensterzugang());
+    m_datei = new Veranstaltungsdatei(fensterzugang());
+    connect(m_datei, &Veranstaltungsdatei::standGewechselt, this, &Hauptfenster::aktualisiereTitel);
+    connect(m_datei, &Veranstaltungsdatei::speichernUnterGewuenscht, this, &Hauptfenster::speichernUnter);
     m_druck = new Druckwege(fensterzugang(), [this] { return druckOrdner(); }, [this](Liste liste, int turnier) { merkeDruck(liste, turnier); });
     meldeRegelwerkeAn();
     waehleRegelwerk();
@@ -529,7 +531,7 @@ void Hauptfenster::baueAusgaben()
         // Bloßes Öffnen ist keine Änderung: Wer eine alte oder kopierte Datei nur
         // ansieht, soll damit nicht die Seiten im Netz ersetzen.
         if (!m_nurAnsicht)
-            m_liveExport->setzeDatei(m_pfad);
+            m_liveExport->setzeDatei(pfad());
         if (!m_nurAnsicht && !m_wirdGeladen)
             m_liveExport->aenderung();
         zeigeWebStand();
@@ -541,7 +543,7 @@ void Hauptfenster::baueAusgaben()
     connect(this, &Hauptfenster::standGeaendert, m_tvExport, [this] {
         if (m_nurAnsicht)
             return;
-        m_tvExport->setzeDatei(m_pfad);
+        m_tvExport->setzeDatei(pfad());
         if (!m_wirdGeladen)
             m_tvExport->aenderung();
     });
@@ -555,7 +557,7 @@ void Hauptfenster::baueAusgaben()
         connect(this, &Hauptfenster::standGeaendert, f, [this, f] {
             if (m_nurAnsicht)
                 return;
-            f->setzeDatei(m_pfad);
+            f->setzeDatei(pfad());
             if (!m_wirdGeladen)
                 f->aenderung();
         });
@@ -606,7 +608,7 @@ void Hauptfenster::verbindeAblaufaktionen()
         if (m_nurAnsicht)
             return aktiverNetzbetrieb() != nullptr;
         const auto *dienst = findChild<Sicherungsdienst *>();
-        return dienst && !m_pfad.isEmpty() && anlassAktiv(dienst->einstellungen(), Sicherungsanlass::VorRundenErsetzen);
+        return dienst && !pfad().isEmpty() && anlassAktiv(dienst->einstellungen(), Sicherungsanlass::VorRundenErsetzen);
     };
     m_kontext.sichereVorErsetzen = [this](QString *fehler) { return sichereJetzt(Sicherungsanlass::VorRundenErsetzen, fehler); };
     m_kontext.sichereVorHerausnehmen = [this](QString *fehler) { return sichereJetzt(Sicherungsanlass::VorHerausnehmen, fehler); };
@@ -876,8 +878,7 @@ void Hauptfenster::baueNativeStatuszeile(QVBoxLayout *seitenLayout, QVBoxLayout 
 
 void Hauptfenster::baueStatusanzeigen()
 {
-    m_speicherStatus = new QLabel;
-    statusBar()->addPermanentWidget(m_speicherStatus);
+    statusBar()->addPermanentWidget(m_datei->anzeige());
     m_adresse = new QLabel(tr("Webserver: nicht gestartet"));
     statusBar()->addPermanentWidget(m_adresse);
     baueSicherungsstatus();
@@ -889,7 +890,7 @@ void Hauptfenster::baueStatusanzeigen()
 void Hauptfenster::baueSicherungsstatus()
 {
     auto *sicherung = new Sicherungsdienst(this);
-    sicherung->setzeQuelle([this] { return &m_veranstaltung; }, [this] { return m_pfad; });
+    sicherung->setzeQuelle([this] { return &m_veranstaltung; }, [this] { return pfad(); });
     sicherung->setzeEinstellungen(Sicherungseinstellungen::laden());
     auto *status = new QLabel(tr("Noch keine Sicherung"));
     status->setObjectName(QStringLiteral("sicherungsstatus"));
@@ -975,7 +976,7 @@ void Hauptfenster::aktualisiereWebseiten()
                                        tr("Bisher kamen die Webseiten aus einer anderen Datei:\n%1\n\nGeöffnet ist:\n%2\n\n"
                                           "Die Seiten durch den Stand der geöffneten Datei ersetzen und künftig aus ihr "
                                           "aktualisieren?")
-                                           .arg(QDir::toNativeSeparators(m_liveExport->bisherigeDatei()), QDir::toNativeSeparators(m_pfad)),
+                                           .arg(QDir::toNativeSeparators(m_liveExport->bisherigeDatei()), QDir::toNativeSeparators(pfad())),
                                        tr("Seiten ersetzen")))
             return;
         m_liveExport->uebernimmDatei();
@@ -991,11 +992,6 @@ void Hauptfenster::baueTakte()
     m_serverTakt->setSingleShot(true);
     m_serverTakt->setInterval(300);
     connect(m_serverTakt, &QTimer::timeout, this, [this] { m_server.setzeVeranstaltung(m_veranstaltung); });
-    // Automatisch speichern, entprellt.
-    m_speicherTakt = new QTimer(this);
-    m_speicherTakt->setSingleShot(true);
-    m_speicherTakt->setInterval(kSpeicherVerzoegerung);
-    connect(m_speicherTakt, &QTimer::timeout, this, &Hauptfenster::automatischSpeichern);
     // Turnierfenster und Hauptfenster nach Änderungen abgleichen, entprellt.
     m_abgleichTakt = new QTimer(this);
     m_abgleichTakt->setSingleShot(true);
@@ -1042,21 +1038,16 @@ void Hauptfenster::zeigeSicherungen()
         return;
     }
     auto *dlg = new SicherungsDialog(
-        findChild<Sicherungsdienst *>(), [this] { return &m_veranstaltung; }, [this] { return m_pfad; },
+        findChild<Sicherungsdienst *>(), [this] { return &m_veranstaltung; }, [this] { return pfad(); },
         [this](const Veranstaltung &v) {
-            m_speicherTakt->stop();
-            m_dateistand = dateistand(m_pfad); // Datei ist schon geschrieben
+            m_datei->liesStandNeu();
             setzeVeranstaltung(v);
-            m_geaendert = false;
+            m_datei->setzeGeaendert(false);
             aktualisiereTitel();
             emit standErsetzt();
         },
         this);
-    dlg->setzeDateipruefung([this] {
-        QString f;
-        const Dateivergleich stand = vergleicheDatei(m_dateistand, m_pfad, &f);
-        return stand == Dateivergleich::Fremd ? tr("Ein anderes Programm oder ein anderer Rechner hat die Datei inzwischen geändert.") : f;
-    });
+    dlg->setzeDateipruefung([this] { return m_datei->hindernis(); });
     dlg->setAttribute(Qt::WA_DeleteOnClose);
     dlg->show();
 }
@@ -1071,7 +1062,7 @@ void Hauptfenster::legeTvExportOrdnerFest()
                                                         tvExportOrdner(m_veranstaltung));
     if (o.isEmpty())
         return;
-    speichereTvExportOrdner(m_veranstaltung, o, m_pfad);
+    speichereTvExportOrdner(m_veranstaltung, o, pfad());
     m_tvExport->ausloesen();
     statusBar()->showMessage(tr("TV-Grafik-Export-Ordner gesetzt: %1").arg(QDir::toNativeSeparators(o)), 6000);
 }
@@ -1082,7 +1073,7 @@ void Hauptfenster::zeigeErgebnisdaten()
         statusBar()->showMessage(tr("Bitte die Veranstaltung zuerst speichern."), 6000);
         return;
     }
-    FeedDialog dlg(m_veranstaltung, m_pfad, *m_feed, *m_feedRegie, this);
+    FeedDialog dlg(m_veranstaltung, pfad(), *m_feed, *m_feedRegie, this);
     dlg.exec();
 }
 
@@ -1262,14 +1253,14 @@ void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
     ladeAnzeigebilderNeu();
     m_online->setzeZugang(ladeOnlineZugang(m_veranstaltung));
     for (FeedAusgabe *f : {m_feed, m_feedRegie}) {
-        f->setzeDatei(m_pfad);
+        f->setzeDatei(pfad());
         f->neueVeranstaltung(m_nurAnsicht);
     }
     if (auto *sicherung = findChild<Sicherungsdienst *>()) // R13: Grundlage der Ereigniserkennung
         sicherung->neuerStand();
     // R4: Digi-Zustand der Veranstaltung laden (Neustart/Wechsel) und nach
     // einem Absturz fehlende abgesendete Bögen ins Modell nachholen.
-    m_server.digi().setzeAblage(m_pfad);
+    m_server.digi().setzeAblage(pfad());
     m_server.digi().meldeAbgesendeteNach();
     if (m_assistent)
         m_assistent->veranstaltungGewechselt();
@@ -1317,7 +1308,7 @@ void Hauptfenster::bearbeitet()
     }
     setzePartnermerkerZurueck(m_veranstaltung); // kombiniert: auch die ESV-Datei des Partners gilt nicht mehr
     emit standGeaendert();
-    m_geaendert = true;
+    m_datei->vermerkeAenderung();
     if (auto *sicherung = findChild<Sicherungsdienst *>()) // R13: Sicherung bei Auslosung, Zettel, Rundenende …
         sicherung->aenderung();
     aktualisiereTitel();
@@ -1329,12 +1320,6 @@ void Hauptfenster::bearbeitet()
             m_server.digi().sperre(f.turnierId, f.rundenIndex);
     }
     m_serverTakt->start();
-    if (!m_pfad.isEmpty())
-        if (!m_speicherTakt->isActive() || !m_offenSeit.isValid())
-            m_offenSeit.start();
-    // Wer zügig tippt, darf das Speichern nicht immer weiter hinausschieben.
-    if (!m_pfad.isEmpty() && (!m_speicherTakt->isActive() || m_offenSeit.elapsed() < kSpeicherHoechstens))
-        m_speicherTakt->start();
     if (!m_ausNetz) { // aus dem Netz: uebernehmeTurnier lädt selbst nach
         if (m_quelleJetzt)
             m_abgleichQuellen.insert(m_quelleJetzt);
@@ -1520,7 +1505,7 @@ bool Hauptfenster::bucheStartgeld(const Zahlung &z, QString *fehler)
     }
     if (neu) {
         bearbeitet(); // verteilt den Stand (Kopf) an die Arbeitsplätze
-        if (!m_pfad.isEmpty())
+        if (!pfad().isEmpty())
             speichereJetzt(); // Geld: nicht erst mit dem Speichertakt
     }
     return true;
@@ -1545,7 +1530,7 @@ bool Hauptfenster::bucheCheckin(const Checkinbuchung &b, QString *fehler)
     }
     meldeBearbeitet(); // verteilt den Stand und zieht Check-in und Turnierfenster nach
     zeigeStartlisteNeu();
-    if (!m_pfad.isEmpty())
+    if (!pfad().isEmpty())
         speichereJetzt(); // sofort; scheitert es, erfährt es der Arbeitsplatz mit der Bestätigung (speicherfehler)
     return true;
 }
@@ -1985,10 +1970,10 @@ void Hauptfenster::aktualisiereTitel()
     const QString titel = QString::fromStdString(m_veranstaltung.titel);
 #ifdef Q_OS_MACOS
     // Mac-üblich: nur der Dokumentname, dazu das Dokumentsymbol; Version im Über-Dialog.
-    setWindowFilePath(m_pfad);
+    setWindowFilePath(pfad());
     setWindowTitle((titel.isEmpty() ? QStringLiteral("Tanzturnier") : titel) + (m_nurAnsicht ? tr(" – nur Ansicht") : QString())
                    + QStringLiteral("[*]"));
-    setWindowModified(m_geaendert);
+    setWindowModified(geaendert());
     return;
 #endif
 #ifdef Q_OS_WIN
@@ -2000,22 +1985,12 @@ void Hauptfenster::aktualisiereTitel()
                                    : appTitel + QStringLiteral(" – %1[*]").arg(titel));
     if (m_nurAnsicht)
         setWindowTitle(windowTitle().replace(QStringLiteral("[*]"), tr(" – Arbeitsplatz (nur Ansicht)[*]")));
-    setWindowModified(m_geaendert);
+    setWindowModified(geaendert());
 }
 
 void Hauptfenster::fehler(const QString &titel, const QString &text)
 {
     Systemmeldung::critical(this, titel, text);
-}
-
-bool Hauptfenster::frageVerwerfen()
-{
-    if (!m_geaendert)
-        return true;
-    const auto antwort = Systemmeldung::question(this, tr("Ungespeicherte Änderungen"),
-                                               tr("Die Veranstaltung ist in keiner Datei gespeichert. Änderungen "
-                                                  "verwerfen?"));
-    return antwort == QMessageBox::Yes;
 }
 
 // ---------------------------------------------------------------------------
@@ -2051,177 +2026,6 @@ void Hauptfenster::zeigeArbeitsbereich()
     if (m_videoAktion)
         m_videoAktion->setEnabled(true);
     schalteNebenAktionen();
-}
-
-bool Hauptfenster::speicherTaktLaeuft() const
-{
-    return m_speicherTakt->isActive();
-}
-
-bool Hauptfenster::speichereJetzt(QString *meldung)
-{
-    m_speicherTakt->stop();
-    if (m_pfad.isEmpty())
-        return false;
-    if (m_veranstaltung.kennung.empty()) // Mehrplatz: alte Datei oder Import bekommt jetzt eine Kennung
-        m_veranstaltung.kennung = ordner::neueVeranstaltungskennung().toStdString();
-    // Sonst wäre eine eben gemachte Änderung nach dem Schließen ohne Namen im Protokoll.
-    m_server.digi().pruefeHandaenderungen(m_veranstaltung, anmeldename());
-    QString f;
-    const Dateivergleich datei = vergleicheDatei(m_dateistand, m_pfad, &f);
-    QByteArray geschrieben;
-    if (datei == Dateivergleich::Fremd) {
-        f = tr("Ein anderes Programm oder ein anderer Rechner hat die Datei inzwischen geändert.");
-        meldeFremdeAenderung(f);
-    } else if (datei == Dateivergleich::Unlesbar || !speichere(m_veranstaltung, m_pfad, &f, &geschrieben)) {
-        meldeSpeicherfehler(f);
-    }
-    if (geschrieben.isEmpty()) {
-        if (meldung)
-            *meldung = f;
-        return false;
-    }
-    m_dateistand = dateistandNach(m_pfad, geschrieben);
-    m_fremdGemeldet = false;
-    if (m_fremdBox)
-        m_fremdBox->close();
-    m_server.digi().setzeAblage(m_pfad, true); // R4: erstes Speichern / „Speichern unter“: Digi-Zustand zieht mit
-    m_geaendert = false;
-    if (m_speicherFehlerGemeldet || m_speicherStatus->objectName() == QStringLiteral("speicherfehler"))
-        statusBar()->clearMessage();
-    m_speicherFehlerGemeldet = false;
-    m_speicherStatus->setObjectName(QString());
-    setzeTextrolle(m_speicherStatus, Farbrolle::Keine);
-    m_speicherStatus->setText(tr("Gespeichert %1").arg(QTime::currentTime().toString(QStringLiteral("HH:mm:ss"))));
-    m_speicherStatus->setToolTip(QDir::toNativeSeparators(m_pfad));
-    aktualisiereTitel();
-    return true;
-}
-
-void Hauptfenster::automatischSpeichern()
-{
-    if (!m_pfad.isEmpty() && m_geaendert)
-        speichereJetzt();
-}
-
-bool Hauptfenster::sperreDatei(const QString &pfad, std::unique_ptr<Dateisperre> &sperre, QString *meldung)
-{
-    sperre = std::make_unique<Dateisperre>();
-    auto ergebnis = sperre->nimm(pfad);
-    if (ergebnis == Dateisperre::Ergebnis::AndererRechner) {
-        const QString titel = tr("Auf anderem Rechner geöffnet");
-        const QString text = tr("„%1“ ist auf dem Rechner „%2“ geöffnet oder wurde dort nicht richtig beendet.\n\nArbeiten zwei Rechner zugleich "
-                                "an derselben Datei, gehen Eingaben verloren. Trotzdem öffnen?")
-                                 .arg(QFileInfo(pfad).fileName(), sperre->rechner());
-        const bool trotzdem = m_sperrfrage ? m_sperrfrage(titel, text)
-                                           : Systemmeldung::warning(this, titel, text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
-                                                 == QMessageBox::Yes;
-        if (!trotzdem) {
-            if (meldung)
-                *meldung = tr("Die Veranstaltung ist auf dem Rechner „%1“ geöffnet.").arg(sperre->rechner());
-            return false;
-        }
-        ergebnis = sperre->nimm(pfad, true);
-    }
-    Flugschreiber::vermerke(QStringLiteral("Dateisperre %1: %2").arg(pfad).arg(static_cast<int>(ergebnis)));
-    if (ergebnis != Dateisperre::Ergebnis::HierOffen)
-        return true; // auch ohne Sperre (schreibgeschützter Ordner)
-    if (meldung)
-        *meldung = tr("„%1“ ist schon in einem anderen Fenster des Turnierprogramms geöffnet. Bitte dort weiterarbeiten oder die Veranstaltung "
-                      "dort zuerst schließen.")
-                       .arg(QFileInfo(pfad).fileName());
-    return false;
-}
-
-void Hauptfenster::loeseDatei()
-{
-    m_pfad.clear();
-    m_sperre.reset();
-    m_dateistand = {};
-    m_fremdGemeldet = false;
-    if (m_fremdBox)
-        m_fremdBox->close();
-}
-
-void Hauptfenster::zeigeNichtGespeichert(const QString &meldung)
-{
-    Flugschreiber::vermerke(QStringLiteral("FEHLER Speichern %1: %2").arg(m_pfad, meldung));
-    m_speicherStatus->setObjectName(QStringLiteral("speicherfehler"));
-    setzeTextrolle(m_speicherStatus, Farbrolle::Fehler, true);
-    m_speicherStatus->setText(tr("Nicht gespeichert!"));
-    m_speicherStatus->setToolTip(meldung);
-    statusBar()->showMessage(tr("Speichern fehlgeschlagen: %1").arg(meldung), 10000);
-}
-
-QString Hauptfenster::speicherfehler() const
-{
-    return m_speicherStatus->objectName() == QStringLiteral("speicherfehler") ? (m_speicherStatus->toolTip().isEmpty() ? m_speicherStatus->text() : m_speicherStatus->toolTip()) : QString();
-}
-
-bool Hauptfenster::ueberschreibeFremdes(QString *meldung)
-{
-    if (m_pfad.isEmpty())
-        return false;
-    if (QFileInfo::exists(m_pfad)) {
-        const Sicherungsergebnis r = sichereDateistand(m_pfad, Sicherungsanlass::VorUeberschreiben, Sicherungseinstellungen::laden());
-        if (!r.ok) {
-            meldeSpeicherfehler(kernText(r.fehler));
-            if (meldung)
-                *meldung = kernText(r.fehler);
-            return false;
-        }
-    }
-    m_dateistand = {};
-    return speichereJetzt(meldung);
-}
-
-void Hauptfenster::meldeFremdeAenderung(const QString &meldung)
-{
-    zeigeNichtGespeichert(meldung);
-    if (m_fremdGemeldet)
-        return;
-    m_fremdGemeldet = true;
-    // Nicht modal, wie beim Speicherfehler: Der Turnierbetrieb geht weiter, Sicherungen entstehen weiterhin.
-    auto *box = new QMessageBox(QMessageBox::Warning, tr("Datei von anderer Seite geändert"),
-                                tr("„%1“ wurde um %2 von einem anderen Programm oder Rechner geändert. Damit dort nichts verloren geht, speichert "
-                                   "dieses Fenster nicht mehr darüber.\n\n„Speichern unter …“ legt den hier gezeigten Stand als eigene "
-                                   "Veranstaltung ab. „Überschreiben“ ersetzt den fremden Stand; er wird vorher als Sicherung abgelegt.")
-                                    .arg(QDir::toNativeSeparators(m_pfad),
-                                         QLocale().toString(QFileInfo(m_pfad).lastModified().time(), QLocale::ShortFormat)),
-                                QMessageBox::NoButton, this);
-    QPushButton *unter = box->addButton(tr("Speichern unter …"), QMessageBox::AcceptRole);
-    QPushButton *ueber = box->addButton(tr("Überschreiben"), QMessageBox::DestructiveRole);
-    QPushButton *spaeter = box->addButton(tr("Später"), QMessageBox::RejectRole);
-    unter->setObjectName(QStringLiteral("fremdSpeichernUnter"));
-    ueber->setObjectName(QStringLiteral("fremdUeberschreiben"));
-    box->setDefaultButton(unter);
-    box->setEscapeButton(spaeter);
-    box->setObjectName(QStringLiteral("fremdeAenderung"));
-    box->setAttribute(Qt::WA_DeleteOnClose);
-    box->setWindowModality(Qt::NonModal);
-    // Erst nach dem Schließen: speichernUnter() öffnet einen eigenen Dialog.
-    connect(unter, &QPushButton::clicked, this, &Hauptfenster::speichernUnter, Qt::QueuedConnection);
-    connect(ueber, &QPushButton::clicked, this, [this] { ueberschreibeFremdes(); }, Qt::QueuedConnection);
-    m_fremdBox = box;
-    box->show();
-}
-
-void Hauptfenster::meldeSpeicherfehler(const QString &meldung)
-{
-    zeigeNichtGespeichert(meldung);
-    if (m_speicherFehlerGemeldet)
-        return;
-    m_speicherFehlerGemeldet = true;
-    // Nicht modal: die Arbeit geht weiter, der nächste Versuch folgt mit der nächsten Änderung.
-    auto *box = new QMessageBox(QMessageBox::Warning, tr("Speichern fehlgeschlagen"),
-                                tr("Die Veranstaltung konnte nicht in „%1“ gespeichert werden:\n\n%2\n\nDas Programm "
-                                   "versucht es bei der nächsten Änderung erneut. Mit „Speichern unter …“ lässt sie "
-                                   "sich an anderer Stelle sichern.")
-                                    .arg(QDir::toNativeSeparators(m_pfad), meldung),
-                                QMessageBox::Ok, this);
-    box->setAttribute(Qt::WA_DeleteOnClose);
-    box->setWindowModality(Qt::NonModal);
-    box->show();
 }
 
 // Daueranzeige: Was ist im Netz? Ein gescheitertes Hochladen bleibt sichtbar,
@@ -2264,6 +2068,15 @@ void Hauptfenster::zeigeWebStand()
     m_webStatus->show();
 }
 
+QString Hauptfenster::pfad() const { return m_datei->pfad(); }
+bool Hauptfenster::geaendert() const { return m_datei->geaendert(); }
+bool Hauptfenster::speicherTaktLaeuft() const { return m_datei->taktLaeuft(); }
+bool Hauptfenster::speichereJetzt(QString *meldung) { return m_datei->speichereJetzt(meldung); }
+QString Hauptfenster::speicherfehler() const { return m_datei->speicherfehler(); }
+bool Hauptfenster::schliesseDatei() { return m_datei->schliesse(); }
+bool Hauptfenster::ueberschreibeFremdes(QString *meldung) { return m_datei->ueberschreibeFremdes(meldung); }
+void Hauptfenster::setzeSperrfrage(std::function<bool(const QString &, const QString &)> f) { m_datei->setzeSperrfrage(std::move(f)); }
+
 bool Hauptfenster::verlasseVeranstaltung()
 {
     // Webseiten zu Ende bringen, solange die Veranstaltung noch geladen ist.
@@ -2295,41 +2108,17 @@ bool Hauptfenster::verlasseVeranstaltung()
             m_netz->beenden(false);
         return true;
     }
-    m_speicherTakt->stop();
-    if (m_pfad.isEmpty())
-        return frageVerwerfen();
-    if (!m_geaendert)
-        return true;
-    QString meldung;
-    if (speichereJetzt(&meldung))
-        return true;
-    return Systemmeldung::warning(this, tr("Speichern fehlgeschlagen"),
-                                tr("Die letzten Änderungen konnten nicht gespeichert werden:\n\n%1\n\nTrotzdem "
-                                   "schließen? Die Änderungen gehen dann verloren.")
-                                    .arg(meldung),
-                                QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
-           == QMessageBox::Yes;
-}
-
-bool Hauptfenster::schliesseDatei()
-{
-    const bool ok = m_pfad.isEmpty() || !m_geaendert || speichereJetzt();
-    m_speicherTakt->stop();
-    loeseDatei();
-    m_geaendert = false;
-    aktualisiereTitel();
-    return ok;
+    return m_datei->darfSchliessen();
 }
 
 bool Hauptfenster::zeigeAuswahl()
 {
     if (!zeigtAuswahl() && !verlasseVeranstaltung())
         return false;
-    const QString vorher = m_pfad;
-    loeseDatei();
-    m_geaendert = false;
+    const QString vorher = pfad();
+    m_datei->verwirf();
     setzeVeranstaltung(Veranstaltung{});
-    m_speicherStatus->clear();
+    m_datei->anzeige()->clear();
     veranstaltungsordner(); // Ordner beim ersten Mal aus den Einstellungen
     // Hier ist sicher nichts geöffnet: Dateien aus früheren Fassungen bekommen ihren Ordner.
     m_auswahl->markiere(m_auswahl->raeumeEin(vorher));
@@ -2391,11 +2180,11 @@ bool Hauptfenster::oeffneVeranstaltungsdatei(const QString &pfad, QString *meldu
     }
     const auto ende = qScopeGuard([this] { m_auswahl->beendeFortschritt(); });
     // Vor dem Lesen: Dieselbe Datei erneut öffnen darf keine eben gemachte Eingabe zurückdrehen.
-    const bool dieselbe = m_sperre && !m_pfad.isEmpty() && m_sperre->gehoertZu(pfad);
+    const bool dieselbe = m_datei->istOffen(pfad);
     if (dieselbe)
-        automatischSpeichern();
+        m_datei->automatischSpeichern();
     std::unique_ptr<Dateisperre> sperre;
-    if (!dieselbe && !sperreDatei(pfad, sperre, meldung))
+    if (!dieselbe && !m_datei->sperre(pfad, sperre, meldung))
         return false;
     const Dateistand stand = dateistand(pfad);
     Veranstaltung v;
@@ -2414,24 +2203,10 @@ bool Hauptfenster::oeffneVeranstaltungsdatei(const QString &pfad, QString *meldu
             *meldung = tr("Abgebrochen.");
         return false;
     }
-    if (!dieselbe) {
-        loeseDatei();
-        m_sperre = std::move(sperre);
-    }
-    m_pfad = QFileInfo(pfad).absoluteFilePath();
-    m_dateistand = stand;
-    m_fremdGemeldet = false;
-    if (m_fremdBox)
-        m_fremdBox->close();
-    m_geaendert = false;
+    m_datei->uebernimm(pfad, std::move(sperre), stand);
     const bool regelwerkGewechselt = pruefeRegelwerksstand(v);
     setzeVeranstaltung(v);
-    m_geaendert = regelwerkGewechselt;
-    m_speicherStatus->setObjectName(QString());
-    m_speicherStatus->setText(tr("Geöffnet"));
-    setzeTextrolle(m_speicherStatus, Farbrolle::Keine);
-    m_speicherStatus->setToolTip(QDir::toNativeSeparators(m_pfad));
-    m_speicherFehlerGemeldet = false;
+    m_datei->zeigeGeoeffnet(regelwerkGewechselt);
     aktualisiereTitel();
     emit standErsetzt();
     // Erst nach dem Aufbau, sonst stünde die Rückfrage vor einem halb fertigen Fenster.
@@ -2505,7 +2280,7 @@ void Hauptfenster::zeigeLigatabelle()
         holeNachVorn(offen);
         return;
     }
-    auto *f = new LigaFenster(m_pfad.isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(m_pfad), this);
+    auto *f = new LigaFenster(pfad().isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(pfad()), this);
     machFrei(f);
     f->setAttribute(Qt::WA_DeleteOnClose);
     holeNachVorn(f);
@@ -2517,7 +2292,7 @@ void Hauptfenster::zeigeSerienwertung()
         holeNachVorn(offen);
         return;
     }
-    auto *f = new SerienFenster(m_pfad.isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(m_pfad), this);
+    auto *f = new SerienFenster(pfad().isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(pfad()), this);
     machFrei(f);
     f->setAttribute(Qt::WA_DeleteOnClose);
     holeNachVorn(f);
@@ -2525,7 +2300,7 @@ void Hauptfenster::zeigeSerienwertung()
 
 void Hauptfenster::oeffne()
 {
-    const QString start = m_pfad.isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(m_pfad);
+    const QString start = pfad().isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(pfad());
     const QString pfad = QFileDialog::getOpenFileName(this, tr("Veranstaltung öffnen"), start,
                                                       tr("Tanzturnier (*.json);;Alle Dateien (*)"));
     if (pfad.isEmpty())
@@ -2539,14 +2314,9 @@ bool Hauptfenster::speichern()
 {
     if (zeigtAuswahl())
         return false;
-    if (m_pfad.isEmpty())
+    if (pfad().isEmpty())
         return speichernUnter();
-    m_fremdGemeldet = !m_fremdBox.isNull(); // ausdrücklich gespeichert: die Frage noch einmal stellen
-    QString meldung;
-    if (!speichereJetzt(&meldung))
-        return false;
-    statusBar()->showMessage(tr("Gespeichert: %1").arg(QDir::toNativeSeparators(m_pfad)), 4000);
-    return true;
+    return m_datei->speichern();
 }
 
 bool Hauptfenster::speichernUnter()
@@ -2554,10 +2324,10 @@ bool Hauptfenster::speichernUnter()
     if (zeigtAuswahl())
         return false;
     // Der Dialog zeigt den Ordner aller Veranstaltungen; den eigenen Unterordner legt das Programm an.
-    const QString vorschlag = m_pfad.isEmpty()
+    const QString vorschlag = pfad().isEmpty()
                                   ? ordner::freierPfad(veranstaltungsordner(), QString::fromStdString(m_veranstaltung.titel),
                                                        QString::fromStdString(m_veranstaltung.datumVon))
-                                  : m_pfad;
+                                  : pfad();
     const QString start = QDir(ordner::ordnerVon(vorschlag)).filePath(QFileInfo(vorschlag).fileName());
     QString pfad = QFileDialog::getSaveFileName(this, tr("Veranstaltung speichern"), start,
                                                 tr("Tanzturnier (*.json)"));
@@ -2570,12 +2340,9 @@ bool Hauptfenster::speichernUnter()
         QDir().mkpath(QFileInfo(pfad).absolutePath()); // scheitert es, meldet das Speichern den Fehler
     }
     std::unique_ptr<Dateisperre> sperre;
-    if (m_sperre && m_sperre->gehoertZu(pfad)) { // dieselbe Datei: einen fremden Stand darin vorher sichern
-        if (vergleicheDatei(m_dateistand, m_pfad) == Dateivergleich::Fremd && !ueberschreibeFremdes())
-            return false;
-        sperre = std::move(m_sperre);
-    } else if (QString belegt; !sperreDatei(pfad, sperre, &belegt)) {
-        fehler(tr("Speichern fehlgeschlagen"), belegt);
+    if (QString belegt; !m_datei->sperreZiel(pfad, sperre, &belegt)) {
+        if (!belegt.isEmpty())
+            fehler(tr("Speichern fehlgeschlagen"), belegt);
         return false;
     }
     // Anstehendes gehört noch der bisherigen Veranstaltung; die Kopie schreibt nicht mehr in deren Ordner.
@@ -2585,9 +2352,7 @@ bool Hauptfenster::speichernUnter()
         const FeedEinstellung e = ladeFeedEinstellung(m_veranstaltung, f == m_feed ? FeedZugang::Oeffentlich : FeedZugang::Regie);
         warFeed |= e.an || e.senden;
     }
-    loeseDatei();
-    m_sperre = std::move(sperre);
-    m_pfad = pfad;
+    m_datei->zieheUm(pfad, std::move(sperre));
     // Mehrplatz: „Speichern unter“ ist eine neue Veranstaltung mit neuer Kennung
     // (Konzept mehrplatz.md 3.3); eine Kopie im Dateisystem behält sie.
     const std::string alteKennung = m_veranstaltung.kennung;
@@ -2664,7 +2429,7 @@ int Hauptfenster::gewaehltesTurnier() const
 
 QString Hauptfenster::druckOrdner() const
 {
-    return m_pfad.isEmpty() ? QString() : QFileInfo(m_pfad).dir().path();
+    return pfad().isEmpty() ? QString() : QFileInfo(pfad()).dir().path();
 }
 
 // Merker der Abschlussliste: Turnierbericht und Ergebnisliste gelten als erstellt, gleich über
@@ -2761,7 +2526,7 @@ bool Hauptfenster::uebernehmeTurnier(const Turnier &t, const QString &von)
     if (t.ablauf.runde > vorher.runde || (t.ablauf.schritt > Ablaufschritt::Endrundenergebnis && vorher.schritt <= Ablaufschritt::Endrundenergebnis)
         || (t.ablauf.zustand == Ablaufzustand::Abgeschlossen && vorher.zustand != Ablaufzustand::Abgeschlossen))
         m_kontext.rundeAbgeschlossen(t.id);
-    if (!m_pfad.isEmpty())
+    if (!pfad().isEmpty())
         speichereJetzt();
     statusBar()->showMessage(tr("%1: Änderung von „%2“ übernommen")
                                  .arg(sperrbereichName(m_veranstaltung, netz::turnierSperrbereich(t.id)), von),
@@ -2954,7 +2719,7 @@ bool Hauptfenster::uebernehmeKopfteil(const QString &bereich, const QJsonObject 
     // Ansicht nachziehen wie nach dem Bearbeiten der Turnierliste.
     zeigeWieder(gezeigt);
     bearbeitet(); // verteilt den Kopf an alle Arbeitsplätze
-    if (!m_pfad.isEmpty())
+    if (!pfad().isEmpty())
         speichereJetzt();
     statusBar()->showMessage(tr("%1: Änderung von „%2“ übernommen").arg(sperrbereichName(m_veranstaltung, bereich), von),
                              6000);
@@ -3004,7 +2769,7 @@ bool Hauptfenster::uebernehmeGesicherteEingabe(const GesicherteEingabe &e, QStri
         aktualisiereTitel();
     } else {
         bearbeitet(); // Hauptrechner: verteilt den Stand
-        if (!m_pfad.isEmpty() && !speichereJetzt(&f))
+        if (!pfad().isEmpty() && !speichereJetzt(&f))
             return fehlschlag(tr("Übernommen, aber nicht gespeichert: %1").arg(f));
     }
     statusBar()->showMessage(tr("%1: gesicherte Eingabe übernommen").arg(sperrbereichName(m_veranstaltung, e.bereich)), 6000);
@@ -3043,7 +2808,7 @@ QStringList Hauptfenster::uebernehmeTeam(const Starter &team, const Teamaenderun
     m_abgleichTakt->start();
     if (!m_nurAnsicht) {
         bearbeitet(); // verteilt
-        if (!m_pfad.isEmpty())
+        if (!pfad().isEmpty())
             speichereJetzt();
     }
     return offen;
@@ -3134,9 +2899,7 @@ bool Hauptfenster::setzeNurAnsicht(bool an)
     if (an) {
         if (!zeigtAuswahl() && !verlasseVeranstaltung())
             return false;
-        m_speicherTakt->stop();
-        loeseDatei();
-        m_geaendert = false;
+        m_datei->verwirf();
         if (m_checkin) {
             m_checkin->close();
             m_checkin = nullptr;
@@ -3171,8 +2934,7 @@ bool Hauptfenster::setzeNurAnsicht(bool an)
             m_netzLeiste->addWidget(m_netzHinweis);
         }
         m_netzLeiste->show();
-        m_speicherStatus->setText(tr("Nur Ansicht – nichts wird gespeichert"));
-        setzeTextrolle(m_speicherStatus, Farbrolle::Keine);
+        m_datei->zeigeHinweis(tr("Nur Ansicht – nichts wird gespeichert"));
     } else {
         m_nurAnsicht = false;
         m_uebersicht->setzeVerbunden({});
@@ -3183,7 +2945,7 @@ bool Hauptfenster::setzeNurAnsicht(bool an)
         }
         if (m_netzLeiste)
             m_netzLeiste->hide();
-        m_speicherStatus->clear();
+        m_datei->anzeige()->clear();
     }
     nurAnsichtAktionen();
     zeigeOnlineStand();
@@ -3253,8 +3015,7 @@ void Hauptfenster::uebernehmeNetzstand(const Veranstaltung &empfangen)
     ergaenzeTurniertageAusTiteln(m_veranstaltung);
     belegeRegelwerkVor(m_veranstaltung);
     waehleRegelwerk();
-    loeseDatei();
-    m_geaendert = false;
+    m_datei->verwirf();
     zeigeArbeitsbereich();
     nurAnsichtAktionen();
     if (m_video)

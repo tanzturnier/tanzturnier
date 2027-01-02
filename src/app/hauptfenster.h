@@ -10,7 +10,6 @@
 #include "checkin.h"
 #include "druckdialog.h"
 #include "druck/druck.h"
-#include "daten/dateisperre.h"
 #include "einstellungsseiten.h"
 #include "fensterzugang.h"
 #include "kern/modell.h"
@@ -28,7 +27,6 @@
 
 #include <memory>
 
-#include <QElapsedTimer>
 #include <QList>
 #include <map>
 #include <QPointer>
@@ -77,6 +75,7 @@ class TvLiveExport;
 class FeedAusgabe;
 class OnlineSender;
 class Druckwege;
+class Veranstaltungsdatei;
 class Verbandsaktionen;
 struct GesicherteEingabe;
 
@@ -133,8 +132,8 @@ public:
     bool sprachwechselGewuenscht() const { return m_sprachwechsel; }
     // Öffnet eine Veranstaltungsdatei (ohne Dialoge); die bisherige wird vorher gespeichert.
     bool oeffneVeranstaltungsdatei(const QString &pfad, QString *fehler = nullptr);
-    QString pfad() const { return m_pfad; }
-    bool geaendert() const { return m_geaendert; }
+    QString pfad() const;
+    bool geaendert() const;
     // Sofort speichern (nur mit Dateipfad). Fehler erscheinen in der Statuszeile.
     bool speichereJetzt(QString *fehler = nullptr);
     QString speicherfehler() const; // letzter Versuch gescheitert: warum; sonst leer
@@ -217,7 +216,7 @@ public:
     // Hinweis ohne Wahl (Altdatei ohne eingebetteten Stand); Ersatz für Tests/Selbsttest.
     void setzeRegelwerkMeldung(std::function<void(const QString &, const QString &)> f) { m_regelwerkMeldung = std::move(f); }
     // Die Datei steht als „auf einem anderen Rechner geöffnet“ da: trotzdem öffnen? Ersatz für den Selbsttest.
-    void setzeSperrfrage(std::function<bool(const QString &, const QString &)> f) { m_sperrfrage = std::move(f); }
+    void setzeSperrfrage(std::function<bool(const QString &, const QString &)> f);
     // Ein anderer hat die Datei geändert, seit dieses Fenster sie gelesen oder geschrieben hat: seinen Stand
     // als Sicherung ablegen und mit dem hier gezeigten überschreiben.
     bool ueberschreibeFremdes(QString *fehler = nullptr);
@@ -294,8 +293,6 @@ private:
     void oeffne();
     bool speichern();
     bool speichernUnter();
-    void automatischSpeichern();
-    void meldeSpeicherfehler(const QString &meldung);
     bool verlasseVeranstaltung();
     void zeigeArbeitsbereich();
     void oeffneCheckinHeute();
@@ -328,7 +325,6 @@ private:
     void bearbeitet();
     void startgelderFestlegen();
     void aktualisiereTitel();
-    bool frageVerwerfen();
     void fehler(const QString &titel, const QString &text);
 
     Veranstaltung m_veranstaltung;
@@ -341,17 +337,6 @@ private:
     void waehleRegelwerk();
     Kontext m_kontext;
     Startgeldverlauf m_startgeldVerlauf; // zum Zurücknehmen, nur für die geöffnete Veranstaltung
-    QString m_pfad;
-    std::unique_ptr<Dateisperre> m_sperre; // solange m_pfad geöffnet ist
-    Dateistand m_dateistand;               // zuletzt gelesen oder geschrieben
-    std::function<bool(const QString &, const QString &)> m_sperrfrage;
-    QPointer<QMessageBox> m_fremdBox;
-    bool m_fremdGemeldet = false;
-    bool sperreDatei(const QString &pfad, std::unique_ptr<Dateisperre> &sperre, QString *fehler);
-    void loeseDatei(); // m_pfad samt Sperre und Stand vergessen
-    void zeigeNichtGespeichert(const QString &meldung);
-    void meldeFremdeAenderung(const QString &meldung);
-    bool m_geaendert = false;
     Webserver m_server;
     DigiSuche m_digiSuche; // die Digi-App findet diesen Rechner von selbst
     QTimer *m_serverTakt = nullptr;
@@ -370,10 +355,6 @@ private:
     PersonalplanSeite *m_personalplan = nullptr;
     FlaechenSeite *m_flaechen = nullptr;
     PanelSeite *m_panels = nullptr;
-    QTimer *m_speicherTakt = nullptr;
-    QElapsedTimer m_offenSeit; // erste noch nicht gespeicherte Änderung
-    QLabel *m_speicherStatus = nullptr;
-    bool m_speicherFehlerGemeldet = false;
     QList<QAction *> m_arbeitsAktionen;
     QList<QAction *> m_offenAktionen;    // brauchen nur eine geöffnete Veranstaltung (Check-in, Startgeld)
     QList<QAction *> m_designerAktionen; // ändern die Veranstaltung: nicht am Arbeitsplatz „nur Ansicht“
@@ -436,6 +417,7 @@ private:
 
     Verbandsaktionen *m_verband = nullptr;
     Druckwege *m_druck = nullptr;
+    Veranstaltungsdatei *m_datei = nullptr;
     Fensterzugang fensterzugang(); // für die herausgelösten Teile
 
     // Aufbau, in der Reihenfolge des Konstruktors

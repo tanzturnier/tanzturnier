@@ -42,6 +42,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     hilfefenster.cpp
     druckwege.h
     druckwege.cpp
+    veranstaltungsdatei.h
+    veranstaltungsdatei.cpp
     verbandsaktionen.h
     verbandsaktionen.cpp
     fensterzugang.h
@@ -490,6 +492,12 @@ if(BUILD_TESTING)
     target_include_directories(tst_ordner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(tst_ordner PRIVATE kern daten Qt6::Core Qt6::Test)
     add_test(NAME tst_ordner COMMAND tst_ordner)
+    # Datei der Veranstaltung: entprelltes Speichern, fremde Änderung, Sperre, Speicherfehler.
+    add_executable(tst_veranstaltungsdatei tst_veranstaltungsdatei.cpp veranstaltungsdatei.h veranstaltungsdatei.cpp ordner.h ordner.cpp)
+    target_include_directories(tst_veranstaltungsdatei PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_veranstaltungsdatei PRIVATE kern daten diagnose server sprache systemfarben Qt6::Widgets Qt6::Test)
+    add_test(NAME tst_veranstaltungsdatei COMMAND tst_veranstaltungsdatei)
+    set_tests_properties(tst_veranstaltungsdatei PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Entscheidungsdialog der Turnierleitung (Regel-Engine Schritt 8).
     add_executable(tst_entscheidungsdialog tst_entscheidungsdialog.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
     target_include_directories(tst_entscheidungsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
