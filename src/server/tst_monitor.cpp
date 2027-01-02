@@ -765,6 +765,20 @@ private slots:
         r->deleteLater();
         QCOMPARE(QJsonDocument::fromJson(roh).object()["bildschirme"].toArray().size(), 2);
 
+        // R2-MOD-3: Ohne gewählte Sprache ist der Bildschirm eines WDSF-Turniers englisch, mit gewählter gilt sie für alle.
+        Veranstaltung wdsf = v;
+        wdsf.turniere[0].turnierform = "WDSF Open";
+        server.setzeVeranstaltung(wdsf);
+        const auto letzter = [&](const char *pfad) {
+            hole(QLatin1String(pfad), &roh, &r);
+            r->deleteLater();
+            return QJsonDocument::fromJson(roh).object()["bildschirme"].toArray().last().toObject();
+        };
+        QCOMPARE(letzter("/api/monitor")["sprache"].toString(), QString("en"));
+        QCOMPARE(letzter("/api/monitor")["ueberschrift"].toString(), QString("Final result"));
+        QVERIFY(!letzter("/api/monitor?sprache=de").contains("sprache"));
+        QVERIFY(letzter("/api/monitor?sprache=de")["ueberschrift"].toString() != QString("Final result"));
+
         // Unverändertes Modell: gleiche Version.
         const QString version = o["version"].toString();
         server.setzeVeranstaltung(v);

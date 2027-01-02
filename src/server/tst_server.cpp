@@ -351,6 +351,34 @@ private slots:
         QVERIFY(dq["disqualifiziert"].toBool() && !dq.contains("tanzplaetze") && !dq.contains("summe"));
     }
 
+    // Erst nach dem Abschluss, auch wenn alles gewertet ist; dann nur die Paare der Endrunde. Tänze ohne Kurzzeichen behalten ihren Namen.
+    void ergebnisNurDerEndrunde()
+    {
+        Veranstaltung v = erfunden();
+        Turnier &t = v.turniere[0];
+        t.meldungen.push_back(paar(v, 14, "Kim", "Vier", "Lou", "Vier", "TC Vier"));
+        t.taenze = {"Langsamer Walzer", "Fantasietanz"};
+        Runde vor;
+        vor.art = Rundenart::Vorrunde;
+        vor.zuQualifizieren = 3;
+        vor.startnummern = {11, 12, 13, 14};
+        vor.schnitt = 3;
+        for (int tanz = 0; tanz < 2; ++tanz)
+            vor.wertungen.push_back({{1, 1, 1}, {1, 1, 1}, {1, 1, 1}, {0, 0, 0}});
+        vor.erfassteZettel = {1, 2, 3};
+        t.runden.insert(t.runden.begin(), vor);
+        t.ablauf.runde = 1;
+        t.ablauf.zustand = Ablaufzustand::Laeuft;
+        const QJsonObject vorher = oeffentlichesErgebnis(v, t);
+        QVERIFY(!vorher["vollstaendig"].toBool() && vorher["starter"].toArray().isEmpty() && vorher["taenze"].toArray().isEmpty());
+        t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+        const QJsonObject o = oeffentlichesErgebnis(v, t);
+        QCOMPARE(platztexte(o), (QJsonArray{QJsonArray{11, "1."}, QJsonArray{12, "2."}, QJsonArray{13, "3."}}));
+        QCOMPARE(o["taenzeKurz"].toArray(), (QJsonArray{"LW", "Fantasietanz"}));
+        t.runden[1].wertungen[1][2] = {0, 0, 0}; // abgeschlossen, aber unvollständig
+        QVERIFY(oeffentlichesErgebnis(v, t)["starter"].toArray().isEmpty());
+    }
+
     // DTV: ohne Platz ans Ende, die Plätze der übrigen bleiben (C 19.1).
     void ergebnisMitDisqualifikation()
     {
