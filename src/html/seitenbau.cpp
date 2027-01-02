@@ -119,6 +119,15 @@ QString Seitenbau::stichrundenVermerk(const Turnier &t, const Stichrunde &st) co
     return x;
 }
 
+QString Seitenbau::stichrundenHinweise(const Turnier &t, int ri) const
+{
+    QString s;
+    for (const Stichrunde &st : t.stichrunden)
+        if (const QString x = zurRunde(t, st, ri) ? stichrundenVermerk(t, st) : QString(); !x.isEmpty())
+            s += hinweis(h(x));
+    return s;
+}
+
 QString Seitenbau::datum(const std::string &iso) const
 {
     const QDate d = QDate::fromString(q(iso), Qt::ISODate);
@@ -359,6 +368,31 @@ QString Seitenbau::tanzLegende(const std::vector<std::string> &taenze) const
     for (const auto &d : taenze)
         l << tanzKuerzel(d) + QStringLiteral(" = ") + begriff(d);
     return l.isEmpty() ? QString() : hinweis(h(l.join(QStringLiteral(", "))));
+}
+
+QString Seitenbau::tanzspalten(const std::vector<std::string> &taenze, const QString &klasse) const
+{
+    QString k;
+    for (const auto &d : taenze)
+        k += QStringLiteral("<th scope=\"col\" class=\"%1\"><abbr title=\"%2\">%3</abbr></th>").arg(klasse, h(begriff(d)), h(tanzKuerzel(d)));
+    return k;
+}
+
+QString Seitenbau::wertungsrichterspalten(const QStringList &kennung, const QStringList &namen)
+{
+    QString k;
+    for (int w = 0; w < kennung.size(); ++w)
+        k += QStringLiteral("<th scope=\"col\" class=\"mitte\"><abbr title=\"%1\">%2</abbr></th>")
+                 .arg(h(namen[w].isEmpty() ? kennung[w] : namen[w]), h(kennung[w]));
+    return k;
+}
+
+QString Seitenbau::wertungsrichterzeile(const QStringList &kennung, const QStringList &namen, const QString &trenner) const
+{
+    QStringList liste;
+    for (int w = 0; w < kennung.size(); ++w)
+        liste << (namen[w].isEmpty() ? kennung[w] : kennung[w] + trenner + namen[w]);
+    return hinweis(T("Wertungsrichter:", "Adjudicators:") + u' ' + h(liste.join(QStringLiteral("; "))));
 }
 
 QString Seitenbau::unterzeile(const Turnier &t) const

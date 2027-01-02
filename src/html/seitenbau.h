@@ -97,6 +97,8 @@ protected:
     // stichrundenText; Englisch derselbe Wortlaut wie der Druck
     // (druck/uebersetzung.cpp, stichrundenSatz), Plätze ohne Ordnungspunkt.
     QString stichrundenVermerk(const Turnier &t, const Stichrunde &st) const;
+    // Alle Stichrunden zum Finale `ri` als Hinweise unter der Tabelle.
+    QString stichrundenHinweise(const Turnier &t, int ri) const;
 
     // --- Formatierung ---------------------------------------------------------
     QString datum(const std::string &iso) const;
@@ -143,6 +145,11 @@ protected:
     QString erklaerungBattle() const;
     QString erklaerungKlassen(const Turnier &t) const;
     QString tanzLegende(const std::vector<std::string> &taenze) const;
+    // Spaltenköpfe: je Tanz das Kürzel, je Wertungsrichter die Kennung (`namen` wie aus wrKennungen).
+    QString tanzspalten(const std::vector<std::string> &taenze, const QString &klasse) const;
+    static QString wertungsrichterspalten(const QStringList &kennung, const QStringList &namen);
+    // „Wertungsrichter: A: …; B: …“, ohne Namen nur die Kennung.
+    QString wertungsrichterzeile(const QStringList &kennung, const QStringList &namen, const QString &trenner) const;
     // Datum und Uhrzeit unter der Überschrift der Unterseiten.
     QString unterzeile(const Turnier &t) const;
     QString wann(const Turnier &t) const;

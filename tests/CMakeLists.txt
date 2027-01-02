@@ -35,6 +35,8 @@ target_compile_definitions(tst_esv PRIVATE TZ_ESV_DATEN="${PROJECT_SOURCE_DIR}/t
 # HTML-Ergebnisexport; TZ_HTML_BEISPIEL: Ordner für den Beispielexport.
 tz_test(tst_html htmlexport)
 set_tests_properties(tst_html PROPERTIES ENVIRONMENT "TZ_HTML_BEISPIEL=${CMAKE_BINARY_DIR}/beispiel")
+# Rechnen und Ordnen für die Seiten, Textfassung: ohne Export.
+tz_test(tst_htmllogik htmlexport)
 # TV-/Grafik-Export (CSV/XML, bestehendes Dateiformat der Sendergrafik).
 tz_test(tst_tvexport tvexport)
 # Ergebnisdaten als JSON: Turnierdurchlauf gegen das Schema.
