@@ -73,6 +73,7 @@ class UpdateAnbindung;
 class AssistentAnbindung;
 class DiagnoseAnbindung;
 class Netzbetrieb;
+class Netzuebernahme;
 class LiveExport;
 class OnlineSender;
 class Druckwege;
@@ -84,6 +85,7 @@ class Hauptfenster : public QMainWindow {
     Q_OBJECT
 public:
     explicit Hauptfenster(QWidget *eltern = nullptr);
+    ~Hauptfenster() override;
 
     const Veranstaltung &veranstaltung() const { return m_veranstaltung; }
     // Ersetzt die Veranstaltung und aktualisiert Anzeige, Titel und Server.
@@ -323,6 +325,10 @@ private:
     void zieheLeisteNach();
     void ladeSeite(Seitenart art, int turnier); // die in der Leiste gewählte
     void bearbeitet();
+    void bearbeitetAmArbeitsplatz();
+    void zeigeTurnierNeu(int turnierId);
+    void zieheFensterNach(const QList<int> &vorher);
+    void uebernehmeNebenEingabe(const Veranstaltung &v, const Seitenwahl &gezeigt, const QList<int> &vorher);
     void startgelderFestlegen();
     void aktualisiereTitel();
     void fehler(const QString &titel, const QString &text);
@@ -407,6 +413,7 @@ private:
     Ausgaben *m_ausgaben = nullptr;
     Digianbindung *m_digis = nullptr;
     Checkinbetrieb *m_checkin = nullptr;
+    std::unique_ptr<Netzuebernahme> m_netzuebernahme;
     Veranstaltungsdatei *m_datei = nullptr;
     Fensterzugang fensterzugang(); // für die herausgelösten Teile
 

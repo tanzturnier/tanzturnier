@@ -162,6 +162,17 @@ bool Digianbindung::nimmFehlendesPaarAuf(int turnierId, int ri, int nr, const QS
     return true;
 }
 
+void Digianbindung::sperreBeendete()
+{
+    DigiDienst &digi = m_f.kontext.server->digi();
+    for (const auto &f : digi.freigaben()) {
+        const auto &ts = m_f.v.turniere;
+        const auto t = std::ranges::find(ts, f.turnierId, &Turnier::id);
+        if (t == ts.end() || t->ablauf.schritt != Ablaufschritt::Wertung || t->ablauf.runde != f.rundenIndex)
+            digi.sperre(f.turnierId, f.rundenIndex);
+    }
+}
+
 void Digianbindung::gleicheSperrenAb()
 {
     Netzbetrieb *nb = m_f.betrieb();

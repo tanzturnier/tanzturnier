@@ -52,6 +52,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     checkinbetrieb.cpp
     digianbindung.h
     digianbindung.cpp
+    netzuebernahme.h
+    netzuebernahme.cpp
     druckwege.h
     druckwege.cpp
     veranstaltungsdatei.h
@@ -333,7 +335,7 @@ target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAK
 target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten esv netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
 # Logik hinter Hauptfenster und Ablaufseite, ohne Oberfläche: testbar ohne Fenster.
-add_library(ablauflogik STATIC digiabgabe.h digiabgabe.cpp esvnachlauf.h esvnachlauf.cpp regelstandabgleich.h regelstandabgleich.cpp seitenleistenstand.h seitenleistenstand.cpp seitensperre.h seitensperre.cpp
+add_library(ablauflogik STATIC digiabgabe.h digiabgabe.cpp esvnachlauf.h esvnachlauf.cpp netzabgleich.h netzabgleich.cpp regelstandabgleich.h regelstandabgleich.cpp seitenleistenstand.h seitenleistenstand.cpp seitensperre.h seitensperre.cpp
     turnierfilter.h turnierfilter.cpp turniertitel.h turniertitel.cpp webstand.h webstand.cpp)
 target_include_directories(ablauflogik PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(ablauflogik PUBLIC kern daten server texte sprache Qt6::Core)
@@ -375,7 +377,7 @@ if(BUILD_TESTING)
     target_link_libraries(tst_netzbetrieb PRIVATE netzbetrieb Qt6::Test)
     add_test(NAME tst_netzbetrieb COMMAND tst_netzbetrieb)
     # Logik ohne Oberfläche (ablauflogik); englische Texte liegen in sprache.
-    foreach(t tst_digiabgabe tst_esvnachlauf tst_regelstandabgleich tst_seitenleistenstand tst_seitensperre tst_turnierfilter tst_turniertitel tst_webstand)
+    foreach(t tst_digiabgabe tst_esvnachlauf tst_netzabgleich tst_regelstandabgleich tst_seitenleistenstand tst_seitensperre tst_turnierfilter tst_turniertitel tst_webstand)
         add_executable(${t} ${t}.cpp)
         target_include_directories(${t} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
         target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)

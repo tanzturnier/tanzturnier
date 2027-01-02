@@ -21,6 +21,7 @@ public:
     bool nimmFehlendesPaarAuf(int turnierId, int rundenIndex, int startnummer, const QString &wer);
     // Hauptrechner: Turniere mit freigegebenen PINs oder Bögen hält er selbst, dort wird digital gewertet.
     void gleicheSperrenAb();
+    void sperreBeendete(); // freigegebene Runden, die nicht mehr gewertet werden
 
 private:
     void uebernehmeBogen(int id, int ri, int wr, int tanz);
