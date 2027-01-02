@@ -7,6 +7,7 @@
 #include <QByteArray>
 #include <QColor>
 #include <QList>
+#include <QPen>
 #include <QString>
 #include <QWidget>
 
@@ -94,6 +95,17 @@ private:
         double y = 0;
         bool operator==(const Ziel &z) const { return spalte == z.spalte && vorId == z.vorId; }
     };
+    void maleRaster(QPainter &p) const;
+    void maleSchatten(QPainter &p) const;
+    QPen rahmen(const Achsenblock &b) const;
+    void maleBlock(QPainter &p, qsizetype i) const;
+    double maleZeichen(QPainter &p, const Achsenblock &b, const QRectF &t) const;
+    void maleText(QPainter &p, const Achsenblock &b, const QRectF &t, double rechts, bool gezogen) const;
+    void maleJetzt(QPainter &p) const;
+    void maleZiel(QPainter &p) const;
+    void maleKopf(QPainter &p) const;
+    int darueber(int i, int richtung) const;
+    int daneben(int i, int richtung) const;
     void ordne(); // Rechtecke aus Zeiten, Maßstab und Breite
     double yVon(double sekunden) const;
     double spaltenbreite() const;

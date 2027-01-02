@@ -38,6 +38,28 @@ QScrollArea *rollbereich(const QWidget *w)
     return nullptr;
 }
 
+QString uhrtext(int s) { return QStringLiteral("%1:%2").arg(s / 3600 % 24, 2, 10, QLatin1Char('0')).arg(s / 60 % 60, 2, 10, QLatin1Char('0')); }
+
+bool warnt(const Achsenblock &b) { return b.warnung != Achsenblock::Warnung::Keine; }
+QColor warnfarbe(const Achsenblock &b) { return farbe(b.warnung == Achsenblock::Warnung::Hart ? Farbrolle::Fehler : Farbrolle::Wartet); }
+
+// Zeichen zusätzlich zur Farbe.
+QString blockzeichen(const Achsenblock &b)
+{
+    if (b.lauf == Achsenblock::Lauf::Laeuft)
+        return QStringLiteral("▶");
+    if (b.lauf == Achsenblock::Lauf::Beendet)
+        return QStringLiteral("✓");
+    return warnt(b) ? QStringLiteral("⚠") : QStringLiteral("●");
+}
+
+QColor zeichenfarbe(const Achsenblock &b, const QPalette &pal)
+{
+    if (b.lauf == Achsenblock::Lauf::Laeuft)
+        return pal.color(QPalette::Text);
+    return warnt(b) && b.lauf == Achsenblock::Lauf::Offen ? warnfarbe(b) : farbe(Farbrolle::Gedaempft);
+}
+
 } // namespace
 
 QColor zeitplanfarbe(int index, bool kraeftig)
@@ -207,11 +229,21 @@ void Zeitachse::paintEvent(QPaintEvent *)
 {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing);
-    const QPalette pal = palette();
-    const QColor linie = randfarbe(Farbrolle::Keine);
-    const QColor text = pal.color(QPalette::Text);
-    p.fillRect(rect(), pal.color(QPalette::Base));
+    p.fillRect(rect(), palette().color(QPalette::Base));
+    maleRaster(p);
+    maleSchatten(p);
+    for (qsizetype i = 0; i < m_bloecke.size(); ++i)
+        maleBlock(p, i);
+    if (m_jetzt && *m_jetzt >= m_von && yVon(*m_jetzt) < height())
+        maleJetzt(p);
+    if (m_ziel)
+        maleZiel(p);
+    maleKopf(p);
+}
 
+void Zeitachse::maleRaster(QPainter &p) const
+{
+    const QColor linie = randfarbe(Farbrolle::Keine);
     // Stundenlinien, bei genug Platz auch Viertelstunden.
     const QFontMetricsF fm(font());
     const int schritt = m_masstab >= 2.0 ? 900 : 1800;
@@ -233,8 +265,12 @@ void Zeitachse::paintEvent(QPaintEvent *)
         const double x = std::round(kAchse + i * spaltenbreite()) + 0.5;
         p.drawLine(QPointF(x, 0), QPointF(x, height()));
     }
+}
 
-    // Veröffentlichte Zeiten als Schatten hinter den Blöcken.
+// Veröffentlichte Zeiten als Schatten hinter den Blöcken.
+void Zeitachse::maleSchatten(QPainter &p) const
+{
+    const QColor text = palette().color(QPalette::Text);
     for (const Achsenblock &b : std::as_const(m_bloecke)) {
         if (!b.schatten || b.entfallen)
             continue;
@@ -246,111 +282,138 @@ void Zeitachse::paintEvent(QPaintEvent *)
         p.drawRoundedRect(QRectF(kAchse + b.spalte * spaltenbreite() + 1, yVon(*b.schatten), spaltenbreite() - 2,
                                  std::max(kMindesthoehe, b.dauer / 60.0 * m_masstab)), 4, 4);
     }
+}
 
+QPen Zeitachse::rahmen(const Achsenblock &b) const
+{
+    if (m_auswahl.contains(b.id))
+        return QPen(akzentfarbe(), 2.5);
+    if (b.lauf == Achsenblock::Lauf::Laeuft)
+        return QPen(palette().color(QPalette::Text), 2);
+    return warnt(b) ? QPen(warnfarbe(b), 1.5) : QPen(randfarbe(Farbrolle::Keine), 1);
+}
+
+void Zeitachse::maleBlock(QPainter &p, qsizetype i) const
+{
+    const Achsenblock &b = m_bloecke[i];
+    const bool gezogen = m_groesse && m_ziehBlock == i; // am unteren Rand
+    QRectF r = m_rechtecke[i];
+    if (gezogen)
+        r.setHeight(std::max(kMindesthoehe, m_neueDauer / 60.0 * m_masstab));
+    r.adjust(0, 0.5, 0, -0.5);
+    const QColor streifen = b.farbe < 0 ? farbe(Farbrolle::Gedaempft) : zeitplanfarbe(b.farbe, true);
+    QPainterPath form;
+    form.addRoundedRect(r, 4, 4);
+    QColor fuellung = b.farbe < 0 ? flaechenfarbe(Farbrolle::Keine) : zeitplanfarbe(b.farbe, false);
+    if (b.lauf == Achsenblock::Lauf::Beendet) { // blass; der Haken sagt es zusätzlich
+        p.fillPath(form, palette().color(QPalette::Base));
+        fuellung.setAlphaF(0.45f);
+    }
+    p.fillPath(form, fuellung);
+    p.save();
+    p.setClipPath(form);
+    p.fillRect(QRectF(r.left(), r.top(), 4, r.height()), streifen);
+    p.restore();
+    p.setBrush(Qt::NoBrush);
+    p.setPen(rahmen(b));
+    p.drawPath(form);
+    QRectF t = r.adjusted(9, 1, -5, -1);
+    if (warnt(b) || b.fest)
+        t.setRight(t.right() - maleZeichen(p, b, t));
+    maleText(p, b, t, r.right() - 5, gezogen);
+}
+
+// Rechts oben im Block; liefert den Platz, den das Zeichen braucht.
+double Zeitachse::maleZeichen(QPainter &p, const Achsenblock &b, const QRectF &t) const
+{
+    const QFontMetricsF fm(font());
     QFont fett = font();
     fett.setBold(true);
-    for (qsizetype i = 0; i < m_bloecke.size(); ++i) {
-        const Achsenblock &b = m_bloecke[i];
-        QRectF r = m_rechtecke[i];
-        if (m_groesse && m_ziehBlock == i)
-            r.setHeight(std::max(kMindesthoehe, m_neueDauer / 60.0 * m_masstab));
-        r.adjust(0, 0.5, 0, -0.5);
-        const bool gewaehlt = m_auswahl.contains(b.id);
-        const QColor streifen = b.farbe < 0 ? farbe(Farbrolle::Gedaempft) : zeitplanfarbe(b.farbe, true);
-        QPainterPath form;
-        form.addRoundedRect(r, 4, 4);
-        QColor fuellung = b.farbe < 0 ? flaechenfarbe(Farbrolle::Keine) : zeitplanfarbe(b.farbe, false);
-        if (b.lauf == Achsenblock::Lauf::Beendet) { // blass; der Haken sagt es zusätzlich
-            p.fillPath(form, pal.color(QPalette::Base));
-            fuellung.setAlphaF(0.45f);
-        }
-        p.fillPath(form, fuellung);
-        p.save();
-        p.setClipPath(form);
-        p.fillRect(QRectF(r.left(), r.top(), 4, r.height()), streifen);
-        p.restore();
-        const bool warnt = b.warnung != Achsenblock::Warnung::Keine;
-        const QColor warnfarbe = farbe(b.warnung == Achsenblock::Warnung::Hart ? Farbrolle::Fehler : Farbrolle::Wartet);
-        p.setBrush(Qt::NoBrush);
-        p.setPen(gewaehlt ? QPen(akzentfarbe(), 2.5) : b.lauf == Achsenblock::Lauf::Laeuft ? QPen(text, 2) : warnt ? QPen(warnfarbe, 1.5) : QPen(linie, 1));
-        p.drawPath(form);
+    p.setFont(fett);
+    p.setPen(zeichenfarbe(b, palette()));
+    const QString z = blockzeichen(b);
+    p.drawText(QRectF(t.left(), t.top(), t.width(), std::min(t.height(), fm.height() + 2)),
+               Qt::AlignRight | Qt::AlignVCenter, z);
+    return fm.horizontalAdvance(z) + 6;
+}
 
-        QRectF t = r.adjusted(9, 1, -5, -1);
-        if (warnt || b.fest) { // Zeichen zusätzlich zur Farbe
-            p.setFont(fett);
-            p.setPen(b.lauf == Achsenblock::Lauf::Laeuft ? text : warnt && b.lauf == Achsenblock::Lauf::Offen ? warnfarbe : farbe(Farbrolle::Gedaempft));
-            const QString z = b.lauf == Achsenblock::Lauf::Laeuft    ? QStringLiteral("▶")
-                              : b.lauf == Achsenblock::Lauf::Beendet ? QStringLiteral("✓")
-                              : warnt                                ? QStringLiteral("⚠")
-                                                                     : QStringLiteral("●");
-            p.drawText(QRectF(t.left(), t.top(), t.width(), std::min(t.height(), fm.height() + 2)),
-                       Qt::AlignRight | Qt::AlignVCenter, z);
-            t.setRight(t.right() - fm.horizontalAdvance(z) - 6);
-        }
-        p.setPen(b.entfallen ? farbe(Farbrolle::Gedaempft) : text);
-        QFont f = font();
-        f.setStrikeOut(b.entfallen);
-        const int s = b.start;
-        const QString uhr = QStringLiteral("%1:%2").arg(s / 3600 % 24, 2, 10, QLatin1Char('0')).arg(s / 60 % 60, 2, 10, QLatin1Char('0'));
-        const QString kopf = m_groesse && m_ziehBlock == i ? tr("%1  %2 min").arg(uhr).arg(m_neueDauer / 60) : uhr;
-        const bool zweizeilig = t.height() >= 2 * fm.height() && !b.zeile.isEmpty();
-        QFont fettBlock = f;
-        fettBlock.setBold(true);
-        const double zeilenhoehe = std::min(t.height(), fm.height() + 2);
-        const QRectF z1(t.left(), t.top(), t.width(), zeilenhoehe);
-        // Zwei Zeilen: oben das Turnier, darunter Uhrzeit und Runde. Sonst alles in einer.
-        QRectF zeitzeile = z1;
-        if (zweizeilig) {
-            p.setFont(fettBlock);
-            p.drawText(z1, Qt::AlignLeft | Qt::AlignVCenter, QFontMetricsF(fettBlock).elidedText(b.titel, Qt::ElideRight, z1.width()));
-            zeitzeile = QRectF(t.left(), t.top() + fm.height(), r.right() - 5 - t.left(), zeilenhoehe);
-        }
-        p.setFont(f);
-        p.drawText(zeitzeile, Qt::AlignLeft | Qt::AlignVCenter, kopf);
-        const double ab = fm.horizontalAdvance(kopf) + 8;
-        const QString rest = zweizeilig ? b.zeile : b.zeile.isEmpty() ? b.titel : b.zeile + QStringLiteral(" · ") + b.titel;
-        if (!zweizeilig)
-            p.setFont(fettBlock);
-        p.drawText(zeitzeile.adjusted(ab, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter,
-                   QFontMetricsF(p.font()).elidedText(rest, Qt::ElideRight, std::max(0.0, zeitzeile.width() - ab)));
+// `rechts`: so weit reicht die zweite Zeile, unter dem Zeichen hindurch.
+void Zeitachse::maleText(QPainter &p, const Achsenblock &b, const QRectF &t, double rechts, bool gezogen) const
+{
+    const QFontMetricsF fm(font());
+    p.setPen(b.entfallen ? farbe(Farbrolle::Gedaempft) : palette().color(QPalette::Text));
+    QFont f = font();
+    f.setStrikeOut(b.entfallen);
+    const QString uhr = uhrtext(b.start);
+    const QString kopf = gezogen ? tr("%1  %2 min").arg(uhr).arg(m_neueDauer / 60) : uhr;
+    const bool zweizeilig = t.height() >= 2 * fm.height() && !b.zeile.isEmpty();
+    QFont fettBlock = f;
+    fettBlock.setBold(true);
+    const double zeilenhoehe = std::min(t.height(), fm.height() + 2);
+    const QRectF z1(t.left(), t.top(), t.width(), zeilenhoehe);
+    // Zwei Zeilen: oben das Turnier, darunter Uhrzeit und Runde. Sonst alles in einer.
+    QRectF zeitzeile = z1;
+    if (zweizeilig) {
+        p.setFont(fettBlock);
+        p.drawText(z1, Qt::AlignLeft | Qt::AlignVCenter, QFontMetricsF(fettBlock).elidedText(b.titel, Qt::ElideRight, z1.width()));
+        zeitzeile = QRectF(t.left(), t.top() + fm.height(), rechts - t.left(), zeilenhoehe);
     }
+    p.setFont(f);
+    p.drawText(zeitzeile, Qt::AlignLeft | Qt::AlignVCenter, kopf);
+    const double ab = fm.horizontalAdvance(kopf) + 8;
+    const QString rest = zweizeilig ? b.zeile : b.zeile.isEmpty() ? b.titel : b.zeile + QStringLiteral(" · ") + b.titel;
+    if (!zweizeilig)
+        p.setFont(fettBlock);
+    p.drawText(zeitzeile.adjusted(ab, 0, 0, 0), Qt::AlignLeft | Qt::AlignVCenter,
+               QFontMetricsF(p.font()).elidedText(rest, Qt::ElideRight, std::max(0.0, zeitzeile.width() - ab)));
+}
 
-    // Jetzt-Linie mit Uhrzeit in der Zeitleiste.
-    if (m_jetzt && *m_jetzt >= m_von && yVon(*m_jetzt) < height()) {
-        const QColor f = farbe(Farbrolle::Fehler);
-        const double y = std::round(yVon(*m_jetzt)) + 0.5;
-        p.setPen(QPen(f, 2));
-        p.drawLine(QPointF(kAchse, y), QPointF(width(), y));
-        p.setFont(fett);
-        const QRectF marke(2, y - fm.height() / 2 - 1, kAchse - 4, fm.height() + 2);
-        QPainterPath schild;
-        schild.addRoundedRect(marke, 3, 3);
-        p.fillPath(schild, f);
-        p.setPen(pal.color(QPalette::Base));
-        p.drawText(marke, Qt::AlignCenter, QStringLiteral("%1:%2").arg(*m_jetzt / 3600 % 24, 2, 10, QLatin1Char('0'))
-                                               .arg(*m_jetzt / 60 % 60, 2, 10, QLatin1Char('0')));
+// Jetzt-Linie mit Uhrzeit in der Zeitleiste.
+void Zeitachse::maleJetzt(QPainter &p) const
+{
+    const QFontMetricsF fm(font());
+    QFont fett = font();
+    fett.setBold(true);
+    const QColor f = farbe(Farbrolle::Fehler);
+    const double y = std::round(yVon(*m_jetzt)) + 0.5;
+    p.setPen(QPen(f, 2));
+    p.drawLine(QPointF(kAchse, y), QPointF(width(), y));
+    p.setFont(fett);
+    const QRectF marke(2, y - fm.height() / 2 - 1, kAchse - 4, fm.height() + 2);
+    QPainterPath schild;
+    schild.addRoundedRect(marke, 3, 3);
+    p.fillPath(schild, f);
+    p.setPen(palette().color(QPalette::Base));
+    p.drawText(marke, Qt::AlignCenter, uhrtext(*m_jetzt));
+}
+
+// Einfügemarke
+void Zeitachse::maleZiel(QPainter &p) const
+{
+    const QColor f = m_grund.isEmpty() ? akzentfarbe() : farbe(Farbrolle::Fehler);
+    const double x = kAchse + m_ziel->spalte * spaltenbreite();
+    p.setPen(QPen(f, 3, m_grund.isEmpty() ? Qt::SolidLine : Qt::DashLine));
+    p.drawLine(QPointF(x + 2, m_ziel->y), QPointF(x + spaltenbreite() - 2, m_ziel->y));
+    if (!m_grund.isEmpty()) {
+        p.setFont(font());
+        QRectF k = QFontMetricsF(font()).boundingRect(QRectF(0, 0, spaltenbreite() - 24, 400), Qt::TextWordWrap, m_grund);
+        k.moveTopLeft(QPointF(x + 12, m_ziel->y + 8));
+        const QRectF kasten = k.adjusted(-6, -4, 6, 4);
+        p.fillRect(kasten, palette().color(QPalette::Base));
+        p.fillRect(kasten, flaechenfarbe(Farbrolle::Fehler));
+        p.setPen(f);
+        p.drawRect(kasten);
+        p.drawText(k, Qt::TextWordWrap, m_grund);
     }
+}
 
-    // Einfügemarke
-    if (m_ziel) {
-        const QColor f = m_grund.isEmpty() ? akzentfarbe() : farbe(Farbrolle::Fehler);
-        const double x = kAchse + m_ziel->spalte * spaltenbreite();
-        p.setPen(QPen(f, 3, m_grund.isEmpty() ? Qt::SolidLine : Qt::DashLine));
-        p.drawLine(QPointF(x + 2, m_ziel->y), QPointF(x + spaltenbreite() - 2, m_ziel->y));
-        if (!m_grund.isEmpty()) {
-            p.setFont(font());
-            QRectF k = fm.boundingRect(QRectF(0, 0, spaltenbreite() - 24, 400), Qt::TextWordWrap, m_grund);
-            k.moveTopLeft(QPointF(x + 12, m_ziel->y + 8));
-            const QRectF kasten = k.adjusted(-6, -4, 6, 4);
-            p.fillRect(kasten, pal.color(QPalette::Base));
-            p.fillRect(kasten, flaechenfarbe(Farbrolle::Fehler));
-            p.setPen(f);
-            p.drawRect(kasten);
-            p.drawText(k, Qt::TextWordWrap, m_grund);
-        }
-    }
-
-    // Kopfzeile, beim Rollen immer oben.
+// Kopfzeile, beim Rollen immer oben.
+void Zeitachse::maleKopf(QPainter &p) const
+{
+    const QPalette pal = palette();
+    const QColor linie = randfarbe(Farbrolle::Keine);
+    QFont fett = font();
+    fett.setBold(true);
     QScrollArea *rollen = rollbereich(this);
     const double oben = rollen ? rollen->verticalScrollBar()->value() : 0;
     p.fillRect(QRectF(0, oben, width(), kKopf), pal.color(QPalette::Window));
@@ -515,6 +578,31 @@ void Zeitachse::contextMenuEvent(QContextMenuEvent *e)
         emit menueGewuenscht(id, wo);
 }
 
+// Nachbar in derselben Spalte, ohne Auswahl der erste Block; -1 = keiner.
+int Zeitachse::darueber(int i, int richtung) const
+{
+    const int neu = i < 0 ? 0 : i + richtung;
+    if (neu < 0 || neu >= m_bloecke.size() || (i >= 0 && m_bloecke[neu].spalte != m_bloecke[i].spalte))
+        return -1;
+    return neu;
+}
+
+// Nächster Block auf gleicher Höhe in der Nachbarspalte; -1 = keiner.
+int Zeitachse::daneben(int i, int richtung) const
+{
+    if (i < 0)
+        return -1;
+    const int spalte = m_bloecke[i].spalte + richtung;
+    int neu = -1;
+    double abstand = 1e9;
+    for (qsizetype k = 0; k < m_bloecke.size(); ++k)
+        if (const double a = std::abs(m_rechtecke[k].top() - m_rechtecke[i].top()); m_bloecke[k].spalte == spalte && a < abstand) {
+            abstand = a;
+            neu = static_cast<int>(k);
+        }
+    return neu;
+}
+
 void Zeitachse::keyPressEvent(QKeyEvent *e)
 {
     const int aktuell = m_auswahl.isEmpty() ? 0 : m_auswahl.last();
@@ -524,27 +612,10 @@ void Zeitachse::keyPressEvent(QKeyEvent *e)
             i = static_cast<int>(k);
     int neu = -1;
     switch (e->key()) {
-    case Qt::Key_Up:
-    case Qt::Key_Down: {
-        const int d = e->key() == Qt::Key_Up ? -1 : 1;
-        neu = i < 0 ? 0 : i + d;
-        if (neu < 0 || neu >= m_bloecke.size() || (i >= 0 && m_bloecke[neu].spalte != m_bloecke[i].spalte))
-            return;
-        break;
-    }
-    case Qt::Key_Left:
-    case Qt::Key_Right: { // nächster Block auf gleicher Höhe in der Nachbarspalte
-        if (i < 0)
-            return;
-        const int spalte = m_bloecke[i].spalte + (e->key() == Qt::Key_Left ? -1 : 1);
-        double abstand = 1e9;
-        for (qsizetype k = 0; k < m_bloecke.size(); ++k)
-            if (const double a = std::abs(m_rechtecke[k].top() - m_rechtecke[i].top()); m_bloecke[k].spalte == spalte && a < abstand) {
-                abstand = a;
-                neu = static_cast<int>(k);
-            }
-        break;
-    }
+    case Qt::Key_Up: neu = darueber(i, -1); break;
+    case Qt::Key_Down: neu = darueber(i, 1); break;
+    case Qt::Key_Left: neu = daneben(i, -1); break;
+    case Qt::Key_Right: neu = daneben(i, 1); break;
     case Qt::Key_Return:
     case Qt::Key_Enter:
     case Qt::Key_F2:
@@ -553,7 +624,7 @@ void Zeitachse::keyPressEvent(QKeyEvent *e)
         return;
     default: QWidget::keyPressEvent(e); return;
     }
-    if (neu < 0 || neu >= m_bloecke.size())
+    if (neu < 0)
         return;
     const int id = m_bloecke[neu].id;
     if (e->modifiers() & Qt::ShiftModifier) {
