@@ -17,6 +17,7 @@ class QProgressBar;
 class QPushButton;
 class QStackedWidget;
 class QTableWidget;
+class QVBoxLayout;
 
 namespace tz {
 
@@ -112,6 +113,11 @@ signals:
 
 private:
     QComboBox *baueSprachfeld(QWidget *eltern);
+    QPushButton *baueKopf(QWidget *spalte, QVBoxLayout *layout); // liefert „Ordner ändern …“
+    void baueListe(QWidget *spalte, QVBoxLayout *layout);
+    QPushButton *baueKnoepfe(QWidget *spalte, QVBoxLayout *layout); // liefert „Neue Veranstaltung …“
+    void verbinde(const QPushButton *ordnerKnopf, const QPushButton *neu);
+    void baueFortschritt();
     void neuDialog();
     void demoAnlegen();
     void wdsfAnlegen(); // „Aus WDSF-Datenbank …“
@@ -126,6 +132,8 @@ private:
     void wiederherstellenGewaehlt();
     void auswahlGeaendert();
     void fuelleTabelle();
+    void fuelleZeile(int z, const Veranstaltungseintrag &e);
+    void fuelleNetzzeile(int z, const AuswahlNetzeintrag &n);
 
     QString m_ordner;
     QList<Veranstaltungseintrag> m_eintraege;

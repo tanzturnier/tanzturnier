@@ -81,6 +81,25 @@ DisplaysDialog::DisplaysDialog(const Veranstaltung &v, const QString &adresse, c
     auto *layout = new QVBoxLayout(inhalt);
     layout->setContentsMargins(0, 0, 0, 0);
 
+    baueAdressen(v, adresse, layout);
+    baueHinweise(v, layout);
+    baueBilder(v, bilder, layout);
+
+    m_fehler = new QLabel(this);
+    m_fehler->setWordWrap(true);
+    setzeTextrolle(m_fehler, Farbrolle::Fehler);
+    auto *aussen = new QVBoxLayout(this);
+    aussen->addWidget(rollbar(inhalt, true), 1);
+    aussen->addWidget(m_fehler);
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
+    connect(knoepfe, &QDialogButtonBox::accepted, this, &QDialog::accept);
+    connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
+    aussen->addWidget(knoepfe);
+    pruefe();
+}
+
+void DisplaysDialog::baueAdressen(const Veranstaltung &v, const QString &adresse, QVBoxLayout *layout)
+{
     // Adressen: im Browser des Displays aufrufen.
     auto *adressen = new QGroupBox(tr("Adressen"), this);
     auto *av = new QVBoxLayout(adressen);
@@ -106,7 +125,42 @@ DisplaysDialog::DisplaysDialog(const Veranstaltung &v, const QString &adresse, c
     }
     av->addLayout(af);
     layout->addWidget(adressen);
+}
 
+// Felder der Hinweiszeile `z` (ab 1).
+DisplaysDialog::Zeile DisplaysDialog::baueZeile(int z, const Zeitplanhinweis &h, const Veranstaltung &v, QWidget *texte)
+{
+    Zeile r{new QLineEdit(QString::fromStdString(h.text), texte), new QLineEdit(QString::fromStdString(h.textEn), texte),
+            new QCheckBox(texte), new QDateTimeEdit(texte)};
+    r.text->setMaxLength(120);
+    r.en->setMaxLength(120);
+    r.text->setMinimumWidth(260);
+    r.en->setMinimumWidth(260);
+    if (z == 1)
+        r.text->setPlaceholderText(tr("z. B. Eintanzen Fläche B ab 14 Uhr"));
+    r.text->setAccessibleName(tr("Hinweis %1").arg(z));
+    r.en->setAccessibleName(tr("Hinweis %1, englisch").arg(z));
+    r.endet->setAccessibleName(tr("Hinweis %1 endet").arg(z));
+    r.bis->setAccessibleName(tr("Hinweis %1 zeigen bis").arg(z));
+    r.bis->setDisplayFormat(datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm")));
+    r.bis->setCalendarPopup(true);
+    const QDateTime bis = QDateTime::fromString(QString::fromStdString(h.bis), Qt::ISODate);
+    r.endet->setChecked(bis.isValid());
+    if (bis.isValid()) {
+        r.bis->setDateTime(bis);
+    } else { // Vorschlag: volle Stunde in ein bis zwei Stunden, vor der Veranstaltung ihr erster Tag
+        const QDateTime jetzt = QDateTime::currentDateTime();
+        const QDate erster = QDate::fromString(QString::fromStdString(v.datumVon), Qt::ISODate);
+        const QDateTime vorschlag = jetzt.addSecs(2 * 3600 - jetzt.time().minute() * 60 - jetzt.time().second());
+        r.bis->setDateTime(erster.isValid() && erster > jetzt.date() ? QDateTime(erster, QTime(12, 0)) : vorschlag);
+    }
+    r.bis->setEnabled(r.endet->isChecked());
+    connect(r.endet, &QCheckBox::toggled, r.bis, &QWidget::setEnabled);
+    return r;
+}
+
+void DisplaysDialog::baueHinweise(const Veranstaltung &v, QVBoxLayout *layout)
+{
     auto *texte = new QGroupBox(tr("Hinweise"), this);
     auto *g = new QGridLayout(texte);
     g->addWidget(new QLabel(tr("Text"), texte), 0, 0);
@@ -118,32 +172,7 @@ DisplaysDialog::DisplaysDialog(const Veranstaltung &v, const QString &adresse, c
     for (std::size_t i = 0; i < std::max(kHinweiszeilen, alt.size()); ++i) {
         const Zeitplanhinweis h = i < alt.size() ? alt[i] : Zeitplanhinweis{};
         const int z = static_cast<int>(i) + 1;
-        Zeile r{new QLineEdit(QString::fromStdString(h.text), texte), new QLineEdit(QString::fromStdString(h.textEn), texte),
-                new QCheckBox(texte), new QDateTimeEdit(texte)};
-        r.text->setMaxLength(120);
-        r.en->setMaxLength(120);
-        r.text->setMinimumWidth(260);
-        r.en->setMinimumWidth(260);
-        if (i == 0)
-            r.text->setPlaceholderText(tr("z. B. Eintanzen Fläche B ab 14 Uhr"));
-        r.text->setAccessibleName(tr("Hinweis %1").arg(z));
-        r.en->setAccessibleName(tr("Hinweis %1, englisch").arg(z));
-        r.endet->setAccessibleName(tr("Hinweis %1 endet").arg(z));
-        r.bis->setAccessibleName(tr("Hinweis %1 zeigen bis").arg(z));
-        r.bis->setDisplayFormat(datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm")));
-        r.bis->setCalendarPopup(true);
-        const QDateTime bis = QDateTime::fromString(QString::fromStdString(h.bis), Qt::ISODate);
-        r.endet->setChecked(bis.isValid());
-        if (bis.isValid()) {
-            r.bis->setDateTime(bis);
-        } else { // Vorschlag: volle Stunde in ein bis zwei Stunden, vor der Veranstaltung ihr erster Tag
-            const QDateTime jetzt = QDateTime::currentDateTime();
-            const QDate erster = QDate::fromString(QString::fromStdString(v.datumVon), Qt::ISODate);
-            const QDateTime vorschlag = jetzt.addSecs(2 * 3600 - jetzt.time().minute() * 60 - jetzt.time().second());
-            r.bis->setDateTime(erster.isValid() && erster > jetzt.date() ? QDateTime(erster, QTime(12, 0)) : vorschlag);
-        }
-        r.bis->setEnabled(r.endet->isChecked());
-        connect(r.endet, &QCheckBox::toggled, r.bis, &QWidget::setEnabled);
+        const Zeile r = baueZeile(z, h, v, texte);
         g->addWidget(r.text, z, 0);
         g->addWidget(r.en, z, 1);
         g->addWidget(r.endet, z, 2);
@@ -151,7 +180,10 @@ DisplaysDialog::DisplaysDialog(const Veranstaltung &v, const QString &adresse, c
         m_zeilen.push_back(r);
     }
     layout->addWidget(texte);
+}
 
+void DisplaysDialog::baueBilder(const Veranstaltung &v, const Anzeigebilder &bilder, QVBoxLayout *layout)
+{
     auto *kasten = new QGroupBox(tr("Logo und Sponsoren"), this);
     auto *b = new QGridLayout(kasten);
     m_logo = new QLineEdit(QDir::toNativeSeparators(bilder.logo), kasten);
@@ -197,18 +229,6 @@ DisplaysDialog::DisplaysDialog(const Veranstaltung &v, const QString &adresse, c
         pruefe();
     });
     connect(spWeg, &QPushButton::clicked, this, [this] { delete m_sponsoren->takeItem(m_sponsoren->currentRow()); pruefe(); });
-
-    m_fehler = new QLabel(this);
-    m_fehler->setWordWrap(true);
-    setzeTextrolle(m_fehler, Farbrolle::Fehler);
-    auto *aussen = new QVBoxLayout(this);
-    aussen->addWidget(rollbar(inhalt, true), 1);
-    aussen->addWidget(m_fehler);
-    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-    connect(knoepfe, &QDialogButtonBox::accepted, this, &QDialog::accept);
-    connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    aussen->addWidget(knoepfe);
-    pruefe();
 }
 
 QStringList DisplaysDialog::waehleBilder(bool mehrere)

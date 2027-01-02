@@ -66,6 +66,7 @@ public:
     ProblemDialog *offenerDialog() const; // Selbsttest
 
 private:
+    Bericht baueBericht(const Angaben &a, const QList<Befund> &befunde, const Dateiliste &andere) const;
     Verbindungslage lage() const;
     void messe(std::function<void(const Verbindungslage &)> fertig);
     QByteArray protokolleDiesesRechners() const;

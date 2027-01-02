@@ -20,6 +20,7 @@ class QListWidget;
 class QTableWidget;
 class QPushButton;
 class QLabel;
+class QVBoxLayout;
 
 namespace tz {
 
@@ -47,6 +48,9 @@ public:
     void setzeGedrucktMelder(std::function<void(Liste, int)> melder) { m_gedruckt = std::move(melder); }
 
 private:
+    void baueSpalten(QVBoxLayout *layout);
+    void baueFormat(QVBoxLayout *layout);
+    void verbindeAuswahl();
     void fuelleTurniere();
     void fuelleRunden();
     void fuelleListen();

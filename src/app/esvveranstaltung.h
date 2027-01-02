@@ -7,11 +7,13 @@
 
 #include <QDialog>
 
+class QDialogButtonBox;
 class QLabel;
 class QPlainTextEdit;
 class QPushButton;
 class QTableWidget;
 class QTreeWidget;
+class QVBoxLayout;
 
 namespace tz {
 
@@ -35,6 +37,10 @@ public:
     void reject() override; // bricht laufende Abrufe ab
 
 private:
+    void baueListen(QVBoxLayout *layout);
+    void verbinde(QDialogButtonBox *knoepfe);
+    void zeigeListe(const QList<EsvVeranstaltungKurz> &l);
+    void zeigeTurniere(const EsvVeranstaltungsdaten &daten);
     void ladeListe();
     void gewaehlt();
     void aktualisiere();

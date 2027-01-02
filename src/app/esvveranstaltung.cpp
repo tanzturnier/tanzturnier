@@ -26,6 +26,14 @@ QString tag(const QDate &d)
 {
     return d.isValid() ? d.toString(datumsmuster(QStringLiteral("dd.MM.yyyy"))) : QString();
 }
+int gemeldete(const EsvVeranstaltungsdaten &daten, int turnierId)
+{
+    int n = 0;
+    for (const EsvStarter &s : daten.startliste.starter)
+        for (const EsvMeldung &m : s.meldungen)
+            n += m.turnierId == turnierId && m.meldung;
+    return n;
+}
 } // namespace
 
 EsvVeranstaltungDialog::EsvVeranstaltungDialog(QWidget *eltern) : QDialog(eltern), m_lader(m_client)
@@ -53,6 +61,27 @@ EsvVeranstaltungDialog::EsvVeranstaltungDialog(QWidget *eltern) : QDialog(eltern
     zeile->addWidget(m_laden);
     layout->addLayout(zeile);
 
+    baueListen(layout);
+    m_meldung = new QLabel(this);
+    m_meldung->setWordWrap(true);
+    m_meldung->setAlignment(Qt::AlignLeft | Qt::AlignTop);
+    m_meldung->setMinimumHeight(2 * m_meldung->fontMetrics().lineSpacing()); // sonst schöbe sich der Text über die Liste
+    layout->addWidget(m_meldung);
+    layout->addWidget(new EsvWartebalken(m_client, this));
+
+    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
+    m_anlegen = knoepfe->addButton(tr("Anlegen und öffnen"), QDialogButtonBox::ActionRole);
+    layout->addWidget(knoepfe);
+
+    verbinde(knoepfe);
+    resize(720, std::max(660, sizeHint().height())); // Luft für längere Meldungen
+    aktualisiere();
+    // Erst nach dem Aufbau: der Schlüsselspeicher darf nachfragen.
+    QTimer::singleShot(0, this, &EsvVeranstaltungDialog::ladeListe);
+}
+
+void EsvVeranstaltungDialog::baueListen(QVBoxLayout *layout)
+{
     m_tabelle = new QTableWidget(0, 3, this);
     m_tabelle->setHorizontalHeaderLabels({tr("Datum"), tr("Veranstaltung"), tr("Ort")});
     m_tabelle->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -70,18 +99,10 @@ EsvVeranstaltungDialog::EsvVeranstaltungDialog(QWidget *eltern) : QDialog(eltern
     m_turniere->header()->setStretchLastSection(false);
     m_turniere->setMinimumHeight(170);
     layout->addWidget(m_turniere, 2);
+}
 
-    m_meldung = new QLabel(this);
-    m_meldung->setWordWrap(true);
-    m_meldung->setAlignment(Qt::AlignLeft | Qt::AlignTop);
-    m_meldung->setMinimumHeight(2 * m_meldung->fontMetrics().lineSpacing()); // sonst schöbe sich der Text über die Liste
-    layout->addWidget(m_meldung);
-    layout->addWidget(new EsvWartebalken(m_client, this));
-
-    auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
-    m_anlegen = knoepfe->addButton(tr("Anlegen und öffnen"), QDialogButtonBox::ActionRole);
-    layout->addWidget(knoepfe);
-
+void EsvVeranstaltungDialog::verbinde(QDialogButtonBox *knoepfe)
+{
     connect(m_laden, &QPushButton::clicked, this, &EsvVeranstaltungDialog::ladeListe);
     connect(m_tabelle, &QTableWidget::itemSelectionChanged, this, &EsvVeranstaltungDialog::gewaehlt);
     connect(m_turniere, &QTreeWidget::itemChanged, this, &EsvVeranstaltungDialog::aktualisiere);
@@ -94,64 +115,62 @@ EsvVeranstaltungDialog::EsvVeranstaltungDialog(QWidget *eltern) : QDialog(eltern
     });
 
     connect(&m_lader, &EsvVeranstaltungslader::schritt, this, [this](const QString &text) { zeige(text); });
-    connect(&m_lader, &EsvVeranstaltungslader::listeGeladen, this, [this](const QList<EsvVeranstaltungKurz> &l) {
-        m_laedt = false;
-        m_liste = l;
-        std::stable_sort(m_liste.begin(), m_liste.end(), [](const EsvVeranstaltungKurz &a, const EsvVeranstaltungKurz &b) { return a.von < b.von; });
-        m_tabelle->setRowCount(static_cast<int>(m_liste.size()));
-        for (int z = 0; z < m_liste.size(); ++z) {
-            const EsvVeranstaltungKurz &k = m_liste.at(z);
-            const QString datum = !k.bis.isValid() || k.bis == k.von ? tag(k.von) : QStringLiteral("%1 – %2").arg(tag(k.von), tag(k.bis));
-            const QStringList zellen{datum, k.titel.isEmpty() ? tr("(ohne Titel)") : k.titel, k.ort};
-            for (int s = 0; s < zellen.size(); ++s)
-                m_tabelle->setItem(z, s, new QTableWidgetItem(zellen.at(s)));
-        }
-        m_tabelle->resizeColumnToContents(0);
-        zeige(m_liste.isEmpty() ? tr("Die ESV gibt für diesen Zugang zurzeit keine Veranstaltung frei.")
-                                : tr("%n Veranstaltung(en). Eine auswählen, um ihre Turniere zu sehen.", nullptr, static_cast<int>(m_liste.size())));
-        aktualisiere();
-        if (m_liste.size() == 1)
-            m_tabelle->selectRow(0);
-    });
-    connect(&m_lader, &EsvVeranstaltungslader::datenGeladen, this, [this](const EsvVeranstaltungsdaten &daten) {
-        m_laedt = false;
-        m_daten = daten;
-        merkeEsvBestand(daten);
-        m_datenDa = true;
-        m_turniere->clear();
-        int moeglich = 0;
-        for (const EsvTurnier &t : daten.veranstaltung.turniere) {
-            QString grund;
-            const bool ok = esvTurnierUebernehmbar(t, &grund);
-            int gemeldet = 0;
-            for (const EsvStarter &s : daten.startliste.starter)
-                for (const EsvMeldung &m : s.meldungen)
-                    gemeldet += m.turnierId == t.id && m.meldung;
-            const QString zeit = t.startzeitKorrigiert.isEmpty() ? t.startzeit : t.startzeitKorrigiert;
-            auto *z = new QTreeWidgetItem(m_turniere, {esvTurnierKurz(t), zeit, QString::number(t.id),
-                                                       ok ? tr("%n Meldung(en)", nullptr, gemeldet) : grund});
-            z->setData(0, Qt::UserRole, t.id);
-            z->setFlags(ok ? z->flags() | Qt::ItemIsUserCheckable : z->flags() & ~Qt::ItemIsEnabled);
-            z->setCheckState(0, ok ? Qt::Checked : Qt::Unchecked);
-            moeglich += ok;
-        }
-        QString text = tr("%1 von %2 Turnieren lassen sich übernehmen.").arg(moeglich).arg(daten.veranstaltung.turniere.size());
-        if (daten.startliste.status == 0 || daten.startliste.status == 1)
-            text += QLatin1Char(' ') + tr("Der Meldestand ist bei der ESV noch nicht final.");
-        for (const QString &h : daten.hinweise)
-            text += QLatin1Char(' ') + h;
-        zeige(text);
-        aktualisiere();
-    });
+    connect(&m_lader, &EsvVeranstaltungslader::listeGeladen, this, &EsvVeranstaltungDialog::zeigeListe);
+    connect(&m_lader, &EsvVeranstaltungslader::datenGeladen, this, &EsvVeranstaltungDialog::zeigeTurniere);
     connect(&m_lader, &EsvVeranstaltungslader::fehlgeschlagen, this, [this](const QString &text) {
         m_laedt = false;
         zeige(text, true);
         aktualisiere();
     });
-    resize(720, std::max(660, sizeHint().height())); // Luft für längere Meldungen
+}
+
+void EsvVeranstaltungDialog::zeigeListe(const QList<EsvVeranstaltungKurz> &l)
+{
+    m_laedt = false;
+    m_liste = l;
+    std::stable_sort(m_liste.begin(), m_liste.end(), [](const EsvVeranstaltungKurz &a, const EsvVeranstaltungKurz &b) { return a.von < b.von; });
+    m_tabelle->setRowCount(static_cast<int>(m_liste.size()));
+    for (int z = 0; z < m_liste.size(); ++z) {
+        const EsvVeranstaltungKurz &k = m_liste.at(z);
+        const QString datum = !k.bis.isValid() || k.bis == k.von ? tag(k.von) : QStringLiteral("%1 – %2").arg(tag(k.von), tag(k.bis));
+        const QStringList zellen{datum, k.titel.isEmpty() ? tr("(ohne Titel)") : k.titel, k.ort};
+        for (int s = 0; s < zellen.size(); ++s)
+            m_tabelle->setItem(z, s, new QTableWidgetItem(zellen.at(s)));
+    }
+    m_tabelle->resizeColumnToContents(0);
+    zeige(m_liste.isEmpty() ? tr("Die ESV gibt für diesen Zugang zurzeit keine Veranstaltung frei.")
+                            : tr("%n Veranstaltung(en). Eine auswählen, um ihre Turniere zu sehen.", nullptr, static_cast<int>(m_liste.size())));
     aktualisiere();
-    // Erst nach dem Aufbau: der Schlüsselspeicher darf nachfragen.
-    QTimer::singleShot(0, this, &EsvVeranstaltungDialog::ladeListe);
+    if (m_liste.size() == 1)
+        m_tabelle->selectRow(0);
+}
+
+void EsvVeranstaltungDialog::zeigeTurniere(const EsvVeranstaltungsdaten &daten)
+{
+    m_laedt = false;
+    m_daten = daten;
+    merkeEsvBestand(daten);
+    m_datenDa = true;
+    m_turniere->clear();
+    int moeglich = 0;
+    for (const EsvTurnier &t : daten.veranstaltung.turniere) {
+        QString grund;
+        const bool ok = esvTurnierUebernehmbar(t, &grund);
+        const QString zeit = t.startzeitKorrigiert.isEmpty() ? t.startzeit : t.startzeitKorrigiert;
+        auto *z = new QTreeWidgetItem(m_turniere, {esvTurnierKurz(t), zeit, QString::number(t.id),
+                                                   ok ? tr("%n Meldung(en)", nullptr, gemeldete(daten, t.id)) : grund});
+        z->setData(0, Qt::UserRole, t.id);
+        z->setFlags(ok ? z->flags() | Qt::ItemIsUserCheckable : z->flags() & ~Qt::ItemIsEnabled);
+        z->setCheckState(0, ok ? Qt::Checked : Qt::Unchecked);
+        moeglich += ok;
+    }
+    QString text = tr("%1 von %2 Turnieren lassen sich übernehmen.").arg(moeglich).arg(daten.veranstaltung.turniere.size());
+    if (daten.startliste.status == 0 || daten.startliste.status == 1)
+        text += QLatin1Char(' ') + tr("Der Meldestand ist bei der ESV noch nicht final.");
+    for (const QString &h : daten.hinweise)
+        text += QLatin1Char(' ') + h;
+    zeige(text);
+    aktualisiere();
 }
 
 void EsvVeranstaltungDialog::zeige(const QString &text, bool fehler)

@@ -44,6 +44,9 @@ public:
     bool geaendert() const { return m_geaendert; }
 
 private:
+    void baueOberflaeche();
+    void bereiteWertungenVor(); // Wertungsfeld und Auswahl der Zettel
+    void verbindeZettel();
     void fuelle();
     void zeigeStand();
     void fuelleAusfallmenue();

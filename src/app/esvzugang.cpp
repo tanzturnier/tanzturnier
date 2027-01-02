@@ -113,6 +113,45 @@ EsvZugangSeite::EsvZugangSeite(QWidget *eltern) : QWidget(eltern)
 
     auto *kasten = new QGroupBox(tr("Zugangsdaten ESV"), this);
     auto *f = new QFormLayout(kasten);
+    baueAdresse(kasten);
+    const bool fest = !eingebaut().isEmpty(); // Kennschlüssel beim Bau eingebaut: nichts einzutragen
+    baueFelder(kasten);
+    auto *woher = new QLabel(fest ? tr("Benutzer und Kennwort sind die des Vereinsportals.")
+                                  : tr("Benutzer und Kennwort sind die des Vereinsportals. Den Kennschlüssel vergibt der DTV für das Programm."), kasten);
+    woher->setWordWrap(true);
+    setzeTextrolle(woher, Farbrolle::Gedaempft);
+    f->addRow(tr("System"), m_system);
+    f->addRow(tr("Adresse der ESV"), m_adresse);
+    f->addRow(tr("Benutzer"), m_benutzer);
+    f->addRow(tr("Kennwort"), m_kennwort);
+    f->addRow(tr("User-Agent"), m_kennung);
+    f->addRow(tr("Kennschlüssel (Software-Token)"), m_token);
+    f->addRow(QString(), m_vorschau);
+    for (QWidget *w : std::initializer_list<QWidget *>{m_kennung, m_token, m_vorschau})
+        f->setRowVisible(w, !fest);
+    f->addRow(QString(), woher);
+    f->addRow(QString(), m_merken);
+    f->addRow(QString(), m_pruefen);
+    f->addRow(QString(), m_entfernen);
+    layout->addWidget(kasten);
+
+    baueAufzeichnung(layout);
+    setFocusProxy(m_benutzer);
+
+    m_meldung = new QLabel(this);
+    m_meldung->setWordWrap(true);
+    m_meldung->hide();
+    layout->addWidget(m_meldung);
+    layout->addStretch(1);
+
+    verbinde();
+    // Der Benutzername ist kein Geheimnis: anzeigen, wenn das ohne Rückfrage geht.
+    m_benutzer->setText(ladeEsvZugang(false).benutzer);
+    aktualisiere();
+}
+
+void EsvZugangSeite::baueAdresse(QGroupBox *kasten)
+{
     // Noch nichts eingetragen: das Arbeitssystem als Vorschlag; gespeichert wird es erst mit OK.
     m_adresse = new QLineEdit(esvAdresse().isEmpty() ? kEsvArbeitssystem : esvAdresse(), kasten);
     m_adresse->setMinimumWidth(380);
@@ -140,7 +179,10 @@ EsvZugangSeite::EsvZugangSeite(QWidget *eltern) : QWidget(eltern)
             m_adresse->setText(adresse);
         }
     });
-    const bool fest = !eingebaut().isEmpty(); // Kennschlüssel beim Bau eingebaut: nichts einzutragen
+}
+
+void EsvZugangSeite::baueFelder(QGroupBox *kasten)
+{
     m_benutzer = new QLineEdit(kasten);
     m_kennwort = new QLineEdit(kasten);
     m_token = new QLineEdit(kasten);
@@ -166,25 +208,10 @@ EsvZugangSeite::EsvZugangSeite(QWidget *eltern) : QWidget(eltern)
     m_pruefen->setAutoDefault(false);
     m_entfernen = new QPushButton(tr("Gespeicherte Zugangsdaten entfernen"), kasten);
     m_entfernen->setAutoDefault(false);
-    auto *woher = new QLabel(fest ? tr("Benutzer und Kennwort sind die des Vereinsportals.")
-                                  : tr("Benutzer und Kennwort sind die des Vereinsportals. Den Kennschlüssel vergibt der DTV für das Programm."), kasten);
-    woher->setWordWrap(true);
-    setzeTextrolle(woher, Farbrolle::Gedaempft);
-    f->addRow(tr("System"), m_system);
-    f->addRow(tr("Adresse der ESV"), m_adresse);
-    f->addRow(tr("Benutzer"), m_benutzer);
-    f->addRow(tr("Kennwort"), m_kennwort);
-    f->addRow(tr("User-Agent"), m_kennung);
-    f->addRow(tr("Kennschlüssel (Software-Token)"), m_token);
-    f->addRow(QString(), m_vorschau);
-    for (QWidget *w : std::initializer_list<QWidget *>{m_kennung, m_token, m_vorschau})
-        f->setRowVisible(w, !fest);
-    f->addRow(QString(), woher);
-    f->addRow(QString(), m_merken);
-    f->addRow(QString(), m_pruefen);
-    f->addRow(QString(), m_entfernen);
-    layout->addWidget(kasten);
+}
 
+void EsvZugangSeite::baueAufzeichnung(QVBoxLayout *layout)
+{
     auto *suche = new AufzeichnungsKasten(
         tr("Antworten der ESV aufzeichnen"),
         tr("Legt jede Antwort als Datei auf diesem Rechner ab, mit Namen und DTV-Nummern der Gemeldeten. Nach sieben Tagen "
@@ -193,36 +220,11 @@ EsvZugangSeite::EsvZugangSeite(QWidget *eltern) : QWidget(eltern)
     m_aufzeichnen = suche->schalter();
     layout->addWidget(suche);
     connect(suche, &AufzeichnungsKasten::fehler, this, [this](const QString &text) { zeigeMeldung(false, text); });
-    setFocusProxy(m_benutzer);
+}
 
-    m_meldung = new QLabel(this);
-    m_meldung->setWordWrap(true);
-    m_meldung->hide();
-    layout->addWidget(m_meldung);
-    layout->addStretch(1);
-
-    connect(m_pruefen, &QPushButton::clicked, this, [this] {
-        QString grund;
-        const QUrl basis = esvBasis(m_adresse->text(), &grund);
-        if (!basis.isValid() || !m_client.setzeBasis(basis)) {
-            zeigeMeldung(false, grund);
-            m_adresse->setFocus();
-            return;
-        }
-        const EsvZugang z = eingabe(true);
-        if (!z.vollstaendig()) {
-            zeigeMeldung(false, eingebaut().isEmpty() ? tr("Bitte zuerst Benutzer, Kennwort und Kennschlüssel eintragen.")
-                                                      : tr("Bitte zuerst Benutzer und Kennwort eintragen."));
-            return;
-        }
-        m_pruefen->setEnabled(false);
-        m_client.setzeKennung(m_kennung->text());
-        m_client.setzeZugang(z);
-        m_client.pruefeVerbindung([this](bool ok, const QString &text) {
-            m_pruefen->setEnabled(true);
-            zeigeMeldung(ok, text);
-        });
-    });
+void EsvZugangSeite::verbinde()
+{
+    connect(m_pruefen, &QPushButton::clicked, this, &EsvZugangSeite::pruefeVerbindung);
     connect(m_entfernen, &QPushButton::clicked, this, [this] {
         m_entfernt = true; // wirksam erst mit OK
         for (QLineEdit *e : {m_benutzer, m_kennwort, m_token})
@@ -245,9 +247,30 @@ EsvZugangSeite::EsvZugangSeite(QWidget *eltern) : QWidget(eltern)
     connect(m_kennung, &QLineEdit::textChanged, this, zeigeKopf);
     connect(m_token, &QLineEdit::textChanged, this, zeigeKopf);
     zeigeKopf();
-    // Der Benutzername ist kein Geheimnis: anzeigen, wenn das ohne Rückfrage geht.
-    m_benutzer->setText(ladeEsvZugang(false).benutzer);
-    aktualisiere();
+}
+
+void EsvZugangSeite::pruefeVerbindung()
+{
+    QString grund;
+    const QUrl basis = esvBasis(m_adresse->text(), &grund);
+    if (!basis.isValid() || !m_client.setzeBasis(basis)) {
+        zeigeMeldung(false, grund);
+        m_adresse->setFocus();
+        return;
+    }
+    const EsvZugang z = eingabe(true);
+    if (!z.vollstaendig()) {
+        zeigeMeldung(false, eingebaut().isEmpty() ? tr("Bitte zuerst Benutzer, Kennwort und Kennschlüssel eintragen.")
+                                                  : tr("Bitte zuerst Benutzer und Kennwort eintragen."));
+        return;
+    }
+    m_pruefen->setEnabled(false);
+    m_client.setzeKennung(m_kennung->text());
+    m_client.setzeZugang(z);
+    m_client.pruefeVerbindung([this](bool ok, const QString &text) {
+        m_pruefen->setEnabled(true);
+        zeigeMeldung(ok, text);
+    });
 }
 
 QString EsvZugangSeite::adresse() const { return m_adresse->text(); }

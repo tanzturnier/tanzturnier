@@ -29,6 +29,8 @@ public:
     QString nummer() const { return m_nummer; }
 
 private:
+    void baueEingabe(bool veranstaltungOffen, bool sendbar);
+    void baueErgebnis();
     void stelleZusammen(std::function<void(const Bericht &)> weiter);
     void zeigeErgebnis(const QString &nummer, const QString &stand);
 

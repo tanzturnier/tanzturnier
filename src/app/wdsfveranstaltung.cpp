@@ -47,6 +47,14 @@ WdsfVeranstaltungDialog::WdsfVeranstaltungDialog(const QString &token, QWidget *
     erklaerung->setWordWrap(true);
     layout->addWidget(erklaerung);
 
+    baueSuche(layout);
+    baueListen(layout);
+    verbinde(baueAngaben(layout));
+    aktualisiere();
+}
+
+void WdsfVeranstaltungDialog::baueSuche(QVBoxLayout *layout)
+{
     auto *suche = new QHBoxLayout;
     const QDate heute = QDate::currentDate();
     m_von = new QDateEdit(heute, this);
@@ -66,7 +74,10 @@ WdsfVeranstaltungDialog::WdsfVeranstaltungDialog(const QString &token, QWidget *
     suche->addWidget(m_ort, 1);
     suche->addWidget(m_suchen);
     layout->addLayout(suche);
+}
 
+void WdsfVeranstaltungDialog::baueListen(QVBoxLayout *layout)
+{
     m_gruppen = new QTableWidget(0, 4, this);
     m_gruppen->setHorizontalHeaderLabels({tr("Datum"), tr("Ort"), tr("Land"), tr("Wettbewerbe")});
     m_gruppen->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -85,7 +96,10 @@ WdsfVeranstaltungDialog::WdsfVeranstaltungDialog(const QString &token, QWidget *
     m_wettbewerbe->header()->setStretchLastSection(false);
     m_wettbewerbe->setMinimumHeight(170);
     layout->addWidget(m_wettbewerbe, 2);
+}
 
+QDialogButtonBox *WdsfVeranstaltungDialog::baueAngaben(QVBoxLayout *layout)
+{
     auto *form = new QFormLayout;
     m_titel = new QLineEdit(this);
     form->addRow(tr("Titel"), m_titel);
@@ -106,7 +120,11 @@ WdsfVeranstaltungDialog::WdsfVeranstaltungDialog(const QString &token, QWidget *
     auto *knoepfe = new QDialogButtonBox(QDialogButtonBox::Cancel, this);
     m_anlegen = knoepfe->addButton(tr("Anlegen und öffnen"), QDialogButtonBox::AcceptRole);
     layout->addWidget(knoepfe);
+    return knoepfe;
+}
 
+void WdsfVeranstaltungDialog::verbinde(QDialogButtonBox *knoepfe)
+{
     connect(m_suchen, &QPushButton::clicked, this, &WdsfVeranstaltungDialog::suche);
     connect(m_ort, &QLineEdit::returnPressed, this, &WdsfVeranstaltungDialog::suche);
     connect(m_gruppen, &QTableWidget::itemSelectionChanged, this, &WdsfVeranstaltungDialog::gruppeGewaehlt);
@@ -115,26 +133,7 @@ WdsfVeranstaltungDialog::WdsfVeranstaltungDialog(const QString &token, QWidget *
     connect(m_anlegen, &QPushButton::clicked, this, &WdsfVeranstaltungDialog::lade);
     connect(knoepfe, &QDialogButtonBox::rejected, this, &WdsfVeranstaltungDialog::reject);
 
-    connect(&m_lader, &WdsfVeranstaltungslader::wettbewerbeGeladen, this, [this](const QList<WdsfWettbewerb> &l) {
-        m_liste = l;
-        m_wettbewerbe->clear();
-        int moeglich = 0;
-        for (const WdsfWettbewerb &w : l) {
-            QString grund;
-            const bool ok = wdsfWettbewerbUebernehmbar(w, &grund, true); // Deutschland: mit Hinweis und Rückfrage
-            auto *z = new QTreeWidgetItem(m_wettbewerbe, {w.name, tag(w.datum), wdsfTurnierform(w.art), ok ? w.status : grund});
-            z->setFlags(ok ? z->flags() | Qt::ItemIsUserCheckable : z->flags() & ~Qt::ItemIsEnabled);
-            z->setCheckState(0, ok ? Qt::Checked : Qt::Unchecked);
-            moeglich += ok;
-        }
-        const bool erstEsv = ohneEsv(l);
-        zeige(l.isEmpty() ? tr("Zu dieser Veranstaltung führt die WDSF keine Wettbewerbe.")
-              : erstEsv   ? tr("Diese Veranstaltung findet in Deutschland statt. Vorgesehen ist: zuerst mit „Aus der ESV …“ anlegen, danach in der "
-                               "geöffneten Veranstaltung „WDSF aktualisieren“ wählen. Direkt aus der WDSF geht es nur nach Rückfrage.")
-                          : tr("%1 von %2 Wettbewerben lassen sich übernehmen.").arg(moeglich).arg(l.size()),
-              erstEsv);
-        aktualisiere();
-    });
+    connect(&m_lader, &WdsfVeranstaltungslader::wettbewerbeGeladen, this, &WdsfVeranstaltungDialog::zeigeWettbewerbe);
     connect(&m_lader, &WdsfVeranstaltungslader::fortschritt, this, [this](int erledigt, int gesamt) {
         m_fortschritt->setRange(0, gesamt);
         m_fortschritt->setValue(erledigt);
@@ -154,6 +153,27 @@ WdsfVeranstaltungDialog::WdsfVeranstaltungDialog(const QString &token, QWidget *
         }, true); // bestätigt in lade()
         accept();
     });
+}
+
+void WdsfVeranstaltungDialog::zeigeWettbewerbe(const QList<WdsfWettbewerb> &l)
+{
+    m_liste = l;
+    m_wettbewerbe->clear();
+    int moeglich = 0;
+    for (const WdsfWettbewerb &w : l) {
+        QString grund;
+        const bool ok = wdsfWettbewerbUebernehmbar(w, &grund, true); // Deutschland: mit Hinweis und Rückfrage
+        auto *z = new QTreeWidgetItem(m_wettbewerbe, {w.name, tag(w.datum), wdsfTurnierform(w.art), ok ? w.status : grund});
+        z->setFlags(ok ? z->flags() | Qt::ItemIsUserCheckable : z->flags() & ~Qt::ItemIsEnabled);
+        z->setCheckState(0, ok ? Qt::Checked : Qt::Unchecked);
+        moeglich += ok;
+    }
+    const bool erstEsv = ohneEsv(l);
+    zeige(l.isEmpty() ? tr("Zu dieser Veranstaltung führt die WDSF keine Wettbewerbe.")
+          : erstEsv   ? tr("Diese Veranstaltung findet in Deutschland statt. Vorgesehen ist: zuerst mit „Aus der ESV …“ anlegen, danach in der "
+                           "geöffneten Veranstaltung „WDSF aktualisieren“ wählen. Direkt aus der WDSF geht es nur nach Rückfrage.")
+                      : tr("%1 von %2 Wettbewerben lassen sich übernehmen.").arg(moeglich).arg(l.size()),
+          erstEsv);
     aktualisiere();
 }
 
@@ -218,23 +238,28 @@ void WdsfVeranstaltungDialog::suche()
             return;
         if (!e.ok())
             return zeige(e.fehler.text, true);
-        m_treffer = e.wert;
-        std::stable_sort(m_treffer.begin(), m_treffer.end(), [](const WdsfGruppe &a, const WdsfGruppe &b) { return a.von < b.von; });
-        m_gruppen->setRowCount(static_cast<int>(m_treffer.size()));
-        for (int z = 0; z < m_treffer.size(); ++z) {
-            const WdsfGruppe &g = m_treffer.at(z);
-            const QStringList zellen{zeitraum(g.von, g.bis), g.ort, g.land,
-                                     g.wettbewerbe.isEmpty() ? QString() : QString::number(g.wettbewerbe.size())};
-            for (int s = 0; s < zellen.size(); ++s)
-                m_gruppen->setItem(z, s, new QTableWidgetItem(zellen.at(s)));
-        }
-        m_gruppen->resizeColumnToContents(0);
-        zeige(m_treffer.isEmpty() ? tr("Keine Veranstaltung gefunden. Der Ort muss so geschrieben sein wie im Kalender der WDSF.")
-                                  : tr("%n Veranstaltung(en) gefunden. Eine auswählen, um ihre Wettbewerbe zu sehen.", nullptr,
-                                       static_cast<int>(m_treffer.size())));
-        if (m_treffer.size() == 1)
-            m_gruppen->selectRow(0);
+        zeigeTreffer(e.wert);
     });
+}
+
+void WdsfVeranstaltungDialog::zeigeTreffer(const QList<WdsfGruppe> &treffer)
+{
+    m_treffer = treffer;
+    std::stable_sort(m_treffer.begin(), m_treffer.end(), [](const WdsfGruppe &a, const WdsfGruppe &b) { return a.von < b.von; });
+    m_gruppen->setRowCount(static_cast<int>(m_treffer.size()));
+    for (int z = 0; z < m_treffer.size(); ++z) {
+        const WdsfGruppe &g = m_treffer.at(z);
+        const QStringList zellen{zeitraum(g.von, g.bis), g.ort, g.land,
+                                 g.wettbewerbe.isEmpty() ? QString() : QString::number(g.wettbewerbe.size())};
+        for (int s = 0; s < zellen.size(); ++s)
+            m_gruppen->setItem(z, s, new QTableWidgetItem(zellen.at(s)));
+    }
+    m_gruppen->resizeColumnToContents(0);
+    zeige(m_treffer.isEmpty() ? tr("Keine Veranstaltung gefunden. Der Ort muss so geschrieben sein wie im Kalender der WDSF.")
+                              : tr("%n Veranstaltung(en) gefunden. Eine auswählen, um ihre Wettbewerbe zu sehen.", nullptr,
+                                   static_cast<int>(m_treffer.size())));
+    if (m_treffer.size() == 1)
+        m_gruppen->selectRow(0);
 }
 
 void WdsfVeranstaltungDialog::gruppeGewaehlt()

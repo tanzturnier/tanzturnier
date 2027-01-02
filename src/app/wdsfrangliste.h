@@ -41,6 +41,7 @@ private:
     const Turnier *turnier() const;
     void rufeAb();
     void fuelle();
+    void fuelleZeile(int i, bool begonnen, bool vergeben);
     void zaehle();
     void zeige(const QString &text, bool fehler = false);
 

@@ -221,46 +221,43 @@ void FeedDialog::setzeEingaben(FeedZugang z, bool an, const QString &ordner)
 void FeedDialog::zeigeStand()
 {
     for (const Teil *t : {&m_oeffentlich, &m_regie}) {
-        QString text;
-        Farbrolle rolle = Farbrolle::Gedaempft;
-        if (!ladeFeedEinstellung(m_v, t->zugang).an) {
-            const QString alt = ladeFeedEinstellung(m_v, t->zugang).ordner;
-            text = !alt.isEmpty() && QFileInfo::exists(alt + u'/' + QLatin1String(kFeedIndex)) ? tr("Ausgeschaltet. Die bisherigen Dateien liegen noch im Ordner.")
-                                                                                             : tr("Ausgeschaltet.");
-        } else if (t->ausgabe->andereDatei()) {
-            text = tr("Diese Datei ist eine Kopie, geschrieben wird nur aus dem Original. Mit „OK“ übernimmt sie das Schreiben.");
-            rolle = Farbrolle::Wartet;
-        } else if (!t->ausgabe->fehler().isEmpty()) {
-            text = kernText(t->ausgabe->fehler());
-            rolle = Farbrolle::Fehler;
-        } else if (t->ausgabe->zuletzt().isValid()) {
-            text = tr("Zuletzt geschrieben um %1 Uhr.").arg(t->ausgabe->zuletzt().toString(QStringLiteral("HH:mm")));
-        } else {
-            text = tr("Eingeschaltet, geschrieben wird mit der nächsten Änderung.");
-        }
-        t->stand->setText(text);
-        setzeTextrolle(t->stand, rolle);
-
-        const FeedSender &s = t->ausgabe->sender();
-        QString senden = tr("Ausgeschaltet.");
-        rolle = Farbrolle::Gedaempft;
-        if (ladeFeedEinstellung(m_v, t->zugang).senden) {
-            if (t->ausgabe->andereDatei()) {
-                senden = tr("Diese Datei ist eine Kopie, gesendet wird nur aus dem Original. Mit „OK“ übernimmt sie das Senden.");
-                rolle = Farbrolle::Wartet;
-            } else if (s.stand() == FeedSender::Stand::Aus) {
-                senden = tr("Eingeschaltet, gesendet wird mit der nächsten Änderung.");
-            } else {
-                senden = s.text();
-                if (s.zuletzt().isValid())
-                    senden += u' ' + tr("Zuletzt bestätigt um %1 Uhr.").arg(s.zuletzt().toString(QStringLiteral("HH:mm")));
-                if (s.stand() == FeedSender::Stand::Fehler)
-                    rolle = Farbrolle::Fehler;
-            }
-        }
-        t->sendestand->setText(senden);
-        setzeTextrolle(t->sendestand, rolle);
+        const Standtext datei = dateistand(*t);
+        t->stand->setText(datei.text);
+        setzeTextrolle(t->stand, datei.rolle);
+        const Standtext senden = sendestand(*t);
+        t->sendestand->setText(senden.text);
+        setzeTextrolle(t->sendestand, senden.rolle);
     }
+}
+
+FeedDialog::Standtext FeedDialog::dateistand(const Teil &t) const
+{
+    if (const FeedEinstellung e = ladeFeedEinstellung(m_v, t.zugang); !e.an)
+        return {!e.ordner.isEmpty() && QFileInfo::exists(e.ordner + u'/' + QLatin1String(kFeedIndex)) ? tr("Ausgeschaltet. Die bisherigen Dateien liegen noch im Ordner.")
+                                                                                                     : tr("Ausgeschaltet."),
+                Farbrolle::Gedaempft};
+    if (t.ausgabe->andereDatei())
+        return {tr("Diese Datei ist eine Kopie, geschrieben wird nur aus dem Original. Mit „OK“ übernimmt sie das Schreiben."), Farbrolle::Wartet};
+    if (!t.ausgabe->fehler().isEmpty())
+        return {kernText(t.ausgabe->fehler()), Farbrolle::Fehler};
+    if (t.ausgabe->zuletzt().isValid())
+        return {tr("Zuletzt geschrieben um %1 Uhr.").arg(t.ausgabe->zuletzt().toString(QStringLiteral("HH:mm"))), Farbrolle::Gedaempft};
+    return {tr("Eingeschaltet, geschrieben wird mit der nächsten Änderung."), Farbrolle::Gedaempft};
+}
+
+FeedDialog::Standtext FeedDialog::sendestand(const Teil &t) const
+{
+    if (!ladeFeedEinstellung(m_v, t.zugang).senden)
+        return {tr("Ausgeschaltet."), Farbrolle::Gedaempft};
+    if (t.ausgabe->andereDatei())
+        return {tr("Diese Datei ist eine Kopie, gesendet wird nur aus dem Original. Mit „OK“ übernimmt sie das Senden."), Farbrolle::Wartet};
+    const FeedSender &s = t.ausgabe->sender();
+    if (s.stand() == FeedSender::Stand::Aus)
+        return {tr("Eingeschaltet, gesendet wird mit der nächsten Änderung."), Farbrolle::Gedaempft};
+    QString text = s.text();
+    if (s.zuletzt().isValid())
+        text += u' ' + tr("Zuletzt bestätigt um %1 Uhr.").arg(s.zuletzt().toString(QStringLiteral("HH:mm")));
+    return {text, s.stand() == FeedSender::Stand::Fehler ? Farbrolle::Fehler : Farbrolle::Gedaempft};
 }
 
 QString FeedDialog::mangel(QLineEdit **feld) const

@@ -223,6 +223,43 @@ void Pruefungsfenster::zeige()
     fuelleUmfang();
 }
 
+// Zeile eines Turniers mit seinen Befunden `von` bis vor `bis`; nullptr = keiner zu zeigen.
+QTreeWidgetItem *Pruefungsfenster::baueGruppe(int von, int bis) const
+{
+    const int id = m_ergebnis.befunde[static_cast<size_t>(von)].turnierId;
+    int fehler = 0, hinweise = 0;
+    const auto t = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [id](const Turnier &x) { return x.id == id; });
+    const bool ganz = t == m_v.turniere.end();
+    auto *gruppe = new QTreeWidgetItem({ganz ? tr("Ganze Veranstaltung") : anzeigeTitel(*t, static_cast<int>(t - m_v.turniere.begin()))});
+    gruppe->setData(0, Qt::UserRole, id);
+    for (int i = von; i < bis; ++i) {
+        const Veranstaltungsbefund &b = m_ergebnis.befunde[static_cast<size_t>(i)];
+        const bool istFehler = b.schwere == Befundschwere::Fehler;
+        ++(istFehler ? fehler : hinweise);
+        if (!istFehler && !m_mitHinweisen->isChecked())
+            continue;
+        QString text = kernText(b.text);
+        if (!ganz)
+            text = regelText(m_v, *t, text);
+        if (!b.wer.empty())
+            text = QStringLiteral("%1: %2").arg(kernText(b.wer), text);
+        auto *z = new QTreeWidgetItem(gruppe, {text, istFehler ? tr("Fehler") : tr("Hinweis"), stellenname(b.stelle)});
+        z->setData(0, kRolleBefund, i);
+        z->setIcon(1, farbpunkt(istFehler ? Farbrolle::Fehler : Farbrolle::Wartet, !istFehler));
+        z->setToolTip(0, text);
+    }
+    if (gruppe->childCount() == 0) {
+        delete gruppe;
+        return nullptr;
+    }
+    gruppe->setText(1, zahlen(fehler, hinweise));
+    gruppe->setFlags(Qt::ItemIsEnabled);
+    QFont f = gruppe->font(0);
+    f.setBold(true);
+    gruppe->setFont(0, f);
+    return gruppe;
+}
+
 void Pruefungsfenster::fuelleBefunde()
 {
     // Nach einer Änderung bleiben Zugeklapptes, Auswahl und Rollstand erhalten.
@@ -237,45 +274,20 @@ void Pruefungsfenster::fuelleBefunde()
     const QSignalBlocker still(m_befunde);
     m_befunde->clear();
     const auto &l = m_ergebnis.befunde;
-    int i = 0;
     const int n = static_cast<int>(l.size());
     QTreeWidgetItem *wieder = nullptr;
-    while (i < n) {
-        const int id = l[static_cast<size_t>(i)].turnierId;
-        int fehler = 0, hinweise = 0;
-        const auto t = std::find_if(m_v.turniere.begin(), m_v.turniere.end(), [id](const Turnier &x) { return x.id == id; });
-        const bool ganz = t == m_v.turniere.end();
-        auto *gruppe = new QTreeWidgetItem({ganz ? tr("Ganze Veranstaltung") : anzeigeTitel(*t, static_cast<int>(t - m_v.turniere.begin()))});
-        gruppe->setData(0, Qt::UserRole, id);
-        for (; i < n && l[static_cast<size_t>(i)].turnierId == id; ++i) {
-            const Veranstaltungsbefund &b = l[static_cast<size_t>(i)];
-            const bool istFehler = b.schwere == Befundschwere::Fehler;
-            ++(istFehler ? fehler : hinweise);
-            if (!istFehler && !m_mitHinweisen->isChecked())
-                continue;
-            QString text = kernText(b.text);
-            if (!ganz)
-                text = regelText(m_v, *t, text);
-            if (!b.wer.empty())
-                text = QStringLiteral("%1: %2").arg(kernText(b.wer), text);
-            auto *z = new QTreeWidgetItem(gruppe, {text, istFehler ? tr("Fehler") : tr("Hinweis"), stellenname(b.stelle)});
-            z->setData(0, kRolleBefund, i);
-            z->setIcon(1, farbpunkt(istFehler ? Farbrolle::Fehler : Farbrolle::Wartet, !istFehler));
-            z->setToolTip(0, text);
-            if (!gewaehlt.isEmpty() && gruppe->text(0) + text == gewaehlt)
-                wieder = z;
-        }
-        if (gruppe->childCount() == 0) {
-            delete gruppe;
+    for (int i = 0; i < n;) {
+        const int von = i, id = l[static_cast<size_t>(i)].turnierId;
+        while (i < n && l[static_cast<size_t>(i)].turnierId == id)
+            ++i;
+        QTreeWidgetItem *gruppe = baueGruppe(von, i);
+        if (!gruppe)
             continue;
-        }
-        gruppe->setText(1, zahlen(fehler, hinweise));
-        gruppe->setFlags(Qt::ItemIsEnabled);
-        QFont f = gruppe->font(0);
-        f.setBold(true);
-        gruppe->setFont(0, f);
         m_befunde->addTopLevelItem(gruppe);
         gruppe->setExpanded(!zu.contains(id));
+        for (int z = 0; z < gruppe->childCount() && !gewaehlt.isEmpty(); ++z)
+            if (gruppe->text(0) + gruppe->child(z)->text(0) == gewaehlt)
+                wieder = gruppe->child(z);
     }
     if (m_befunde->topLevelItemCount() == 0) {
         auto *leer = new QTreeWidgetItem(m_befunde, {m_ergebnis.turniere == 0 ? tr("Nichts zu prüfen")

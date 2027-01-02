@@ -37,6 +37,7 @@ signals:
 private:
     void zeige();
     void fuelleBefunde();
+    QTreeWidgetItem *baueGruppe(int von, int bis) const;
     void fuelleUmfang();
     void springe(const QTreeWidgetItem *zeile);
 

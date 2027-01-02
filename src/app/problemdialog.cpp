@@ -38,70 +38,8 @@ ProblemDialog::ProblemDialog(DiagnoseAnbindung &a, const QList<QImage> &bilder, 
     m_seiten = new QStackedWidget;
     l->addWidget(m_seiten, 1);
 
-    auto *eingabe = new QWidget;
-    auto *e = new QVBoxLayout(eingabe);
-    e->setContentsMargins(0, 0, 0, 0);
-    auto *frage = new QLabel(tr("Was ist passiert? Ein Satz genügt."));
-    e->addWidget(frage);
-    m_text = new QPlainTextEdit;
-    m_text->setTabChangesFocus(true);
-    m_text->setPlaceholderText(tr("Zum Beispiel: Tablet 3 zeigt „keine Verbindung“, die anderen gehen."));
-    frage->setBuddy(m_text);
-    e->addWidget(m_text, 1);
-    auto *wer = new QLabel(tr("Name und Telefon für Rückfragen (freiwillig)"));
-    e->addWidget(wer);
-    m_kontakt = new QLineEdit(QSettings().value(QLatin1String(kKontakt)).toString());
-    wer->setBuddy(m_kontakt);
-    e->addWidget(m_kontakt);
-    m_mitBild = new QCheckBox(tr("Bild dieses Programms mitschicken (PINs sind geschwärzt)"));
-    m_mitBild->setChecked(!bilder.isEmpty());
-    m_mitBild->setEnabled(!bilder.isEmpty());
-    if (!bilder.isEmpty()) {
-        auto *zeile = new QHBoxLayout;
-        auto *bild = new QLabel;
-        bild->setPixmap(QPixmap::fromImage(bilder.first().scaled(160, 100, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
-        zeile->addWidget(bild);
-        zeile->addWidget(m_mitBild, 1);
-        e->addLayout(zeile);
-        connect(m_mitBild, &QCheckBox::toggled, bild, &QWidget::setEnabled);
-    } else {
-        e->addWidget(m_mitBild);
-    }
-    m_mitDatei = new QCheckBox(tr("Veranstaltungsdatei mitschicken (enthält Namen, Startlisten und Wertungen)"));
-    m_mitDatei->setVisible(veranstaltungOffen);
-    e->addWidget(m_mitDatei);
-    m_lage = new QLabel(sendbar ? tr("Der Bericht enthält außerdem die Protokolle dieses Rechners und der verbundenen Rechner und Digis. Er wird "
-                                     "verschlüsselt; lesen kann ihn nur der Hersteller, gelöscht wird er nach 90 Tagen.")
-                                : tr("Diese Programmversion kann Berichte nicht selbst senden. Speichern Sie den Bericht als Datei und geben Sie ihn "
-                                     "weiter. Die Datei ist nicht verschlüsselt."));
-    m_lage->setWordWrap(true);
-    setzeTextrolle(m_lage, sendbar ? Farbrolle::Gedaempft : Farbrolle::Wartet);
-    e->addWidget(m_lage);
-    m_seiten->addWidget(eingabe);
-
-    auto *ergebnis = new QWidget;
-    auto *g = new QVBoxLayout(ergebnis);
-    g->addStretch();
-    auto *sagen = new QLabel(tr("Berichtsnummer, bitte am Telefon durchgeben:"));
-    sagen->setAlignment(Qt::AlignCenter);
-    g->addWidget(sagen);
-    m_grosseNummer = new QLabel;
-    m_grosseNummer->setObjectName(QStringLiteral("berichtsnummer"));
-    QFont f = m_grosseNummer->font();
-    f.setPointSizeF(f.pointSizeF() * 3);
-    f.setBold(true);
-    f.setLetterSpacing(QFont::AbsoluteSpacing, 3);
-    m_grosseNummer->setFont(f);
-    m_grosseNummer->setAlignment(Qt::AlignCenter);
-    m_grosseNummer->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    g->addWidget(m_grosseNummer);
-    m_stand = new QLabel;
-    m_stand->setObjectName(QStringLiteral("berichtsstand"));
-    m_stand->setAlignment(Qt::AlignCenter);
-    m_stand->setWordWrap(true);
-    g->addWidget(m_stand);
-    g->addStretch();
-    m_seiten->addWidget(ergebnis);
+    baueEingabe(veranstaltungOffen, sendbar);
+    baueErgebnis();
 
     auto *k = new QDialogButtonBox(QDialogButtonBox::Close);
     m_speichern = k->addButton(tr("Als Datei speichern …"), QDialogButtonBox::ActionRole);
@@ -129,6 +67,77 @@ ProblemDialog::ProblemDialog(DiagnoseAnbindung &a, const QList<QImage> &bilder, 
         }
     });
     m_text->setFocus();
+}
+
+void ProblemDialog::baueEingabe(bool veranstaltungOffen, bool sendbar)
+{
+    auto *eingabe = new QWidget;
+    auto *e = new QVBoxLayout(eingabe);
+    e->setContentsMargins(0, 0, 0, 0);
+    auto *frage = new QLabel(tr("Was ist passiert? Ein Satz genügt."));
+    e->addWidget(frage);
+    m_text = new QPlainTextEdit;
+    m_text->setTabChangesFocus(true);
+    m_text->setPlaceholderText(tr("Zum Beispiel: Tablet 3 zeigt „keine Verbindung“, die anderen gehen."));
+    frage->setBuddy(m_text);
+    e->addWidget(m_text, 1);
+    auto *wer = new QLabel(tr("Name und Telefon für Rückfragen (freiwillig)"));
+    e->addWidget(wer);
+    m_kontakt = new QLineEdit(QSettings().value(QLatin1String(kKontakt)).toString());
+    wer->setBuddy(m_kontakt);
+    e->addWidget(m_kontakt);
+    m_mitBild = new QCheckBox(tr("Bild dieses Programms mitschicken (PINs sind geschwärzt)"));
+    m_mitBild->setChecked(!m_bilder.isEmpty());
+    m_mitBild->setEnabled(!m_bilder.isEmpty());
+    if (!m_bilder.isEmpty()) {
+        auto *zeile = new QHBoxLayout;
+        auto *bild = new QLabel;
+        bild->setPixmap(QPixmap::fromImage(m_bilder.first().scaled(160, 100, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
+        zeile->addWidget(bild);
+        zeile->addWidget(m_mitBild, 1);
+        e->addLayout(zeile);
+        connect(m_mitBild, &QCheckBox::toggled, bild, &QWidget::setEnabled);
+    } else {
+        e->addWidget(m_mitBild);
+    }
+    m_mitDatei = new QCheckBox(tr("Veranstaltungsdatei mitschicken (enthält Namen, Startlisten und Wertungen)"));
+    m_mitDatei->setVisible(veranstaltungOffen);
+    e->addWidget(m_mitDatei);
+    m_lage = new QLabel(sendbar ? tr("Der Bericht enthält außerdem die Protokolle dieses Rechners und der verbundenen Rechner und Digis. Er wird "
+                                     "verschlüsselt; lesen kann ihn nur der Hersteller, gelöscht wird er nach 90 Tagen.")
+                                : tr("Diese Programmversion kann Berichte nicht selbst senden. Speichern Sie den Bericht als Datei und geben Sie ihn "
+                                     "weiter. Die Datei ist nicht verschlüsselt."));
+    m_lage->setWordWrap(true);
+    setzeTextrolle(m_lage, sendbar ? Farbrolle::Gedaempft : Farbrolle::Wartet);
+    e->addWidget(m_lage);
+    m_seiten->addWidget(eingabe);
+}
+
+void ProblemDialog::baueErgebnis()
+{
+    auto *ergebnis = new QWidget;
+    auto *g = new QVBoxLayout(ergebnis);
+    g->addStretch();
+    auto *sagen = new QLabel(tr("Berichtsnummer, bitte am Telefon durchgeben:"));
+    sagen->setAlignment(Qt::AlignCenter);
+    g->addWidget(sagen);
+    m_grosseNummer = new QLabel;
+    m_grosseNummer->setObjectName(QStringLiteral("berichtsnummer"));
+    QFont f = m_grosseNummer->font();
+    f.setPointSizeF(f.pointSizeF() * 3);
+    f.setBold(true);
+    f.setLetterSpacing(QFont::AbsoluteSpacing, 3);
+    m_grosseNummer->setFont(f);
+    m_grosseNummer->setAlignment(Qt::AlignCenter);
+    m_grosseNummer->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    g->addWidget(m_grosseNummer);
+    m_stand = new QLabel;
+    m_stand->setObjectName(QStringLiteral("berichtsstand"));
+    m_stand->setAlignment(Qt::AlignCenter);
+    m_stand->setWordWrap(true);
+    g->addWidget(m_stand);
+    g->addStretch();
+    m_seiten->addWidget(ergebnis);
 }
 
 void ProblemDialog::stelleZusammen(std::function<void(const Bericht &)> weiter)

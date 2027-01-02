@@ -17,9 +17,11 @@
 
 class QCheckBox;
 class QComboBox;
+class QGroupBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class QVBoxLayout;
 
 namespace tz {
 
@@ -60,6 +62,11 @@ public:
     QCheckBox *aufzeichnenWahl() const { return m_aufzeichnen; }
 
 private:
+    void baueAdresse(QGroupBox *kasten);
+    void baueFelder(QGroupBox *kasten);
+    void baueAufzeichnung(QVBoxLayout *layout);
+    void verbinde();
+    void pruefeVerbindung();
     EsvZugang eingabe(bool rueckfrage) const;
     void aktualisiere();
     void zeigeMeldung(bool ok, const QString &text);

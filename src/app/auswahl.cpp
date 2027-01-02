@@ -128,6 +128,16 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     auto *layout = new QVBoxLayout(spalte);
     layout->setContentsMargins(0, 0, 0, 0);
 
+    QPushButton *ordnerKnopf = baueKopf(spalte, layout);
+    baueListe(spalte, layout);
+    QPushButton *neu = baueKnoepfe(spalte, layout);
+    verbinde(ordnerKnopf, neu);
+    baueFortschritt();
+    beendeFortschritt();
+}
+
+QPushButton *AuswahlSeite::baueKopf(QWidget *spalte, QVBoxLayout *layout)
+{
     auto *kopf = new QLabel(tr("Veranstaltung wählen"), spalte);
     kopf->setObjectName(QStringLiteral("ueberschrift"));
     // Die Version steht in der Seite selbst: Der Fenstertitel ist unter macOS nicht zu sehen.
@@ -157,7 +167,11 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     connect(m_zugang, &QPushButton::clicked, this, [this] { ZugangsDialog(ZugangsDialog::Reiter::Esv, this).exec(); });
     layout->addLayout(ordnerZeile);
     layout->addSpacing(4);
+    return ordnerKnopf;
+}
 
+void AuswahlSeite::baueListe(QWidget *spalte, QVBoxLayout *layout)
+{
     m_inhalt = new QStackedWidget(spalte);
     m_tabelle = new QTableWidget(0, 5, spalte);
     m_tabelle->setHorizontalHeaderLabels(
@@ -185,7 +199,10 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     m_netzHinweis->setWordWrap(true);
     m_netzHinweis->hide();
     layout->addWidget(m_netzHinweis);
+}
 
+QPushButton *AuswahlSeite::baueKnoepfe(QWidget *spalte, QVBoxLayout *layout)
+{
     // Zwei Zeilen: neun Knöpfe nebeneinander passen nicht in die Spalte und würden
     // abgeschnitten. Oben, direkt unter der Liste, was die gewählte Veranstaltung
     // betrifft; darunter das Anlegen, Importieren und Suchen.
@@ -238,7 +255,11 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     auswahlZeile->addWidget(m_oeffnen);
     layout->addLayout(auswahlZeile);
     layout->addLayout(knoepfe);
+    return neu;
+}
 
+void AuswahlSeite::verbinde(const QPushButton *ordnerKnopf, const QPushButton *neu)
+{
     connect(ordnerKnopf, &QPushButton::clicked, this, &AuswahlSeite::ordnerDialog);
     connect(neu, &QPushButton::clicked, this, &AuswahlSeite::neuDialog);
     connect(m_demo, &QPushButton::clicked, this, &AuswahlSeite::demoAnlegen);
@@ -258,7 +279,10 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
 
     auto *f2 = new QShortcut(QKeySequence(Qt::Key_F2), m_tabelle, nullptr, nullptr, Qt::WidgetShortcut);
     connect(f2, &QShortcut::activated, m_umbenennen, &QPushButton::click); // gesperrter Knopf: ohne Wirkung
+}
 
+void AuswahlSeite::baueFortschritt()
+{
     m_fortschrittsfeld = new QFrame(this); // schwebt über der Liste, nicht im Layout
     m_fortschrittsfeld->setObjectName(QStringLiteral("fortschrittsfeld"));
     m_fortschrittsfeld->setFrameShape(QFrame::StyledPanel);
@@ -272,7 +296,6 @@ AuswahlSeite::AuswahlSeite(QWidget *eltern)
     m_fortschritt->setMinimumWidth(340);
     feld->addWidget(m_fortschrittstext);
     feld->addWidget(m_fortschritt);
-    beendeFortschritt();
 }
 
 void AuswahlSeite::beginneFortschritt(int schritte)
@@ -368,52 +391,56 @@ QString AuswahlSeite::raeumeEin(const QString &pfad)
     return e.umgezogen.value(pfad, pfad);
 }
 
+void AuswahlSeite::fuelleZeile(int z, const Veranstaltungseintrag &e)
+{
+    auto *titel = zelle(e.lesbar ? e.titel : tr("%1 (nicht lesbar)").arg(e.titel));
+    titel->setData(Qt::UserRole, e.pfad);
+    titel->setToolTip(e.lesbar ? QDir::toNativeSeparators(e.pfad) : kernText(e.fehler));
+    if (!e.lesbar)
+        titel->setForeground(farbe(Farbrolle::Fehler));
+    m_tabelle->setItem(z, 0, titel);
+    m_tabelle->setItem(z, 1, zelle(zeitraum(e)));
+    QString ort = e.ort;
+    for (const AuswahlNetzeintrag &n : std::as_const(m_netz))
+        if (!e.kennung.isEmpty() && n.kennung == e.kennung) {
+            ort += (ort.isEmpty() ? QString() : QStringLiteral(" · ")) + tr("läuft auf „%1“").arg(n.hauptrechner);
+            break;
+        }
+    m_tabelle->setItem(z, 2, zelle(ort));
+    m_tabelle->setItem(z, 3, zelle(e.lesbar ? QString::number(e.turniere) : QString(), Qt::AlignCenter));
+    m_tabelle->setItem(z, 4, zelle(QLocale().toString(e.geaendert, datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm")))));
+}
+
+void AuswahlSeite::fuelleNetzzeile(int z, const AuswahlNetzeintrag &n)
+{
+    auto *titel = zelle(QStringLiteral("⇄ ") + n.titel);
+    titel->setData(Qt::UserRole + 1, n.schluessel);
+    const bool passt = n.hinweis.isEmpty();
+    const QColor zeilenfarbe = farbe(passt ? Farbrolle::Aktiv : Farbrolle::Fehler);
+    titel->setToolTip(passt ? tr("Im Netz: läuft auf „%1“ (%2). Öffnen verbindet als Arbeitsplatz (nur Ansicht).")
+                                  .arg(n.hauptrechner, n.adresse)
+                            : n.hinweis);
+    titel->setForeground(zeilenfarbe);
+    m_tabelle->setItem(z, 0, titel);
+    const QDate d = QDate::fromString(n.datum, Qt::ISODate);
+    m_tabelle->setItem(z, 1, zelle(d.isValid() ? QLocale().toString(d, QLocale::ShortFormat) : n.datum));
+    auto *ort = zelle((passt ? tr("Im Netz · Hauptrechner „%1“") : tr("Im Netz · Version passt nicht · Hauptrechner „%1“")).arg(n.hauptrechner));
+    ort->setToolTip(n.hinweis);
+    ort->setForeground(zeilenfarbe);
+    m_tabelle->setItem(z, 2, ort);
+    m_tabelle->setItem(z, 3, zelle(QString()));
+    m_tabelle->setItem(z, 4, zelle(tr("Stand %1").arg(n.stand)));
+}
+
 void AuswahlSeite::fuelleTabelle()
 {
     // Zeilen 0..n-1: dieser Rechner; danach: im Netz gefunden (Mehrplatz).
     const int lokal = static_cast<int>(m_eintraege.size());
     m_tabelle->setRowCount(lokal + static_cast<int>(m_netz.size()));
-    for (int z = 0; z < lokal; ++z) {
-        const Veranstaltungseintrag &e = m_eintraege[z];
-        auto *titel = zelle(e.lesbar ? e.titel : tr("%1 (nicht lesbar)").arg(e.titel));
-        titel->setData(Qt::UserRole, e.pfad);
-        titel->setToolTip(e.lesbar ? QDir::toNativeSeparators(e.pfad) : kernText(e.fehler));
-        if (!e.lesbar)
-            titel->setForeground(farbe(Farbrolle::Fehler));
-        m_tabelle->setItem(z, 0, titel);
-        m_tabelle->setItem(z, 1, zelle(zeitraum(e)));
-        QString ort = e.ort;
-        for (const AuswahlNetzeintrag &n : std::as_const(m_netz))
-            if (!e.kennung.isEmpty() && n.kennung == e.kennung) {
-                ort += (ort.isEmpty() ? QString() : QStringLiteral(" · ")) + tr("läuft auf „%1“").arg(n.hauptrechner);
-                break;
-            }
-        m_tabelle->setItem(z, 2, zelle(ort));
-        m_tabelle->setItem(z, 3, zelle(e.lesbar ? QString::number(e.turniere) : QString(), Qt::AlignCenter));
-        m_tabelle->setItem(z, 4, zelle(QLocale().toString(e.geaendert, datumsmuster(QStringLiteral("dd.MM.yyyy HH:mm")))));
-    }
-    const QColor netzFarbe = farbe(Farbrolle::Aktiv); // Einträge im Netz
-    for (int i = 0; i < m_netz.size(); ++i) {
-        const AuswahlNetzeintrag &n = m_netz[i];
-        const int z = lokal + i;
-        auto *titel = zelle(QStringLiteral("⇄ ") + n.titel);
-        titel->setData(Qt::UserRole + 1, n.schluessel);
-        const bool passt = n.hinweis.isEmpty();
-        const QColor zeilenfarbe = passt ? netzFarbe : farbe(Farbrolle::Fehler);
-        titel->setToolTip(passt ? tr("Im Netz: läuft auf „%1“ (%2). Öffnen verbindet als Arbeitsplatz (nur Ansicht).")
-                                      .arg(n.hauptrechner, n.adresse)
-                                : n.hinweis);
-        titel->setForeground(zeilenfarbe);
-        m_tabelle->setItem(z, 0, titel);
-        const QDate d = QDate::fromString(n.datum, Qt::ISODate);
-        m_tabelle->setItem(z, 1, zelle(d.isValid() ? QLocale().toString(d, QLocale::ShortFormat) : n.datum));
-        auto *ort = zelle((passt ? tr("Im Netz · Hauptrechner „%1“") : tr("Im Netz · Version passt nicht · Hauptrechner „%1“")).arg(n.hauptrechner));
-        ort->setToolTip(n.hinweis);
-        ort->setForeground(zeilenfarbe);
-        m_tabelle->setItem(z, 2, ort);
-        m_tabelle->setItem(z, 3, zelle(QString()));
-        m_tabelle->setItem(z, 4, zelle(tr("Stand %1").arg(n.stand)));
-    }
+    for (int z = 0; z < lokal; ++z)
+        fuelleZeile(z, m_eintraege[z]);
+    for (int i = 0; i < m_netz.size(); ++i)
+        fuelleNetzzeile(lokal + i, m_netz[i]);
     const QString hindernis = m_tabelle->rowCount() ? QString() : ordner::hindernis(m_ordner);
     m_leer->setText(!hindernis.isEmpty()
                         ? tr("Der Ordner für die Veranstaltungen lässt sich nicht nutzen.\n%1\n\nMit „Ordner ändern …“ oben einen anderen Ordner wählen.").arg(hindernis)

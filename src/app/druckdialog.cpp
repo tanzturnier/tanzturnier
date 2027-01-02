@@ -42,6 +42,30 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
 {
     setWindowTitle(tr("Listen drucken"));
     auto *layout = new QVBoxLayout(this);
+    baueSpalten(layout);
+
+    baueFormat(layout);
+
+    auto *knoepfe = new QDialogButtonBox(this);
+    m_vorschau = knoepfe->addButton(tr("Angehakte zusammen …"), QDialogButtonBox::AcceptRole);
+    m_vorschau->setToolTip(tr("Zeigt alle angehakten Listen in einer Vorschau; dort drucken oder als PDF speichern."));
+    knoepfe->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
+    auto *fuss = new QHBoxLayout;
+    fuss->addWidget(m_hinweis, 1);
+    fuss->addWidget(knoepfe);
+    layout->addLayout(fuss);
+    connect(m_vorschau, &QPushButton::clicked, this, &DruckDialog::vorschau);
+    connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
+
+    verbindeAuswahl();
+
+    m_auswahl.waehle(turnier, runde);
+    aktualisiere();
+    resize(980, 600);
+}
+
+void DruckDialog::baueSpalten(QVBoxLayout *layout)
+{
     auto *spalten = new QHBoxLayout;
     auto spalte = [&](const QString &titel, auto *&liste, int breite) {
         auto *l = new QVBoxLayout;
@@ -70,7 +94,10 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
     // Der Grund unter dem Namen bricht um; die Zeilenhöhe folgt der Breite.
     connect(m_listen->horizontalHeader(), &QHeaderView::sectionResized, this, &DruckDialog::richteZeilenEin);
     layout->addLayout(spalten, 1);
+}
 
+void DruckDialog::baueFormat(QVBoxLayout *layout)
+{
     // Format (hoch/quer) wählt nur noch die Vorschau; hier gilt die Vorgabe je Liste.
     auto *unten = new QHBoxLayout;
     unten->addWidget(new QLabel(tr("WR-Zettel je Blatt:"), this));
@@ -95,18 +122,10 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
     m_hinweis->setWordWrap(true); // sonst macht der lange Text den Dialog breiter als kleine Bildschirme
     unten->addStretch(1);
     layout->addLayout(unten);
+}
 
-    auto *knoepfe = new QDialogButtonBox(this);
-    m_vorschau = knoepfe->addButton(tr("Angehakte zusammen …"), QDialogButtonBox::AcceptRole);
-    m_vorschau->setToolTip(tr("Zeigt alle angehakten Listen in einer Vorschau; dort drucken oder als PDF speichern."));
-    knoepfe->addButton(tr("Schließen"), QDialogButtonBox::RejectRole);
-    auto *fuss = new QHBoxLayout;
-    fuss->addWidget(m_hinweis, 1);
-    fuss->addWidget(knoepfe);
-    layout->addLayout(fuss);
-    connect(m_vorschau, &QPushButton::clicked, this, &DruckDialog::vorschau);
-    connect(knoepfe, &QDialogButtonBox::rejected, this, &QDialog::reject);
-
+void DruckDialog::verbindeAuswahl()
+{
     connect(m_turniere, &QListWidget::currentRowChanged, this, [this](int zeile) {
         if (m_fuellt)
             return;
@@ -137,10 +156,6 @@ DruckDialog::DruckDialog(const Veranstaltung &v, int turnier, int runde, const Q
     connect(m_reihenfolge, &QComboBox::activated, this, [this] { m_auswahl.setzeNachGruppen(m_reihenfolge->currentData().toBool()); });
     connect(m_sprache, &QComboBox::activated, this,
             [this] { m_auswahl.setzeSprache(static_cast<DruckSprache>(m_sprache->currentData().toInt())); });
-
-    m_auswahl.waehle(turnier, runde);
-    aktualisiere();
-    resize(980, 600);
 }
 
 void DruckDialog::aktualisiere()

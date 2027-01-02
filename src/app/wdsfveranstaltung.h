@@ -9,12 +9,14 @@
 
 class QDateEdit;
 class QCheckBox;
+class QDialogButtonBox;
 class QLabel;
 class QLineEdit;
 class QProgressBar;
 class QPushButton;
 class QTableWidget;
 class QTreeWidget;
+class QVBoxLayout;
 
 namespace tz {
 
@@ -44,6 +46,12 @@ public:
     void reject() override; // bricht laufende Abrufe ab
 
 private:
+    void baueSuche(QVBoxLayout *layout);
+    void baueListen(QVBoxLayout *layout);
+    QDialogButtonBox *baueAngaben(QVBoxLayout *layout);
+    void verbinde(QDialogButtonBox *knoepfe);
+    void zeigeWettbewerbe(const QList<WdsfWettbewerb> &l);
+    void zeigeTreffer(const QList<WdsfGruppe> &treffer);
     void suche();
     void gruppeGewaehlt();
     void lade();

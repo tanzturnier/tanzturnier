@@ -19,6 +19,7 @@ class QGraphicsScene;
 class QTabWidget;
 class QTreeWidget;
 class QTreeWidgetItem;
+class QVBoxLayout;
 
 namespace tz {
 
@@ -47,9 +48,12 @@ public:
 
 private:
     void baue(bool mitAuswahl);
+    QVBoxLayout *baueAuswahl(QVBoxLayout *aussen); // Reiter mit Übersicht; liefert den Platz für den Plan
+    void baueFuss(QVBoxLayout *l, QVBoxLayout *aussen); // `aussen`: eigene Zeile für „Schließen“, nullptr = bei den übrigen
     void fuelleFassungen(const std::string &verband, const std::string &fassung);
     void fuelleArten();
     void fuelleUebersicht();
+    static void fuelleAblauf(QTreeWidgetItem *kopf, const std::vector<Ablaufuebersicht> &alle, const Ablaufuebersicht &a, const QStringList &fassung);
     void zeigePlan();
     const Regelwerk *gewaehltesRegelwerk() const;
 

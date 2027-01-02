@@ -17,6 +17,7 @@ class QPushButton;
 class QSpinBox;
 class QTreeWidget;
 class QTreeWidgetItem;
+class QVBoxLayout;
 
 namespace tz {
 
@@ -44,6 +45,9 @@ public:
     void setzeDateipruefung(std::function<QString()> f) { m_dateipruefung = std::move(f); }
 
 private:
+    void baueKnoepfe(QVBoxLayout *lay);
+    QPushButton *baueEinstellungen(QVBoxLayout *lay); // liefert „Wählen …“ zum zweiten Ziel
+    void verbindeEinstellungen(const QPushButton *waehle); // trägt zuvor die geltenden Werte ein
     void zeige(QTreeWidgetItem *it, const Sicherungseintrag &s);
     void auswahlGeaendert();
     void uebernehmeEinstellungen();
