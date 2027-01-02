@@ -50,6 +50,7 @@ add_library(kern STATIC
     testmodus.h testmodus.cpp
     eingabemaske.h eingabemaske.cpp
     freigabe.h freigabe.cpp
+    gerichtswechsel.h gerichtswechsel.cpp
 )
 tz_vorkompiliert(kern STD)
 if(MSVC)
