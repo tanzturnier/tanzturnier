@@ -11,7 +11,6 @@
 #include "kern/verfahren.h"
 
 #include <algorithm>
-#include <functional>
 #include <map>
 
 namespace tz {
@@ -229,6 +228,64 @@ void rechneZettelsummen(const Turnier &t, Runde &r)
 
 // --- Zwischenrechnung der Platzierungsrunde -------------------------------------
 
+namespace {
+
+using Spalten = std::vector<std::vector<Majoritaetszelle>>; // je Paar und Platz
+
+Spalten zaehleMajoritaet(const TanzWertungen &w)
+{
+    const std::size_t n = w.size();
+    Spalten spalten(n, std::vector<Majoritaetszelle>(n));
+    for (std::size_t i = 0; i < n; ++i)
+        for (std::size_t c = 0; c < n; ++c)
+            for (int platz : w[i])
+                if (platz > 0 && platz <= static_cast<int>(c) + 1) {
+                    ++spalten[i][c].anzahl;
+                    spalten[i][c].summe += platz;
+                }
+    return spalten;
+}
+
+// Regeln 5 bis 8: Paare mit Mehrheit in Spalte c trennen; wer gleichauf bleibt, geht in die nächste Spalte.
+// `bis`: je Paar die letzte Spalte, auf die es ankam.
+void trenne(Spalten &spalten, std::vector<std::size_t> &bis, const std::vector<std::size_t> &gruppe, std::size_t c)
+{
+    std::map<std::pair<int, int>, std::vector<std::size_t>> gleiche;
+    std::map<int, int> jeAnzahl;
+    for (std::size_t i : gruppe) {
+        bis[i] = c;
+        gleiche[{-spalten[i][c].anzahl, spalten[i][c].summe}].push_back(i);
+        ++jeAnzahl[spalten[i][c].anzahl];
+    }
+    for (std::size_t i : gruppe)
+        spalten[i][c].mitSumme = jeAnzahl[spalten[i][c].anzahl] > 1;
+    for (const auto &[wert, g] : gleiche)
+        if (g.size() > 1 && c + 1 < spalten.size())
+            trenne(spalten, bis, g, c + 1);
+}
+
+void markiereEntschiedene(Spalten &spalten, std::size_t mehrheit)
+{
+    const std::size_t n = spalten.size();
+    std::vector<std::size_t> bis(n, n - 1);
+    std::vector<std::size_t> uebrig(n);
+    for (std::size_t i = 0; i < n; ++i)
+        uebrig[i] = i;
+    for (std::size_t c = 0; c < n && !uebrig.empty(); ++c) {
+        std::vector<std::size_t> gruppe, rest;
+        for (std::size_t i : uebrig)
+            (static_cast<std::size_t>(spalten[i][c].anzahl) >= mehrheit ? gruppe : rest).push_back(i);
+        if (!gruppe.empty())
+            trenne(spalten, bis, gruppe, c);
+        uebrig = std::move(rest);
+    }
+    for (std::size_t i = 0; i < n; ++i)
+        for (std::size_t c = bis[i] + 1; c < n; ++c)
+            spalten[i][c].entschieden = true;
+}
+
+} // namespace
+
 Tanzrechnung rechneTanz(const Turnier &t, const Runde &r, int tanz)
 {
     Tanzrechnung x;
@@ -242,45 +299,8 @@ Tanzrechnung rechneTanz(const Turnier &t, const Runde &r, int tanz)
     const std::size_t n = r.startnummern.size();
     if (w.size() != n || n == 0)
         return x;
-    const std::size_t mehrheit = effektiveWertungsrichter(t, r).size() / 2 + 1;
-    x.spalten.assign(n, std::vector<Majoritaetszelle>(n));
-    for (std::size_t i = 0; i < n; ++i)
-        for (std::size_t c = 0; c < n; ++c)
-            for (int platz : w[i])
-                if (platz > 0 && platz <= static_cast<int>(c) + 1) {
-                    ++x.spalten[i][c].anzahl;
-                    x.spalten[i][c].summe += platz;
-                }
-    std::vector<std::size_t> bis(n, n - 1);
-    // Regeln 5 bis 8: Paare mit Mehrheit in Spalte c trennen; wer gleichauf bleibt, geht in die nächste Spalte.
-    const std::function<void(const std::vector<std::size_t> &, std::size_t)> trenne = [&](const std::vector<std::size_t> &gruppe, std::size_t c) {
-        std::map<std::pair<int, int>, std::vector<std::size_t>> gleiche;
-        std::map<int, int> jeAnzahl;
-        for (std::size_t i : gruppe) {
-            bis[i] = c;
-            gleiche[{-x.spalten[i][c].anzahl, x.spalten[i][c].summe}].push_back(i);
-            ++jeAnzahl[x.spalten[i][c].anzahl];
-        }
-        for (std::size_t i : gruppe)
-            x.spalten[i][c].mitSumme = jeAnzahl[x.spalten[i][c].anzahl] > 1;
-        for (const auto &[wert, g] : gleiche)
-            if (g.size() > 1 && c + 1 < n)
-                trenne(g, c + 1);
-    };
-    std::vector<std::size_t> uebrig(n);
-    for (std::size_t i = 0; i < n; ++i)
-        uebrig[i] = i;
-    for (std::size_t c = 0; c < n && !uebrig.empty(); ++c) {
-        std::vector<std::size_t> gruppe, rest;
-        for (std::size_t i : uebrig)
-            (static_cast<std::size_t>(x.spalten[i][c].anzahl) >= mehrheit ? gruppe : rest).push_back(i);
-        if (!gruppe.empty())
-            trenne(gruppe, c);
-        uebrig = std::move(rest);
-    }
-    for (std::size_t i = 0; i < n; ++i)
-        for (std::size_t c = bis[i] + 1; c < n; ++c)
-            x.spalten[i][c].entschieden = true;
+    x.spalten = zaehleMajoritaet(w);
+    markiereEntschiedene(x.spalten, effektiveWertungsrichter(t, r).size() / 2 + 1);
     if (tanzzustand(t, r, tanz) == Zettelzustand::Fertig)
         x.plaetze = werteTanz(w);
     for (std::size_t i = 0; i < n; ++i) // nie auf der Fläche: ohne Platz (steht hinter allen, die übrigen bleiben)
