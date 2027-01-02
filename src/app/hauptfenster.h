@@ -3,8 +3,7 @@
 // (oben die Veranstaltung mit ihren Einstellungsseiten und die Starter,
 // darunter die filterbare Turnierliste je mit Startliste/Runden/Ergebnis),
 // rechts die Arbeitsseite. Änderungen werden entprellt automatisch in die
-// Veranstaltungsdatei gespeichert. Weitere Ansichten kommen über
-// `fuegeAnsichtHinzu` als eigener Navigationspunkt dazu.
+// Veranstaltungsdatei gespeichert.
 #pragma once
 
 #include "auswahl.h"
@@ -74,7 +73,7 @@ class OnlineSender;
 struct GesicherteEingabe;
 
 enum class Seitenart {
-    Veranstaltung, Wertungsrichter, Offizielle, Starter, Turnier, Startliste, Runden, Ergebnis, Zusatz,
+    Veranstaltung, Wertungsrichter, Offizielle, Starter, Turnier, Startliste, Runden, Ergebnis,
     Turniere, Flaechen, Panels, Uebersicht, Zeitplan, Personalplan,
     Video // keine Seite: öffnet das Fenster der Videoausgabe
 };
@@ -148,9 +147,6 @@ public:
     bool starteServer();
     Webserver &server() { return m_server; }
     const Webserver &server() const { return m_server; }
-
-    // Zusätzliche Ansicht als eigener Navigationspunkt.
-    void fuegeAnsichtHinzu(QWidget *ansicht, const QString &titel);
 
     // Wählt eine Seite in der Navigation (turnier = Index, -1 für Veranstaltung).
     void zeigeSeite(Seitenart art, int turnier = -1);
@@ -308,6 +304,7 @@ signals:
 
 private:
     void zeigeLigatabelle();
+    void zeigeSerienwertung();
     void oeffne();
     bool speichern();
     bool speichernUnter();
@@ -345,7 +342,7 @@ private:
     struct Seitenwahl {
         Seitenart art;
         int turnierId = 0;
-        int index = -1; // Turnier bzw. Zusatzansicht
+        int index = -1; // Turnier
     };
     Seitenwahl seitenwahl() const;
     // Dieselbe Seite nach dem Modellwechsel; Turnier weg: Übersicht mit Meldung.
@@ -443,7 +440,6 @@ private:
     StartlisteSeite *m_startliste = nullptr;
     RundenSeite *m_runden = nullptr;
     ErgebnisSeite *m_ergebnis = nullptr;
-    QList<QPair<QWidget *, QString>> m_zusatz;
     QLabel *m_adresse = nullptr;
     QPointer<DruckDialog> m_druckDialog;
     QPointer<Pruefungsfenster> m_pruefung;

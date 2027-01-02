@@ -130,6 +130,9 @@ target_compile_definitions(tst_taf PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/t
 tz_test(tst_ligatabelle druck)
 target_compile_definitions(tst_ligatabelle PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
 set_tests_properties(tst_errechnetekombination tst_ligatabelle PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen") # laufen auch ohne Bildschirm
+# Serienwertung Senioren Gold/Diamond Cup (kern/serienwertung.h): TSO F I 4.12, 4.13, 9.1
+tz_test(tst_serienwertung druck)
+set_tests_properties(tst_serienwertung PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 # Solo und Synchro Duo Standard/Latein (TSO F Teil III)
 tz_test(tst_solosynchro esvnetz esv daten)
 tz_test(tst_einzelzulassung daten)

@@ -711,6 +711,50 @@ void pruefeEqualityVerweise(Pruefer &p, const Regelwerk &r)
     pruefe("altersfolge", e.altersfolge, gruppeBekannt, QStringLiteral("Startgruppe"));
 }
 
+// Turnierserien (TSO F I 4.12, 4.13; seit 2027-01-02).
+void leseTurnierserien(Pruefer &p, const QJsonObject &o, const QString &S, Serienregeln &s)
+{
+    p.nurBekannte(o, S, {"startgruppen", "abschlussform", "qualifikationen", "teiler", "faktorAbschluss", "punkte", "punkteDanach", "fundstellen", "kommentar"});
+    s = Serienregeln{};
+    s.vorhanden = true;
+    s.startgruppen = p.texte(o, S, "startgruppen");
+    if (o.value(QLatin1String("startgruppen")).isArray() && s.startgruppen.empty())
+        p.fehl(S + QStringLiteral(".startgruppen"), QStringLiteral("darf nicht leer sein"));
+    s.abschlussform = p.text(o, S, "abschlussform", false);
+    s.qualifikationen = p.zahl(o, S, "qualifikationen", 1);
+    s.teiler = p.zahl(o, S, "teiler", 1);
+    s.faktorAbschluss = p.zahl(o, S, "faktorAbschluss", 1);
+    const QJsonArray l = p.liste(o, S, "punkte");
+    if (o.value(QLatin1String("punkte")).isArray() && l.isEmpty())
+        p.fehl(S + QStringLiteral(".punkte"), QStringLiteral("darf nicht leer sein"));
+    s.punkteDanach = p.zahl(o, S, "punkteDanach", 0);
+    for (int i = 0; i < l.size(); ++i) {
+        const int n = ganzeZahl(l[i]) ? l[i].toInt() : -1;
+        if (n < s.punkteDanach || (i && n > s.punkte.back()))
+            p.fehl(QStringLiteral("%1.punkte[%2]").arg(S).arg(i), QStringLiteral("ganze Zahl erwartet, nicht größer als davor und nicht kleiner als punkteDanach"));
+        s.punkte.push_back(n);
+    }
+    s.fundstellen = p.texte(o, S, "fundstellen");
+}
+
+// Tippfehler in Startgruppe oder Kürzel ließen die Turniere der Serie sonst stillschweigend weg.
+void pruefeTurnierserienVerweise(Pruefer &p, const Regelwerk &r)
+{
+    const Serienregeln &s = r.regeln.turnierserien;
+    if (!s.vorhanden)
+        return;
+    for (std::size_t i = 0; i < s.startgruppen.size(); ++i)
+        if (std::none_of(r.wettbewerbsarten.begin(), r.wettbewerbsarten.end(), [&](const auto &w) {
+                return std::find(w.startgruppen.begin(), w.startgruppen.end(), s.startgruppen[i]) != w.startgruppen.end();
+            }))
+            p.fehl(QStringLiteral("regeln.turnierserien.startgruppen[%1]").arg(i),
+                   QStringLiteral("Startgruppe „%1“ in keiner Wettbewerbsart").arg(QString::fromStdString(s.startgruppen[i])));
+    if (!s.abschlussform.empty()
+        && std::none_of(r.wettbewerbsarten.begin(), r.wettbewerbsarten.end(), [&](const auto &w) { return w.turnierform(s.abschlussform); }))
+        p.fehl(QStringLiteral("regeln.turnierserien.abschlussform"),
+               QStringLiteral("Turnierform „%1“ in keiner Wettbewerbsart").arg(QString::fromStdString(s.abschlussform)));
+}
+
 // Doppelstart-Block (TSO F I 5.3, Anhang 6; seit 2026-12-21). Wie Equality:
 // beide Schemata, unbekannte Felder Schema 1 Warnung, Schema 2 Fehler;
 // Startgruppen und Turnierformen prüft `pruefeDoppelstartVerweise`.
@@ -991,7 +1035,7 @@ void pruefeErrechnetVerweise(Pruefer &p, const Regelwerk &r)
 void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &P = QStringLiteral("regeln"))
 {
     p.nurBekannte(o, P, {"runden", "pausen", "sternchen", "zustaendig", "schalter", "startnummern", "fristen", "verfahren",
-                         "fundstellenPraefix", "fundstellen", "offen", "nichtUmgesetzt", "ajs", "ajsWeitere", "equality", "doppelstart",
+                         "fundstellenPraefix", "fundstellen", "offen", "nichtUmgesetzt", "ajs", "ajsWeitere", "equality", "doppelstart", "turnierserien",
                          "kombiniert", "errechneteKombination", "solofinale", "kommentar"});
     if (o.contains(QLatin1String("solofinale")))
         leseSolofinale(p, p.objekt(o, P, "solofinale"), P + QStringLiteral(".solofinale"), d.solofinale);
@@ -1021,6 +1065,8 @@ void leseRegeln(Pruefer &p, const QJsonObject &o, Regeldaten &d, const QString &
         leseEquality(p, p.objekt(o, P, "equality"), P + QStringLiteral(".equality"), d.equality);
     if (o.contains(QLatin1String("doppelstart")))
         leseDoppelstart(p, p.objekt(o, P, "doppelstart"), P + QStringLiteral(".doppelstart"), d.doppelstart);
+    if (o.contains(QLatin1String("turnierserien")))
+        leseTurnierserien(p, p.objekt(o, P, "turnierserien"), P + QStringLiteral(".turnierserien"), d.turnierserien);
     if (o.contains(QLatin1String("kombiniert")))
         leseKombiniert(p, p.objekt(o, P, "kombiniert"), P + QStringLiteral(".kombiniert"), d.kombiniert);
     if (o.contains(QLatin1String("errechneteKombination")))
@@ -1636,12 +1682,6 @@ void leseWettbewerbsarten(Pruefer &p, const QJsonArray &arten, Regelwerk &r, boo
 // (Regel-Engine-Entwurf 2.2–2.4, 3, 4.5; Schritt 4). Hier nur Form und Typen;
 // Verweise, Bausteinkatalog, Graph und Status prüft kern/ablaufdefinition.
 
-QString kompakt(const QJsonValue &v)
-{
-    const QByteArray a = QJsonDocument(QJsonArray{v}).toJson(QJsonDocument::Compact);
-    return QString::fromUtf8(a.mid(1, a.size() - 2));
-}
-
 std::vector<std::string> fundstellenListe(Pruefer &p, const QJsonObject &o, const QString &pfad)
 {
     return p.texte(o, pfad, "fundstellen", false);
@@ -1754,7 +1794,7 @@ std::optional<Bausteinbezug> leseBezug(Pruefer &p, const QJsonValue &v, const QS
             b.offeneParameter.push_back(it.key().toStdString());
         else if (k)
             pruefeParameter(p, *k, it.key(), it.value(), P);
-        b.parameter.emplace_back(it.key().toStdString(), kompakt(it.value()).toStdString());
+        b.parameter.emplace_back(it.key().toStdString(), kompakterWert(it.value()).toStdString());
     }
     return b;
 }
@@ -2639,6 +2679,12 @@ void leseAblaufdaten(Pruefer &p, const QJsonObject &o, Ablaufdaten &d)
 
 } // namespace
 
+QString kompakterWert(const QJsonValue &v)
+{
+    const QByteArray a = QJsonDocument(QJsonArray{v}).toJson(QJsonDocument::Compact);
+    return QString::fromUtf8(a.mid(1, a.size() - 2));
+}
+
 bool leseAjsRegeln(const QJsonObject &o, AjsRegeln &a, QStringList *fehler, const QString &pfad, QStringList *warnungen)
 {
     Pruefer p;
@@ -2968,6 +3014,7 @@ bool ladeRegelwerk(const QByteArray &json, Regelwerk &r, QString *fehler, QStrin
         p.fehl(QStringLiteral("wettbewerbsarten"), QStringLiteral("Regelwerk enthält keine Wettbewerbsarten"));
     leseWettbewerbsarten(p, arten, n, schema2);
     pruefeEqualityVerweise(p, n);
+    pruefeTurnierserienVerweise(p, n);
     pruefeDoppelstartVerweise(p, n);
     pruefeKombiniertVerweise(p, n);
     pruefeErrechnetVerweise(p, n);

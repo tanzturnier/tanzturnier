@@ -730,6 +730,25 @@ private slots:
             diamond += v.ablauf == "diamond-cup" && v.turnierformen == std::vector<std::string>{"SQ", "SA", "EL"};
         QCOMPARE(diamond, 1);
     }
+
+    // Rückmeldung eines Anwenders 2027-01-01: In der Übersicht der Abläufe waren Gold Cup und Diamond Cup nicht zu finden.
+    void cupsInDerUebersicht()
+    {
+        const auto l = ablaufuebersicht(regeln());
+        QVERIFY(l.size() > 3);
+        QCOMPARE(l[0].variante.ablauf, std::string("einzel")); // die übrigen Turniere bleiben der erste Eintrag
+        QVERIFY(!l[0].variante.cup && l[0].variante.startgruppen.empty() && l[0].variante.turnierformen.empty());
+        const Ablaufuebersicht &gold = l[1], &diamond = l[2];
+        QVERIFY(gold.variante.cup && diamond.variante.cup);
+        QCOMPARE(gold.variante.startgruppen, std::vector<std::string>{"Senioren Gold"});
+        QCOMPARE(gold.variante.turnierformen, (std::vector<std::string>{"SQ", "SA"}));
+        QCOMPARE(gold.variante.ablauf, std::string("einzel"));
+        QCOMPARE(gold.runden.size(), l[0].runden.size());
+        QVERIFY(!gold.gesperrt);
+        QCOMPARE(diamond.variante.startgruppen, std::vector<std::string>{"Senioren Diamond"});
+        QCOMPARE(diamond.variante.ablauf, std::string("diamond-cup"));
+        QCOMPARE(std::count_if(l.begin(), l.end(), [](const Ablaufuebersicht &a) { return a.variante.cup; }), 2); // nicht „Unter 21“
+    }
 };
 
 int main(int argc, char **argv)

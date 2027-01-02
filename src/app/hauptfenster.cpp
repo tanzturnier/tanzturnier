@@ -16,6 +16,7 @@
 #include "daten/speicher.h"
 #include "ordner.h"
 #include "ligafenster.h"
+#include "serienfenster.h"
 #include "lizenzdialog.h"
 #include "lizenzendialog.h"
 #include "netzdialoge.h"
@@ -301,7 +302,7 @@ QString lokaleAdresse()
     return QStringLiteral("localhost");
 }
 
-enum Rolle { RolleArt = Qt::UserRole, RolleTurnier, RolleZusatz, RolleTag, RolleFlaeche };
+enum Rolle { RolleArt = Qt::UserRole, RolleTurnier, RolleTag, RolleFlaeche };
 
 // Programmweites Stylesheet (vom Hauptfenster gesetzt), aus der Farbtabelle (systemfarben.h)
 // erzeugt und bei jedem Wechsel des Farbschemas neu gesetzt. Nur Beschriftungen,
@@ -1475,6 +1476,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     turnier->addSeparator();
     // Rechnet nur mit fremden Dateien: auch ohne geöffnete Veranstaltung und am Arbeitsplatz.
     QAction *ligaAktion = turnier->addAction(tr("&Ligatabelle …"), this, &Hauptfenster::zeigeLigatabelle);
+    QAction *serienAktion = turnier->addAction(tr("Se&rienwertung …"), this, &Hauptfenster::zeigeSerienwertung);
     QAction *zugangAktion = turnier->addAction(tr("&Zugangsdaten DTV/WDSF …"), this,
                                                [this] { ZugangsDialog(ZugangsDialog::Reiter::Esv, this).exec(); });
     // Das Menü selbst bleibt am Arbeitsplatz erreichbar (Videoausgabe ist rein
@@ -1482,7 +1484,7 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     for (QAction *a : turnier->actions())
         // Prüfung: liest nur. Check-in/Startgeld: am Arbeitsplatz zum Kassieren (Buchung geht an den Hauptrechner).
         // Zugangsdaten: gehören zum Rechner, also auch in der Veranstaltungsauswahl.
-        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && a != pruefungAktion && a != zugangAktion && a != ligaAktion && !a->isSeparator())
+        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && a != pruefungAktion && a != zugangAktion && a != ligaAktion && a != serienAktion && !a->isSeparator())
             m_arbeitsAktionen << a;
     // Ohne geöffnete Veranstaltung täten sie wortlos nichts: dort ausgrauen.
     m_offenAktionen << checkinAktion << startgeldAktion << pruefungAktion;
@@ -1550,13 +1552,6 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     fuelleOffeneListe();
     baueNavigation(Seitenart::Veranstaltung, -1);
     aktualisiereTitel();
-}
-
-void Hauptfenster::fuegeAnsichtHinzu(QWidget *ansicht, const QString &titel)
-{
-    m_stapel->addWidget(ansicht);
-    m_zusatz.append({ansicht, titel});
-    baueNavigation(Seitenart::Zusatz, static_cast<int>(m_zusatz.size()) - 1);
 }
 
 void Hauptfenster::waehleRegelwerk()
@@ -2185,7 +2180,7 @@ void Hauptfenster::waehleNavigation(const QString &id)
         return;
     }
     QTreeWidget *baum = art == QLatin1String("turnier") ? m_turnierNav : m_navigation;
-    const int rolle = art == QLatin1String("seite") ? RolleArt : art == QLatin1String("zusatz") ? RolleZusatz : RolleTurnier;
+    const int rolle = art == QLatin1String("seite") ? RolleArt : RolleTurnier;
     for (QTreeWidgetItemIterator it(baum); *it; ++it) {
         const QVariant wert = (*it)->data(0, rolle);
         if (wert.isValid() && wert.toInt() == nr && (*it)->flags().testFlag(Qt::ItemIsSelectable)) {
@@ -2222,10 +2217,6 @@ void Hauptfenster::spiegeleNavigation()
             case Seitenart::Video: symbol = QStringLiteral("video"); break;
             case Seitenart::Personalplan: symbol = QStringLiteral("person.badge.clock"); break;
             case Seitenart::Starter: symbol = QStringLiteral("person.2"); break;
-            case Seitenart::Zusatz:
-                id = QStringLiteral("zusatz:%1").arg(i->data(0, RolleZusatz).toInt());
-                symbol = QStringLiteral("doc");
-                break;
             default:
                 id = QStringLiteral("turnier:%1").arg(turnier);
                 symbol = QStringLiteral("circle");
@@ -2503,8 +2494,6 @@ Hauptfenster::Seitenwahl Hauptfenster::seitenwahl() const
     if (zeigtAuswahl() || !m_gewaehlt)
         return {Seitenart::Uebersicht};
     const auto art = static_cast<Seitenart>(m_gewaehlt->data(0, RolleArt).toInt());
-    if (art == Seitenart::Zusatz)
-        return {art, 0, m_gewaehlt->data(0, RolleZusatz).toInt()};
     const int i = m_gewaehlt->data(0, RolleTurnier).toInt();
     const bool gueltig = i >= 0 && i < static_cast<int>(m_veranstaltung.turniere.size());
     return {art, gueltig ? m_veranstaltung.turniere[static_cast<size_t>(i)].id : 0, i};
@@ -2566,9 +2555,7 @@ void Hauptfenster::gruppiereNeu()
         return;
     const QTreeWidgetItem *item = aktuellesItem();
     const auto art = item ? static_cast<Seitenart>(item->data(0, RolleArt).toInt()) : Seitenart::Uebersicht;
-    fuelleNavigation(art, !item                       ? -1
-                          : art == Seitenart::Zusatz ? item->data(0, RolleZusatz).toInt()
-                                                     : item->data(0, RolleTurnier).toInt());
+    fuelleNavigation(art, item ? item->data(0, RolleTurnier).toInt() : -1);
 }
 
 bool Hauptfenster::gruppeOffen(const QString &schluessel) const
@@ -2593,7 +2580,7 @@ void Hauptfenster::passeNavigationshoeheAn()
 }
 
 // Füllt beide Bäume und wählt den Eintrag, ohne die Seite zu wechseln.
-// turnier: Index des Turniers bzw. der Zusatzansicht.
+// turnier: Index des Turniers.
 QTreeWidgetItem *Hauptfenster::fuelleNavigation(Seitenart art, int turnier)
 {
     const QSignalBlocker b1(m_navigation);
@@ -2627,12 +2614,6 @@ QTreeWidgetItem *Hauptfenster::fuelleNavigation(Seitenart art, int turnier)
     fett.setBold(true);
     if (art == Seitenart::Starter)
         auswahl = st;
-    for (int i = 0; i < static_cast<int>(m_zusatz.size()); ++i) {
-        auto *z = eintrag(m_navigation, nullptr, m_zusatz[i].second, Seitenart::Zusatz, -1);
-        z->setData(0, RolleZusatz, i);
-        if (art == Seitenart::Zusatz && turnier == i)
-            auswahl = z;
-    }
     m_stammdaten = new QTreeWidgetItem(m_navigation, {tr("Stammdaten")});
     m_stammdaten->setData(0, RolleArt, -1);
     m_stammdaten->setData(0, RolleTurnier, -1);
@@ -2884,9 +2865,6 @@ void Hauptfenster::navigationGewaehlt()
     case Seitenart::Personalplan: seite = m_personalplan; break;
     case Seitenart::Panels: seite = m_panels; break;
     case Seitenart::Video: return; // öffnet ein Fenster (oeffneVideo), keine Seite
-    case Seitenart::Zusatz:
-        m_stapel->setCurrentWidget(m_zusatz.value(item->data(0, RolleZusatz).toInt()).first);
-        return;
     }
     seite->zeige(turnier);
     m_stapel->setCurrentWidget(seite);
@@ -3646,6 +3624,18 @@ void Hauptfenster::zeigeLigatabelle()
         return;
     }
     auto *f = new LigaFenster(m_pfad.isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(m_pfad), this);
+    machFrei(f);
+    f->setAttribute(Qt::WA_DeleteOnClose);
+    holeNachVorn(f);
+}
+
+void Hauptfenster::zeigeSerienwertung()
+{
+    if (auto *offen = findChild<SerienFenster *>()) {
+        holeNachVorn(offen);
+        return;
+    }
+    auto *f = new SerienFenster(m_pfad.isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(m_pfad), this);
     machFrei(f);
     f->setAttribute(Qt::WA_DeleteOnClose);
     holeNachVorn(f);
@@ -4681,9 +4671,12 @@ bool Hauptfenster::uebernehmeGesicherteEingabe(const GesicherteEingabe &e, QStri
 void Hauptfenster::closeEvent(QCloseEvent *e)
 {
     auto *liga = findChild<LigaFenster *>();
+    auto *serie = findChild<SerienFenster *>();
     if (m_video && !m_video->darfEnden())
         e->ignore();
     else if (liga && liga->isVisible() && !liga->close()) // ungespeicherte Ligatabelle
+        e->ignore();
+    else if (serie && serie->isVisible() && !serie->close()) // ungespeicherte Serienwertung
         e->ignore();
     else if (zeigtAuswahl() || verlasseVeranstaltung())
         e->accept();

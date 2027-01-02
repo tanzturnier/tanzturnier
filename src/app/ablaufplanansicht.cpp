@@ -17,7 +17,9 @@
 #include <QPushButton>
 #include <QHeaderView>
 #include <QShortcut>
+#include <QStyledItemDelegate>
 #include <QTabWidget>
+#include <QTimer>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 #include <QWheelEvent>
@@ -31,7 +33,7 @@ namespace {
 
 constexpr double kPixelJeMm = 4.0; // Szenenmaß: 4 Pixel je mm des Plans
 
-// Zeile der Übersicht: Verband, Fassung, Art, Ablauf (Kopfzeile der Fassung: leer).
+// Zeile der Übersicht: Verband, Fassung, Art, Ablauf, Startgruppen (Kopfzeile der Fassung: leer).
 constexpr int kSchluessel = Qt::UserRole;
 
 QStringList wertungsnamen(const Uebersichtsrunde &r, const std::vector<std::string> &nur = {})
@@ -42,6 +44,42 @@ QStringList wertungsnamen(const Uebersichtsrunde &r, const std::vector<std::stri
             l << anzeigeWertung(w.erfassung, w.auswertung);
     return l;
 }
+
+// Startgruppen der Variante, zum Wiederfinden: Ein Cup kann denselben Ablauf haben wie die übrigen Turniere der Art.
+QString gruppenschluessel(const Ablaufvariante &a)
+{
+    QStringList l;
+    for (const auto &x : a.startgruppen)
+        l << QString::fromStdString(x);
+    return l.join(u'|');
+}
+
+// Zeilenhöhe nach dem Umbruch in der Spalte. QTreeView fragt ohne Breite nach der Höhe, umbrochener Text wurde
+// deshalb unten abgeschnitten: Hinter „Turnierleitung entscheidet“ fehlte die nächste Runde.
+class UmbruchDelegate : public QStyledItemDelegate {
+public:
+    explicit UmbruchDelegate(QTreeWidget *baum)
+        : QStyledItemDelegate(baum), m_baum(baum)
+    {
+    }
+    QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        QStyleOptionViewItem o = option;
+        int breite = m_baum->columnWidth(index.column());
+        if (index.column() == m_baum->treePosition() || (m_baum->treePosition() < 0 && index.column() == 0)) {
+            int tiefe = m_baum->rootIsDecorated() ? 1 : 0;
+            for (QModelIndex e = index.parent(); e.isValid(); e = e.parent())
+                ++tiefe;
+            breite -= tiefe * m_baum->indentation();
+        }
+        // Ohne gültiges Rechteck (Höhe 0) rechnet der Stil mit einer einzigen Zeile.
+        o.rect.setSize(QSize(std::max(breite, 1), std::max(o.rect.height(), 1)));
+        return QStyledItemDelegate::sizeHint(o, index);
+    }
+
+private:
+    QTreeWidget *m_baum;
+};
 
 // Zeichnet den Plan mit derselben Funktion wie Druck und PDF.
 class PlanElement : public QGraphicsItem {
@@ -130,6 +168,12 @@ void AblaufplanAnsicht::baue(bool mitAuswahl)
         m_uebersicht->setAlternatingRowColors(true);
         m_uebersicht->setExpandsOnDoubleClick(false);
         m_uebersicht->setWordWrap(true);
+        m_uebersicht->setItemDelegate(new UmbruchDelegate(m_uebersicht));
+        // Neue Spaltenbreite, neuer Umbruch: erst nach dem Ziehen, sonst ruft sich die Anordnung selbst auf.
+        auto *anordnen = new QTimer(m_uebersicht);
+        anordnen->setSingleShot(true);
+        connect(anordnen, &QTimer::timeout, m_uebersicht, &QAbstractItemView::doItemsLayout);
+        connect(m_uebersicht->header(), &QHeaderView::sectionResized, anordnen, [anordnen] { anordnen->start(0); });
         sl->addWidget(m_uebersicht, 1);
         m_reiter->addTab(seite, tr("Übersicht"));
         auto *planseite = new QWidget(this);
@@ -259,8 +303,8 @@ void AblaufplanAnsicht::fuelleArten()
             text += tr(" · Turnierform %1").arg(f.join(QStringLiteral(", ")));
         }
         for (const auto &x : a.startgruppen)
-            text += QStringLiteral(" · %1").arg(kernText(x));
-        m_art->addItem(text, QStringList{QString::fromStdString(a.art), QString::fromStdString(a.ablauf)});
+            text += QStringLiteral(" · %1").arg(a.cup ? tr("%1 Cup").arg(kernText(x)) : kernText(x));
+        m_art->addItem(text, QStringList{QString::fromStdString(a.art), QString::fromStdString(a.ablauf), gruppenschluessel(a)});
     }
 }
 
@@ -282,10 +326,10 @@ void AblaufplanAnsicht::fuelleUebersicht()
                 formen << kernText(x);
             QString name = anzeigeWettbewerbsart(a.variante.art);
             for (const auto &x : a.variante.startgruppen)
-                name += QStringLiteral(" · %1").arg(kernText(x));
+                name += QStringLiteral(" · %1").arg(a.variante.cup ? tr("%1 Cup").arg(kernText(x)) : kernText(x));
             if (a.gesperrt)
                 name += tr(" (gesperrt)");
-            const QStringList schluessel = fassung + QStringList{QString::fromStdString(a.variante.art), QString::fromStdString(a.variante.ablauf)};
+            const QStringList schluessel = fassung + QStringList{QString::fromStdString(a.variante.art), QString::fromStdString(a.variante.ablauf), gruppenschluessel(a.variante)};
             auto *zeile = new QTreeWidgetItem(kopf, {name, formen.isEmpty() ? (einziger ? tr("alle") : tr("alle übrigen")) : formen.join(QStringLiteral(", "))});
             if (!a.ajsAb.empty()) {
                 QString absolut = tr("absolut ab %1").arg(anzeigeRundenname(QString::fromStdString(a.ajsAb)));
@@ -296,6 +340,10 @@ void AblaufplanAnsicht::fuelleUebersicht()
                     gruppen << kernText(x);
                 zeile->setText(2, gruppen.isEmpty() ? absolut : QStringLiteral("%1: %2").arg(gruppen.join(QStringLiteral(", ")), absolut));
             }
+            if (a.variante.cup && std::any_of(ablaeufe.begin(), ablaeufe.end(), [&](const Ablaufuebersicht &x) {
+                    return !x.variante.cup && x.variante.art == a.variante.art && x.variante.ablauf == a.variante.ablauf;
+                }))
+                zeile->setText(3, tr("gewöhnliche Runden"));
             zeile->setToolTip(0, tr("Ablauf %1").arg(QString::fromStdString(a.variante.ablauf)));
             zeile->setData(0, kSchluessel, schluessel);
             for (const Uebersichtsrunde &u : a.runden) {
@@ -303,7 +351,7 @@ void AblaufplanAnsicht::fuelleUebersicht()
                 if (u.wiederholbar)
                     runde += tr(" (auch mehrmals)");
                 const QStringList w = wertungsnamen(u);
-                QStringList danach;
+                QStringList danach, unklar; // erst die nächsten Runden, dann der Sonderfall
                 for (const Uebersichtsfolge &f : u.danach) {
                     QStringList ziele;
                     for (const auto &z : f.ziele)
@@ -320,8 +368,9 @@ void AblaufplanAnsicht::fuelleUebersicht()
                         text = ziele.join(tr(" oder "));
                     if (!f.wertungen.empty())
                         text = tr("%1: %2").arg(wertungsnamen(u, f.wertungen).join(tr(" oder ")), text);
-                    danach << text;
+                    (ziele.isEmpty() ? unklar : danach) << text;
                 }
+                danach += unklar;
                 auto *rz = new QTreeWidgetItem(zeile, {runde, QString(), w.isEmpty() ? tr("ohne Wertung") : w.join(tr(" oder ")),
                                                        danach.isEmpty() ? tr("Ende") : danach.join(u'\n')});
                 rz->setData(0, kSchluessel, schluessel);
@@ -344,13 +393,13 @@ void AblaufplanAnsicht::oeffnePlan(QTreeWidgetItem *zeile)
     if (!zeile)
         return;
     const QStringList k = zeile->data(0, kSchluessel).toStringList();
-    if (k.size() != 4) { // Kopfzeile einer Fassung
+    if (k.size() != 5) { // Kopfzeile einer Fassung
         zeile->setExpanded(!zeile->isExpanded());
         return;
     }
     m_fassung->setCurrentIndex(m_fassung->findData(k.first(2)));
     fuelleArten();
-    m_art->setCurrentIndex(m_art->findData(k.last(2)));
+    m_art->setCurrentIndex(m_art->findData(k.last(3)));
     m_reiter->setCurrentIndex(1);
     zeigePlan();
 }
@@ -369,7 +418,7 @@ void AblaufplanAnsicht::zeigePlan()
     } else {
         const Regelwerk *r = gewaehltesRegelwerk();
         const QStringList k = m_art->currentData().toStringList();
-        if (r && k.size() == 2) {
+        if (r && k.size() == 3) {
             m_plan = ablaufplanDerArt(*r, k[0].toStdString(), k[1].toStdString(), o);
         } else {
             m_plan = {};

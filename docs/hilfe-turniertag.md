@@ -28,7 +28,7 @@ Mit „Turnier beginnen“ öffnet der Check-in. Als Beginn im Turnierbericht un
 
 Ein Turnier, das Sie öffnen oder erneut aufrufen, steht vorn. Es bleibt offen, während Sie im Hauptfenster etwas nachsehen. Klicken Sie auf das Hauptfenster oder wählen Sie es in der Taskleiste oder mit Alt+Tab. Verdeckt das Turnierfenster alles, holt Strg+Umschalt+H das Hauptfenster nach vorn, am Mac ⇧⌘H.
 
-Zurück geht es links in der Liste „Geöffnete Turnierfenster“ oder über das Menü „Fenster“. Dort stehen auch der Check-in, die Videoausgabe, der Druckdialog und die Ligatabelle, solange sie offen sind.
+Zurück geht es links in der Liste „Geöffnete Turnierfenster“ oder über das Menü „Fenster“. Dort stehen auch der Check-in, die Videoausgabe, der Druckdialog, die Ligatabelle und die Serienwertung, solange sie offen sind.
 
 ## Warum lässt sich das Turnier nicht beginnen?
 
@@ -299,9 +299,9 @@ Meldet ein Arbeitsplatz, dass am Hauptrechner Startgeldbuchungen oder angelegte 
 
 Check-ins, die am Hauptrechner selbst gemacht wurden, meldet dann niemand. Haben Sie dort eine ältere Fassung geöffnet, vergleichen Sie die Anwesenheit mit Ihrer Liste oder lassen Sie die Paare noch einmal einchecken.
 
-Meldet er, dass der Hauptrechner Turniere in einem älteren Stand zeigt, werten Sie dort nicht weiter. Öffnen Sie am Hauptrechner die neueste Datei oder Sicherung. Gibt es keine neuere, liegt der Stand, den der Arbeitsplatz zuletzt empfangen hatte, bei ihm unter „Nicht übertragene Eingaben …“ und lässt sich dort vergleichen und übernehmen. Haben Sie am Hauptrechner absichtlich eine frühere Sicherung geöffnet oder etwas zurückgenommen, verwerfen Sie den Eintrag.
+Meldet er, dass der Hauptrechner Turniere in einem älteren Stand zeigt, werten Sie dort nicht weiter. Öffnen Sie am Hauptrechner die neueste Datei oder Sicherung. Gibt es keine neuere, liegt der Stand, den der Arbeitsplatz zuletzt empfangen hatte, bei ihm unter „Nicht übertragene Eingaben …“ und lässt sich dort vergleichen und übernehmen. Haben Sie am Hauptrechner absichtlich eine frühere Sicherung geöffnet oder etwas zurückgenommen, verwerfen Sie den Eintrag. Dasselbe gilt, wenn er Stammdaten oder Flächen in einem älteren Stand meldet. Melden mehrere Plätze dieselben Angaben, übernehmen Sie sie an einem und verwerfen sie an den anderen.
 
-Fällt der Hauptrechner aus und machen Sie einen Arbeitsplatz zum Hauptrechner, beenden Sie dort nicht das Programm. Öffnen Sie eine ältere Fassung, als dieser Rechner zuletzt empfangen hatte, sagt er es beim Bereitstellen und legt den neueren Stand unter „Nicht übertragene Eingaben …“. Nach einem Neustart des Programms kann er das nicht mehr vergleichen, ebenso wenig, wenn er zwischendurch mit einer anderen Veranstaltung verbunden war.
+Fällt der Hauptrechner aus und machen Sie einen Arbeitsplatz zum Hauptrechner, beenden Sie dort nicht das Programm. Öffnen Sie eine ältere Fassung, als dieser Rechner zuletzt empfangen hatte, sagt er es beim Bereitstellen und legt den neueren Stand unter „Nicht übertragene Eingaben …“. Nach einem Neustart des Programms kann er das als neuer Hauptrechner nicht mehr vergleichen, ebenso wenig, wenn er zwischendurch mit einer anderen Veranstaltung verbunden war.
 
 Ein Turnier bleibt beim Arbeitsplatz, auch wenn er lange ohne Verbindung oder ausgefallen ist. Soll ein anderer Rechner weitermachen, klicken Sie am Hauptrechner auf die Netzanzeige und wählen „Bearbeitung freigeben …“. Fragen Sie vorher an dem Rechner nach: Was dort noch nicht übertragen ist, kommt danach nicht mehr von selbst an und liegt dort unter „Nicht übertragene Eingaben …“.
 

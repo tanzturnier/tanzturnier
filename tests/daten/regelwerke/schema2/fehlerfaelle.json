@@ -2687,6 +2687,68 @@
     }
    ],
    "erwartet": "Phase „vorrunde“ heißt im Ablauf „einzel“ genauso"
+  },
+  {
+   "regel": "Startgruppe der Turnierserie unbekannt",
+   "basis": "../../../../regelwerk/dtv-tso-2027.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "regeln",
+      "turnierserien",
+      "startgruppen",
+      0
+     ],
+     "wert": "Senioren Silber"
+    }
+   ],
+   "erwartet": "regeln.turnierserien.startgruppen[0]: Startgruppe „Senioren Silber“ in keiner Wettbewerbsart"
+  },
+  {
+   "regel": "Abschlussform der Turnierserie unbekannt",
+   "basis": "../../../../regelwerk/dtv-tso-2027.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "regeln",
+      "turnierserien",
+      "abschlussform"
+     ],
+     "wert": "XX"
+    }
+   ],
+   "erwartet": "regeln.turnierserien.abschlussform: Turnierform „XX“ in keiner Wettbewerbsart"
+  },
+  {
+   "regel": "Punkte der Turnierserie steigen",
+   "basis": "../../../../regelwerk/dtv-tso-2027.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "regeln",
+      "turnierserien",
+      "punkte",
+      1
+     ],
+     "wert": 81
+    }
+   ],
+   "erwartet": "regeln.turnierserien.punkte[1]: ganze Zahl erwartet"
+  },
+  {
+   "regel": "Teiler der Turnierserie null",
+   "basis": "../../../../regelwerk/dtv-tso-2027.json",
+   "aenderungen": [
+    {
+     "pfad": [
+      "regeln",
+      "turnierserien",
+      "teiler"
+     ],
+     "wert": 0
+    }
+   ],
+   "erwartet": "regeln.turnierserien.teiler"
   }
  ]
 }

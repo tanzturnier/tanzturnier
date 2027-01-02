@@ -137,6 +137,7 @@ void pruefungSelbsttest(Hauptfenster &f, const std::vector<std::pair<QString, Ve
 void personalplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                             const std::function<void(bool, const QString &)> &pruefe); // personalplanselbsttest.cpp
 void tafTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // tafselbsttest.cpp
+void ablaufuebersichtTest(const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // ablaufuebersichtselbsttest.cpp
 void beschlussTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // beschlussselbsttest.cpp
 void stammdatenTest(const std::function<void(bool, const QString &)> &pruefe); // stammdatenselbsttest.cpp
 void ablaufDtvEinzelTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // ablaufdtveinzelselbsttest.cpp
@@ -145,6 +146,8 @@ void ablaufWdsfEinzelTest(Hauptfenster &f, const std::function<void(bool, const 
 void ablaufDtvFormationTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // ablaufdtvformationselbsttest.cpp
 void ablaufWdsfFormationTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe); // ablaufwdsfformationselbsttest.cpp
 void hoffnungsrundenTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // hoffnungsrundenselbsttest.cpp
+void serienSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
+                      const std::function<void(bool, const QString &)> &pruefe); // serienselbsttest.cpp
 void ligaSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                     const std::function<void(bool, const QString &)> &pruefe); // ligaselbsttest.cpp
 void rundenSelbsttest(Hauptfenster &f, const Veranstaltung &demo, const std::function<void(bool, const QString &)> &pruefe); // rundenselbsttest.cpp
@@ -2623,6 +2626,8 @@ void exportTest(Hauptfenster &f, const QString &bildPfad)
         tf->close();
         warte();
     }
+
+    ablaufuebersichtTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
 
     // ESV-Ergebnisdatei
     const QString esvOrdner = tmp.filePath(QStringLiteral("esv"));
@@ -6419,6 +6424,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         schutzTest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
+    pruefe(!geheimspeicher().dauerhaftMoeglich(), QStringLiteral("Testlauf fasst den Schlüsselbund dieses Rechners nicht an"));
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("netz")) { // nur Mehrplatz
         netzSelbsttest(f, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
@@ -6478,6 +6484,20 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("runden")) { // nur Schutz begonnener Runden, Start und Korrektur, in Sekunden
         rundenSelbsttest(f, demoVeranstaltung(), [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("ablaufuebersicht")) {
+        ablaufuebersichtTest(bildPfad, [](bool ok, const QString &was) { pruefe(ok, was); });
+        return fehlerzahl ? 1 : 0;
+    }
+    const auto serienfoto = [&f, bildPfad](const QString &name) { // nur mit Bildablage
+        auto *l = f.findChild<QDialog *>(QStringLiteral("serienfenster"));
+        const QFileInfo i(bildPfad);
+        if (l && !bildPfad.isEmpty())
+            l->grab().save(i.dir().filePath(i.completeBaseName() + QLatin1Char('-') + name + QStringLiteral(".png")));
+    };
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("serienwertung")) {
+        serienSelbsttest(f, serienfoto, [](bool ok, const QString &was) { pruefe(ok, was); });
         return fehlerzahl ? 1 : 0;
     }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("beschluss")) {
@@ -6974,6 +6994,8 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
                                                    l->grab().save(variante(name));
                                            },
                    [](bool ok, const QString &text) { pruefe(ok, text); });
+
+    serienSelbsttest(f, serienfoto, [](bool ok, const QString &text) { pruefe(ok, text); });
 
     // Großveranstaltung: 87 Turniere in der Navigation, Filter, Sprung in ein Turnier.
     {
