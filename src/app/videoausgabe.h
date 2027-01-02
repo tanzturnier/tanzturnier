@@ -478,6 +478,13 @@ private:
     void pruefeSendung();
     void legePlatzVor(int seiten);
     void uhrTakt();
+    void hinweiseBedienung(QStringList &rot, QStringList &hinweise) const;
+    void hinweiseAusgabe(QStringList &hinweise) const;
+    void hinweiseAuswahl(QStringList &hinweise) const;
+    void hinweiseSzene(QStringList &hinweise) const;
+    void hinweiseHintergrundvideo(QStringList &rot, QStringList &hinweise) const;
+    void hinweiseVorlagen(QStringList &hinweise) const;
+    void hinweiseKeyfarbe(QStringList &rot, QStringList &hinweise) const;
     void zeigeHinweise();
     void meldeZeichenwegGefallen(const QString &grund);
     void starteAutoAus();

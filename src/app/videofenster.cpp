@@ -2069,10 +2069,8 @@ void VideoSteuerung::zeichneNeu()
     else if (!taktNoetig && m_uhrTakt->isActive())
         m_uhrTakt->stop();
 }
-void VideoSteuerung::zeigeHinweise()
+void VideoSteuerung::hinweiseBedienung(QStringList &rot, QStringList &hinweise) const
 {
-    // Rot: Auf der Sendung fehlt oder steht etwas. Gelb: gut zu wissen.
-    QStringList rot, hinweise;
     if (m_automatik)
         hinweise << tr("Die Automatik läuft. Eine Einblendung von Hand oder „Ausblenden“ beendet sie.")
                  << (m_automatiklauf.plan().hinweis.isEmpty() ? QStringList() : QStringList{tr("Automatik: %1.").arg(m_automatiklauf.plan().hinweis)});
@@ -2099,17 +2097,25 @@ void VideoSteuerung::zeigeHinweise()
         rot << x;
     for (const QString &x : m_freigaben.erloschen())
         rot << x;
-    if (m_ausgabe) {
-        const double hz = m_ausgabe->screen() ? std::max(m_ausgabe->screen()->refreshRate(), 24.0) : 60.0;
-        if (m_ausgabe->zeichnenMs() > 1000.0 / hz)
-            hinweise << tr("Der Rechner ist für bewegte Einblendungen in dieser Auflösung zu langsam (%1 ms je Bild). Kleinere "
-                           "Auflösung wählen oder Animationen ausschalten.").arg(std::lround(m_ausgabe->zeichnenMs()));
-        if (m_gestaltung.hintergrund == Videohintergrund::Bild) {
-            const QSize bild = QImageReader(m_gestaltung.bildPfad).size();
-            if (bild.isValid() && bild.width() < std::lround(m_ausgabe->width() * m_ausgabe->devicePixelRatio()))
-                hinweise << tr("Das Hintergrundbild ist kleiner als die Ausgabe (%1×%2) und wird unscharf.").arg(bild.width()).arg(bild.height());
-        }
+}
+
+void VideoSteuerung::hinweiseAusgabe(QStringList &hinweise) const
+{
+    if (!m_ausgabe)
+        return;
+    const double hz = m_ausgabe->screen() ? std::max(m_ausgabe->screen()->refreshRate(), 24.0) : 60.0;
+    if (m_ausgabe->zeichnenMs() > 1000.0 / hz)
+        hinweise << tr("Der Rechner ist für bewegte Einblendungen in dieser Auflösung zu langsam (%1 ms je Bild). Kleinere "
+                       "Auflösung wählen oder Animationen ausschalten.").arg(std::lround(m_ausgabe->zeichnenMs()));
+    if (m_gestaltung.hintergrund == Videohintergrund::Bild) {
+        const QSize bild = QImageReader(m_gestaltung.bildPfad).size();
+        if (bild.isValid() && bild.width() < std::lround(m_ausgabe->width() * m_ausgabe->devicePixelRatio()))
+            hinweise << tr("Das Hintergrundbild ist kleiner als die Ausgabe (%1×%2) und wird unscharf.").arg(bild.width()).arg(bild.height());
     }
+}
+
+void VideoSteuerung::hinweiseAuswahl(QStringList &hinweise) const
+{
     // Nur bei Einblendungen, die zum laufenden Tanzen gehören; Qualifizierte und
     // Ausgeschiedene zeigt man gewollt aus der Runde davor.
     if (m_wahl.bild == Videobild::Tanz || m_wahl.bild == Videobild::Paar || m_wahl.bild == Videobild::Einteilung) {
@@ -2123,6 +2129,10 @@ void VideoSteuerung::zeigeHinweise()
     if (verraetErgebnis(m_wahl.bild) && m_szene.form != Videoform::Leer)
         if (const Turnier *t = turnier(); t && stichrundeUmPlatzEins(*t, regelnDesTurniers(m_v, *t)).moeglich)
             hinweise << tr("Platz 1 ist geteilt. Eine Stichrunde ist möglich und noch nicht angesetzt.");
+}
+
+void VideoSteuerung::hinweiseSzene(QStringList &hinweise) const
+{
     if (m_szene.form == Videoform::Leer && !m_szene.hinweis.isEmpty() && m_szene.hinweis != m_sendehinweis)
         hinweise << tr("Lässt sich nicht senden: %1").arg(m_szene.hinweis);
     if (!m_szene.herkunftHinweis.isEmpty())
@@ -2136,24 +2146,36 @@ void VideoSteuerung::zeigeHinweise()
                         .arg(m_sendewahl.pauseBis.toString(QStringLiteral("HH:mm")));
     else if (vorbei(m_wahl))
         hinweise << tr("Die Uhrzeit für das Ende der Pause ist schon vorbei.");
-    if (m_vorlagengrund == Vorlagengrund::Video) {
-        const Hintergrundvideo *film = gewaehltesVideo();
-        if (film && !film->fehler().isEmpty())
-            rot << tr("Das Hintergrundvideo „%1“ läuft nicht, es steht das Bild der Vorlage. %2")
-                       .arg(QFileInfo(m_videopfad).fileName(), kernText(film->fehler()));
-        else if (!m_gestaltung.vorlage || !std::any_of(m_gestaltung.vorlage->layouts.cbegin(), m_gestaltung.vorlage->layouts.cend(), [](const Vorlagenlayout &l) {
-                     return std::any_of(l.elemente.begin(), l.elemente.end(), [](const Vorlagenelement &e) { return e.alsVideo; });
-                 }))
-            hinweise << tr("Im Auslieferungszustand erscheint das Hintergrundvideo nicht. Bitte eine Vorlage wählen oder unter „Vorlagen bearbeiten …“ mit „Neu“ anlegen.");
-        else if (std::any_of(m_signale.cbegin(), m_signale.cend(),
-                             [](const VideoSignalzeile *z) { return z->art() == VideoSignalzeile::Art::Browser && z->aktiv(); }))
-            hinweise << tr("Die Browserquelle zeigt statt des Hintergrundvideos das Bild der Vorlage.");
-    }
+}
+
+void VideoSteuerung::hinweiseHintergrundvideo(QStringList &rot, QStringList &hinweise) const
+{
+    if (m_vorlagengrund != Vorlagengrund::Video)
+        return;
+    const Hintergrundvideo *film = gewaehltesVideo();
+    if (film && !film->fehler().isEmpty())
+        rot << tr("Das Hintergrundvideo „%1“ läuft nicht, es steht das Bild der Vorlage. %2")
+                   .arg(QFileInfo(m_videopfad).fileName(), kernText(film->fehler()));
+    else if (!m_gestaltung.vorlage || !std::any_of(m_gestaltung.vorlage->layouts.cbegin(), m_gestaltung.vorlage->layouts.cend(), [](const Vorlagenlayout &l) {
+                 return std::any_of(l.elemente.begin(), l.elemente.end(), [](const Vorlagenelement &e) { return e.alsVideo; });
+             }))
+        hinweise << tr("Im Auslieferungszustand erscheint das Hintergrundvideo nicht. Bitte eine Vorlage wählen oder unter „Vorlagen bearbeiten …“ mit „Neu“ anlegen.");
+    else if (std::any_of(m_signale.cbegin(), m_signale.cend(),
+                         [](const VideoSignalzeile *z) { return z->art() == VideoSignalzeile::Art::Browser && z->aktiv(); }))
+        hinweise << tr("Die Browserquelle zeigt statt des Hintergrundvideos das Bild der Vorlage.");
+}
+
+void VideoSteuerung::hinweiseVorlagen(QStringList &hinweise) const
+{
     for (const QString &x : vorlagenmaengel(vorschauszene()))
         hinweise << tr("Vorlage: %1").arg(x);
     if (const int n = unlesbareVideovorlagen(m_v); n > 0)
         hinweise << tr("%n Videovorlage(n) dieser Veranstaltung stammen aus einer neueren Programmfassung. Sie bleiben erhalten, "
                        "lassen sich hier aber nicht wählen.", nullptr, n);
+}
+
+void VideoSteuerung::hinweiseKeyfarbe(QStringList &rot, QStringList &hinweise) const
+{
     // Halbdurchsichtiges aus einer Vorlage trennt eine Key-Farbe nicht sauber.
     const bool ueberKeyfarbe = m_gestaltung.hintergrund == Videohintergrund::Keyfarbe
         && (m_ausgabe || std::any_of(m_signale.begin(), m_signale.end(), [](const VideoSignalzeile *z) { return z->aktiv() && !z->mitAlpha(); }));
@@ -2172,6 +2194,19 @@ void VideoSteuerung::zeigeHinweise()
     if (mitFlagge && m_gestaltung.hintergrund == Videohintergrund::Keyfarbe && ton >= 75 && ton <= 170)
         hinweise << tr("Die grüne Key-Farbe stanzt auch das Grün aus Flaggen. Besser Magenta wählen, hier und im "
                        "Bildmischer oder in OBS.");
+}
+
+void VideoSteuerung::zeigeHinweise()
+{
+    // Rot: Auf der Sendung fehlt oder steht etwas. Gelb: gut zu wissen.
+    QStringList rot, hinweise;
+    hinweiseBedienung(rot, hinweise);
+    hinweiseAusgabe(hinweise);
+    hinweiseAuswahl(hinweise);
+    hinweiseSzene(hinweise);
+    hinweiseHintergrundvideo(rot, hinweise);
+    hinweiseVorlagen(hinweise);
+    hinweiseKeyfarbe(rot, hinweise);
     m_rotHinweise = rot;
     m_gelbHinweise = hinweise;
     QStringList zeilen;
