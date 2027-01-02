@@ -46,12 +46,6 @@ using namespace digi;
 
 namespace {
 
-// Kennungen wie Spalten sortieren: "B" vor "AA".
-bool kennungKleiner(const std::string &a, const std::string &b)
-{
-    return a.size() != b.size() ? a.size() < b.size() : a < b;
-}
-
 bool gleicheAjsEintraege(const std::vector<AjsEintrag> &a, const std::vector<AjsEintrag> &b)
 {
     return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](const AjsEintrag &x, const AjsEintrag &y) {
@@ -119,6 +113,10 @@ QStringList digiAdressen(quint16 port)
 
 DigiDienst::DigiDienst(QObject *eltern)
     : QObject(eltern)
+    , m_zugang(m_stand, {[this] { return jetzt(); },
+                         [this](const QString &art, const QString &text, const QJsonObject &daten) { protokolliere(art, text, daten); },
+                         [this](bool sofort) { geaendert(sofort); },
+                         [this] { emit statusGeaendert(); }})
     , m_uhr([] { return QDateTime::currentMSecsSinceEpoch(); })
     , m_takt(new QTimer(this))
 {
@@ -144,41 +142,6 @@ DigiDienst::~DigiDienst()
         speichereAblage();
 }
 
-QString zufallsKennung(int zeichen)
-{
-    // Ohne leicht verwechselbare Zeichen (0/O, 1/I/L).
-    static const char kAlphabet[] = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-    QString s;
-    for (int i = 0; i < zeichen; ++i)
-        s += QLatin1Char(kAlphabet[QRandomGenerator::system()->bounded(int(sizeof(kAlphabet) - 1))]);
-    return s;
-}
-
-QString DigiDienst::zufallsToken(int zeichen) const
-{
-    return zufallsKennung(zeichen);
-}
-
-void DigiDienst::ergaenzePins()
-{
-    QSet<QString> vergeben;
-    for (const QString &p : std::as_const(m_pins))
-        vergeben.insert(p);
-    const auto vorher = m_pins.size();
-    for (const Wertungsrichter &w : m_stand.veranstaltung.wertungsrichter) {
-        if (m_pins.contains(w.id))
-            continue;
-        QString pin;
-        do
-            pin = QStringLiteral("%1").arg(QRandomGenerator::system()->bounded(1000000), 6, 10, QLatin1Char('0'));
-        while (vergeben.contains(pin));
-        vergeben.insert(pin);
-        m_pins.insert(w.id, pin);
-    }
-    if (m_pins.size() != vorher)
-        geaendert();
-}
-
 void DigiDienst::zuruecksetzen()
 {
     if (m_ablageTakt->isActive())
@@ -187,25 +150,15 @@ void DigiDienst::zuruecksetzen()
     m_ablagePfad.clear();
     m_ablageFehler.clear();
     m_schreibfehler = false;
-    m_digisVon = m_rechner;
     m_protokollBefund.clear();
     m_protokoll.leere();
-    m_fehlversuche.clear();
-    m_pinFragen.clear();
-    m_scheine.clear();
-    m_digis.clear();
     m_stand.pinTurniere.clear();
     m_stand.freigaben.clear();
     m_stand.boegen.clear();
     m_handstand.clear();
     m_countdowns.clear();
-    m_sitzungen.clear();
-    m_verdraengt.clear();
-    m_beendet.clear();
-    m_bindungen.clear();
-    m_pins.clear();
+    m_zugang.leere();
     m_summenschluessel.clear();
-    m_tokens.clear();
     m_stand.veranstaltung = {};
     emit statusGeaendert();
 }
@@ -214,7 +167,7 @@ void DigiDienst::setzeVeranstaltung(const Veranstaltung &v)
 {
     pruefeHandaenderungen(v, m_bediener);
     m_stand.veranstaltung = v;
-    ergaenzePins();
+    m_zugang.ergaenzePins();
     bool geaendert = false;
     for (DigiFreigabe &f : m_stand.freigaben) {
         // Anderes Wertungsgericht, sonst dieselbe Runde: Die Freigabe folgt, alle übrigen werten ohne Unterbrechung weiter.
@@ -362,7 +315,7 @@ QString DigiDienst::gibTanzFrei(int turnierId, int rundenIndex, int tanz, QStrin
     protokolliere(bisher.eintraege);
     if (!bisher.schonFrei.isEmpty())
         return bisher.schonFrei;
-    neu.id = zufallsToken(8);
+    neu.id = zufallsKennung(8);
     protokolliere(uebernimmBoegen(m_stand, neu, bisher.geaendert));
     m_stand.freigaben.append(neu);
     m_stand.pinTurniere.insert(turnierId); // wer werten soll, muss sich anmelden können
@@ -457,20 +410,6 @@ const DigiFreigabe *DigiDienst::freigabe(const QString &id) const
     return nullptr;
 }
 
-void DigiDienst::erzeugePins()
-{
-    m_pins.clear();
-    m_tokens.clear();
-    m_scheine.clear();
-    for (auto it = m_sitzungen.cbegin(); it != m_sitzungen.cend(); ++it)
-        m_verdraengt.insert(it.key(), it->wertungsrichterId);
-    m_sitzungen.clear();
-    ergaenzePins();
-    protokolliere(QStringLiteral("pins_neu"), QSATZ("Neue PINs für alle Wertungsrichter, alle Geräte abgemeldet"), {});
-    geaendert(true);
-    emit statusGeaendert();
-}
-
 bool DigiDienst::setzePinFreigabe(int turnierId, bool frei, const QString &wer)
 {
     const Turnier *t = findeTurnier(m_stand.veranstaltung, turnierId);
@@ -480,7 +419,7 @@ bool DigiDienst::setzePinFreigabe(int turnierId, bool frei, const QString &wer)
         m_stand.pinTurniere.insert(turnierId);
     } else {
         m_stand.pinTurniere.remove(turnierId);
-        m_scheine.clear();
+        m_zugang.vergissScheine();
     }
     protokolliere(frei ? QStringLiteral("pins_frei") : QStringLiteral("pins_gesperrt"),
                   (frei ? QSATZ("%1: PINs freigegeben von %2") : QSATZ("%1: PIN-Freigabe zurückgenommen von %2"))
@@ -498,208 +437,6 @@ bool DigiDienst::setzePinFreigabe(int turnierId, bool frei, const QString &wer)
 }
 
 // --- Digi-App -----------------------------------------------------------------
-
-QJsonObject DigiDienst::stelleScheinAus(int wertungsrichterId, const QString &geraet)
-{
-    const qint64 nun = jetzt();
-    m_scheine.removeIf([nun](const auto &e) { return e->bis < nun; });
-    const QString schein = zufallsToken(24);
-    m_scheine.insert(schein, {wertungsrichterId, geraet, nun + 120000});
-    QJsonArray turniere;
-    for (const Turnier *t : pinfreieTurniere(m_stand, wertungsrichterId))
-        turniere.append(q(t->titel));
-    const QJsonObject wr = wrJson(m_stand.veranstaltung, wertungsrichterId);
-    return {{"gefunden", true}, {"schein", schein}, {"turniere", turniere},
-            {"wr", QJsonObject{{"kennung", wr["kennung"]}, {"name", wr["name"]}}}};
-}
-
-int DigiDienst::Pinbremse::fehlversuch(qint64 nun, int grenze)
-{
-    fehler.removeIf([nun](qint64 t) { return nun - t > 60'000; });
-    gueltig.removeIf([nun](const QHash<int, qint64>::iterator &x) { return nun - x.value() > 600'000; });
-    fehler.append(nun);
-    const int n = static_cast<int>(fehler.size());
-    if (n >= grenze + gueltig.size()) {
-        fehler.clear();
-        gesperrtBis = nun + 30'000;
-    }
-    return n;
-}
-
-QJsonObject DigiDienst::fragePin(const QString &pin, const QString &geraet, const QHostAddress &von)
-{
-    const qint64 nun = jetzt();
-    const QString adresse = von.toString();
-    Pinbremse &bremse = m_pinFragen[adresse];
-    if (bremse.gesperrtBis > nun)
-        return {{"gefunden", false}, {"sekunden", int((bremse.gesperrtBis - nun + 999) / 1000)}};
-    const QString p = pin.trimmed();
-    const int wrId = p.isEmpty() || geraet.isEmpty() ? 0 : m_pins.key(p, 0);
-    if (wrId && findeWertungsrichter(m_stand.veranstaltung, wrId) && !pinfreieTurniere(m_stand, wrId).empty()) {
-        bremse.gueltig.insert(wrId, nun);
-        return stelleScheinAus(wrId, geraet);
-    }
-    // Eine PIN für den anderen Saal ist kein Angriff: mehr Spielraum als bei der
-    // Anmeldung, aber zu wenig zum Durchprobieren von einer Million PINs.
-    bremse.fehlversuch(nun, 10);
-    return {{"gefunden", false}};
-}
-
-QJsonObject DigiDienst::werteOhnePin(const QString &geraet)
-{
-    const int wrId = digiWertungsrichter(geraet);
-    return wrId && digiFest(geraet) && bereit(wrId) ? stelleScheinAus(wrId, geraet) : QJsonObject{{"gefunden", false}};
-}
-
-int DigiDienst::digiWertungsrichter(const QString &geraet) const
-{
-    for (auto it = m_bindungen.cbegin(); it != m_bindungen.cend(); ++it)
-        if (it->geraet == geraet && findeWertungsrichter(m_stand.veranstaltung, it.key()))
-            return it.key();
-    return 0;
-}
-
-QJsonObject DigiDienst::digiStand(const QString &geraet) const
-{
-    const int wrId = digiFest(geraet) ? digiWertungsrichter(geraet) : 0;
-    const QJsonObject wr = wrId ? wrJson(m_stand.veranstaltung, wrId) : QJsonObject();
-    QStringList freigaben;
-    for (const DigiFreigabe &f : m_stand.freigaben)
-        freigaben << f.id + (f.passt ? QLatin1Char('+') : QLatin1Char('-'));
-    return {{"turniere", offeneTurniere()},
-            {"wr", wrId ? QJsonValue(QJsonObject{{"kennung", wr["kennung"]}, {"name", wr["name"]}}) : QJsonValue()},
-            {"bereit", wrId && bereit(wrId)},
-            {"name", m_digis.value(geraet).name},
-            {"freigaben", freigaben.join(QLatin1Char(' '))}};
-}
-
-QString DigiDienst::digiText(const QString &geraet) const
-{
-    const Digi d = m_digis.value(geraet);
-    return d.name.isEmpty() ? d.digi : d.name + QStringLiteral(" (") + d.digi + QLatin1Char(')');
-}
-
-void DigiDienst::digiZurueck(const QString &geraet)
-{
-    QList<Sitzung> offen;
-    for (const Sitzung &s : std::as_const(m_sitzungen))
-        if (s.geraet == geraet)
-            offen << s;
-    for (const Sitzung &s : std::as_const(offen))
-        abmelden(s.token);
-}
-
-void DigiDienst::bindeDigi(const QString &geraet, const QString &digi, const QString &wer)
-{
-    Digi &d = m_digis[geraet];
-    d.digi = digi;
-    if (d.fest)
-        return;
-    d.fest = true;
-    protokolliere(QStringLiteral("digi_gebunden"), QSATZ("Digi %1 fest an diesen Turnierrechner gebunden von %2").arg(digiText(geraet), wer.trimmed()),
-                  QJsonObject{{"digi", digi}, {"name", d.name}, {"wer", wer.trimmed()}});
-    geaendert(true);
-    emit statusGeaendert();
-}
-
-bool DigiDienst::ordneDigiZu(const QString &geraet, const QString &digi, int wertungsrichterId, const QString &wer)
-{
-    if (geraet.isEmpty() || !findeWertungsrichter(m_stand.veranstaltung, wertungsrichterId))
-        return false;
-    bindeDigi(geraet, digi, wer);
-    m_bindungen.removeIf([&](const auto &e) { return e->geraet == geraet; });
-    m_bindungen[wertungsrichterId] = Bindung{geraet, m_digis.value(geraet).name};
-    protokolliere(QStringLiteral("digi_zugeordnet"), QSATZ("Digi %1 fest %2 zugeordnet von %3").arg(digiText(geraet), wrText(wertungsrichterId), wer.trimmed()),
-                  QJsonObject{{"digi", digi}, {"wertungsrichterId", wertungsrichterId}, {"wer", wer.trimmed()}});
-    geaendert(true);
-    emit statusGeaendert();
-    return true;
-}
-
-bool DigiDienst::loeseDigi(const QString &geraet, const QString &grund)
-{
-    const auto it = m_digis.find(geraet);
-    if (it == m_digis.end() || !it->fest)
-        return false;
-    it->fest = false;
-    m_bindungen.removeIf([&](const auto &e) { return e->geraet == geraet; });
-    protokolliere(QStringLiteral("digi_geloest"), QSATZ("Digi %1 nicht mehr fest an diesen Turnierrechner gebunden: %2").arg(digiText(geraet), grund.trimmed()),
-                  QJsonObject{{"digi", it->digi}, {"grund", grund.trimmed()}});
-    geaendert(true);
-    emit statusGeaendert();
-    return true;
-}
-
-void DigiDienst::benenneDigi(const QString &geraet, const QString &digi, const QString &name, const QString &wer)
-{
-    const QString neu = name.trimmed().left(40);
-    Digi &d = m_digis[geraet];
-    d.digi = digi;
-    if (d.name == neu)
-        return;
-    d.name = neu;
-    for (Bindung &b : m_bindungen)
-        if (b.geraet == geraet)
-            b.name = neu;
-    protokolliere(QStringLiteral("digi_benannt"), QSATZ("Digi %1 heißt jetzt „%2“ (%3)").arg(digi, neu, wer.trimmed()),
-                  QJsonObject{{"digi", digi}, {"name", neu}, {"wer", wer.trimmed()}});
-    geaendert(true);
-    emit statusGeaendert();
-}
-
-QString DigiDienst::geraetText(int wertungsrichterId, const QString &geraet) const
-{
-    const QString name = m_bindungen.value(wertungsrichterId).name;
-    return name.isEmpty() ? geraet : geraet + QStringLiteral(" (") + name + QLatin1Char(')');
-}
-
-void DigiDienst::beendeSitzungenVon(int wertungsrichterId)
-{
-    QStringList tokens;
-    for (auto it = m_sitzungen.cbegin(); it != m_sitzungen.cend(); ++it)
-        if (it->wertungsrichterId == wertungsrichterId)
-            tokens << it.key();
-    for (const QString &token : std::as_const(tokens)) {
-        m_beendet.insert(token, wertungsrichterId);
-        m_sitzungen.remove(token);
-    }
-}
-
-bool DigiDienst::beendeSitzung(int wertungsrichterId, const QString &wer)
-{
-    bool vorhanden = false;
-    for (const Sitzung &s : m_sitzungen)
-        vorhanden = vorhanden || s.wertungsrichterId == wertungsrichterId;
-    if (!vorhanden)
-        return false;
-    beendeSitzungenVon(wertungsrichterId);
-    protokolliere(QStringLiteral("sitzung_beendet"), QSATZ("%1: Sitzung beendet von %2").arg(wrText(wertungsrichterId), wer.trimmed()),
-                  QJsonObject{{"wertungsrichterId", wertungsrichterId}, {"wer", wer.trimmed()}});
-    geaendert(true);
-    emit statusGeaendert();
-    return true;
-}
-
-bool DigiDienst::erneuerePin(int wertungsrichterId, const QString &wer)
-{
-    if (!findeWertungsrichter(m_stand.veranstaltung, wertungsrichterId))
-        return false;
-    QSet<QString> vergeben;
-    for (const QString &p : std::as_const(m_pins))
-        vergeben.insert(p);
-    QString neu;
-    do
-        neu = QStringLiteral("%1").arg(QRandomGenerator::system()->bounded(1000000), 6, 10, QLatin1Char('0'));
-    while (vergeben.contains(neu));
-    m_pins[wertungsrichterId] = neu;
-    m_tokens[wertungsrichterId] = zufallsToken(16);
-    beendeSitzungenVon(wertungsrichterId);
-    protokolliere(QStringLiteral("pin_neu"), QSATZ("%1: neue PIN von %2").arg(wrText(wertungsrichterId), wer.trimmed()),
-                  QJsonObject{{"wertungsrichterId", wertungsrichterId}, {"wer", wer.trimmed()}});
-    geaendert(true);
-    emit statusGeaendert();
-    return true;
-}
 
 bool DigiDienst::verwirfEntwurf(int turnierId, int rundenIndex, int wertungsrichterId, const QString &begruendung,
                                 const QString &wer, int tanz)
@@ -729,51 +466,6 @@ bool DigiDienst::verwirfEntwurf(int turnierId, int rundenIndex, int wertungsrich
                       .arg(rundenText(turnierId, rundenIndex), wrText(wertungsrichterId), wer.trimmed(), begruendung.trimmed()), d);
     geaendert(true);
     emit entwurfGeaendert(turnierId, rundenIndex, wertungsrichterId, tanz);
-    return true;
-}
-
-bool DigiDienst::bindeGeraet(int wertungsrichterId, const QString &name, const QString &wer, QString *fehler)
-{
-    for (const Sitzung &s : m_sitzungen) {
-        if (s.wertungsrichterId != wertungsrichterId)
-            continue;
-        m_bindungen[wertungsrichterId] = Bindung{s.geraet, name.trimmed().left(80)};
-        protokolliere(QStringLiteral("geraet_gebunden"), QSATZ("%1 an %2 gebunden von %3")
-                          .arg(wrText(wertungsrichterId), geraetText(wertungsrichterId, s.geraet), wer.trimmed()),
-                      QJsonObject{{"wertungsrichterId", wertungsrichterId}, {"geraet", s.geraet},
-                                  {"name", name.trimmed().left(80)}, {"wer", wer.trimmed()}});
-        geaendert(true);
-        emit statusGeaendert();
-        return true;
-    }
-    if (fehler)
-        *fehler = QSATZ("Der Wertungsrichter ist nicht angemeldet.");
-    return false;
-}
-
-bool DigiDienst::loeseBindung(int wertungsrichterId, const QString &wer)
-{
-    if (!m_bindungen.remove(wertungsrichterId))
-        return false;
-    protokolliere(QStringLiteral("bindung_geloest"), QSATZ("Gerätebindung von %1 durch %2 gelöst")
-                      .arg(wrText(wertungsrichterId), wer.trimmed()),
-                  QJsonObject{{"wertungsrichterId", wertungsrichterId}, {"wer", wer.trimmed()}});
-    geaendert(true);
-    emit statusGeaendert();
-    return true;
-}
-
-bool DigiDienst::setzeGeraetename(int wertungsrichterId, const QString &name, const QString &wer)
-{
-    if (!m_bindungen.contains(wertungsrichterId))
-        return false;
-    m_bindungen[wertungsrichterId].name = name.trimmed().left(80);
-    protokolliere(QStringLiteral("geraetename"), QSATZ("Gerätename für %1 von %2 geändert")
-                      .arg(wrText(wertungsrichterId), wer.trimmed()),
-                  QJsonObject{{"wertungsrichterId", wertungsrichterId}, {"name", m_bindungen[wertungsrichterId].name},
-                              {"wer", wer.trimmed()}});
-    geaendert(true);
-    emit statusGeaendert();
     return true;
 }
 
@@ -811,37 +503,7 @@ DigiDienst::Antwort DigiDienst::verwaltungsAktion(const QJsonObject &anfrage)
     return {200, QJsonObject{{"ok", true}}};
 }
 
-QString DigiDienst::pin(int wertungsrichterId) const { return m_pins.value(wertungsrichterId); }
-
-QString DigiDienst::anmeldeToken(int wertungsrichterId)
-{
-    if (!findeWertungsrichter(m_stand.veranstaltung, wertungsrichterId))
-        return {};
-    QString &t = m_tokens[wertungsrichterId];
-    if (t.isEmpty()) {
-        t = zufallsToken(16);
-        geaendert(); // gedruckte QR-Codes müssen einen Neustart überstehen
-    }
-    return t;
-}
-
 QString DigiDienst::spracheVorAnmeldung() const { return q(grundsprache(m_stand.veranstaltung)); }
-
-QJsonArray DigiDienst::pinListe() const
-{
-    std::vector<const Wertungsrichter *> liste;
-    for (const Wertungsrichter &w : m_stand.veranstaltung.wertungsrichter)
-        liste.push_back(&w);
-    std::stable_sort(liste.begin(), liste.end(),
-                     [](const Wertungsrichter *a, const Wertungsrichter *b) { return kennungKleiner(a->kennung, b->kennung); });
-    QJsonArray a;
-    for (const Wertungsrichter *w : liste) {
-        QJsonObject o = wrJson(m_stand.veranstaltung, w->id);
-        o["pin"] = m_pins.value(w->id);
-        a.append(o);
-    }
-    return a;
-}
 
 bool DigiDienst::starteUhr(int turnierId, int rundenIndex, int tanz, int sekunden)
 {
@@ -877,30 +539,13 @@ std::optional<qint64> DigiDienst::uhrRest(int turnierId, int rundenIndex, int ta
 QJsonObject DigiDienst::status() const
 {
     const qint64 nun = jetzt();
-    QHash<int, const Sitzung *> jeWr;
-    for (const Sitzung &s : m_sitzungen)
-        jeWr.insert(s.wertungsrichterId, &s);
-    const auto geraetJson = [&](int wrId) {
-        QJsonObject o = wrJson(m_stand.veranstaltung, wrId);
-        const Sitzung *s = jeWr.value(wrId, nullptr);
-        o["angemeldet"] = s != nullptr;
-        o["verbunden"] = s && s->verbunden;
-        o["letzterKontakt"] = s ? QJsonValue(double(s->letzterKontakt)) : QJsonValue();
-        o["sekundenSeitKontakt"] = s ? QJsonValue(double((nun - s->letzterKontakt) / 1000)) : QJsonValue();
-        o["akku"] = s && s->akku >= 0 ? QJsonValue(s->akku) : QJsonValue();
-        o["laedt"] = s && s->laedt >= 0 ? QJsonValue(s->laedt == 1) : QJsonValue();
-        o["geraet"] = s ? s->geraet : QString();
-        o["adresse"] = s ? s->adresse : QString();
-        return o;
-    };
-
     QJsonArray freigaben;
     for (const DigiFreigabe &f : m_stand.freigaben) {
         QJsonArray wrs;
         for (int id : f.wertungsrichterIds) {
             if (wertetNicht(findeRunde(m_stand.veranstaltung, f), id))
                 continue;
-            QJsonObject o = geraetJson(id);
+            QJsonObject o = m_zugang.geraetestatus(id, nun);
             ergaenzeBogenstatus(o, m_stand, f, id);
             o["gebunden"] = gebunden(id);
             o["geraetename"] = geraetename(id);
@@ -914,7 +559,7 @@ QJsonObject DigiDienst::status() const
     }
     QJsonArray alle;
     for (const QJsonValue &w : pinListe())
-        alle.append(geraetJson(w.toObject()["id"].toInt()));
+        alle.append(m_zugang.geraetestatus(w.toObject()["id"].toInt(), nun));
     return QJsonObject{{"version", kDigiSchnittstelle},
                        {"zeit", double(nun)},
                        {"freigaben", freigaben},
@@ -933,173 +578,6 @@ void DigiDienst::meldeAlleBoegenDa(int turnierId, int rundenIndex, bool weiterge
                   QSATZ("%1: Alle Bögen da (%2/%3), %4")
                       .arg(rundenText(turnierId, rundenIndex)).arg(s.da).arg(s.eingeteilt)
                       .arg(weitergeleitet ? QSATZ("zur Auswertung weitergeleitet") : grund), d);
-}
-
-void DigiDienst::pruefeVerbindungen()
-{
-    const qint64 nun = jetzt();
-    bool geaendert = false;
-    for (Sitzung &s : m_sitzungen) {
-        const bool v = nun - s.letzterKontakt <= m_frist;
-        geaendert = geaendert || v != s.verbunden;
-        s.verbunden = v;
-    }
-    if (geaendert)
-        emit statusGeaendert();
-}
-
-DigiDienst::Sitzung *DigiDienst::sitzung(const QString &token, Antwort *fehler)
-{
-    const auto it = m_sitzungen.find(token);
-    if (it == m_sitzungen.end()) {
-        *fehler = m_beendet.contains(token)
-                      ? fehlerAntwort(401, "sitzung_beendet", QSATZ("Diese Sitzung wurde am Turnierrechner beendet."))
-                      : m_verdraengt.contains(token)
-                      ? fehlerAntwort(401, "verdraengt", QSATZ("Auf einem anderen Gerät angemeldet."))
-                      : fehlerAntwort(401, "sitzung_unbekannt", QSATZ("Bitte neu anmelden."));
-        return nullptr;
-    }
-    Sitzung &s = *it;
-    s.letzterKontakt = jetzt();
-    if (!s.verbunden) {
-        s.verbunden = true;
-        emit statusGeaendert();
-    }
-    return &s;
-}
-
-DigiDienst::Antwort DigiDienst::anmelden(const QJsonObject &anfrage, const QHostAddress &von)
-{
-    const qint64 nun = jetzt();
-    const QString adresse = von.toString();
-    Pinbremse &bremse = m_fehlversuche[adresse];
-    if (bremse.gesperrtBis > nun) {
-        Antwort a = fehlerAntwort(429, "zu_viele_versuche", QSATZ("Zu viele falsche Eingaben. Bitte kurz warten."));
-        a.inhalt["sekunden"] = int((bremse.gesperrtBis - nun + 999) / 1000);
-        protokolliere(QStringLiteral("anmeldung_abgewiesen"),
-                      QSATZ("Anmeldeversuch von %1 während der Sperre abgewiesen").arg(adresse),
-                      QJsonObject{{"adresse", adresse}, {"geraet", anfrage["geraet"].toString().left(64)}});
-        return a;
-    }
-    const QString schein = anfrage["schein"].toString();
-    const Schein ausgestellt = schein.isEmpty() ? Schein{} : m_scheine.value(schein);
-    if (!schein.isEmpty() && (ausgestellt.bis < nun || !findeWertungsrichter(m_stand.veranstaltung, ausgestellt.wertungsrichterId)))
-        return fehlerAntwort(401, "schein_ungueltig", QSATZ("Bitte die PIN noch einmal eingeben."));
-    // Mit Schein zählt die Kennung der App: Ein Gerät heißt überall gleich.
-    const QString geraet = schein.isEmpty() ? anfrage["geraet"].toString().left(64) : ausgestellt.geraet;
-    if (geraet.isEmpty())
-        return fehlerAntwort(400, "geraet_fehlt", QSATZ("Gerätekennung fehlt."));
-
-    const QString pin = anfrage["pin"].toString().trimmed();
-    const QString token = anfrage["token"].toString().trimmed();
-    int wrId = ausgestellt.wertungsrichterId;
-    bool perToken = false;
-    for (auto it = m_pins.cbegin(); it != m_pins.cend() && !wrId && !pin.isEmpty(); ++it)
-        if (it.value() == pin)
-            wrId = it.key();
-    for (auto it = m_tokens.cbegin(); it != m_tokens.cend() && !wrId && !token.isEmpty(); ++it)
-        if (it.value() == token) {
-            wrId = it.key();
-            perToken = true;
-        }
-    if (!wrId || !findeWertungsrichter(m_stand.veranstaltung, wrId)) {
-        const QString grund = perToken || !token.isEmpty() ? QStringLiteral("token_ungueltig")
-                                                            : QStringLiteral("pin_falsch");
-        const int versuch = bremse.fehlversuch(nun, 5);
-        // Eingegebene PINs und Tokens nie ins Protokoll.
-        protokolliere(QStringLiteral("anmeldung_fehlgeschlagen"),
-                      QSATZ("Anmeldung abgelehnt (%1, %2. Fehlversuch) von %3, Gerät %4")
-                          .arg(grund == QLatin1String("pin_falsch") ? QSATZ("PIN unbekannt") : QSATZ("QR-Code ungültig"))
-                          .arg(versuch)
-                          .arg(adresse, geraet),
-                      QJsonObject{{"grund", grund}, {"versuch", versuch}, {"geraet", geraet}, {"adresse", adresse}});
-        if (bremse.gesperrtBis > nun) {
-            protokolliere(QStringLiteral("anmeldung_gesperrt"),
-                          QSATZ("Adresse %1 nach %2 Fehlversuchen für 30 s gesperrt").arg(adresse).arg(versuch),
-                          QJsonObject{{"adresse", adresse}, {"geraet", geraet}, {"sekunden", 30}});
-        }
-        return perToken || !token.isEmpty()
-                   ? fehlerAntwort(401, "token_ungueltig", QSATZ("Der QR-Code ist nicht mehr gültig. Bitte PIN eingeben."))
-                   : fehlerAntwort(401, "pin_falsch", QSATZ("PIN unbekannt."));
-    }
-    bremse.gueltig.insert(wrId, nun);
-
-    if (const auto gebunden = m_bindungen.constFind(wrId); gebunden != m_bindungen.cend()
-        && gebunden->geraet != geraet) {
-        protokolliere(QStringLiteral("anmeldung_abgewiesen"),
-                      QSATZ("%1: Anmeldung von gebundenem Gerät %2 abgewiesen (gebunden an %3)")
-                          .arg(wrText(wrId), geraet, gebunden->geraet),
-                      QJsonObject{{"wertungsrichterId", wrId}, {"geraet", geraet},
-                                  {"gebundenesGeraet", gebunden->geraet}, {"grund", "gebunden"}});
-        return fehlerAntwort(409, "geraet_gebunden", QSATZ("Dieser Wertungsrichter ist an ein anderes Gerät gebunden."));
-    }
-
-    // Schon auf einem anderen Gerät angemeldet? Erst nach Rückfrage verdrängen.
-    QStringList bisherige;
-    bool anderesGeraet = false, andererVerbunden = false;
-    for (auto it = m_sitzungen.cbegin(); it != m_sitzungen.cend(); ++it)
-        if (it->wertungsrichterId == wrId) {
-            bisherige << it.key();
-            if (it->geraet != geraet) {
-                anderesGeraet = true;
-                andererVerbunden = andererVerbunden || it->verbunden;
-            }
-        }
-    if (anderesGeraet && !anfrage["ersetzen"].toBool()) {
-        Antwort a = fehlerAntwort(409, "bereits_angemeldet",
-                                  QSATZ("Dieser Wertungsrichter ist schon auf einem anderen Gerät angemeldet."));
-        a.inhalt["wertungsrichter"] = wrJson(m_stand.veranstaltung, wrId);
-        a.inhalt["andererVerbunden"] = andererVerbunden;
-        return a;
-    }
-    for (const QString &alt : std::as_const(bisherige)) {
-        const Sitzung vorher = m_sitzungen.value(alt);
-        if (vorher.geraet != geraet) {
-            m_verdraengt.insert(alt, wrId);
-            protokolliere(QStringLiteral("verdraengt"),
-                          QSATZ("%1: Gerät %2 (%3) durch Gerät %4 (%5) ersetzt")
-                              .arg(wrText(wrId), vorher.geraet, vorher.adresse, geraet, adresse),
-                          QJsonObject{{"wertungsrichterId", wrId},
-                                      {"altesGeraet", vorher.geraet},
-                                      {"alteAdresse", vorher.adresse},
-                                      {"geraet", geraet},
-                                      {"adresse", adresse}});
-        }
-        m_sitzungen.remove(alt);
-    }
-    if (perToken)
-        m_tokens[wrId] = zufallsToken(16); // Einmal-Token verbraucht
-    m_scheine.remove(schein);
-    protokolliere(QStringLiteral("anmeldung"),
-                  QSATZ("%1 angemeldet (%2) von %3, Gerät %4")
-                      .arg(wrText(wrId), perToken ? QSATZ("QR-Code") : schein.isEmpty() ? QSATZ("PIN") : QSATZ("Digi-App"), adresse, geraet),
-                  QJsonObject{{"wertungsrichterId", wrId},
-                              {"weg", perToken ? "token" : schein.isEmpty() ? "pin" : "app"},
-                              {"geraet", geraet},
-                              {"adresse", adresse}});
-    geaendert();
-
-    Sitzung s;
-    s.token = zufallsToken(32);
-    s.wertungsrichterId = wrId;
-    s.geraet = geraet;
-    s.adresse = adresse;
-    s.letzterKontakt = nun;
-    m_sitzungen.insert(s.token, s);
-    emit statusGeaendert();
-    return {200, QJsonObject{{"version", kDigiSchnittstelle}, {"sitzung", s.token}, {"wertungsrichter", wrJson(m_stand.veranstaltung, wrId)}}};
-}
-
-DigiDienst::Antwort DigiDienst::abmelden(const QString &token)
-{
-    const Sitzung s = m_sitzungen.value(token);
-    if (!m_sitzungen.remove(token))
-        return fehlerAntwort(401, "sitzung_unbekannt", QSATZ("Bitte neu anmelden."));
-    protokolliere(QStringLiteral("abmeldung"), QSATZ("%1 abgemeldet, Gerät %2").arg(wrText(s.wertungsrichterId), s.geraet),
-                  QJsonObject{{"wertungsrichterId", s.wertungsrichterId}, {"geraet", s.geraet}, {"adresse", s.adresse}});
-    geaendert();
-    emit statusGeaendert();
-    return {200, QJsonObject{{"abgemeldet", true}}};
 }
 
 DigiDienst::Antwort DigiDienst::auftrag(const QString &token, int akku, int laedt)
@@ -1140,28 +618,15 @@ DigiDienst::Antwort DigiDienst::oeffneFilmVon(const QString &token, const QJsonO
     const QByteArray kennung = filmKennungAus(film);
     if (kennung.isEmpty())
         return fehlerAntwort(422, "film_ungueltig", QSATZ("Der QR-Film ist beschädigt. Bitte noch einmal scannen."));
-    // Meist ist die Sitzung des alten Geräts gerade durch diese Anmeldung verdrängt worden.
-    QString alte;
-    int von = 0;
-    for (auto it = m_sitzungen.cbegin(); it != m_sitzungen.cend() && !von; ++it)
-        if (filmKennung(it.key()) == kennung) {
-            alte = it.key();
-            von = it->wertungsrichterId;
-        }
-    for (const auto *liste : {&m_verdraengt, &m_beendet})
-        for (auto it = liste->cbegin(); it != liste->cend() && !von; ++it)
-            if (filmKennung(it.key()) == kennung) {
-                alte = it.key();
-                von = it.value();
-            }
+    const auto von = m_zugang.sitzungDesFilms(kennung);
     if (!von)
         return fehlerAntwort(404, "film_unbekannt", QSATZ("Der QR-Film gehört nicht zu diesem Turnierrechner."));
-    if (von != wrId) {
-        protokolliere(QStringLiteral("film_abgewiesen"), QSATZ("%1: QR-Film von %2 abgewiesen").arg(wrText(wrId), wrText(von)),
-                      QJsonObject{{"wertungsrichterId", wrId}, {"filmVon", von}, {"geraet", s->geraet}});
+    if (von->wertungsrichterId != wrId) {
+        protokolliere(QStringLiteral("film_abgewiesen"), QSATZ("%1: QR-Film von %2 abgewiesen").arg(wrText(wrId), wrText(von->wertungsrichterId)),
+                      QJsonObject{{"wertungsrichterId", wrId}, {"filmVon", von->wertungsrichterId}, {"geraet", s->geraet}});
         return fehlerAntwort(403, "film_fremd", QSATZ("Der QR-Film gehört einem anderen Wertungsrichter."));
     }
-    const std::optional<QJsonObject> inhalt = oeffneFilm(film, alte);
+    const std::optional<QJsonObject> inhalt = oeffneFilm(film, von->token);
     if (!inhalt)
         return fehlerAntwort(422, "film_ungueltig", QSATZ("Der QR-Film ist beschädigt. Bitte noch einmal scannen."));
     const int boegen = static_cast<int>((*inhalt)["boegen"].toArray().size());
