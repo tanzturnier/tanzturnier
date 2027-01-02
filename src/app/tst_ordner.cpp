@@ -440,6 +440,28 @@ private slots:
 #endif
     }
 
+    // Scheitert der Umzug, bleibt auch kein leerer Ordner zurück, der eigens dafür angelegt wurde.
+    void gescheiterterUmzugOhneLeerenOrdner()
+    {
+#ifdef Q_OS_WIN
+        QSKIP("Rechte sperren das Verschieben nur unter Unix");
+#else
+        QTemporaryDir t;
+        const QDir d(t.path());
+        altbestand(d, "Ball");
+        schreibe(d.filePath("Ball.ablage/x"), "zustand");
+        QVERIFY(QFile::setPermissions(d.filePath("Ball.ablage"), QFile::ReadOwner | QFile::ExeOwner));
+        const auto frei = qScopeGuard([&] { QFile::setPermissions(d.filePath("Ball.ablage"), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner); });
+        if (QFile probe(d.filePath("Ball.ablage/probe")); probe.open(QIODevice::WriteOnly))
+            QSKIP("Rechte wirken hier nicht (root)");
+        const auto e = ordner::raeumeEin(t.path(), 0);
+        QCOMPARE(e.fehler.size(), 1);
+        QVERIFY(QFile::exists(d.filePath("Ball.json")));
+        QCOMPARE(lies(d.filePath("Ball.ablage/x")), QByteArray("zustand"));
+        QVERIFY(!QFileInfo::exists(d.filePath("Ball")));
+#endif
+    }
+
     void speichervorgabeImmerMitOrdner()
     {
         QTemporaryDir t;
