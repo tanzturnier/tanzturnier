@@ -8,6 +8,7 @@
 #include "freiesfenster.h"
 
 #include "anzeigenamen.h"
+#include "ausgaben.h"
 
 #include "gestaltung.h"
 #include "hilfefenster.h"
@@ -233,7 +234,8 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     verbindeDigis();
     verbindeKontext();
     verbindeDruckUndCheckin();
-    baueAusgaben();
+    m_ausgaben = new Ausgaben(fensterzugang(), [this] { return pfad(); });
+    connect(this, &Hauptfenster::standGeaendert, m_ausgaben, [this] { m_ausgaben->standGeaendert(m_wirdGeladen); });
     verbindeAblaufaktionen();
     setzeProgrammstil();
     baueLeiste();
@@ -522,63 +524,13 @@ void Hauptfenster::verbindeDruckUndCheckin()
     m_kontext.htmlExport = [this](int turnier) { oeffneHtmlExport(turnier); };
 }
 
-void Hauptfenster::baueAusgaben()
-{
-    m_liveExport = new LiveExport(m_veranstaltung, this);
-    connect(m_liveExport, &LiveExport::meldung, this,
-            [this](const QString &text, bool fehler) { statusBar()->showMessage(text, fehler ? 20000 : 6000); });
-    connect(this, &Hauptfenster::standGeaendert, m_liveExport, [this] {
-        // Bloßes Öffnen ist keine Änderung: Wer eine alte oder kopierte Datei nur
-        // ansieht, soll damit nicht die Seiten im Netz ersetzen.
-        if (!m_nurAnsicht)
-            m_liveExport->setzeDatei(pfad());
-        if (!m_nurAnsicht && !m_wirdGeladen)
-            m_liveExport->aenderung();
-        zeigeWebStand();
-    });
-    // Dateien für die Fernsehgrafik (src/tvexport): gleiche Auslöser, eigener Ordner.
-    m_tvExport = new TvLiveExport(m_veranstaltung, this);
-    connect(m_tvExport, &TvLiveExport::meldung, this,
-            [this](const QString &text, bool fehler) { statusBar()->showMessage(text, fehler ? 20000 : 6000); });
-    connect(this, &Hauptfenster::standGeaendert, m_tvExport, [this] {
-        if (m_nurAnsicht)
-            return;
-        m_tvExport->setzeDatei(pfad());
-        if (!m_wirdGeladen)
-            m_tvExport->aenderung();
-    });
-    // Ergebnisdaten für Grafik und Medien (src/feed): je Zugang ein eigener Ordner.
-    m_feed = new FeedAusgabe(m_veranstaltung, FeedZugang::Oeffentlich, this);
-    m_feedRegie = new FeedAusgabe(m_veranstaltung, FeedZugang::Regie, this);
-    for (FeedAusgabe *f : {m_feed, m_feedRegie}) {
-        connect(f, &FeedAusgabe::meldung, this,
-                [this](const QString &text, bool fehler) { statusBar()->showMessage(text, fehler ? 20000 : 6000); });
-        f->sender().setzeErlaubnis([this] { return !m_nurAnsicht; });
-        connect(this, &Hauptfenster::standGeaendert, f, [this, f] {
-            if (m_nurAnsicht)
-                return;
-            f->setzeDatei(pfad());
-            if (!m_wirdGeladen)
-                f->aenderung();
-        });
-    }
-    connect(m_liveExport, &LiveExport::zustandGeaendert, this, &Hauptfenster::zeigeWebStand);
-    // Zeitplan ans Online-Tool, nur vom Hauptrechner (docs/online-tool.md).
-    m_online = new OnlineSender(m_veranstaltung, this);
-    m_online->setzeErlaubnis([this] { return !m_nurAnsicht; });
-    connect(this, &Hauptfenster::standGeaendert, m_online, &OnlineSender::aenderung);
-}
-
 void Hauptfenster::verbindeAblaufaktionen()
 {
-    m_kontext.onlineTool = [this] { OnlineDialog(m_veranstaltung, *m_online, this).exec(); };
+    m_kontext.onlineTool = [this] { m_ausgaben->zeigeOnlineDialog(); };
     m_kontext.rundeAbgeschlossen = [this](int turnierId) {
         if (m_nurAnsicht)
             return; // exportiert der Hauptrechner, sobald der Stand dort ist (uebernehmeTurnier)
-        m_liveExport->ausloesen(turnierId);
-        m_tvExport->ausloesen();
-        m_feed->ausloesen();
-        m_feedRegie->ausloesen();
+        m_ausgaben->rundeAbgeschlossen(turnierId);
     };
     m_kontext.errechneteKombination = [this] {
         if (zeigtAuswahl() || m_nurAnsicht) // im Netz nur am Hauptrechner
@@ -643,16 +595,7 @@ QString Hauptfenster::veroeffentlicheSofort()
     m_server.setzeVeranstaltung(m_veranstaltung);
     if (m_video)
         m_video->aktualisiere();
-    m_tvExport->ausloesen();
-    m_feed->ausloesen();
-    m_feedRegie->ausloesen();
-    const auto e = ladeExportEinstellungen(m_veranstaltung);
-    if (!e || e->ordner.trimmed().isEmpty())
-        return {}; // noch nie exportiert
-    if (e->live && !m_liveExport->andereDatei() && m_liveExport->aktualisiere())
-        return {};
-    return tr("Der automatische Webseiten-Export ist aus. Schon veröffentlichte Webseiten ändern sich erst, wenn Sie sie "
-              "unter „Ergebnisse als Webseiten exportieren“ neu exportieren.");
+    return m_ausgaben->veroeffentlicheSofort();
 }
 
 void Hauptfenster::setzeProgrammstil()
@@ -882,8 +825,9 @@ void Hauptfenster::baueStatusanzeigen()
     m_adresse = new QLabel(tr("Webserver: nicht gestartet"));
     statusBar()->addPermanentWidget(m_adresse);
     baueSicherungsstatus();
-    baueStatusknoepfe();
-    baueWebstatus();
+    m_verband->baueStatusknoepfe(statusBar());
+    m_ausgaben->baueOnlinestatus(statusBar());
+    m_ausgaben->baueWebstatus(statusBar());
 }
 
 // R13: Sicherungskopien (daten/sicherung.h), Stand der letzten Sicherung in der Statuszeile.
@@ -930,60 +874,6 @@ void Hauptfenster::zeigeSicherung(QLabel *status, const Sicherungsergebnis &r, S
     }
 }
 
-void Hauptfenster::baueStatusknoepfe()
-{
-    m_verband->baueStatusknoepfe(statusBar());
-    m_onlineStatus = new QLabel;
-    m_onlineStatus->setObjectName(QStringLiteral("onlinestatus"));
-    statusBar()->addPermanentWidget(m_onlineStatus);
-    connect(m_online, &OnlineSender::standGeaendert, this, &Hauptfenster::zeigeOnlineStand);
-    zeigeOnlineStand();
-}
-
-void Hauptfenster::baueWebstatus()
-{
-    m_webStatus = new QToolButton;
-    m_webStatus->setObjectName(QStringLiteral("webstatus"));
-    m_webStatus->setAutoRaise(true);
-    m_webStatus->setPopupMode(QToolButton::InstantPopup);
-    m_webStatus->hide();
-    auto *webMenue = new QMenu(m_webStatus);
-    webMenue->addAction(tr("Jetzt aktualisieren"), this, &Hauptfenster::aktualisiereWebseiten);
-    QAction *ansehen = webMenue->addAction(tr("Im Internet ansehen"), this, [this] {
-        if (const auto e = ladeExportEinstellungen(m_veranstaltung))
-            QDesktopServices::openUrl(QUrl(uploadWebadresse(e->upload, QString::fromStdString(m_veranstaltung.titel))));
-    });
-    QAction *kopieren = webMenue->addAction(tr("Link kopieren"), this, [this] {
-        if (const auto e = ladeExportEinstellungen(m_veranstaltung))
-            QApplication::clipboard()->setText(uploadWebadresse(e->upload, QString::fromStdString(m_veranstaltung.titel)));
-    });
-    webMenue->addAction(tr("Einstellungen …"), this, [this] { oeffneHtmlExport(-1); });
-    connect(webMenue, &QMenu::aboutToShow, this, [this, ansehen, kopieren] {
-        const auto e = ladeExportEinstellungen(m_veranstaltung);
-        const bool adresse =
-            e && e->hochladen && !uploadWebadresse(e->upload, QString::fromStdString(m_veranstaltung.titel)).isEmpty();
-        ansehen->setEnabled(adresse);
-        kopieren->setEnabled(adresse);
-    });
-    m_webStatus->setMenu(webMenue);
-    statusBar()->addPermanentWidget(m_webStatus);
-}
-
-void Hauptfenster::aktualisiereWebseiten()
-{
-    if (m_liveExport->andereDatei()) {
-        if (!Systemmeldung::bestaetige(this, tr("Andere Datei"),
-                                       tr("Bisher kamen die Webseiten aus einer anderen Datei:\n%1\n\nGeöffnet ist:\n%2\n\n"
-                                          "Die Seiten durch den Stand der geöffneten Datei ersetzen und künftig aus ihr "
-                                          "aktualisieren?")
-                                           .arg(QDir::toNativeSeparators(m_liveExport->bisherigeDatei()), QDir::toNativeSeparators(pfad())),
-                                       tr("Seiten ersetzen")))
-            return;
-        m_liveExport->uebernimmDatei();
-    }
-    m_liveExport->aktualisiere();
-}
-
 void Hauptfenster::baueTakte()
 {
     // Änderungen gesammelt an den Server weiterreichen.
@@ -1017,14 +907,14 @@ void Hauptfenster::baueDateimenue()
     datei->addSeparator();
     m_arbeitsAktionen << datei->addAction(tr("Ergebnisse als &Webseiten exportieren …"), this,
                                           [this] { oeffneHtmlExport(-1); });
-    m_arbeitsAktionen << datei->addAction(tr("TV-&Grafik-Export-Ordner festlegen …"), this, &Hauptfenster::legeTvExportOrdnerFest);
+    m_arbeitsAktionen << datei->addAction(tr("TV-&Grafik-Export-Ordner festlegen …"), m_ausgaben, &Ausgaben::legeTvExportOrdnerFest);
     QAction *tvAus = datei->addAction(tr("TV-Grafik-Export ausschalten"), this, [this] {
         speichereTvExportOrdner(m_veranstaltung, QString(), QString());
         statusBar()->showMessage(tr("TV-Grafik-Export ausgeschaltet. Die vorhandenen Dateien bleiben liegen."), 6000);
  });
     connect(datei, &QMenu::aboutToShow, tvAus, [this, tvAus] { tvAus->setVisible(!tvExportOrdner(m_veranstaltung).isEmpty()); });
     tvAus->setVisible(false);
-    m_arbeitsAktionen << datei->addAction(tr("E&rgebnisdaten für Grafik und Medien …"), this, &Hauptfenster::zeigeErgebnisdaten);
+    m_arbeitsAktionen << datei->addAction(tr("E&rgebnisdaten für Grafik und Medien …"), m_ausgaben, &Ausgaben::zeigeErgebnisdaten);
     baueProgrammeintraege(datei);
 }
 
@@ -1050,31 +940,6 @@ void Hauptfenster::zeigeSicherungen()
     dlg->setzeDateipruefung([this] { return m_datei->hindernis(); });
     dlg->setAttribute(Qt::WA_DeleteOnClose);
     dlg->show();
-}
-
-void Hauptfenster::legeTvExportOrdnerFest()
-{
-    if (m_veranstaltung.kennung.empty()) {
-        statusBar()->showMessage(tr("Bitte die Veranstaltung zuerst speichern."), 6000);
-        return;
-    }
-    const QString o = QFileDialog::getExistingDirectory(this, tr("Ordner für den TV-Grafik-Export"),
-                                                        tvExportOrdner(m_veranstaltung));
-    if (o.isEmpty())
-        return;
-    speichereTvExportOrdner(m_veranstaltung, o, pfad());
-    m_tvExport->ausloesen();
-    statusBar()->showMessage(tr("TV-Grafik-Export-Ordner gesetzt: %1").arg(QDir::toNativeSeparators(o)), 6000);
-}
-
-void Hauptfenster::zeigeErgebnisdaten()
-{
-    if (m_veranstaltung.kennung.empty()) {
-        statusBar()->showMessage(tr("Bitte die Veranstaltung zuerst speichern."), 6000);
-        return;
-    }
-    FeedDialog dlg(m_veranstaltung, pfad(), *m_feed, *m_feedRegie, this);
-    dlg.exec();
 }
 
 void Hauptfenster::baueProgrammeintraege(QMenu *datei)
@@ -1251,11 +1116,7 @@ void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
     m_serverTakt->stop();
     m_server.setzeVeranstaltung(m_veranstaltung);
     ladeAnzeigebilderNeu();
-    m_online->setzeZugang(ladeOnlineZugang(m_veranstaltung));
-    for (FeedAusgabe *f : {m_feed, m_feedRegie}) {
-        f->setzeDatei(pfad());
-        f->neueVeranstaltung(m_nurAnsicht);
-    }
+    m_ausgaben->neueVeranstaltung();
     if (auto *sicherung = findChild<Sicherungsdienst *>()) // R13: Grundlage der Ereigniserkennung
         sicherung->neuerStand();
     // R4: Digi-Zustand der Veranstaltung laden (Neustart/Wechsel) und nach
@@ -1830,21 +1691,6 @@ void Hauptfenster::zeigeSeite(Seitenart art, int turnier)
     m_leiste->waehle(art, turnier);
 }
 
-// Logo und Sponsoren der Zeitplan-Displays; Unlesbares bleibt weg.
-// Statuszeile: nur, wenn die Übertragung eingeschaltet ist. Fehler halten nichts an.
-void Hauptfenster::zeigeOnlineStand()
-{
-    using Stand = OnlineSender::Stand;
-    const Stand s = m_online->stand();
-    m_onlineStatus->setVisible(s != Stand::Aus && !m_nurAnsicht);
-    setzeTextrolle(m_onlineStatus, s == Stand::Fehler ? Farbrolle::Fehler : Farbrolle::Keine, s == Stand::Fehler);
-    m_onlineStatus->setText(s == Stand::Fehler        ? tr("Online-Tool: Fehler!")
-                            : s == Stand::Aktuell     ? tr("Online-Tool: %1").arg(m_online->zuletzt().toString(QStringLiteral("HH:mm")))
-                            : s == Stand::Uebertraegt ? tr("Online-Tool: überträgt")
-                                                      : tr("Online-Tool: wartet"));
-    m_onlineStatus->setToolTip(m_online->text());
-}
-
 void Hauptfenster::ladeAnzeigebilderNeu()
 {
     const Anzeigebilder b = ladeAnzeigebilder(m_veranstaltung);
@@ -2028,45 +1874,10 @@ void Hauptfenster::zeigeArbeitsbereich()
     schalteNebenAktionen();
 }
 
-// Daueranzeige: Was ist im Netz? Ein gescheitertes Hochladen bleibt sichtbar,
-// bis es geklappt hat.
-void Hauptfenster::zeigeWebStand()
-{
-    if (!m_webStatus)
-        return;
-    const auto e = zeigtAuswahl() || m_nurAnsicht ? std::nullopt : ladeExportEinstellungen(m_veranstaltung);
-    const Exportstand stand = letzterExport(m_veranstaltung);
-    if (!e || !(e->live || e->hochladen) || (!e->live && stand.text.isEmpty())) {
-        m_webStatus->hide();
-        return;
-    }
-    const QDateTime &wann = e->hochladen ? stand.imNetz : stand.zuletztOk;
-    const QString zeit = !wann.isValid() ? QString()
-                         : wann.date() == QDate::currentDate() ? QLocale().toString(wann.time(), QLocale::ShortFormat)
-                                                               : QLocale().toString(wann, QLocale::ShortFormat);
-    const bool fehler = !stand.ok && !m_liveExport->laeuft();
-    QString text;
-    const bool angehalten = e->live && m_liveExport->andereDatei();
-    if (m_liveExport->laeuft())
-        text = tr("Webseiten: werden aktualisiert …");
-    else if (angehalten)
-        text = tr("Webseiten: angehalten (andere Datei)");
-    else if (fehler)
-        text = !e->hochladen ? tr("Webseiten: nicht aktualisiert!")
-               : zeit.isEmpty() ? tr("Webseiten: nicht im Netz!")
-                                : tr("Webseiten: im Netz noch Stand %1!").arg(zeit);
-    else if (zeit.isEmpty())
-        text = e->hochladen ? tr("Webseiten: noch nicht im Netz") : tr("Webseiten: noch kein Export");
-    else
-        text = e->hochladen ? tr("Im Netz: Stand %1").arg(zeit) : tr("Webseiten: Stand %1").arg(zeit);
-    m_webStatus->setText(text);
-    m_webStatus->setToolTip(angehalten ? tr("Bisher kamen die Webseiten aus %1. Aus dieser Datei gehen sie erst nach „Jetzt "
-                                            "aktualisieren“ ins Netz.")
-                                             .arg(QDir::toNativeSeparators(m_liveExport->bisherigeDatei()))
-                                       : stand.text);
-    setzeTextrolle(m_webStatus, fehler ? Farbrolle::Fehler : Farbrolle::Keine, fehler);
-    m_webStatus->show();
-}
+void Hauptfenster::zeigeOnlineStand() { m_ausgaben->zeigeOnlineStand(); }
+void Hauptfenster::oeffneHtmlExport(int turnier) { m_ausgaben->oeffneHtmlExport(turnier); }
+LiveExport *Hauptfenster::liveExport() const { return m_ausgaben->liveExport(); }
+OnlineSender *Hauptfenster::onlineSender() const { return m_ausgaben->online(); }
 
 QString Hauptfenster::pfad() const { return m_datei->pfad(); }
 bool Hauptfenster::geaendert() const { return m_datei->geaendert(); }
@@ -2079,29 +1890,8 @@ void Hauptfenster::setzeSperrfrage(std::function<bool(const QString &, const QSt
 
 bool Hauptfenster::verlasseVeranstaltung()
 {
-    // Webseiten zu Ende bringen, solange die Veranstaltung noch geladen ist.
-    while (!m_nurAnsicht && m_liveExport->schliesseAb(this)) {
-        QMessageBox box(QMessageBox::Warning, tr("Webseiten nicht aktuell"),
-                        tr("Das letzte Hochladen ist gescheitert; im Netz steht noch der alte Stand. Von selbst holt das Programm "
-                           "das erst nach, wenn diese Veranstaltung wieder geöffnet ist und sich etwas ändert."),
-                        QMessageBox::NoButton, this);
-        QPushButton *nochmal = box.addButton(tr("Erneut versuchen"), QMessageBox::AcceptRole);
-        QPushButton *schliessen = box.addButton(tr("Trotzdem schließen"), QMessageBox::DestructiveRole);
-        QPushButton *abbrechen = box.addButton(tr("Abbrechen"), QMessageBox::RejectRole);
-        box.setDefaultButton(nochmal);
-        box.setEscapeButton(abbrechen);
-        Systemmeldung::zeige(box, tr("Webseiten nicht aktuell"));
-        if (box.clickedButton() == schliessen)
-            break;
-        if (box.clickedButton() != nochmal) {
-            m_liveExport->aenderung(); // bleibt geöffnet: bald wieder versuchen
-            return false;
-        }
-        m_liveExport->aktualisiere();
-    }
-    m_tvExport->schliesseAb();
-    m_feed->schliesseAb();
-    m_feedRegie->schliesseAb();
+    if (!m_ausgaben->schliesseAb())
+        return false;
     m_bereichssperre.gibAb();
     if (m_nurAnsicht) { // Arbeitsplatz: nichts zu speichern, Verbindung trennen
         if (m_netz)
@@ -2346,12 +2136,7 @@ bool Hauptfenster::speichernUnter()
         return false;
     }
     // Anstehendes gehört noch der bisherigen Veranstaltung; die Kopie schreibt nicht mehr in deren Ordner.
-    bool warFeed = false;
-    for (FeedAusgabe *f : {m_feed, m_feedRegie}) {
-        f->schliesseAb();
-        const FeedEinstellung e = ladeFeedEinstellung(m_veranstaltung, f == m_feed ? FeedZugang::Oeffentlich : FeedZugang::Regie);
-        warFeed |= e.an || e.senden;
-    }
+    const bool warFeed = m_ausgaben->schliesseFeedsAb();
     m_datei->zieheUm(pfad, std::move(sperre));
     // Mehrplatz: „Speichern unter“ ist eine neue Veranstaltung mit neuer Kennung
     // (Konzept mehrplatz.md 3.3); eine Kopie im Dateisystem behält sie.
@@ -2362,7 +2147,7 @@ bool Hauptfenster::speichernUnter()
         m_assistent->veranstaltungUmgezogen();
     const bool warLive = uebernimmExportEinstellungen(alteKennung, m_veranstaltung.kennung);
     const bool ok = speichern();
-    zeigeWebStand();
+    m_ausgaben->zeigeWebStand();
     QStringList hinweise;
     if (warLive)
         hinweise << tr("Gespeichert. Die Webseiten werden aus dieser Kopie nicht automatisch aktualisiert; "
@@ -2377,20 +2162,6 @@ bool Hauptfenster::speichernUnter()
 // ---------------------------------------------------------------------------
 // Druck
 // ---------------------------------------------------------------------------
-
-void Hauptfenster::oeffneHtmlExport(int turnier)
-{
-    // Kein gleichzeitiges Schreiben in denselben Ordner: weitere Auslöser bis zum
-    // Schließen des Dialogs vormerken, laufenden Export (ggf. Hochladen) bedienbar abwarten.
-    m_liveExport->pausiere(true);
-    m_liveExport->warteBedienbar(this);
-    zeigeHtmlExport(m_veranstaltung, turnier, QApplication::activeWindow() ? QApplication::activeWindow() : this);
-    if (const auto e = ladeExportEinstellungen(m_veranstaltung); !e || !e->live)
-        m_liveExport->verwirf();
-    m_liveExport->pausiere(false);
-    m_liveExport->aktualisiere(true); // eben eingeschaltet oder Einstellungen geändert
-    zeigeWebStand();
-}
 
 bool Hauptfenster::nimmFehlendesPaarAuf(int turnierId, int ri, int nr, const QString &wer)
 {

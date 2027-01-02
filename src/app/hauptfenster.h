@@ -60,6 +60,7 @@ class PersonalplanSeite;
 class Pruefungsfenster;
 enum class Sicherungsanlass;
 struct Sicherungsergebnis;
+class Ausgaben;
 class Seitenleiste;
 struct Veranstaltungsbefund;
 struct Teamaenderung;
@@ -71,8 +72,6 @@ class AssistentAnbindung;
 class DiagnoseAnbindung;
 class Netzbetrieb;
 class LiveExport;
-class TvLiveExport;
-class FeedAusgabe;
 class OnlineSender;
 class Druckwege;
 class Veranstaltungsdatei;
@@ -204,8 +203,8 @@ public:
     VideoSteuerung *oeffneVideo(int turnier = -1);
     // Export-Dialoge (exportdialoge.h); turnier -1 = gewähltes bzw. ganze Veranstaltung.
     void oeffneHtmlExport(int turnier = -1);
-    LiveExport *liveExport() const { return m_liveExport; }
-    OnlineSender *onlineSender() const { return m_online; }
+    LiveExport *liveExport() const;
+    OnlineSender *onlineSender() const;
     void oeffneEsvDatei(int turnier, bool ausfall);
     QTreeWidget *turnierNavigation() const;
 
@@ -382,13 +381,6 @@ private:
     QPointer<CheckinFenster> m_checkin;
     std::optional<QString> m_checkinTag; // zuletzt selbst eingestellt, nur eingebettet
     QDate m_heute;
-    OnlineSender *m_online = nullptr;   // Zeitplan ans Online-Tool
-    QLabel *m_onlineStatus = nullptr;
-    QToolButton *m_webStatus = nullptr; // Stand der Webseiten im Netz, mit Menü
-    void zeigeWebStand();
-    LiveExport *m_liveExport = nullptr; // automatischer Webseiten-Export nach jeder Runde
-    TvLiveExport *m_tvExport = nullptr; // Dateien für die Fernsehgrafik, ebenso
-    FeedAusgabe *m_feed = nullptr, *m_feedRegie = nullptr; // Ergebnisdaten, öffentlich und vorab für die Regie
     bool m_wirdGeladen = false; // standGeaendert kommt vom Öffnen, nicht von einer Änderung
     QPointer<VideoSteuerung> m_video;
     QAction *m_videoAktion = nullptr;
@@ -417,6 +409,7 @@ private:
 
     Verbandsaktionen *m_verband = nullptr;
     Druckwege *m_druck = nullptr;
+    Ausgaben *m_ausgaben = nullptr;
     Veranstaltungsdatei *m_datei = nullptr;
     Fensterzugang fensterzugang(); // für die herausgelösten Teile
 
@@ -432,7 +425,6 @@ private:
     void digiPaarFehlt(int id, int ri, int wr, int nr);
     void verbindeKontext();
     void verbindeDruckUndCheckin();
-    void baueAusgaben(); // Webseiten, Fernsehgrafik, Ergebnisdaten, Online-Tool
     void verbindeAblaufaktionen();
     bool sichereJetzt(Sicherungsanlass anlass, QString *fehler);
     QString veroeffentlicheSofort();
@@ -448,14 +440,9 @@ private:
     void baueStatusanzeigen();
     void baueSicherungsstatus();
     void zeigeSicherung(QLabel *status, const Sicherungsergebnis &r, Sicherungsanlass a);
-    void baueStatusknoepfe();
-    void baueWebstatus();
-    void aktualisiereWebseiten();
     void baueTakte();
     void baueDateimenue();
     void zeigeSicherungen();
-    void legeTvExportOrdnerFest();
-    void zeigeErgebnisdaten();
     void baueProgrammeintraege(QMenu *datei);
     void baueTurniermenue();
     void setzeChairKennwort();
