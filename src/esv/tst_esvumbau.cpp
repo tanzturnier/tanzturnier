@@ -1,6 +1,7 @@
 // Hält fest, was die Übernahme aus der ESV meldet und anlegt: ganze Listen in ihrer Reihenfolge, damit sich die
 // großen Funktionen in esvimport.cpp umbauen lassen, ohne dass sich etwas verschiebt.
 #include "daten/regelwerkdatei.h"
+#include "esv/esv.h"
 #include "esv/esvimport.h"
 #include "kern/regelfassung.h"
 #include "kern/stammdaten.h"
@@ -401,6 +402,102 @@ private slots:
             "10: Herr P1 / Dame P1 Nr. 21 Status 0 Anwesenheit 0 ESV 1/0",
             "10: Herr P2 / Dame P2 Nr. 22 Status 0 Anwesenheit 0 ESV 1/0",
             "10: Herr P3 / Dame P3 Nr. 23 Status 0 Anwesenheit 0 ESV 1/0"}));
+    }
+
+    // Ergebnisdatei mit Vorrunde, Disqualifikation, Endrunde mit Gleichstand und den üblichen Lücken: jeder Befund, jedes Feld.
+    void ergebnisdatei()
+    {
+        Veranstaltung v = veranstaltungAusEsv(zweiTurniere());
+        Turnier &t = v.turniere[0];
+        t.taenze = {"Samba", "Rumba"};
+        t.wertungsrichterIds = {1, 2, 7};
+        t.rollen.turnierleiterId = 9;
+        t.ablauf.beginn = "2027-03-06 18:00";
+        t.ablauf.ende = "gestern";
+        t.ablauf.vorkommnisse = "Stromausfall";
+        t.ablauf.vermerke = {{"", "Schnitt", "Sechs weiter"}, {"", "Testmodus", "nicht melden"}};
+        Runde vr;
+        vr.art = Rundenart::Vorrunde;
+        for (const Meldung &m : t.meldungen)
+            if (m.startnummer < 28) // 28 stand in keiner Runde
+                vr.startnummern.push_back(m.startnummer);
+        for (Meldung &m : t.meldungen)
+            m.anwesenheit = Anwesenheit::Anwesend;
+        t.meldungen[6].anwesenheit = Anwesenheit::Offen;
+        vr.wertungen.assign(2, std::vector<std::vector<int>>(7, {1, 1, 0}));
+        vr.wertungen[1][6] = {0, 0, 0};
+        vr.erfassteZettel = t.wertungsrichterIds;
+        vr.ausfaelle.push_back({26, 1, Ausfallart::Disqualifikation, false, "Regelverstoß", {}, false});
+        Runde er;
+        er.startnummern = {21, 22, 23, 24, 25};
+        er.wertungen = {{{1, 1, 2}, {2, 2, 1}, {3, 4, 5}, {4, 5, 3}, {5, 3, 4}}, {{2, 2, 1}, {1, 1, 2}, {3, 4, 5}, {4, 5, 3}, {5, 3, 4}}};
+        er.erfassteZettel = t.wertungsrichterIds;
+        t.runden = {vr, er};
+        v.starter[0].startbuch = {{"Latein", "Quatsch", "Liga"}};
+        v.starter[1].partnerin.dtvId.clear();
+        v.starter[2].paarId = "rls-3";
+        v.starter[2].verein.nation.clear();
+        esv::Optionen o;
+        o.endergebnis = true;
+        const esv::Ergebnisdatei d = esv::erzeugeErgebnis(v, 0, o);
+        QStringList befunde;
+        for (const esv::Befund &b : d.befunde)
+            befunde << (b.schwere == esv::Schwere::Fehler ? QStringLiteral("Fehler: ") : QStringLiteral("Hinweis: ")) + b.text;
+        GLEICH(befunde, (QStringList{
+            "Fehler: Wertungsrichter 7 nicht in der Liste der Wertungsrichter.",
+            "Fehler: Beisitzer fehlt (mindestens einer nötig).",
+            "Fehler: Turnierleiter: Eintrag 9 nicht in der Liste der Offiziellen.",
+            "Fehler: Endzeit „gestern“ ist kein ISO-8601-Zeitpunkt.",
+            "Hinweis: Runde 1: Kreuzvorgabe fehlt, übertragen als null.",
+            "Hinweis: Zuschauerzahl nicht erfasst, übertragen als null.",
+            "Hinweis: Startnummer 21 (Herr P1 / Dame P1): Startgruppe laut Startbuch „Quatsch“ ist kein ESV-Schlüssel, übertragen wird die des Turniers.",
+            "Hinweis: Startnummer 21 (Herr P1 / Dame P1): Startklasse laut Startbuch „Liga“ ist kein ESV-Schlüssel, übertragen wird die des Turniers.",
+            "Hinweis: Startnummer 21 (Herr P1 / Dame P1): Startgruppe „Hauptgruppe“ hat keinen ESV-Schlüssel, übertragen wird keine.",
+            "Fehler: Startnummer 22 (Herr P2 / Dame P2): DTV-ID von Dame P2 fehlt (Pflicht bei DTV-Paaren).",
+            "Hinweis: Startnummer 22 (Herr P2 / Dame P2): Startgruppe „Hauptgruppe“ hat keinen ESV-Schlüssel, übertragen wird keine.",
+            "Fehler: Startnummer 23 (Herr P3 / Dame P3): Starter-ID der ESV (Paar-ID) fehlt oder ist keine Zahl (Pflicht bei DTV-Paaren).",
+            "Fehler: Startnummer 23 (Herr P3 / Dame P3): Staat (3-Buchstaben-Code, z. B. GER) fehlt.",
+            "Hinweis: Startnummer 23 (Herr P3 / Dame P3): Startgruppe „Hauptgruppe“ hat keinen ESV-Schlüssel, übertragen wird keine.",
+            "Hinweis: Startnummer 24 (Herr P4 / Dame P4): Startgruppe „Hauptgruppe“ hat keinen ESV-Schlüssel, übertragen wird keine.",
+            "Hinweis: Startnummer 25 (Herr P5 / Dame P5): Startgruppe „Hauptgruppe“ hat keinen ESV-Schlüssel, übertragen wird keine.",
+            "Hinweis: Startnummer 27 (Herr P7 / Dame P7): Startgruppe „Hauptgruppe“ hat keinen ESV-Schlüssel, übertragen wird keine.",
+            "Hinweis: Startnummer 26 (Herr P6 / Dame P6): Startgruppe „Hauptgruppe“ hat keinen ESV-Schlüssel, übertragen wird keine.",
+            "Fehler: Startnummer 26 (Herr P6 / Dame P6): disqualifiziert, ohne Platz – die ESV verlangt einen Platz, die Regel dafür ist nicht dokumentiert. Übertragen mit Platz 7 (Position am Ende der Runde, kann mit dem Platz anderer Paare zusammenfallen) und vd = 3; vor dem Upload klären.",
+            "Hinweis: Startnummer 28 (Herr P8 / Dame P8): anwesend, stand aber in keiner Runde; übertragen als „fehlt entschuldigt“. Stimmt das nicht, bitte die Anwesenheit ändern.",
+            "Hinweis: Startnummer 28 (Herr P8 / Dame P8): Startgruppe „Hauptgruppe“ hat keinen ESV-Schlüssel, übertragen wird keine.",
+            "Hinweis: Punkte, Platzierungen und Aufstieg nicht berechnet (rechnet die ESV): punkte, platzierungenGesamt, punkteGesamt = null; aufstieg = 0 (2 nur bei erfasstem Aufstieg durch Beschluss, TSO F I 7.2.4); laufzettel = false."}));
+        QStringList felder;
+        const QJsonObject wurzel = d.dokument.object();
+        for (auto it = wurzel.begin(); it != wurzel.end(); ++it) {
+            const QJsonArray teile = it->isArray() ? it->toArray() : QJsonArray{*it};
+            for (const QJsonValue &x : teile)
+                felder << it.key() + QStringLiteral(": ") + QString::fromUtf8(QJsonDocument(QJsonArray{x}).toJson(QJsonDocument::Compact));
+        }
+        GLEICH(felder, (QStringList{
+            "ablauf: [{\"kreuzvorgabe\":null,\"platz\":null,\"runde\":1,\"startreihenfolge\":null,\"typ\":\"K\"}]",
+            "ablauf: [{\"kreuzvorgabe\":null,\"platz\":null,\"runde\":\"F\",\"startreihenfolge\":null,\"typ\":\"P\"}]",
+            "beginn: [\"2027-03-06T18:00:00\"]",
+            "ende: [null]",
+            "endergebnis: [true]",
+            "endrundentabellen: [[[[{\"anzahl\":2,\"summe\":null},null,null,null,null],[{\"anzahl\":1,\"summe\":null},{\"anzahl\":3,\"summe\":null},null,null,null],[{\"anzahl\":0,\"summe\":null},{\"anzahl\":0,\"summe\":null},{\"anzahl\":1,\"summe\":null},{\"anzahl\":2,\"summe\":7},{\"anzahl\":3,\"summe\":12}],[{\"anzahl\":0,\"summe\":null},{\"anzahl\":0,\"summe\":null},{\"anzahl\":1,\"summe\":null},{\"anzahl\":2,\"summe\":7},{\"anzahl\":3,\"summe\":12}],[{\"anzahl\":0,\"summe\":null},{\"anzahl\":0,\"summe\":null},{\"anzahl\":1,\"summe\":null},{\"anzahl\":2,\"summe\":7},{\"anzahl\":3,\"summe\":12}]],[[{\"anzahl\":1,\"summe\":null},{\"anzahl\":3,\"summe\":null},null,null,null],[{\"anzahl\":2,\"summe\":null},null,null,null,null],[{\"anzahl\":0,\"summe\":null},{\"anzahl\":0,\"summe\":null},{\"anzahl\":1,\"summe\":null},{\"anzahl\":2,\"summe\":7},{\"anzahl\":3,\"summe\":12}],[{\"anzahl\":0,\"summe\":null},{\"anzahl\":0,\"summe\":null},{\"anzahl\":1,\"summe\":null},{\"anzahl\":2,\"summe\":7},{\"anzahl\":3,\"summe\":12}],[{\"anzahl\":0,\"summe\":null},{\"anzahl\":0,\"summe\":null},{\"anzahl\":1,\"summe\":null},{\"anzahl\":2,\"summe\":7},{\"anzahl\":3,\"summe\":12}]]]]",
+            "kombiniertMit: [null]",
+            "skatingtabellen: [{\"regel10\":[[[{\"anzahl\":1,\"summe\":1},null,null,null,null],null],[[{\"anzahl\":1,\"summe\":1},null,null,null,null],null],[[null,null,{\"anzahl\":0,\"summe\":0},null,null],null],[[null,null,{\"anzahl\":0,\"summe\":0},null,null],null],[[null,null,{\"anzahl\":0,\"summe\":0},null,null],null]],\"regel11\":[[[{\"anzahl\":3,\"summe\":null},{\"anzahl\":6,\"summe\":9},{\"anzahl\":6,\"summe\":9},{\"anzahl\":6,\"summe\":9},{\"anzahl\":6,\"summe\":9}],null],[[{\"anzahl\":3,\"summe\":null},{\"anzahl\":6,\"summe\":9},{\"anzahl\":6,\"summe\":9},{\"anzahl\":6,\"summe\":9},{\"anzahl\":6,\"summe\":9}],null],[[null,null,{\"anzahl\":2,\"summe\":null},{\"anzahl\":4,\"summe\":14},{\"anzahl\":6,\"summe\":24}],null],[[null,null,{\"anzahl\":2,\"summe\":null},{\"anzahl\":4,\"summe\":14},{\"anzahl\":6,\"summe\":24}],null],[[null,null,{\"anzahl\":2,\"summe\":null},{\"anzahl\":4,\"summe\":14},{\"anzahl\":6,\"summe\":24}],null]]}]",
+            "starter: [{\"ergebnis\":{\"aufstieg\":0,\"laufzettel\":false,\"platzGesamtBis\":2,\"platzGesamtVon\":1,\"platzTurnierBis\":null,\"platzTurnierVon\":null,\"platzierungenGesamt\":null,\"punkte\":null,\"punkteGesamt\":null,\"vd\":0},\"id\":1,\"meldungsTyp\":1,\"personen\":[{\"id\":\"DE1m\",\"nachname\":\"P1\",\"vorname\":\"Herr\",\"wdsfMin\":null},{\"id\":\"DE1w\",\"nachname\":\"P1\",\"vorname\":\"Dame\",\"wdsfMin\":null}],\"staat\":\"GER\",\"startNr\":21,\"startgruppe\":null,\"startklasse\":\"S\",\"status\":1,\"sterne\":null,\"stichrundenwertung\":null,\"wertung\":[[[1,1,2],[1,1,2],[0,0,0],4],[[1,1,2,1,1],[2,2,1,2,3]]],\"wettbewerbsart\":null}]",
+            "starter: [{\"ergebnis\":{\"aufstieg\":0,\"laufzettel\":false,\"platzGesamtBis\":2,\"platzGesamtVon\":1,\"platzTurnierBis\":null,\"platzTurnierVon\":null,\"platzierungenGesamt\":null,\"punkte\":null,\"punkteGesamt\":null,\"vd\":0},\"id\":2,\"meldungsTyp\":1,\"personen\":[{\"id\":\"DE2m\",\"nachname\":\"P2\",\"vorname\":\"Herr\",\"wdsfMin\":null},{\"id\":null,\"nachname\":\"P2\",\"vorname\":\"Dame\",\"wdsfMin\":null}],\"staat\":\"GER\",\"startNr\":22,\"startgruppe\":null,\"startklasse\":\"S\",\"status\":1,\"sterne\":null,\"stichrundenwertung\":null,\"wertung\":[[[1,1,2],[1,1,2],[0,0,0],4],[[2,2,1,2,2],[1,1,2,1,3]]],\"wettbewerbsart\":null}]",
+            "starter: [{\"ergebnis\":{\"aufstieg\":0,\"laufzettel\":false,\"platzGesamtBis\":5,\"platzGesamtVon\":3,\"platzTurnierBis\":null,\"platzTurnierVon\":null,\"platzierungenGesamt\":null,\"punkte\":null,\"punkteGesamt\":null,\"vd\":0},\"id\":null,\"meldungsTyp\":1,\"personen\":[{\"id\":\"DE3m\",\"nachname\":\"P3\",\"vorname\":\"Herr\",\"wdsfMin\":null},{\"id\":\"DE3w\",\"nachname\":\"P3\",\"vorname\":\"Dame\",\"wdsfMin\":null}],\"staat\":\"\",\"startNr\":23,\"startgruppe\":null,\"startklasse\":\"S\",\"status\":1,\"sterne\":null,\"stichrundenwertung\":null,\"wertung\":[[[1,1,2],[1,1,2],[0,0,0],4],[[3,4,5,4,4],[3,4,5,4,8]]],\"wettbewerbsart\":null}]",
+            "starter: [{\"ergebnis\":{\"aufstieg\":0,\"laufzettel\":false,\"platzGesamtBis\":5,\"platzGesamtVon\":3,\"platzTurnierBis\":null,\"platzTurnierVon\":null,\"platzierungenGesamt\":null,\"punkte\":null,\"punkteGesamt\":null,\"vd\":0},\"id\":4,\"meldungsTyp\":1,\"personen\":[{\"id\":\"DE4m\",\"nachname\":\"P4\",\"vorname\":\"Herr\",\"wdsfMin\":null},{\"id\":\"DE4w\",\"nachname\":\"P4\",\"vorname\":\"Dame\",\"wdsfMin\":null}],\"staat\":\"GER\",\"startNr\":24,\"startgruppe\":null,\"startklasse\":\"S\",\"status\":1,\"sterne\":null,\"stichrundenwertung\":null,\"wertung\":[[[1,1,2],[1,1,2],[0,0,0],4],[[4,5,3,4,4],[4,5,3,4,8]]],\"wettbewerbsart\":null}]",
+            "starter: [{\"ergebnis\":{\"aufstieg\":0,\"laufzettel\":false,\"platzGesamtBis\":5,\"platzGesamtVon\":3,\"platzTurnierBis\":null,\"platzTurnierVon\":null,\"platzierungenGesamt\":null,\"punkte\":null,\"punkteGesamt\":null,\"vd\":0},\"id\":5,\"meldungsTyp\":1,\"personen\":[{\"id\":\"DE5m\",\"nachname\":\"P5\",\"vorname\":\"Herr\",\"wdsfMin\":null},{\"id\":\"DE5w\",\"nachname\":\"P5\",\"vorname\":\"Dame\",\"wdsfMin\":null}],\"staat\":\"GER\",\"startNr\":25,\"startgruppe\":null,\"startklasse\":\"S\",\"status\":1,\"sterne\":null,\"stichrundenwertung\":null,\"wertung\":[[[1,1,2],[1,1,2],[0,0,0],4],[[5,3,4,4,4],[5,3,4,4,8]]],\"wettbewerbsart\":null}]",
+            "starter: [{\"ergebnis\":{\"aufstieg\":0,\"laufzettel\":false,\"platzGesamtBis\":6,\"platzGesamtVon\":6,\"platzTurnierBis\":null,\"platzTurnierVon\":null,\"platzierungenGesamt\":null,\"punkte\":null,\"punkteGesamt\":null,\"vd\":0},\"id\":7,\"meldungsTyp\":1,\"personen\":[{\"id\":\"DE7m\",\"nachname\":\"P7\",\"vorname\":\"Herr\",\"wdsfMin\":null},{\"id\":\"DE7w\",\"nachname\":\"P7\",\"vorname\":\"Dame\",\"wdsfMin\":null}],\"staat\":\"GER\",\"startNr\":27,\"startgruppe\":null,\"startklasse\":\"S\",\"status\":1,\"sterne\":null,\"stichrundenwertung\":null,\"wertung\":[[[1,0,1],[1,0,1],[0,0,0],2]],\"wettbewerbsart\":null}]",
+            "starter: [{\"ergebnis\":{\"aufstieg\":0,\"laufzettel\":false,\"platzGesamtBis\":7,\"platzGesamtVon\":7,\"platzTurnierBis\":null,\"platzTurnierVon\":null,\"platzierungenGesamt\":null,\"punkte\":null,\"punkteGesamt\":null,\"vd\":3},\"id\":6,\"meldungsTyp\":1,\"personen\":[{\"id\":\"DE6m\",\"nachname\":\"P6\",\"vorname\":\"Herr\",\"wdsfMin\":null},{\"id\":\"DE6w\",\"nachname\":\"P6\",\"vorname\":\"Dame\",\"wdsfMin\":null}],\"staat\":\"GER\",\"startNr\":26,\"startgruppe\":null,\"startklasse\":\"S\",\"status\":1,\"sterne\":null,\"stichrundenwertung\":null,\"wertung\":[[[1,null,1],[1,null,1],[0,null,0],2]],\"wettbewerbsart\":null}]",
+            "starter: [{\"ergebnis\":null,\"id\":8,\"meldungsTyp\":1,\"personen\":[{\"id\":\"DE8m\",\"nachname\":\"P8\",\"vorname\":\"Herr\",\"wdsfMin\":null},{\"id\":\"DE8w\",\"nachname\":\"P8\",\"vorname\":\"Dame\",\"wdsfMin\":null}],\"staat\":\"GER\",\"startNr\":28,\"startgruppe\":null,\"startklasse\":\"S\",\"status\":2,\"sterne\":null,\"stichrundenwertung\":null,\"wertung\":null,\"wettbewerbsart\":null}]",
+            "stichrunden: [null]",
+            "stichrundentabellen: [null]",
+            "taenze: [\"SB\"]",
+            "taenze: [\"RB\"]",
+            "vorkommnisse: [\"Stromausfall\\nVorrunde: Nr. 26 disqualifiziert. Begründung: Regelverstoß\\nSechs weiter\"]",
+            "wr: [{\"club\":{\"ltv\":\"TBW\",\"name\":\"Club\"},\"id\":\"W1\",\"kuerzel\":\"A\",\"nachname\":\"Eins\",\"staat\":\"GER\",\"vorname\":\"Vor\"}]",
+            "wr: [{\"club\":{\"ltv\":\"TBW\",\"name\":\"Club\"},\"id\":\"W2\",\"kuerzel\":\"B\",\"nachname\":\"Zwei\",\"staat\":\"GER\",\"vorname\":\"Vor\"}]",
+            "zuschauer: [null]"}));
     }
 
     void abgleichenAbgelehnt()
