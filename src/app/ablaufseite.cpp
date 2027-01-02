@@ -6002,14 +6002,16 @@ void AblaufSeite::fuelleAjsStand()
     setzeHauptaktion(m_ajsErfassen, !allesDa);
 }
 
+Zettelpruefung AblaufSeite::zettelpruefung(const Turnier &t, const Runde &r) const
+{
+    return {t, r, m_zettelLeiste->gewaehlteId(), m_papier};
+}
+
 int AblaufSeite::papierfrage() const
 {
     const Turnier *t = turnier();
     const Runde *r = runde();
-    if (!t || !r || m_nurAnsicht || t->ablauf.schritt != Ablaufschritt::Wertung || istAjsRunde(*r) || erfassungsart(*r) != Erfassungsart::Kreuze
-        || (r->eingabeart == Eingabeart::Kreuzsumme && r->maske == Eingabemaske::Zettel)) // Summe je Paar: keine Folge von Zeilen
-        return 0;
-    return m_papier.frage(*t, *r);
+    return t && r && !m_nurAnsicht ? zettelpruefung(*t, *r).papierfrage() : 0;
 }
 
 void AblaufSeite::meldePapierfrage()
@@ -6103,53 +6105,11 @@ void AblaufSeite::beantworte(int startnummer, std::optional<bool> steht)
     }
 }
 
-// Zettel mit und ohne dieselbe Nummer auf einem Stapel: Nur bis zum letzten Feld getippt zeigt sich, ob die Zeilen stimmen.
-QString AblaufSeite::zettelEndeOffen() const
-{
-    const Turnier *t = turnier();
-    const Runde *r = runde();
-    if (!t || !r || erfassungsart(*r) != Erfassungsart::Kreuze || zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId()))
-        return {};
-    QStringList l;
-    for (int nr : Zettelausdrucke::hier().verschieden(*t, *r))
-        l << QString::number(nr);
-    const int z = m_zettel->letzteZeile();
-    const auto &ids = effektiveWertungsrichter(*t, *r);
-    const auto w = static_cast<std::size_t>(std::find(ids.begin(), ids.end(), m_zettelLeiste->gewaehlteId()) - ids.begin());
-    if (l.isEmpty() || z < 0 || w >= ids.size() || r->wertungen.empty())
-        return {};
-    const bool kreuz = r->wertungen.back()[static_cast<std::size_t>(z)][w] != 0;
-    if (m_bisEnde || kreuz) { // ein Kreuz im letzten Feld: so weit ist getippt, auch vor einer neuen Antwort
-        // Hat das Papier eine Zeile mehr als die Maske, endet es nach dem letzten Kreuz oder mit einem vollen Blatt auch im
-        // letzten Feld. Die Tasten sind dieselben wie beim kürzeren Zettel: nachsehen lassen.
-        if (!(kreuz || m_zettel->blattVoll()) || !Zettelausdrucke::hier().zeileFehlt(*t, *r, m_papier))
-            return {};
-        return tr("steht Nr. %1 auf dem Papier in der zuletzt getippten Zeile? Es gibt Zettel mit und ohne Nr. %2 (F8 fragt neu)")
-            .arg(r->startnummern[static_cast<std::size_t>(z)])
-            .arg(l.join(QStringLiteral(", ")));
-    }
-    return tr("nicht bis zum letzten Feld getippt, es gibt Zettel mit und ohne Nr. %1 (F8 fragt neu)").arg(l.join(QStringLiteral(", ")));
-}
-
 bool AblaufSeite::zettelVeraltet(int tanz) const
 {
     const Turnier *t = turnier();
     const Runde *r = runde();
-    if (!t || !r || erfassungsart(*r) != Erfassungsart::Kreuze || zettelErfasst(*t, *r, m_zettelLeiste->gewaehlteId()))
-        return false;
-    const auto &ids = effektiveWertungsrichter(*t, *r);
-    const int id = m_zettelLeiste->gewaehlteId();
-    const auto w = static_cast<size_t>(std::find(ids.begin(), ids.end(), id) - ids.begin());
-    for (int d = 0; d < static_cast<int>(std::min(effektiveTaenze(*t, *r).size(), r->wertungen.size())); ++d) {
-        if (tanz >= 0 && d != tanz)
-            continue;
-        const auto &zeilen = r->wertungen[static_cast<size_t>(d)];
-        const bool belegt = std::any_of(zeilen.begin(), zeilen.end(), [w](const auto &z) { return w < z.size() && z[w] != 0; })
-                            && tanzzettelzustand(*t, *r, id, d) == Zettelzustand::Offen; // in der Tanzmaske übernommen
-        if (m_papier.veraltet(*t, *r, id, d, belegt))
-            return true;
-    }
-    return false;
+    return t && r && zettelpruefung(*t, *r).veraltet(tanz);
 }
 
 void AblaufSeite::zeigePapierwahl()
@@ -6391,31 +6351,8 @@ void AblaufSeite::zeigeSummenstand()
 {
     const Turnier *t = turnier();
     const Runde *r = runde();
-    if (!t || !r)
-        return;
-    int summe = 0;
-    for (int n : r->kreuzsummen)
-        summe += std::max(0, n);
-    const int wr = static_cast<int>(effektiveWertungsrichter(*t, *r).size()), taenze = static_cast<int>(effektiveTaenze(*t, *r).size());
-    const int soll = wr * taenze * r->zuQualifizieren;
-    const bool falsch = summenWeichenAb();
-    QStringList ausfall; // Kreuze ab dem Ausfall zählen nicht (F I 6.7.4); von Hand summiert übersieht man das leicht
-    const auto &namen = effektiveTaenze(*t, *r);
-    for (const Rundenausfall &a : r->ausfaelle)
-        if (a.abTanz > 0 && a.abTanz < static_cast<int>(namen.size()))
-            ausfall << tr("Nr. %1: Kreuze ab %2 nicht mitzählen.").arg(a.startnummer).arg(anzeigeTanz(namen[static_cast<std::size_t>(a.abTanz)]));
-    // Wer gar nicht antritt, hat keine Kreuze: meist eine verrutschte Zeile.
-    QStringList nichtDa;
-    for (const Rundenausfall &a : r->ausfaelle)
-        if (const auto s = static_cast<size_t>(std::find(r->startnummern.begin(), r->startnummern.end(), a.startnummer) - r->startnummern.begin());
-            a.abTanz <= 0 && a.art != Ausfallart::Disqualifikation && s < r->kreuzsummen.size() && r->kreuzsummen[s] > 0)
-            nichtDa << QString::number(a.startnummer);
-    if (!nichtDa.isEmpty())
-        ausfall << tr("⚠ Nr. %1 tanzt in dieser Runde nicht, die Kreuze zählen nicht.").arg(nichtDa.join(QStringLiteral(", ")));
-    // Kontrolle gegen Tippfehler; mit Ausfällen oder abweichenden Zetteln kann die Summe zu Recht anders sein.
-    if (!falsch) // sonst steht die Zahl in der Statuszeile
-        ausfall.prepend(tr("Kreuze: %1 von %2").arg(summe).arg(soll));
-    m_summenStand->setText(ausfall.join(QLatin1Char('\n')));
+    if (t && r)
+        m_summenStand->setText(summenstand(*t, *r));
 }
 
 bool AblaufSeite::summenWeichenAb() const
@@ -6674,43 +6611,17 @@ bool AblaufSeite::zettelLeer() const
 {
     const Turnier *t = turnier();
     const Runde *r = runde();
-    if (!t || !r || istPlatzierungsrunde(*r))
-        return false;
-    const auto &ids = effektiveWertungsrichter(*t, *r);
-    const auto w = static_cast<std::size_t>(std::find(ids.begin(), ids.end(), m_zettelLeiste->gewaehlteId()) - ids.begin());
-    for (const auto &tanz : r->wertungen)
-        for (const auto &zeile : tanz)
-            if (w < zeile.size() && zeile[w] != 0)
-                return false;
-    return true;
+    return t && r && zettelpruefung(*t, *r).leer();
 }
 
 QStringList AblaufSeite::abweichungenText() const
 {
-    QStringList wo;
     const Turnier *t = turnier();
     const Runde *r = runde();
-    if (!t || !r || istPlatzierungsrunde(*r))
-        return wo;
-    const auto &taenze = effektiveTaenze(*t, *r);
-    for (const Kreuzabweichung &x : kreuzabweichungen(*t, *r, m_zettelLeiste->gewaehlteId()))
-        wo << tr("%1 %2 statt %3").arg(anzeigeTanz(taenze[static_cast<size_t>(x.tanz)])).arg(x.kreuze).arg(r->zuQualifizieren);
-    std::map<int, QStringList> nichtDa; // Starter → Tänze
-    for (const Ausfallkreuz &x : ausfallkreuze(*t, *r, m_zettelLeiste->gewaehlteId()))
-        nichtDa[x.starter] << anzeigeTanz(taenze[static_cast<size_t>(x.tanz)]);
-    for (const auto &[s, wann] : nichtDa)
-        wo << tr("Kreuz bei Nr. %1, tanzt dort nicht (%2)").arg(r->startnummern[static_cast<size_t>(s)]).arg(wann.join(QStringLiteral(", ")));
-    if (m_tasteZuviel) {
-        QStringList ohne;
-        for (int nr : m_papier.ohneZeile(*t, *r))
-            ohne << QString::number(nr);
-        wo << tr("eine Taste zu viel: Steht Nr. %1 auf diesem Zettel? F8 fragt neu").arg(ohne.join(QStringLiteral(", ")));
-    }
-    if (papierfrage() == 0 && zettelVeraltet())
-        wo << tr("mit anderen Zeilen getippt als auf dem gedruckten Zettel: bitte von vorn abtippen");
-    else if (const QString ende = zettelEndeOffen(); !ende.isEmpty())
-        wo << ende;
-    return wo;
+    if (!t || !r)
+        return {};
+    const Zettelpruefung::Tippstand stand{m_zettel->letzteZeile(), m_zettel->blattVoll(), m_bisEnde, m_tasteZuviel, Zettelausdrucke::hier().verschieden(*t, *r)};
+    return zettelpruefung(*t, *r).abweichungen(stand, papierfrage() != 0);
 }
 
 void AblaufSeite::meldeAbweichung()

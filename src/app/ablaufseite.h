@@ -13,6 +13,7 @@
 #include "kern/personalplan.h"
 #include "kern/ablauf.h"
 #include "papierstand.h"
+#include "zettelpruefung.h"
 #include "seiten.h"
 #include "vorschau.h"
 
@@ -476,8 +477,8 @@ private:
     int papierfrage() const; // Startnummer, nach der zu fragen ist, sonst 0
     bool papierTaste(QKeyEvent *e); // J und N beantworten die Frage, F8 stellt sie neu
     void meldePapierfrage();
+    Zettelpruefung zettelpruefung(const Turnier &t, const Runde &r) const; // der gewählte Zettel
     bool zettelVeraltet(int tanz = -1) const; // ohne Tanz: der ganze Zettel
-    QString zettelEndeOffen() const; // Stapel aus verschiedenen Ausdrucken, Zettel nicht bis zum letzten Feld getippt
     void meldeAbweichung();              // hält an; der nächste Druck auf Strg+Eingabe übernimmt wie abgegeben
     void zeigeZettelseite();
     void zeigeVorgabehinweis();
