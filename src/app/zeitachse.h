@@ -4,6 +4,8 @@
 // (zeitplanseite.h), geprüft wird im Kern (kern/zeitplan.h).
 #pragma once
 
+#include "achsenblock.h"
+
 #include <QByteArray>
 #include <QColor>
 #include <QList>
@@ -18,27 +20,6 @@ namespace tz {
 // Nutzlast beim Ziehen, Text: "p:3,4" (Positionen im Plan), "t:7" (ganzes
 // Turnier), "r:7:<kennung>" (Runde, ohne Kennung Siegerehrung), "b:15:Pause" (freier Block, Minuten).
 inline const QString kZeitplanMime = QStringLiteral("application/x-tanzturnier-zeitplan");
-
-struct Achsenspalte {
-    int flaecheId = 0;
-    QString titel;
-    QString verspaetung;     // am Turniertag, "+12 min"; leer = keine Angabe
-    bool verspaetet = false; // hervorheben
-};
-struct Achsenblock {
-    int id = 0;
-    int spalte = 0;
-    QString titel;              // Turnier bzw. Titel des freien Blocks
-    QString zeile;              // Runde
-    QString hinweis;            // Hinweisfeld unter der Maus, alles ausgeschrieben
-    int farbe = -1;             // Turnier in der Reihenfolge des Plans; -1 = freier Block
-    int start = 0, dauer = 0;   // Sekunden ab Mitternacht bzw. Dauer
-    std::optional<int> schatten; // veröffentlichter Beginn, wenn er abweicht
-    bool fest = false;          // begonnen oder beendet
-    enum class Lauf { Offen, Laeuft, Beendet } lauf = Lauf::Offen;
-    bool entfallen = false;
-    enum class Warnung { Keine, Weich, Hart } warnung = Warnung::Keine;
-};
 
 // Fläche der Blöcke eines Turniers, passend zum Farbschema (Name steht immer dabei).
 QColor zeitplanfarbe(int index, bool kraeftig);

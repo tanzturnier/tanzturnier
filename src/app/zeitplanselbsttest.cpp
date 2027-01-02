@@ -13,6 +13,7 @@
 #include "zeitachse.h"
 #include "zeitplanseite.h"
 
+#include <QAbstractButton>
 #include <QApplication>
 #include <QAction>
 #include <QDate>
@@ -350,12 +351,114 @@ void saalmonitorTest(Hauptfenster &f, const std::function<void(bool, const QStri
     s->setzeUmfangfrage({});
 }
 
+// Was Tabelle, Vorrat und Hinweise im Wortlaut zeigen und die Reihenfolge der Felder mit der Tabulatortaste.
+void anzeigeTest(Hauptfenster &f, const std::function<void(bool, const QString &)> &pruefe)
+{
+    // Turnier 2 braucht auf Fläche B dieselben Paare wie Turnier 1 auf A, Turnier 3 tanzt Standard und Latein.
+    Veranstaltung neu = probe();
+    for (size_t i = 0; i < neu.turniere[1].meldungen.size(); ++i)
+        neu.turniere[1].meldungen[i].starterId = neu.turniere[0].meldungen[i].starterId;
+    neu.turniere[1].flaecheId = 2;
+    neu.turniere[1].uhrzeit = "10:00";
+    neu.turniere[2].turnierart = "Kombination";
+    neu.turniere[2].taenze = {"LW", "TG", "WW", "SF", "QU", "SB", "CC", "RB", "PD", "JV"};
+    f.setzeVeranstaltung(neu);
+    f.zeigeSeite(Seitenart::Zeitplan);
+    QApplication::processEvents();
+    ZeitplanSeite *s = f.zeitplanSeite();
+    const Veranstaltung &v = f.veranstaltung();
+    s->setzeRueckfrage([](const QString &, const QString &) { return false; });
+
+    QStringList folge;
+    for (const QWidget *w = s->nextInFocusChain(); w != s && s->isAncestorOf(w); w = w->nextInFocusChain())
+        if (const auto *b = qobject_cast<const QAbstractButton *>(w); b && w->focusPolicy() != Qt::NoFocus && !b->text().isEmpty())
+            folge << b->text();
+    const QString soll = QStringLiteral("Regeln prüfen|Drucken …|Veröffentlichen …|Displays …|Online-Tool …|Widerrufen|Wiederholen|▲|▼|◀|▶|Bearbeiten|"
+                                        "Aus dem Plan nehmen|Start melden|Beendet|Zeitvorgaben|Optimieren|−|+|Einplanen|Alle Turniere einplanen|Vorschlag übernehmen");
+    pruefe(folge.join(QLatin1Char('|')) == soll, QStringLiteral("Zeitplan: Tabulatortaste geht in fester Reihenfolge durch die Knöpfe (%1)").arg(folge.join(QLatin1Char('|'))));
+
+    s->planeAlleEin();
+    const auto zelle = [&](int id, int spalte) {
+        for (int z = 0; z < s->tabelle()->rowCount(); ++z)
+            if (s->tabelle()->item(z, 2)->data(Qt::UserRole).toInt() == id)
+                return s->tabelle()->item(z, spalte)->text();
+        return QString();
+    };
+    const auto hinweis = [&](const QString &teil) {
+        for (int i = 0; i < s->hinweise()->topLevelItemCount(); ++i)
+            if (s->hinweise()->topLevelItem(i)->text(0).contains(teil))
+                return s->hinweise()->topLevelItem(i);
+        return static_cast<QTreeWidgetItem *>(nullptr);
+    };
+    const auto *zugleich = hinweis(QStringLiteral("laufen gleichzeitig"));
+    const QString text = zugleich ? zugleich->text(0) : QString();
+    const int vr1 = idVon(v, 1, "vorrunde"), vr2 = idVon(v, 2, "vorrunde");
+    pruefe(text.startsWith(QStringLiteral("Achtung: Hgr. A Standard, Vorrunde und Hgr. B Standard, Vorrunde laufen gleichzeitig, beide brauchen: "))
+               && text.contains(QStringLiteral(" und 9 weitere")) && text.contains(QStringLiteral("(und an"))
+               && zelle(vr1, 8).contains(QStringLiteral("⚠ siehe Hinweise")) && zelle(vr2, 8).contains(QStringLiteral("⚠ siehe Hinweise")),
+           QStringLiteral("Zeitplan: gemeinsame Paare auf zwei Flächen stehen einmal in den Hinweisen und an beiden Blöcken (%1)").arg(text));
+    pruefe(zelle(idVon(v, 3, "vorrunde"), 8).contains(QStringLiteral("mit 20 min Umziehpause")),
+           QStringLiteral("Zeitplan: Kombination zeigt ihre Umziehpause in der Bemerkung (%1)").arg(zelle(idVon(v, 3, "vorrunde"), 8)));
+
+    // Eine Runde aus dem Plan genommen: Vorrat und Hinweis nennen sie, der Vorschlag setzt sie wieder ein.
+    s->zeigePosition(idVon(v, 2, "endrunde"));
+    for (QAction *a : s->actions())
+        if (a->shortcut() == QKeySequence(QKeySequence::Delete))
+            a->trigger();
+    const auto *rest = s->vorrat()->topLevelItem(0);
+    const QString teil = rest->text(0), runde = rest->childCount() == 1 ? rest->child(0)->text(0) : QString();
+    QTreeWidgetItem *fehlt = hinweis(QStringLiteral("im Plan fehlt sie"));
+    QPushButton *knopf = nullptr;
+    if (fehlt) {
+        s->hinweise()->setCurrentItem(fehlt);
+        for (QPushButton *b : s->findChildren<QPushButton *>())
+            if (b->text() == QStringLiteral("In den Plan einfügen"))
+                knopf = b;
+    }
+    const bool weg = idVon(v, 2, "endrunde") == 0;
+    if (knopf)
+        knopf->click();
+    pruefe(weg && teil.startsWith(QStringLiteral("Hgr. B Standard")) && teil.endsWith(QStringLiteral(" – teilweise")) && runde.startsWith(QStringLiteral("Endrunde, "))
+               && knopf && idVon(v, 2, "endrunde") != 0 && !hinweis(QStringLiteral("im Plan fehlt sie")),
+           QStringLiteral("Zeitplan: herausgenommene Runde steht im Vorrat (%1: %2), der Vorschlag setzt sie wieder ein").arg(teil, runde));
+
+    // Anderer Saal als in den Turnierdaten.
+    s->setzeUmfangfrage([](const QString &) { return ZeitplanSeite::Umfang::GanzesTurnier; });
+    s->legeAb("p:" + QByteArray::number(idVon(v, 3, "vorrunde")), 2, 0);
+    pruefe(hinweis(QStringLiteral("Hinweis: Hgr. C Standard: In den Turnierdaten steht noch Fläche A.")) != nullptr,
+           QStringLiteral("Zeitplan: andere Fläche als in den Turnierdaten steht in den Hinweisen"));
+
+    // Je Tanz, von Hand, ohne Meldungen: Bemerkungen der Tabelle.
+    Veranstaltung w = v;
+    teileJeTanz(w, idVon(w, 1, "endrunde"));
+    findePosition(w.zeitplan, vr2)->gruppen = 3;
+    findePosition(w.zeitplan, vr2)->dauer = 1500;
+    findePosition(w.zeitplan, vr1)->paareJeGruppe = 6;
+    findePosition(w.zeitplan, vr1)->nichtVor = "10:15";
+    w.turniere[0].meldungen.resize(6);
+    f.setzeVeranstaltung(w);
+    f.zeigeSeite(Seitenart::Zeitplan);
+    QApplication::processEvents();
+    const QString erster = zelle(idVon(v, 1, "endrunde", 0), 2);
+    bool entfallen = false; // mit sechs Paaren gibt es keine Zwischenrunde
+    for (int z = 0; z < s->tabelle()->rowCount(); ++z)
+        entfallen = entfallen || (s->tabelle()->item(z, 2)->text() == QStringLiteral("Hgr. A Standard – 1. Zwischenrunde")
+                                  && s->tabelle()->item(z, 8)->text().contains(QStringLiteral("entfällt nach heutigem Stand")));
+    pruefe(zelle(vr2, 8).contains(QStringLiteral("Gruppen von Hand · Dauer von Hand")) && zelle(vr1, 8).contains(QStringLiteral("höchstens 6 Paare je Gruppe"))
+               && zelle(vr1, 7) == QStringLiteral("10:15") && entfallen
+               && erster.startsWith(QStringLiteral("Hgr. A Standard – Endrunde – ")),
+           QStringLiteral("Zeitplan: Bemerkungen nennen Werte von Hand und entfallene Runden (%1; %2)").arg(zelle(vr2, 8), erster));
+    s->setzeRueckfrage({});
+    s->setzeUmfangfrage({});
+}
+
 } // namespace
 
 void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                         const std::function<void(bool, const QString &)> &pruefe)
 {
     saalmonitorTest(f, pruefe);
+    anzeigeTest(f, pruefe);
     f.setzeVeranstaltung(probe());
     f.zeigeSeite(Seitenart::Zeitplan);
     QApplication::processEvents();
