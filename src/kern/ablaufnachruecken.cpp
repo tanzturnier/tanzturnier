@@ -549,14 +549,48 @@ std::string nimmRueckzugZurueck(Turnier &t, int ri, int startnummer, bool nurPru
     return {};
 }
 
+// Nimmt `id` samt seinen Wertungen aus der Runde und merkt sie in `g`; `ids` ist das bisherige Gericht der Runde.
+static void streicheWertungen(Runde &r, std::vector<int> ids, int id, Gerichtswechsel::Gestrichen &g)
+{
+    const auto it = std::find(ids.begin(), ids.end(), id);
+    const auto w = it - ids.begin();
+    ids.erase(it);
+    g.startnummern = r.startnummern;
+    for (auto &tanz : r.wertungen) {
+        std::vector<int> spalte;
+        for (auto &zeile : tanz) {
+            const bool da = w < static_cast<std::ptrdiff_t>(zeile.size());
+            spalte.push_back(da ? zeile[static_cast<std::size_t>(w)] : 0);
+            if (da)
+                zeile.erase(zeile.begin() + w);
+        }
+        g.werte.push_back(std::move(spalte));
+    }
+    if (r.eingabeart == Eingabeart::Kreuzsumme) { // seine Kreuze stecken in jeder Summe
+        g.kreuzsummen = r.kreuzsummen;
+        std::fill(r.kreuzsummen.begin(), r.kreuzsummen.end(), -1);
+    }
+    g.erfasst = std::erase(r.erfassteZettel, id) > 0;
+    std::erase_if(r.lifts, [&](const Liftwertung &l) {
+        if (l.wertungsrichterId != id)
+            return false;
+        g.liftTanz.push_back(l.tanz);
+        g.liftPaar.push_back(l.startnummer);
+        return true;
+    });
+    for (std::size_t k = 0; k < r.wrGruppen.size(); ++k)
+        if (std::erase(r.wrGruppen[k].wertungsrichterIds, id) > 0)
+            g.wrGruppen.push_back(static_cast<int>(k));
+    r.wertungsrichterIds = std::move(ids);
+}
+
 bool streicheAusLaufenderRunde(Turnier &t, int ri, int id)
 {
     if (ri < 0 || ri >= static_cast<int>(t.runden.size()))
         return false;
     Runde &r = t.runden[static_cast<size_t>(ri)];
     std::vector<int> ids = effektiveWertungsrichter(t, r);
-    const auto it = std::find(ids.begin(), ids.end(), id);
-    if (it == ids.end())
+    if (std::find(ids.begin(), ids.end(), id) == ids.end())
         return false;
     Gerichtswechsel::Gestrichen g;
     g.runde = ri;
@@ -569,35 +603,7 @@ bool streicheAusLaufenderRunde(Turnier &t, int ri, int id)
     } else {
         if (ids.size() <= static_cast<std::size_t>(kMindestWertungsrichter))
             return false;
-        const auto w = it - ids.begin();
-        ids.erase(it);
-        g.startnummern = r.startnummern;
-        for (auto &tanz : r.wertungen) {
-            std::vector<int> spalte;
-            for (auto &zeile : tanz) {
-                const bool da = w < static_cast<std::ptrdiff_t>(zeile.size());
-                spalte.push_back(da ? zeile[static_cast<std::size_t>(w)] : 0);
-                if (da)
-                    zeile.erase(zeile.begin() + w);
-            }
-            g.werte.push_back(std::move(spalte));
-        }
-        if (r.eingabeart == Eingabeart::Kreuzsumme) { // seine Kreuze stecken in jeder Summe
-            g.kreuzsummen = r.kreuzsummen;
-            std::fill(r.kreuzsummen.begin(), r.kreuzsummen.end(), -1);
-        }
-        g.erfasst = std::erase(r.erfassteZettel, id) > 0;
-        std::erase_if(r.lifts, [&](const Liftwertung &l) {
-            if (l.wertungsrichterId != id)
-                return false;
-            g.liftTanz.push_back(l.tanz);
-            g.liftPaar.push_back(l.startnummer);
-            return true;
-        });
-        for (std::size_t k = 0; k < r.wrGruppen.size(); ++k)
-            if (std::erase(r.wrGruppen[k].wertungsrichterIds, id) > 0)
-                g.wrGruppen.push_back(static_cast<int>(k));
-        r.wertungsrichterIds = std::move(ids);
+        streicheWertungen(r, std::move(ids), id, g);
     }
     auto &l = t.ablauf.gerichtswechsel;
     if (const auto x = std::find_if(l.rbegin(), l.rend(), [id](const Gerichtswechsel &e) { return e.altId == id; }); x != l.rend())
