@@ -1,7 +1,9 @@
 // Fenster des KI-Assistenten (ADR-37): Einrichtung und Freigaben, Vorschläge ansehen und übernehmen.
 #pragma once
 
+#include "assistenteinrichtung.h"
 #include "assistentvorschlag.h"
+#include "systemfarben.h"
 
 #include <QDateTime>
 #include <QDialog>
@@ -10,6 +12,7 @@
 #include <QTimer>
 
 class QCheckBox;
+class QHBoxLayout;
 class QLabel;
 class QListWidget;
 class QPushButton;
@@ -26,7 +29,19 @@ public:
     AssistentDialog(AssistentAnbindung &a, QWidget *eltern);
 
 private:
+    struct Programmstand;
+    template <class Lesen> static Programmstand programmstand(const QStringList &dateien, Lesen lies);
+    void baueEinleitung(QVBoxLayout *l);
+    QWidget *baueBereiche();
+    QPushButton *baueAngabenKnopf();
+    QWidget *baueEinrichtung();
+    QWidget *baueLoslegen();
     void aktualisiere();
+    void zeigeClaude(const Programmstand &x, const einrichtung::Programmort &ort);
+    void zeigeChatgpt(const Programmstand &x, const einrichtung::Programmort &ort);
+    std::pair<QString, Farbrolle> naechsterSchritt(const Programmstand &claude, const Programmstand &chatgpt) const;
+    QString verbundenText(const QStringList &da) const;
+    static QString neustartText(const Programmstand &claude, const Programmstand &chatgpt);
     void uebernimm(); // Schalter → Rechte
     void verbindeClaude();
     void entferneClaude();
@@ -57,6 +72,15 @@ public:
     QString gewaehlt() const;
 
 private:
+    QVBoxLayout *baueAngaben();
+    QHBoxLayout *baueKnoepfe();
+    void waehleLogo();
+    void verwirf();
+    void fuelleListe(const QString &wahl);
+    void zeigeProtokoll();
+    void merkeGezeigtes();
+    void zeigeBedienung(const Videovorschlag *v);
+    void baueBildpaare();
     void zeige();
     void zeigeVorbereitung(const Vorbereitungsvorschlag &v);
     void zeichneNaechstes();
