@@ -4,7 +4,7 @@
 #
 #   werkzeuge/nach-main.sh [--nur-pruefen]
 #
-# 1. holt main und führt es zusammen, 2. baut, 3. lässt die schnellen Tests laufen und dazu die
+# 1. holt main und führt es zusammen, 2. baut und prüft die Codegröße (codegroesse.py), 3. lässt die schnellen Tests laufen und dazu die
 # langsamen zu Dateien, die beide Seiten geändert haben, 4. pusht. Ist main inzwischen wieder
 # weiter, wiederholt es das nur noch mit den Tests zu gemeinsam geänderten Dateien.
 # Alle Tests und der Selbsttest laufen danach auf GitHub (Workflow paket, Job „Tests“).
@@ -65,6 +65,8 @@ tests_zu() {
         src/update/*) echo tst_updatespiegel ;;
         src/app/video*) printf '%s\n' video_vorlagen 'video_signale_.*' ;;
         src/app/*.cpp|src/app/*.h) echo taf_ablauf ;;
+        werkzeuge/codegroesse.*) echo codegroesse ;;
+        werkzeuge/nach-main.sh) echo nach_main ;;
         esac
     done | sort -u
 }
@@ -90,6 +92,8 @@ pruefe() { # 1: auch die schnellen Tests
     [ -f "$BAU/CMakeCache.txt" ] || ende 2 "Kein Bauordner $BAU (docs/bauen.md). Anderer Ordner: TZ_BAU=…"
     sag "Bauen ($BAU)"
     cmake --build "$BAU" -j "$JOBS" || ende 1 "Der Bau scheitert. Nichts gepusht."
+    sag "Codegröße der geänderten Dateien"
+    TZ_BAU=$BAU JOBS=$JOBS werkzeuge/codegroesse.py --gegen "$HAUPT" || ende 1 "Die Prüfung der Codegröße scheitert (docs/codegroesse.md). Nichts gepusht."
     if [ "$1" = 1 ]; then
         sag "Schnelle Tests"
         aus=$(langsame)

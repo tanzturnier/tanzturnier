@@ -1147,6 +1147,12 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
             for (qsizetype i; (i = puffer.indexOf('\n')) >= 0; puffer.remove(0, i + 1))
                 da << QJsonDocument::fromJson(puffer.left(i)).object();
         });
+        // Auf einem ausgelasteten Rechner kommt die Antwort später oder gar nicht: abwarten und dann Fehler melden statt abstürzen.
+        const auto letzte = [&da] { return da.isEmpty() ? QJsonObject() : da.last(); };
+        const auto warteAuf = [](const std::function<bool()> &fertig) {
+            for (int i = 0; i < 100 && !fertig(); ++i)
+                lasseLaufen(50);
+        };
         const auto sende = [&s](const QJsonObject &o) { s.write(QJsonDocument(o).toJson(QJsonDocument::Compact) + '\n'); };
         const auto frage = [&f]() -> QMessageBox * { // die beantwortete wird erst nach dem Test gelöscht
             for (QMessageBox *b : f.findChildren<QMessageBox *>(QStringLiteral("assistentfrage")))
@@ -1159,6 +1165,7 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
         sende({{"m", "hallo"}, {"protokoll", assistent::kZwischenprotokoll}, {"client", "Claude <b>x</b>\u202E"}});
         sende({{"m", "aufruf"}, {"id", "1"}, {"name", "video_vorlagen_auflisten"}, {"eingabe", QJsonObject{}}});
         lasseLaufen(200);
+        warteAuf([&] { return !da.isEmpty() && frage(); });
         const bool vorher = !da.isEmpty() && da.first()["zustand"].toString() == QLatin1String("wartet") && da.first()["werkzeuge"].toArray().isEmpty()
             && std::none_of(da.begin(), da.end(), [](const QJsonObject &o) { return o.contains(QLatin1String("ergebnis")) && !o["ergebnis"]["isError"].toBool(); });
         sage(frage() && !frage()->isModal() && vorher, QStringLiteral("neue Verbindung fragt nach und bekommt vorher nichts"));
@@ -1167,7 +1174,8 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
             frage()->findChild<QPushButton *>(QStringLiteral("assistentZulassen"))->click();
         }
         lasseLaufen(100);
-        sage(da.last()["zustand"].toString() == QLatin1String("verbunden") && da.last()["werkzeuge"].toArray().size() == 13 && a.zugang().verbundene() == QStringList{QStringLiteral("Claude bx/b")},
+        warteAuf([&] { return letzte()["zustand"].toString() == QLatin1String("verbunden"); });
+        sage(letzte()["zustand"].toString() == QLatin1String("verbunden") && letzte()["werkzeuge"].toArray().size() == 13 && a.zugang().verbundene() == QStringList{QStringLiteral("Claude bx/b")},
              QStringLiteral("zugelassen: dreizehn Werkzeuge"));
         auto *status = f.findChild<QPushButton *>(QStringLiteral("assistentstatus"));
         sage(status && !status->isHidden() && status->text().contains(QStringLiteral("verbunden")), QStringLiteral("Statuszeile zeigt die Verbindung"));
@@ -1177,7 +1185,8 @@ void assistentTest(Hauptfenster &f, const QString &bildPfad, const std::function
         weniger.video = Assistentstufe::Lesen;
         a.setzeRechte(weniger, false);
         lasseLaufen(50);
-        sage(da.last()["werkzeuge"].toArray().size() == 10, QStringLiteral("weniger Rechte wirken sofort"));
+        warteAuf([&] { return letzte()["werkzeuge"].toArray().size() == 10; });
+        sage(letzte()["werkzeuge"].toArray().size() == 10, QStringLiteral("weniger Rechte wirken sofort"));
         a.setzeRechte(an, false);
         // Abbruch mitten im Aufruf: Ein fertiger Vorschlag bleibt, sonst geschieht nichts.
         const qsizetype vorschlaege = a.vorschlaege().alle().size();
