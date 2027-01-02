@@ -609,11 +609,10 @@ private:
         return h;
     }
 
-    void setzeAbschnitt(const Abschnitt &a)
+    // Neue Seite, wenn der Abschnitt sie verlangt oder hier nicht sinnvoll beginnen kann.
+    void beginneAbschnitt(const Abschnitt &a, double kopfH)
     {
         const double h = abschnittHoehe(a);
-        const QStringList kopfzeilen = kopfText(a);
-        const double kopfH = kopfzeilen.size() * textHoehe;
         // Text über mehr als eine Seite beginnt hier und läuft weiter.
         const double kopfMitZeile = ueberH(a) + (ueberH(a) + kopfH > platzProSeite() ? 3 * textHoehe : kopfH)
                                     + (a.spalten.isEmpty() ? 0 : tabellenKopfH(a) + (a.zeilen.isEmpty() ? zeilenHoehe : mindestH(a, a.zeilen.first())));
@@ -621,8 +620,10 @@ private:
             && (a.neueSeite || (a.zusammenhalten && y + h > unten() && h <= platzProSeite())
                 || y + kopfMitZeile > unten()))
             neueSeite();
+    }
 
-        ueberschrift(a, false);
+    void setzeKopfzeilen(const Abschnitt &a, const QStringList &kopfzeilen)
+    {
         for (const QString &k : kopfzeilen) {
             if (y + textHoehe > unten()) {
                 neueSeite();
@@ -633,28 +634,34 @@ private:
         }
         if (!a.kopfzeilen.isEmpty())
             y += 1 * mm;
-        if (a.ablaufplan)
-            setzeAblaufplan(a);
-        if (!a.spalten.isEmpty()) {
-            tabellenKopf(a);
-            int nr = 0;
-            for (const Zeile &z : a.zeilen) {
-                if (y + mindestH(a, z) > unten()) {
-                    neueSeite();
-                    ueberschrift(a, true);
-                    tabellenKopf(a);
-                }
-                if (zuHoch(a, z))
-                    geteilteZeile(a, z, nr);
-                else
-                    zeile(a, z, nr);
-                nr = z.trenner ? 0 : nr + 1; // Streifen beginnen nach jeder Zwischenzeile neu
+    }
+
+    void setzeTabelle(const Abschnitt &a)
+    {
+        if (a.spalten.isEmpty())
+            return;
+        tabellenKopf(a);
+        int nr = 0;
+        for (const Zeile &z : a.zeilen) {
+            if (y + mindestH(a, z) > unten()) {
+                neueSeite();
+                ueberschrift(a, true);
+                tabellenKopf(a);
             }
-            if (painter && (a.gitter || a.spaltenlinien)) {
-                painter->setPen(QPen(Qt::black, 0.25 * mm));
-                painter->drawLine(QPointF(0, y), QPointF(tabBreite(a), y));
-            }
+            if (zuHoch(a, z))
+                geteilteZeile(a, z, nr);
+            else
+                zeile(a, z, nr);
+            nr = z.trenner ? 0 : nr + 1; // Streifen beginnen nach jeder Zwischenzeile neu
         }
+        if (painter && (a.gitter || a.spaltenlinien)) {
+            painter->setPen(QPen(Qt::black, 0.25 * mm));
+            painter->drawLine(QPointF(0, y), QPointF(tabBreite(a), y));
+        }
+    }
+
+    void setzeHinweise(const Abschnitt &a)
+    {
         if (!a.hinweise.isEmpty())
             y += 1.5 * mm;
         for (const QString &hw : a.hinweise)
@@ -664,31 +671,49 @@ private:
                 text(hinweisSchrift, QRectF(0, y, breite, hinweisHoehe), Qt::AlignLeft, s);
                 y += hinweisHoehe;
             }
-        if (!a.unterschriften.isEmpty()) {
-            if (y + unterschriftHoehe > unten())
-                neueSeite();
-            const int n = static_cast<int>(a.unterschriften.size());
-            const double abstand = 10 * mm;
-            const double w = std::min(75 * mm, (breite - (n - 1) * abstand) / n);
-            const double linieY = y + unterschriftHoehe - hinweisHoehe - 1 * mm;
-            for (int i = 0; i < n; ++i) {
-                const double x0 = i * (w + abstand);
-                linie(linieY, 0.2, x0, x0 + w);
-                text(fussSchrift, QRectF(x0, linieY + 0.5 * mm, w, hinweisHoehe), Qt::AlignLeft,
-                     a.unterschriften[i]);
-            }
-            if (painter && !a.unterschriftStriche.empty()) {
-                const double mass = std::min(w / 1000, (linieY - y) / 300);
-                painter->setPen(QPen(Qt::black, 0.3 * mm, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-                for (const std::vector<int> &strich : a.unterschriftStriche) {
-                    QPolygonF zug;
-                    for (size_t k = 0; k + 1 < strich.size(); k += 2)
-                        zug << QPointF(strich[k] * mass, y + strich[k + 1] * mass);
-                    painter->drawPolyline(zug);
-                }
-            }
-            y += unterschriftHoehe;
+    }
+
+    // Unterschriftslinien nebeneinander; eine am Gerät geleistete Unterschrift steht über der ersten.
+    void setzeUnterschriftsfelder(const Abschnitt &a)
+    {
+        if (a.unterschriften.isEmpty())
+            return;
+        if (y + unterschriftHoehe > unten())
+            neueSeite();
+        const int n = static_cast<int>(a.unterschriften.size());
+        const double abstand = 10 * mm;
+        const double w = std::min(75 * mm, (breite - (n - 1) * abstand) / n);
+        const double linieY = y + unterschriftHoehe - hinweisHoehe - 1 * mm;
+        for (int i = 0; i < n; ++i) {
+            const double x0 = i * (w + abstand);
+            linie(linieY, 0.2, x0, x0 + w);
+            text(fussSchrift, QRectF(x0, linieY + 0.5 * mm, w, hinweisHoehe), Qt::AlignLeft,
+                 a.unterschriften[i]);
         }
+        if (painter && !a.unterschriftStriche.empty()) {
+            const double mass = std::min(w / 1000, (linieY - y) / 300);
+            painter->setPen(QPen(Qt::black, 0.3 * mm, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            for (const std::vector<int> &strich : a.unterschriftStriche) {
+                QPolygonF zug;
+                for (size_t k = 0; k + 1 < strich.size(); k += 2)
+                    zug << QPointF(strich[k] * mass, y + strich[k + 1] * mass);
+                painter->drawPolyline(zug);
+            }
+        }
+        y += unterschriftHoehe;
+    }
+
+    void setzeAbschnitt(const Abschnitt &a)
+    {
+        const QStringList kopfzeilen = kopfText(a);
+        beginneAbschnitt(a, kopfzeilen.size() * textHoehe);
+        ueberschrift(a, false);
+        setzeKopfzeilen(a, kopfzeilen);
+        if (a.ablaufplan)
+            setzeAblaufplan(a);
+        setzeTabelle(a);
+        setzeHinweise(a);
+        setzeUnterschriftsfelder(a);
         y += 5 * mm;
         if (a.schnittlinie && y < unten()) {
             if (painter) {
