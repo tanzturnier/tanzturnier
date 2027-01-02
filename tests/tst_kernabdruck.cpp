@@ -1168,7 +1168,8 @@ Veranstaltung zufallsveranstaltung(Zufall &z)
         x.starterId = 1 + z.bis(40);
         x.betrag = 500 * (1 + z.bis(10));
         x.art = static_cast<Zahlart>(z.bis(3));
-        x.zeitpunkt = (z.prozent(70) ? "2027-03-06T" : "2027-03-07T") + uhrzeit(z) + ":00";
+        x.zeitpunkt = z.prozent(70) ? "2027-03-06T" : "2027-03-07T"; // einzeln ziehen: Die Reihenfolge um ein + ist je Übersetzer anders
+        x.zeitpunkt += uhrzeit(z) + ":00";
         x.rechner = z.prozent(50) ? "Kasse 1" : "Kasse 2";
         if (i > 3 && z.prozent(15)) {
             x = ruecknahmeVon(v.zahlungen.front(), x.kennung, x.zeitpunkt, x.rechner, "");
@@ -1444,7 +1445,8 @@ void liga(Aus &o, Zufall &z)
             x.verein = "Verein " + std::to_string(i % 3);
             x.teamId = z.prozent(70) ? "T" + std::to_string(i + 1) : "";
             x.status = z.prozent(88) ? Ligastatus::Ertanzt : static_cast<Ligastatus>(z.bis(5));
-            x.zehntel = 10 * (z.prozent(70) ? plaetze[static_cast<std::size_t>(i)] : 1 + i / 2) + (z.prozent(10) ? 5 : 0);
+            x.zehntel = 10 * (z.prozent(70) ? plaetze[static_cast<std::size_t>(i)] : 1 + i / 2);
+            x.zehntel += z.prozent(10) ? 5 : 0;
             x.wertung = z.prozent(85) ? static_cast<Ligawertung>(1 + z.bis(3)) : Ligawertung::Keine;
             x.platzierungsrunde = z.prozent(5);
             if (x.wertung != Ligawertung::Keine)
