@@ -1,0 +1,786 @@
+== aufstellung 0
+DTV SmallGroup/EL/
+  prüfung: Aktive: 14 aufgestellt, höchstens 7 erlaubt
+  befund: Aktive: 12 aufgestellt, höchstens 7 erlaubt
+  prüfung: Aktive: 13 aufgestellt, höchstens 7 erlaubt
+  befund: Aktive: 11 aufgestellt, höchstens 7 erlaubt
+  prüfung: 2 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: 3 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  prüfung: Aktive: 14 aufgestellt, höchstens 7 erlaubt
+  befund: Aktive: 11 aufgestellt, höchstens 7 erlaubt
+  ändere Nach4005, Vor5 -> Nach0, Neu4 / GER (w): 0 fd21c7cb5a59
+  übernommen fd21c7cb5a59
+  übernommen fd21c7cb5a59
+  ändere  -> Nach0, Neu4 / GER (w): 0 72b94491e787
+  ändere Nach3709, Vor9 -> Nach4, Neu3 / GER (w): 0 4a555bf34bc9
+  übernommen d902f39eda86
+  übernommen d902f39eda86
+  ändere  -> Nach4, Neu2 / GER (w): 0 ef4810905db7
+  ändere Nach0, Neu4 -> Nach3, Neu3 / GER (m): 0 7fecffba99de
+  übernommen 6139411172da
+  übernommen 6139411172da
+== aufstellung 1
+WDSF Stage Show Dance Large Team/WDSF Open WM Skating/
+  prüfung: Aktive: 13 aufgestellt, höchstens 5 erlaubt
+  befund: Aktive: 9 aufgestellt, höchstens 5 erlaubt
+  prüfung: niemand aufgestellt
+  befund: Aktive: 5 aufgestellt, mindestens 8 verlangt
+  ändere Nach3601, Vor1 -> : 0 a98af037b62e
+  ändere  -> Nach4, Neu4 / GER (m): 0 1b2c4847d4f1
+  ändere DE3608 -> Nach1, Neu1 / GER (m): 0 685c23e6bc98
+  ändere DE3603 -> Nach3, Neu1 / GER (m): 0 21bfd7ebba3c
+  ändere Nach15, Vor15 -> Nach3, Neu4 / GER (w): 0 945000cf43b1
+  übernommen f8d04d3f1dbc
+  offen: Nach3, Neu4 / GER (w)
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  übernommen f8d04d3f1dbc
+  offen: Nach3, Neu4 / GER (w)
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  ändere  -> Nach3, Neu4 / GER (m): 0 27afed75a832
+  übernommen 89fcf1130625
+  übernommen 89fcf1130625
+  ändere Nach3003, Vor3 -> Nach1, Neu1 / GER (w): 0 c0c49adcd3b9
+  ändere Nach3005, Vor5 -> Nach0, Neu4 / GER (m): 0 8aa717b5d2dd
+  ändere  -> Nach0, Neu0 / GER (w): 0 a72df9151010
+  ändere Nach3001, Vor1 -> Nach1, Neu1 / GER (w): 3 a72df9151010
+  übernommen 462f431b993f
+  übernommen 462f431b993f
+== aufstellung 2
+DTV Formation/BSW/BSW
+  prüfung: niemand aufgestellt
+  befund: Herren: 8 aufgestellt, höchstens 0 erlaubt
+  befund: Damen: 3 aufgestellt, höchstens 0 erlaubt
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  befund: 4 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: Herren: 8 aufgestellt, höchstens 0 erlaubt
+  befund: Damen: 3 aufgestellt, höchstens 0 erlaubt
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  befund: 4 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: Herren: 10 aufgestellt, höchstens 0 erlaubt
+  befund: Damen: 4 aufgestellt, höchstens 0 erlaubt
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  befund: 4 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: nicht als Ersatz gemeldet: Vor10 Nach10, Vor15 Nach15, Vor17 Nach17, Vor5 Nach1805, Vor8 Nach1808
+  befund: Herren: 10 aufgestellt, höchstens 0 erlaubt
+  befund: Damen: 2 aufgestellt, höchstens 0 erlaubt
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  befund: 4 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: nicht als Ersatz gemeldet: Vor10 Nach10, Vor5 Nach1805
+  befund: Aktive: 9 aufgestellt, mindestens 10 verlangt
+  befund: 9 Aktive ergeben keine ganzen Paare
+  befund: Aktive: 9 aufgestellt, mindestens 10 verlangt
+  befund: 9 Aktive ergeben keine ganzen Paare
+  befund: nicht als Ersatz gemeldet: Vor1 Nach1, Vor9 Nach1409, Vor12 Nach1412, Vor5 Nach5, Vor8 Nach8
+  befund: 5 Ersatzleute im Turnier eingesetzt, höchstens 4 erlaubt
+  befund: nicht als Ersatz gemeldet: Vor1 Nach1, Vor9 Nach1409, Vor12 Nach1412, Vor5 Nach5, Vor8 Nach8
+  prüfung: 2 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: 2 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: 2 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  prüfung: niemand aufgestellt
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  befund: nicht als Ersatz gemeldet: Vor1 Nach1, Vor10 Nach10, Vor19 Nach19, Vor8 Nach8
+  befund: Aktive: 9 aufgestellt, mindestens 10 verlangt
+  befund: 9 Aktive ergeben keine ganzen Paare
+  befund: Aktive: 9 aufgestellt, mindestens 10 verlangt
+  befund: 9 Aktive ergeben keine ganzen Paare
+  befund: 11 Aktive ergeben keine ganzen Paare
+  befund: nicht als Ersatz gemeldet: Vor1 Nach1, Vor2 Nach2, Vor5 Nach5, Vor6 Nach6
+  prüfung: Herren: 3 aufgestellt, mindestens 4 verlangt
+  prüfung: Damen: 2 aufgestellt, mindestens 4 verlangt
+  befund: Damen: 2 aufgestellt, mindestens 4 verlangt
+  befund: Damen: 2 aufgestellt, mindestens 4 verlangt
+  befund: Herren: 3 aufgestellt, mindestens 4 verlangt
+  befund: Damen: 2 aufgestellt, mindestens 4 verlangt
+  befund: Herren: 3 aufgestellt, mindestens 4 verlangt
+  befund: Damen: 2 aufgestellt, mindestens 4 verlangt
+  ändere DE1403 -> Nach3, Neu0 / GER (m): 0 08196b28ed5f
+  ändere  -> Nach1, Neu4 / GER (m): 0 59516f1bb2fb
+  ändere  -> Nach0, Neu3 / GER (w): 0 1a7a4de319db
+  ändere  -> : 4 1a7a4de319db
+  übernommen 1a7a4de319db
+  übernommen 1a7a4de319db
+  ändere DE3812 -> Nach2, Neu2 / GER (w): 1 1a7a4de319db
+  ändere DE3814 -> Nach3, Neu2 / GER (m): 0 3c6e77609659
+  ändere Nach3804, Vor4 -> Nach2, Neu4 / GER (w): 0 704489f03cf7
+  übernommen a703e72765bb
+  übernommen a703e72765bb
+  ändere Nach3012, Vor12 -> : 5 a703e72765bb
+  übernommen fb54e30b29ac
+  übernommen fb54e30b29ac
+== aufstellung 3
+DTV SmallGroup/OT/
+  befund: Aktive: 5 aufgestellt, mindestens 6 verlangt
+  übernommen 7a0cc2e91fae
+  übernommen 7a0cc2e91fae
+  ändere Nach403, Vor3 -> Nach3, Neu1 / GER (m): 1 7a0cc2e91fae
+  übernommen 7a0cc2e91fae
+  übernommen 7a0cc2e91fae
+  ändere Nach402, Vor2 -> Nach4, Neu0 / GER (m): 1 7a0cc2e91fae
+  übernommen 7a0cc2e91fae
+  übernommen 7a0cc2e91fae
+== aufstellung 4
+DTV SmallGroup/EL/
+  prüfung: Aktive: 4 aufgestellt, höchstens 2 erlaubt
+  befund: Aktive: 5 aufgestellt, höchstens 2 erlaubt
+  befund: Aktive: 5 aufgestellt, höchstens 2 erlaubt
+  prüfung: Aktive: 11 aufgestellt, höchstens 7 erlaubt
+  befund: Aktive: 11 aufgestellt, höchstens 7 erlaubt
+  befund: Aktive: 11 aufgestellt, höchstens 7 erlaubt
+  prüfung: Aktive: 8 aufgestellt, höchstens 7 erlaubt
+  prüfung: 4 ausländische Aktive aufgestellt, höchstens 3 erlaubt
+  befund: Aktive: 10 aufgestellt, höchstens 7 erlaubt
+  befund: 4 ausländische Aktive aufgestellt, höchstens 3 erlaubt
+  befund: Aktive: 10 aufgestellt, höchstens 7 erlaubt
+  befund: 4 ausländische Aktive aufgestellt, höchstens 3 erlaubt
+  prüfung: Aktive: 18 aufgestellt, höchstens 11 erlaubt
+  befund: Aktive: 15 aufgestellt, höchstens 11 erlaubt
+  befund: Aktive: 15 aufgestellt, höchstens 11 erlaubt
+  prüfung: Aktive: 16 aufgestellt, höchstens 7 erlaubt
+  befund: Aktive: 14 aufgestellt, höchstens 7 erlaubt
+  befund: Aktive: 14 aufgestellt, höchstens 7 erlaubt
+  ändere DE2103 -> : 5 b35a55aaa5e9
+  übernommen 27f93d41c855
+  übernommen 27f93d41c855
+  ändere  -> Nach2, Neu0 / GER (w): 0 dc7ceeb9b134
+  ändere  -> Nach4, Neu3 / GER (w): 0 66f73567452c
+  übernommen 79cbe175ba57
+  übernommen 79cbe175ba57
+  übernommen 79cbe175ba57
+  übernommen 79cbe175ba57
+== aufstellung 5
+DTV SmallGroup/DM/
+  prüfung: niemand aufgestellt
+  befund: Aktive: 8 aufgestellt, höchstens 7 erlaubt
+  befund: Aktive: 8 aufgestellt, höchstens 7 erlaubt
+  prüfung: Aktive: 12 aufgestellt, höchstens 6 erlaubt
+  befund: Aktive: 12 aufgestellt, höchstens 6 erlaubt
+  befund: Aktive: 12 aufgestellt, höchstens 6 erlaubt
+  prüfung: Aktive: 15 aufgestellt, höchstens 6 erlaubt
+  befund: Aktive: 16 aufgestellt, höchstens 6 erlaubt
+  befund: 5 Ersatzleute gemeldet, höchstens 2 erlaubt
+  befund: Aktive: 16 aufgestellt, höchstens 6 erlaubt
+  befund: 5 Ersatzleute gemeldet, höchstens 2 erlaubt
+  ändere Nach3, Vor3 -> : 5 b648956c5616
+  übernommen b648956c5616
+  übernommen b648956c5616
+  ändere Nach3, Vor3 -> : 5 b648956c5616
+  ändere  -> Nach0, Neu2 / GER (w): 0 bcdf4148194f
+  ändere  -> Nach2, Neu4 / GER (w): 0 4aaf597a3506
+  ändere  -> : 4 4aaf597a3506
+  übernommen cf3ed9268302
+  übernommen cf3ed9268302
+  übernommen b9da7ebc1dcd
+  übernommen b9da7ebc1dcd
+== aufstellung 6
+WDSF Disco Dance Large Team/WDSF Open/
+  prüfung: Aktive: 15 aufgestellt, höchstens 4 erlaubt
+  befund: Aktive: 12 aufgestellt, höchstens 4 erlaubt
+  befund: Aktive: 12 aufgestellt, höchstens 4 erlaubt
+  befund: Aktive: 10 aufgestellt, höchstens 4 erlaubt
+  prüfung: Aktive: 6 aufgestellt, mindestens 8 verlangt
+  prüfung: Aktive: 3 aufgestellt, mindestens 8 verlangt
+  befund: Aktive: 2 aufgestellt, mindestens 8 verlangt
+  befund: Aktive: 2 aufgestellt, mindestens 8 verlangt
+  befund: Aktive: 2 aufgestellt, mindestens 8 verlangt
+  prüfung: Aktive: 4 aufgestellt, mindestens 8 verlangt
+  befund: Aktive: 4 aufgestellt, mindestens 8 verlangt
+  befund: Aktive: 4 aufgestellt, mindestens 8 verlangt
+  prüfung: niemand aufgestellt
+  befund: Aktive: 5 aufgestellt, mindestens 8 verlangt
+  befund: Aktive: 5 aufgestellt, mindestens 8 verlangt
+  ändere DE905 -> Nach2, Neu1 / GER (m): 0 1f0b28b80852
+  ändere gibt es nicht -> Nach4, Neu2 / GER (w): 4 1f0b28b80852
+  ändere  -> Nach3, Neu2 / GER (m): 0 c2aabce407cc
+  ändere Nach3, Vor3 -> Nach4,  / GER (w): 2 c2aabce407cc
+  ändere  -> : 4 c2aabce407cc
+  übernommen 8933bc17079d
+  übernommen 8933bc17079d
+  ändere DE210 -> Nach0, Neu4 / GER (w): 0 df1b34705e5d
+  ändere Nach11, Vor11 -> Nach0, Neu4 / GER (m): 3 df1b34705e5d
+  übernommen 78f6c36b7236
+  übernommen 78f6c36b7236
+  übernommen 78f6c36b7236
+  übernommen 78f6c36b7236
+== aufstellung 7
+DTV Formation/BSW/2. Bundesliga Nord
+  prüfung: niemand aufgestellt
+  befund: 13 Aktive ergeben keine ganzen Paare
+  befund: 3 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: 13 Aktive ergeben keine ganzen Paare
+  befund: 3 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: nicht als Ersatz gemeldet: Vor4 Nach3404, Vor5 Nach3405, Vor8 Nach3408
+  prüfung: Herren: 3 aufgestellt, mindestens 7 verlangt
+  prüfung: Damen: 3 aufgestellt, mindestens 7 verlangt
+  befund: Herren: 4 aufgestellt, mindestens 7 verlangt
+  befund: Damen: 4 aufgestellt, mindestens 7 verlangt
+  befund: Herren: 4 aufgestellt, mindestens 7 verlangt
+  befund: Damen: 4 aufgestellt, mindestens 7 verlangt
+  befund: Herren: 4 aufgestellt, mindestens 7 verlangt
+  befund: Damen: 4 aufgestellt, mindestens 7 verlangt
+  befund: nicht als Ersatz gemeldet: Vor4 Nach204, Vor5 Nach205
+  prüfung: Aktive: 3 aufgestellt, mindestens 10 verlangt
+  prüfung: 3 Aktive ergeben keine ganzen Paare
+  befund: Aktive: 4 aufgestellt, mindestens 10 verlangt
+  befund: Aktive: 4 aufgestellt, mindestens 10 verlangt
+  prüfung: niemand aufgestellt
+  befund: 11 Aktive ergeben keine ganzen Paare
+  befund: nicht als Ersatz gemeldet: Vor12 Nach2512
+  prüfung: Aktive: 20 aufgestellt, höchstens 16 erlaubt
+  befund: 15 Aktive ergeben keine ganzen Paare
+  befund: 15 Aktive ergeben keine ganzen Paare
+  befund: 13 Aktive ergeben keine ganzen Paare
+  befund: nicht als Ersatz gemeldet: Vor2 Nach2, Vor3 Nach3, Vor10 Nach3310, Vor11 Nach3311, Vor13 Nach3313, Vor21 Nach3321
+  übernommen 28907a34e2c0
+  übernommen 28907a34e2c0
+  ändere Nach2512, Vor12 -> : 5 28907a34e2c0
+  ändere Nach2511, Vor11 -> : 5 28907a34e2c0
+  übernommen 94df5a52ebd1
+  übernommen 94df5a52ebd1
+  ändere Nach2512, Vor12 -> Nach4, Neu3 / GER (w): 0 fdff54346029
+  ändere Nach2506, Vor6 -> Nach0, Neu1 / GER (m): 0 ac4494ce1c86
+  ändere DE2514 -> : 5 ac4494ce1c86
+  übernommen aceb307ea037
+  übernommen aceb307ea037
+== aufstellung 8
+DTV Formation/AT1/Landesliga
+  prüfung: Herren: 9 aufgestellt, höchstens 7 erlaubt
+  prüfung: 11 Aktive ergeben keine ganzen Paare
+  befund: 13 Aktive ergeben keine ganzen Paare
+  befund: 13 Aktive ergeben keine ganzen Paare
+  befund: 13 Aktive ergeben keine ganzen Paare
+  prüfung: bei 1 Aktiven fehlt das Geschlecht
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  befund: 2 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  befund: 2 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  prüfung: Aktive: 8 aufgestellt, mindestens 10 verlangt
+  befund: Aktive: 8 aufgestellt, mindestens 10 verlangt
+  befund: Aktive: 8 aufgestellt, mindestens 10 verlangt
+  prüfung: keine Aktiven erfasst
+  befund: keine Aktiven erfasst
+  befund: keine Aktiven erfasst
+  befund: keine Aktiven erfasst
+  prüfung: Herren: 5 aufgestellt, höchstens 4 erlaubt
+  prüfung: bei 1 Aktiven fehlt das Geschlecht
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  befund: Herren: 6 aufgestellt, höchstens 4 erlaubt
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  befund: nicht als Ersatz gemeldet: Vor2 Nach902, Vor7 Nach907, Vor10 Nach910
+  ändere  -> : 4 94b4d211cadd
+  übernommen f36d0e794780
+  übernommen f36d0e794780
+  ändere  -> : 4 f36d0e794780
+  ändere DE3302 -> Nach2, Neu0 / GER (m): 0 d9760de7b725
+  ändere Nach7, Vor7 -> Nach4, Neu1 / GER (w): 0 39a32c0cb0df
+  ändere DE3301 -> Nach3, Neu4 / GER (w): 0 6311e401a12b
+  ändere  -> Nach3, Neu3 / GER (m): 0 f67141f26d1c
+  übernommen b42bf986ba1b
+  übernommen b42bf986ba1b
+  ändere Nach9, Vor9 -> Nach4, Neu3 / GER (m): 0 57816548a31b
+  ändere Nach2011, Vor11 -> Nach1, Neu0 / GER (w): 0 ffa2110f4ef0
+  ändere Nach2001, Vor1 -> : 5 ffa2110f4ef0
+  ändere Nach10, Vor10 -> : 5 ffa2110f4ef0
+  ändere Nach12, Vor12 -> Nach0, Neu0 / GER (w): 0 bfd4701a6921
+  übernommen 46703f7c0766
+  übernommen 46703f7c0766
+== aufstellung 9
+DTV Solo-Formation/AT1/Regionalliga
+  prüfung: Aktive: 15 aufgestellt, höchstens 2 erlaubt
+  befund: Aktive: 11 aufgestellt, höchstens 2 erlaubt
+  befund: Aktive: 6 aufgestellt, mindestens 7 verlangt
+  prüfung: niemand aufgestellt
+  befund: Aktive: 12 aufgestellt, höchstens 9 erlaubt
+  prüfung: Aktive: 16 aufgestellt, höchstens 0 erlaubt
+  prüfung: 5 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: Aktive: 12 aufgestellt, höchstens 0 erlaubt
+  befund: 4 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  prüfung: Aktive: 9 aufgestellt, höchstens 3 erlaubt
+  befund: Aktive: 7 aufgestellt, höchstens 3 erlaubt
+  ändere Nach3605, Vor5 -> : 0 206846e8d217
+  ändere  -> : 4 206846e8d217
+  ändere  -> Nach2, Neu4 / GER (m): 0 ea9ba5cf2f13
+  übernommen ea9ba5cf2f13
+  übernommen ea9ba5cf2f13
+  ändere DE1005 -> Nach0, Neu3 / GER (w): 0 b715aacfe597
+  ändere Nach1009, Vor9 -> Nach1, Neu4 / GER (m): 0 b991964a5ffd
+  übernommen ea9ba5cf2f13
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  übernommen ea9ba5cf2f13
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  ändere  -> : 4 ea9ba5cf2f13
+  ändere Nach1007, Vor7 -> Nach4, Neu4 / GER (m): 0 302104bf03aa
+  übernommen 302104bf03aa
+  übernommen 302104bf03aa
+== aufstellung 10
+DTV FormationJMC/LT/Landesliga
+  prüfung: Aktive: 4 aufgestellt, mindestens 6 verlangt
+  befund: Aktive: 4 aufgestellt, mindestens 6 verlangt
+  befund: Aktive: 5 aufgestellt, mindestens 6 verlangt
+  prüfung: Aktive: 15 aufgestellt, höchstens 12 erlaubt
+  befund: Aktive: 16 aufgestellt, höchstens 12 erlaubt
+  prüfung: Aktive: 5 aufgestellt, mindestens 6 verlangt
+  befund: Aktive: 4 aufgestellt, mindestens 6 verlangt
+  ändere Nach605, Vor5 -> : 0 0b191e0337f2
+  übernommen 4f1390802fd1
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  übernommen 4f1390802fd1
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  ändere Nach1, Vor1 -> Nach4, Neu3 / GER (w): 0 db0d4b48c5c7
+  ändere  -> Nach1, Neu3 / GER (m): 0 05613f5561e1
+  ändere Nach1, Neu3 -> Nach2, Neu4 / GER (w): 0 2eee99cfaa11
+  ändere  -> : 4 2eee99cfaa11
+  ändere Nach4, Vor4 -> : 0 41cc28159924
+  übernommen c1eb7804276e
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  übernommen c1eb7804276e
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  ändere Nach606, Vor6 -> : 0 909e91574317
+  ändere DE603 -> : 0 4a0c3af5dd73
+  ändere DE608 -> Nach0, Neu1 / GER (w): 0 576b7d637816
+  ändere Nach605, Vor5 -> : 0 b9d3fade29a7
+  ändere Nach1, Vor1 -> : 0 2924d09efb31
+  übernommen 2924d09efb31
+  übernommen 2924d09efb31
+== aufstellung 11
+DTV Formation/AT1/2. Bundesliga Nord
+  prüfung: 13 Aktive ergeben keine ganzen Paare
+  befund: 13 Aktive ergeben keine ganzen Paare
+  befund: 13 Aktive ergeben keine ganzen Paare
+  prüfung: 11 Aktive ergeben keine ganzen Paare
+  befund: Aktive: 9 aufgestellt, mindestens 10 verlangt
+  befund: 9 Aktive ergeben keine ganzen Paare
+  befund: Aktive: 9 aufgestellt, mindestens 10 verlangt
+  befund: 9 Aktive ergeben keine ganzen Paare
+  prüfung: niemand aufgestellt
+  befund: Aktive: 9 aufgestellt, mindestens 10 verlangt
+  befund: 9 Aktive ergeben keine ganzen Paare
+  befund: Aktive: 9 aufgestellt, mindestens 10 verlangt
+  befund: 9 Aktive ergeben keine ganzen Paare
+  prüfung: 15 Aktive ergeben keine ganzen Paare
+  ändere DE1209 -> Nach2, Neu1 / GER (w): 0 98a311360fd1
+  ändere Nach1205, Vor5 -> Nach3, Neu2 / GER (w): 0 4ef95f00410b
+  übernommen 4ef95f00410b
+  übernommen 4ef95f00410b
+  ändere gibt es nicht -> : 4 4ef95f00410b
+  übernommen 09b0555cc451
+  übernommen 09b0555cc451
+  ändere Nach10, Vor10 -> Nach3, Neu1 / GER (m): 0 2c4f1dbe25c1
+  ändere  -> Nach4, Neu0 / GER (m): 0 196abb468bf8
+  ändere  -> : 4 196abb468bf8
+  übernommen 196abb468bf8
+  übernommen 196abb468bf8
+== aufstellung 12
+WDSF Folklore Small Team/WDSF KM/
+  prüfung: niemand aufgestellt
+  prüfung: Aktive: 16 aufgestellt, höchstens 7 erlaubt
+  befund: Aktive: 16 aufgestellt, höchstens 7 erlaubt
+  prüfung: Aktive: 17 aufgestellt, höchstens 6 erlaubt
+  befund: Aktive: 15 aufgestellt, höchstens 6 erlaubt
+  prüfung: Aktive: 6 aufgestellt, höchstens 4 erlaubt
+  befund: Aktive: 5 aufgestellt, höchstens 4 erlaubt
+  prüfung: keine Aktiven erfasst
+  befund: keine Aktiven erfasst
+  prüfung: Aktive: 12 aufgestellt, höchstens 11 erlaubt
+  prüfung: 3 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  befund: 3 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  übernommen 6616f26b99cd
+  übernommen 6616f26b99cd
+  ändere Nach9, Vor9 -> Nach1, Neu4 / GER (m): 0 aeb9e30db24c
+  ändere  -> Nach0, Neu3 / GER (w): 0 a16a557852f7
+  ändere Nach10, Vor10 -> : 0 15613e6b4ad2
+  übernommen ccd7f9ec7cd4
+  übernommen ccd7f9ec7cd4
+  ändere gibt es nicht -> Nach0, Neu3 / GER (w): 4 ccd7f9ec7cd4
+  ändere Nach2706, Vor6 -> : 0 8a9973920479
+  ändere Nach8, Vor8 -> Nach4, Neu4 / GER (m): 1 8a9973920479
+  ändere Nach3, Vor3 -> Nach1, Neu2 / GER (m): 1 8a9973920479
+  übernommen ebfcd22419b5
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  übernommen ebfcd22419b5
+  offen: Auswahl der Startenden (hier inzwischen anders)
+== aufstellung 13
+DTV Formation/EL/2. Bundesliga Nord
+  prüfung: Aktive: 5 aufgestellt, mindestens 10 verlangt
+  prüfung: 5 Aktive ergeben keine ganzen Paare
+  prüfung: 0 Damen und 5 Herren: Mindestens 2 von 2 Paaren sind gleichgeschlechtlich, höchstens 50 % erlaubt (TSO G I 2.1)
+  befund: Aktive: 7 aufgestellt, mindestens 10 verlangt
+  befund: 7 Aktive ergeben keine ganzen Paare
+  befund: 1 Damen und 6 Herren: Mindestens 2 von 3 Paaren sind gleichgeschlechtlich, höchstens 50 % erlaubt (TSO G I 2.1)
+  prüfung: Herren: 11 aufgestellt, höchstens 0 erlaubt
+  prüfung: Damen: 6 aufgestellt, höchstens 0 erlaubt
+  befund: Herren: 11 aufgestellt, höchstens 0 erlaubt
+  befund: Damen: 6 aufgestellt, höchstens 0 erlaubt
+  prüfung: Aktive: 9 aufgestellt, mindestens 10 verlangt
+  prüfung: 9 Aktive ergeben keine ganzen Paare
+  prüfung: 3 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  prüfung: Aktive: 7 aufgestellt, mindestens 10 verlangt
+  prüfung: 7 Aktive ergeben keine ganzen Paare
+  befund: Aktive: 6 aufgestellt, mindestens 10 verlangt
+  befund: 1 Damen und 5 Herren: Mindestens 2 von 3 Paaren sind gleichgeschlechtlich, höchstens 50 % erlaubt (TSO G I 2.1)
+  prüfung: 3 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  befund: 3 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  prüfung: 5 ausländische Aktive aufgestellt, höchstens 3 erlaubt
+  befund: 7 ausländische Aktive aufgestellt, höchstens 3 erlaubt
+  ändere DE3102 -> : 0 7ec7e5442865
+  ändere  -> Nach3, Neu4 / GER (w): 0 d43ef31e1a80
+  ändere DE3106 -> Nach1, Neu4 / GER (m): 0 06414354bc89
+  ändere Nach1, Neu4 -> Nach2, Neu1 / GER (w): 0 cb6f35f8e095
+  übernommen 6640d5aa3120
+  übernommen 6640d5aa3120
+  ändere DE1813 -> : 0 2c324bdcfa7a
+  ändere  -> Nach3, Neu0 / GER (w): 0 834e68c883eb
+  übernommen 233d8eb63f92
+  übernommen 233d8eb63f92
+  ändere Nach1803, Vor3 -> Nach2, Neu2 / GER (m): 0 5d10d67c7274
+  ändere gibt es nicht -> Nach3, Neu1 / GER (m): 4 5d10d67c7274
+  übernommen 7125af155a06
+  übernommen 7125af155a06
+== aufstellung 14
+DTV Einzel/DC/C
+  prüfung: Aktive: 5 aufgestellt, höchstens 3 erlaubt
+  befund: Aktive: 5 aufgestellt, höchstens 3 erlaubt
+  befund: Aktive: 5 aufgestellt, höchstens 3 erlaubt
+  prüfung: 4 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: 4 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: 4 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  prüfung: 1 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  ändere Nach804, Vor4 -> Nach0, Neu3 / GER (m): 0 ddcd8515c6b1
+  ändere Nach9, Vor9 -> : 5 ddcd8515c6b1
+  übernommen e5ad7a7ebcce
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  übernommen e5ad7a7ebcce
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  ändere  -> Nach0, Neu4 / GER (w): 0 1bf8ee2696c7
+  ändere  -> Nach4, Neu1 / GER (w): 0 a0cdb9402dbd
+  übernommen 709ded9061aa
+  übernommen 709ded9061aa
+  ändere Nach4, Neu1 -> : 0 b66bcdfa748e
+  ändere  -> : 4 b66bcdfa748e
+  ändere  -> Nach4, Neu2 / GER (m): 0 1428e8105a9c
+  übernommen 15b1866b217f
+  übernommen 15b1866b217f
+== aufstellung 15
+DTV FormationJMC/QT/1. Bundesliga
+  befund: nicht als Ersatz gemeldet: Vor10 Nach10, Vor1 Nach3701, Vor9 Nach9
+  befund: Aktive: 4 aufgestellt, mindestens 6 verlangt
+  befund: Aktive: 4 aufgestellt, mindestens 6 verlangt
+  befund: nicht als Ersatz gemeldet: Vor1 Nach2701, Vor4 Nach2704, Vor7 Nach2707
+  prüfung: Aktive: 9 aufgestellt, höchstens 6 erlaubt
+  prüfung: 2 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  befund: Aktive: 8 aufgestellt, höchstens 6 erlaubt
+  befund: 3 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  befund: Aktive: 8 aufgestellt, höchstens 6 erlaubt
+  befund: 3 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  ändere Nach2705, Vor5 -> Nach2, Neu2 / GER (m): 0 74cd1a95985d
+  übernommen f90b69e0431b
+  übernommen f90b69e0431b
+  ändere Nach7, Vor7 -> Nach2, Neu2 / GER (m): 1 f90b69e0431b
+  übernommen aa646c0b199f
+  übernommen aa646c0b199f
+  übernommen aa646c0b199f
+  übernommen aa646c0b199f
+== aufstellung 16
+DTV Formation/AT/BSW
+  prüfung: Aktive: 5 aufgestellt, mindestens 10 verlangt
+  prüfung: 5 Aktive ergeben keine ganzen Paare
+  befund: Aktive: 5 aufgestellt, mindestens 10 verlangt
+  befund: 5 Aktive ergeben keine ganzen Paare
+  prüfung: Aktive: 5 aufgestellt, mindestens 10 verlangt
+  prüfung: 5 Aktive ergeben keine ganzen Paare
+  prüfung: 2 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  befund: Aktive: 3 aufgestellt, mindestens 10 verlangt
+  befund: 3 Aktive ergeben keine ganzen Paare
+  befund: 1 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  prüfung: 11 Aktive ergeben keine ganzen Paare
+  prüfung: niemand aufgestellt
+  befund: Damen: 2 aufgestellt, mindestens 5 verlangt
+  prüfung: niemand aufgestellt
+  befund: Aktive: 6 aufgestellt, mindestens 10 verlangt
+  übernommen bd3a1c3b5406
+  übernommen bd3a1c3b5406
+  ändere  -> Nach4, Neu4 / GER (w): 0 7a711d9f9bbe
+  übernommen 850e96c8abd6
+  übernommen 850e96c8abd6
+  ändere Nach2, Vor2 -> Nach0, Neu2 / GER (m): 0 1954fe32ee62
+  übernommen 59c6393dd1aa
+  übernommen 59c6393dd1aa
+== aufstellung 17
+DTV FormationJMC/LT/1. Bundesliga
+  prüfung: Aktive: 4 aufgestellt, höchstens 2 erlaubt
+  befund: Aktive: 3 aufgestellt, höchstens 2 erlaubt
+  prüfung: Aktive: 15 aufgestellt, höchstens 12 erlaubt
+  befund: Aktive: 4 aufgestellt, mindestens 6 verlangt
+  prüfung: Aktive: 15 aufgestellt, höchstens 3 erlaubt
+  befund: Aktive: 10 aufgestellt, höchstens 3 erlaubt
+  prüfung: Aktive: 4 aufgestellt, mindestens 6 verlangt
+  befund: Aktive: 4 aufgestellt, mindestens 6 verlangt
+  prüfung: Aktive: 4 aufgestellt, mindestens 6 verlangt
+  befund: Aktive: 3 aufgestellt, mindestens 6 verlangt
+  übernommen ac1c6537ad1b
+  übernommen ac1c6537ad1b
+  ändere DE2405 -> Nach4, Neu2 / GER (m): 0 15049305c4ab
+  ändere Nach6, Vor6 -> Nach0, Neu3 / GER (w): 0 bdcd84fdf274
+  ändere Nach2403, Vor3 -> : 0 96878f2f6ea4
+  ändere gibt es nicht -> Nach0, Neu2 / GER (w): 4 96878f2f6ea4
+  übernommen 96878f2f6ea4
+  übernommen 96878f2f6ea4
+  ändere Nach3904, Vor4 -> Nach2, Neu4 / GER (m): 0 69bbbaecfd61
+  übernommen c2357b46de02
+  übernommen c2357b46de02
+== aufstellung 18
+DTV Duo/EL/A
+  prüfung: 1 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  befund: 1 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  befund: 1 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  prüfung: 3 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  befund: 3 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  befund: 3 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  ändere Nach9, Vor9 -> Nach4, Neu2 / GER (m): 0 8867ccfc1cd0
+  ändere Nach2901, Vor1 -> Nach2, Neu4 / GER (m): 0 17459c2b70a5
+  ändere Nach2903, Vor3 -> Nach3, Neu0 / GER (w): 0 79ed59bb4a9a
+  übernommen 17459c2b70a5
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  übernommen 17459c2b70a5
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  ändere Nach5, Vor5 -> Nach2, Neu2 / GER (m): 0 7fca8d675e32
+  ändere Nach8, Vor8 -> : 0 9092f538508b
+  ändere Nach2415, Vor15 -> Nach0, Neu0 / GER (w): 0 2e8faa07edec
+  ändere Nach2416, Vor16 -> Nach2, Neu3 / GER (m): 0 5d503ef2846a
+  übernommen df2694bcb78f
+  übernommen df2694bcb78f
+  übernommen 8fbefbe6754c
+  übernommen 8fbefbe6754c
+== aufstellung 19
+WDSF Disco Dance Large Team/WDSF Open/
+  prüfung: 6 ausländische Aktive aufgestellt, höchstens 3 erlaubt
+  befund: 6 ausländische Aktive aufgestellt, höchstens 3 erlaubt
+  befund: 6 ausländische Aktive aufgestellt, höchstens 3 erlaubt
+  prüfung: Aktive: 12 aufgestellt, höchstens 3 erlaubt
+  befund: Aktive: 11 aufgestellt, höchstens 3 erlaubt
+  befund: Aktive: 11 aufgestellt, höchstens 3 erlaubt
+  befund: 2 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: 2 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  prüfung: 4 ausländische Aktive aufgestellt, höchstens 3 erlaubt
+  befund: 4 ausländische Aktive aufgestellt, höchstens 3 erlaubt
+  befund: 4 ausländische Aktive aufgestellt, höchstens 3 erlaubt
+  ändere Nach1211, Vor11 -> Nach3, Neu2 / GER (m): 0 ecbdece6cea6
+  ändere  -> Nach4, Neu3 / GER (w): 0 2fd55b5df854
+  ändere Nach1206, Vor6 -> Nach4, Neu0 / GER (w): 0 876f7982ec9f
+  ändere gibt es nicht -> : 4 876f7982ec9f
+  übernommen 277240098d4e
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  übernommen 277240098d4e
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  ändere Nach303, Vor3 -> Nach3, Neu1 / GER (m): 0 7617ab761676
+  ändere DE311 -> Nach3, Neu0 / GER (w): 0 09dca5727b53
+  ändere Nach3, Neu0 -> : 5 09dca5727b53
+  ändere Nach302, Vor2 -> Nach1, Neu3 / GER (m): 0 a80c4f1ade39
+  ändere  -> : 4 a80c4f1ade39
+  übernommen a80c4f1ade39
+  übernommen a80c4f1ade39
+  ändere Nach1006, Vor6 -> Nach2, Neu0 / GER (w): 0 2f87aa49156e
+  übernommen 2b0d10bdca14
+  übernommen 2b0d10bdca14
+== aufstellung 20
+DTV Solo-Formation/AT1/2. Bundesliga
+  prüfung: Aktive: 12 aufgestellt, höchstens 9 erlaubt
+  befund: Aktive: 10 aufgestellt, höchstens 9 erlaubt
+  prüfung: Aktive: 14 aufgestellt, höchstens 5 erlaubt
+  befund: Aktive: 13 aufgestellt, höchstens 5 erlaubt
+  prüfung: keine Aktiven erfasst
+  befund: keine Aktiven erfasst
+  prüfung: Aktive: 12 aufgestellt, höchstens 8 erlaubt
+  befund: Aktive: 12 aufgestellt, höchstens 8 erlaubt
+  ändere  -> Nach2, Neu3 / GER (m): 0 5b5d8f282613
+  ändere Nach2, Neu3 -> Nach1, Neu1 / GER (m): 0 738b3e93d3fa
+  ändere Nach1, Neu1 -> Nach2, Neu1 / GER (w): 0 f63a888ebb5e
+  übernommen b8e139a09a15
+  offen: Nach2, Neu3
+  übernommen b8e139a09a15
+  offen: Nach2, Neu3
+  ändere Nach2404, Vor4 -> Nach0, Neu4 / GER (w): 0 13e1f57ae6f3
+  ändere Nach6, Vor6 -> Nach2, Neu1 / GER (m): 0 1c8c70409305
+  ändere  -> Nach3, Neu0 / GER (w): 0 749d7b4025e6
+  ändere Nach3, Neu0 -> Nach1, Neu0 / GER (m): 0 7523748d7849
+  übernommen 7523748d7849
+  übernommen 7523748d7849
+  ändere Nach2008, Vor8 -> Nach0, Neu1 / GER (m): 0 f920145135ea
+  ändere Nach2013, Vor13 -> Nach4,  / GER (w): 2 f920145135ea
+  übernommen 5fac74a4663a
+  offen: Nach0, Neu1 / GER (m)
+  übernommen 5fac74a4663a
+  offen: Nach0, Neu1 / GER (m)
+== aufstellung 21
+WDSF Stage Show Dance Mega Team/WDSF Open WM/
+  prüfung: Aktive: 6 aufgestellt, mindestens 25 verlangt
+  befund: Aktive: 4 aufgestellt, mindestens 25 verlangt
+  befund: Aktive: 4 aufgestellt, mindestens 25 verlangt
+  prüfung: keine Aktiven erfasst
+  befund: keine Aktiven erfasst
+  befund: keine Aktiven erfasst
+  prüfung: Aktive: 8 aufgestellt, höchstens 7 erlaubt
+  befund: Aktive: 8 aufgestellt, höchstens 7 erlaubt
+  befund: Aktive: 8 aufgestellt, höchstens 7 erlaubt
+  prüfung: Aktive: 4 aufgestellt, höchstens 2 erlaubt
+  befund: Aktive: 4 aufgestellt, höchstens 2 erlaubt
+  befund: Aktive: 4 aufgestellt, höchstens 2 erlaubt
+  prüfung: Aktive: 13 aufgestellt, höchstens 7 erlaubt
+  befund: Aktive: 11 aufgestellt, höchstens 7 erlaubt
+  befund: Aktive: 11 aufgestellt, höchstens 7 erlaubt
+  prüfung: Aktive: 17 aufgestellt, mindestens 25 verlangt
+  befund: Aktive: 14 aufgestellt, mindestens 25 verlangt
+  befund: Aktive: 14 aufgestellt, mindestens 25 verlangt
+  prüfung: Aktive: 17 aufgestellt, höchstens 3 erlaubt
+  befund: Aktive: 19 aufgestellt, höchstens 3 erlaubt
+  befund: Aktive: 19 aufgestellt, höchstens 3 erlaubt
+  ändere Nach2701, Vor1 -> : 5 327079c36256
+  ändere Nach2701, Vor1 -> : 5 327079c36256
+  ändere Nach2703, Vor3 -> Nach3,  / GER (w): 2 327079c36256
+  übernommen 4fbd74d81340
+  übernommen 4fbd74d81340
+  übernommen 996f1d687827
+  übernommen 996f1d687827
+  ändere Nach2703, Vor3 -> Nach2, Neu0 / GER (m): 0 3c0d7a84a7b4
+  ändere Nach2701, Vor1 -> : 5 3c0d7a84a7b4
+  ändere  -> : 4 3c0d7a84a7b4
+  ändere DE2706 -> Nach0, Neu0 / GER (m): 0 48c18b2df739
+  ändere  -> Nach1, Neu3 / GER (w): 0 901c65ff9669
+  übernommen c6bd93dcaa82
+  übernommen c6bd93dcaa82
+== aufstellung 22
+DTV Solo-Formation/EL/1. Bundesliga
+  prüfung: Aktive: 17 aufgestellt, höchstens 16 erlaubt
+  prüfung: 4 ausländische Aktive aufgestellt, höchstens 3 erlaubt
+  befund: Aktive: 17 aufgestellt, höchstens 16 erlaubt
+  befund: 4 ausländische Aktive aufgestellt, höchstens 3 erlaubt
+  befund: bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: Aktive: 17 aufgestellt, höchstens 16 erlaubt
+  befund: 4 ausländische Aktive aufgestellt, höchstens 3 erlaubt
+  befund: bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: Aktive: 3 aufgestellt, mindestens 4 verlangt
+  befund: Aktive: 3 aufgestellt, mindestens 4 verlangt
+  befund: bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  ändere Nach1805, Vor5 -> Nach4, Neu2 / GER (m): 0 372489e26e39
+  ändere  -> Nach2, Neu0 / GER (m): 1 372489e26e39
+  ändere Nach4, Neu2 -> Nach0, Neu2 / GER (m): 0 e7e1bf3546c2
+  übernommen e7e1bf3546c2
+  übernommen e7e1bf3546c2
+  ändere  -> Nach0, Neu3 / GER (w): 1 e7e1bf3546c2
+  ändere Nach2206, Vor6 -> : 1 e7e1bf3546c2
+  ändere DE2203 -> : 1 e7e1bf3546c2
+  übernommen e7e1bf3546c2
+  übernommen e7e1bf3546c2
+  ändere Nach1804, Vor4 -> Nach3, Neu2 / GER (w): 0 166391e29c52
+  übernommen b5df5339b8a8
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  übernommen b5df5339b8a8
+  offen: Auswahl der Startenden (hier inzwischen anders)
+== aufstellung 23
+DTV Formation/BSW/Oberliga
+  prüfung: Aktive: 8 aufgestellt, mindestens 10 verlangt
+  prüfung: 3 ausländische Aktive aufgestellt, höchstens 2 erlaubt
+  prüfung: Aktive: 7 aufgestellt, mindestens 10 verlangt
+  prüfung: 7 Aktive ergeben keine ganzen Paare
+  befund: Aktive: 4 aufgestellt, mindestens 10 verlangt
+  befund: Aktive: 4 aufgestellt, mindestens 10 verlangt
+  befund: Aktive: 8 aufgestellt, mindestens 10 verlangt
+  befund: nicht als Ersatz gemeldet: Vor1 Nach1, Vor3 Nach1703, Vor6 Nach1706, Vor8 Nach1708
+  prüfung: Aktive: 7 aufgestellt, mindestens 10 verlangt
+  prüfung: 7 Aktive ergeben keine ganzen Paare
+  befund: Aktive: 4 aufgestellt, mindestens 10 verlangt
+  befund: Aktive: 4 aufgestellt, mindestens 10 verlangt
+  prüfung: Herren: 0 aufgestellt, mindestens 3 verlangt
+  prüfung: Damen: 1 aufgestellt, mindestens 3 verlangt
+  prüfung: bei 1 Aktiven fehlt das Geschlecht
+  befund: Herren: 1 aufgestellt, mindestens 3 verlangt
+  befund: Damen: 1 aufgestellt, mindestens 3 verlangt
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  befund: Herren: 1 aufgestellt, mindestens 3 verlangt
+  befund: Damen: 1 aufgestellt, mindestens 3 verlangt
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  befund: Herren: 1 aufgestellt, mindestens 3 verlangt
+  befund: Damen: 2 aufgestellt, mindestens 3 verlangt
+  befund: bei 1 Aktiven fehlt das Geschlecht
+  befund: nicht als Ersatz gemeldet: Vor1 Nach1
+  prüfung: Herren: 4 aufgestellt, mindestens 5 verlangt
+  prüfung: Damen: 9 aufgestellt, höchstens 7 erlaubt
+  befund: Herren: 3 aufgestellt, mindestens 5 verlangt
+  befund: Damen: 9 aufgestellt, höchstens 7 erlaubt
+  befund: Herren: 3 aufgestellt, mindestens 5 verlangt
+  befund: Damen: 9 aufgestellt, höchstens 7 erlaubt
+  prüfung: Herren: 3 aufgestellt, mindestens 6 verlangt
+  prüfung: Damen: 2 aufgestellt, mindestens 6 verlangt
+  befund: Herren: 4 aufgestellt, mindestens 6 verlangt
+  befund: Damen: 1 aufgestellt, mindestens 6 verlangt
+  befund: Herren: 4 aufgestellt, mindestens 6 verlangt
+  befund: Damen: 1 aufgestellt, mindestens 6 verlangt
+  prüfung: Herren: 8 aufgestellt, höchstens 5 erlaubt
+  prüfung: Damen: 7 aufgestellt, höchstens 5 erlaubt
+  befund: Herren: 6 aufgestellt, höchstens 5 erlaubt
+  befund: nicht als Ersatz gemeldet: Vor1 Nach1, Vor9 Nach3909, Vor10 Nach3910
+  übernommen 790bbe2ce9e7
+  übernommen 790bbe2ce9e7
+  ändere Nach4004, Vor4 -> Nach4, Neu2 / GER (w): 0 b7736041ad34
+  übernommen b7736041ad34
+  übernommen b7736041ad34
+  ändere Nach1603, Vor3 -> Nach3, Neu1 / GER (w): 0 786efaa75177
+  ändere  -> : 4 786efaa75177
+  ändere DE1610 -> Nach3, Neu4 / GER (w): 0 fa0bed2639e4
+  übernommen 80d87bfc5af3
+  übernommen 80d87bfc5af3
+== aufstellung 24
+DTV Solo-Formation/DM/2. Bundesliga Süd
+  prüfung: bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  prüfung: bei 2 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: Aktive: 18 aufgestellt, höchstens 16 erlaubt
+  befund: bei 2 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: Aktive: 18 aufgestellt, höchstens 16 erlaubt
+  befund: bei 2 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  prüfung: 3 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  prüfung: bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: 4 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: 5 von 11 Startenden mit Nationalität GER, mindestens 6 verlangt (50 %, TSO G II 61.12)
+  befund: bei 2 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: 4 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: 5 von 11 Startenden mit Nationalität GER, mindestens 6 verlangt (50 %, TSO G II 61.12)
+  befund: bei 2 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: 3 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  befund: bei 2 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: nicht als Ersatz gemeldet: Vor7 Nach1707
+  prüfung: 1 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  prüfung: bei 2 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: 1 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  befund: bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: 1 ausländische Aktive aufgestellt, höchstens 0 erlaubt
+  befund: bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: nicht als Ersatz gemeldet: Vor6 Nach406, Vor12 Nach412, Vor15 Nach415
+  prüfung: 2 ausländische Aktive aufgestellt, höchstens 1 erlaubt
+  prüfung: bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: bei 2 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: bei 2 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  prüfung: bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  befund: bei 1 Startenden fehlt die Nationalität, sie zählen nicht als GER (TSO G II 61.12)
+  ändere Nach3019, Vor19 -> Nach3, Neu1 / GER (m): 0 c41d35a18be5
+  übernommen 0db9565ef1f8
+  offen: Nach3015, Vor15 / GER (w)
+  übernommen 0db9565ef1f8
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  ändere  -> Nach4, Neu1 / GER (m): 0 e86c2ffb0783
+  ändere  -> Nach3, Neu1 / GER (w): 0 80f7f842bc0e
+  ändere Nach2017, Vor17 -> : 5 80f7f842bc0e
+  ändere Nach4, Neu1 -> Nach1, Neu3 / GER (w): 0 00c74e94dd93
+  übernommen c803c3d9fde2
+  übernommen c803c3d9fde2
+  übernommen 32570177c12e
+  offen: Auswahl der Startenden (hier inzwischen anders)
+  übernommen 32570177c12e
+  offen: Auswahl der Startenden (hier inzwischen anders)
