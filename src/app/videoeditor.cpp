@@ -1811,15 +1811,10 @@ void VideoEditor::ladeBedienbarkeit(const Vorlagenlayout *l, const Vorlageneleme
 
 void VideoEditor::ladeLayoutquellen()
 {
-    const Videovorlage *v = aktuell();
     m_layoutquelle->clear();
-    if (v)
-        for (auto it = v->layouts.constBegin(); it != v->layouts.constEnd(); ++it) {
-            const auto b = static_cast<Videobild>(it.key());
-            // Randstücke und Einblendungen tauschen nicht: Die einen haben keinen Baustein, die anderen andere Platzhalter.
-            if (b != m_bild && istRandstueck(b) == istRandstueck(m_bild))
-                m_layoutquelle->addItem(einblendungsname(b), it.key());
-        }
+    if (const Videovorlage *v = aktuell())
+        for (const Videobild b : layoutquellen(*v, m_bild))
+            m_layoutquelle->addItem(einblendungsname(b), static_cast<int>(b));
     m_quellkasten->setVisible(m_layoutquelle->count() > 0);
 }
 
@@ -1945,10 +1940,9 @@ void VideoEditor::ladeBewegung(const Vorlagenelement &e, bool mehrere)
     const bool baustein = e.art == Elementart::Baustein;
     m_bewegung->setCurrentIndex(static_cast<int>(e.bewegung));
     m_bewegung->setEnabled(!baustein);
-    const bool einfach = !baustein && e.bewegung != Bewegungsart::Keine && e.bewegung != Bewegungsart::Frei;
-    const bool frei = !baustein && e.bewegung == Bewegungsart::Frei;
+    const auto [einfach, frei, mitRichtung] = bewegungsangaben(e);
     m_richtung->setCurrentIndex(static_cast<int>(e.richtung));
-    m_richtung->setEnabled(!baustein && (e.bewegung == Bewegungsart::Wischen || e.bewegung == Bewegungsart::Schieben || frei));
+    m_richtung->setEnabled(mitRichtung);
     m_verzoegerung->setValue(e.verzoegerung);
     m_dauer->setValue(e.dauer);
     m_verzoegerung->setEnabled(einfach);

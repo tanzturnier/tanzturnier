@@ -493,7 +493,7 @@ if(BUILD_TESTING)
     add_test(NAME tst_videotexte COMMAND tst_videotexte)
     set_tests_properties(tst_videotexte PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Alle Felder der Einblendungen gegen tests/daten/videoszenen.txt; neu schreiben mit TANZTURNIER_VIDEOSZENEN_NEU=1.
-    add_executable(tst_videoszenen tst_videoszenen.cpp)
+    add_executable(tst_videoszenen tst_videoszenen.cpp tst_szenenabzug.h)
     target_include_directories(tst_videoszenen PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(tst_videoszenen PRIVATE kern daten videoszene Qt6::Test)
     target_compile_definitions(tst_videoszenen PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten"
@@ -528,6 +528,13 @@ if(BUILD_TESTING)
     add_executable(tst_videoplatzhalter tst_videoplatzhalter.cpp)
     target_link_libraries(tst_videoplatzhalter PRIVATE videoszene Qt6::Test)
     add_test(NAME tst_videoplatzhalter COMMAND tst_videoplatzhalter)
+    # Layouts aus Elementen und Beispielszenen gegen tests/daten/videovorlagen.txt; neu schreiben mit TANZTURNIER_VIDEOVORLAGEN_NEU=1.
+    add_executable(tst_videobeispiel tst_videobeispiel.cpp tst_szenenabzug.h videobeispiel.cpp demodaten.h demodaten.cpp)
+    target_include_directories(tst_videobeispiel PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_videobeispiel PRIVATE kern daten videoszene Qt6::Test)
+    target_compile_definitions(tst_videobeispiel PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten"
+        TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_videobeispiel COMMAND tst_videobeispiel)
     # Veranstaltungsordner: Unterordner je Veranstaltung, Einordnen alter Bestände.
     add_executable(tst_ordner tst_ordner.cpp ordner.h ordner.cpp)
     target_include_directories(tst_ordner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)

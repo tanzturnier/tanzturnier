@@ -61,6 +61,29 @@ private slots:
         QCOMPARE(umgeschaltet({0, 1}, {1, 2}, true), QList<int>({0, 1, 2})); // nichts doppelt
     }
 
+    void quellenZumUebernehmen()
+    {
+        Videovorlage v;
+        for (const Videobild b : {Videobild::Paar, Videobild::Tanz, kRandTafel, kRandUhr})
+            v.layouts.insert(static_cast<int>(b), {});
+        QCOMPARE(QSet<Videobild>({Videobild::Tanz, Videobild::Paar}), ([&] { const auto q = layoutquellen(v, Videobild::Ergebnis); return QSet<Videobild>(q.begin(), q.end()); })());
+        QCOMPARE(layoutquellen(v, Videobild::Paar), QList<Videobild>({Videobild::Tanz})); // nicht sich selbst
+        QCOMPARE(layoutquellen(v, kRandTafel), QList<Videobild>({kRandUhr}));
+    }
+
+    void angabenZumAuftritt()
+    {
+        Vorlagenelement e = element(Elementart::Text, kFeld);
+        const auto bei = [&e](Bewegungsart b) { e.bewegung = b; return bewegungsangaben(e); };
+        QCOMPARE(bei(Bewegungsart::Keine), Bewegungsangaben());
+        QCOMPARE(bei(Bewegungsart::Einblenden), (Bewegungsangaben{true, false, false}));
+        QCOMPARE(bei(Bewegungsart::Wischen), (Bewegungsangaben{true, false, true}));
+        QCOMPARE(bei(Bewegungsart::Schieben), (Bewegungsangaben{true, false, true}));
+        QCOMPARE(bei(Bewegungsart::Frei), (Bewegungsangaben{false, true, true}));
+        e.art = Elementart::Baustein; // bewegt sich, wie er mitgeliefert ist
+        QCOMPARE(bei(Bewegungsart::Frei), Bewegungsangaben());
+    }
+
     void naechsterSchrittUeberDemBild()
     {
         const Vorlagenlayout l = layout({element(Elementart::Baustein, kFeld), element(Elementart::Text, kFeld, "a"), element(Elementart::Text, kFeld, "a"),

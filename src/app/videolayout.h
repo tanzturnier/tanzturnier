@@ -31,6 +31,19 @@ Elementauswahl bereinigt(Elementauswahl a, int anzahl);
 // Klick mit Umschalttaste: nimmt die Gruppe des getroffenen Elements dazu oder heraus.
 QList<int> umgeschaltet(QList<int> gewaehlt, const QList<int> &gruppe, bool dazu);
 
+// Einblendungen, deren Layout sich auf `bild` übertragen lässt. Randstücke und Einblendungen tauschen nicht:
+// Die einen haben keinen Baustein, die anderen andere Platzhalter.
+QList<Videobild> layoutquellen(const Videovorlage &v, Videobild bild);
+
+// Welche Angaben zum Auftritt sich bei diesem Element ändern lassen.
+struct Bewegungsangaben {
+    bool zeiten = false; // Verzögerung und Dauer
+    bool stuetzpunkte = false;
+    bool richtung = false;
+    bool operator==(const Bewegungsangaben &) const = default;
+};
+Bewegungsangaben bewegungsangaben(const Vorlagenelement &e);
+
 // Was der Editor über dem Bild als nächsten Schritt erklärt.
 enum class Editorschritt { RandstueckZerlegen, Anklicken, GruppeAufloesen, Gruppieren, BausteinZerlegen, Bearbeiten };
 Editorschritt naechsterSchritt(const Vorlagenlayout *l, const Elementauswahl &a, bool randstueck);

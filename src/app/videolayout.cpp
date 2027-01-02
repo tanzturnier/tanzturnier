@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace tz {
 
@@ -146,6 +147,23 @@ QList<int> umgeschaltet(QList<int> gewaehlt, const QList<int> &gruppe, bool dazu
             gewaehlt << i;
     }
     return gewaehlt;
+}
+
+QList<Videobild> layoutquellen(const Videovorlage &v, Videobild bild)
+{
+    QList<Videobild> quellen;
+    for (auto it = v.layouts.constBegin(); it != v.layouts.constEnd(); ++it)
+        if (const auto b = static_cast<Videobild>(it.key()); b != bild && istRandstueck(b) == istRandstueck(bild))
+            quellen << b;
+    return quellen;
+}
+
+Bewegungsangaben bewegungsangaben(const Vorlagenelement &e)
+{
+    if (e.art == Elementart::Baustein || e.bewegung == Bewegungsart::Keine)
+        return {};
+    const bool frei = e.bewegung == Bewegungsart::Frei;
+    return {.zeiten = !frei, .stuetzpunkte = frei, .richtung = frei || e.bewegung == Bewegungsart::Wischen || e.bewegung == Bewegungsart::Schieben};
 }
 
 Editorschritt naechsterSchritt(const Vorlagenlayout *l, const Elementauswahl &a, bool randstueck)

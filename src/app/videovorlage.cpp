@@ -30,6 +30,8 @@
 #include <QUuid>
 
 #include <algorithm>
+#include <cmath>
+#include <memory>
 
 namespace tz {
 
