@@ -26462,7 +26462,7 @@
 [fb9cf22447] Eroeffnung T-1 R0; Eroeffnung T1 R0
 [eea26ba31e] Zeitplan T-1 R0; Zeitplan T1 R0; AlsNaechstes T-1 R0; AlsNaechstes T1 R0
 
-## TAF, Discofox, Finale mit zwei Disqualifizierten, einer nach vier Tänzen
+## TAF, HipHop Solo, Finale mit einer Disqualifikation und einem nicht Angetretenen
 [2de7a99b96] Nichts R0; Nichts R0 S1; Nichts R0 S-1; Nichts T-1 R0; Nichts T1 R0
 [3e59b2f9b9] Eroeffnung R0; Eroeffnung R0 S1; Eroeffnung R0 S-1
   form:4
@@ -28822,6 +28822,77 @@
   untertitel:Als Nächstes · Vorrunde
   seiten:1
   felder:disziplinTitel=Hauptgruppe B Standard¦ort=Musterstadt¦VERANSTALTUNG
+
+## Zeitplan veröffentlicht, erst morgen
+[2de7a99b96] Nichts; Nichts S1; Nichts S-1; Nichts T1; Nichts T1 S1; Nichts T1 S-1; Nichts T-1 R0; Nichts T2 R0
+[4271dd26cc] Eroeffnung; Eroeffnung S1; Eroeffnung S-1
+[94ab280157] Ergebnis; Podest; Siegerehrung P-1; Siegerehrung; Siegerehrung P1; Siegerehrung P2; Siegerehrung P3; Siegerehrung P4; Siegerehrung P5; Siegerehrung P11; Siegerehrung P12; Ergebnis T1; Podest T1; Siegerehrung T1 P-1; Siegerehrung T1; Siegerehrung T1 P1; Siegerehrung T1 P2; Siegerehrung T1 P3; Siegerehrung T1 P4; Siegerehrung T1 P5; Siegerehrung T1 P7; Siegerehrung T1 P8
+[d0650a7e1e] Offizieller; Offizieller O997; Offizieller T1; Offizieller T1 O997
+[0b02b2bd56] Offizieller O-997; Offizieller T1 O-997
+[73b7ada2ef] Offizieller O1
+[5911d3c7af] Offizieller O2
+[362f0fc035] Offizieller O3
+[a5cff203fb] Offizieller O4
+[0d2eb8ea1a] Offizieller O5
+[6163230c27] Offizieller O6
+[f5b1593025] Offizieller O7
+[8b7222ce1a] Offizieller O-1
+[8304211a62] Offizieller O-2
+[9c90b0c165] Offizieller O-3
+[c262384e8f] Offizieller O-4
+[f004ab7c8c] Offizieller O-5
+[277a20a35d] Qualifizierte; Ausgeschiedene; Zwischenstand; Zwischenstand ohne Tanzspalten; Tanz D-1; Tanzpunkte D-1; KissAndCry D-1; KissAndCry D-1 N998; KissAndCry D-1 N1; KissAndCry D-1 N2; KissAndCry D-1 N3; KissAndCry D-1 N12; Einteilung D-1 G-1; Einteilung D-1 G-1 namen; Einteilung D-1; Einteilung D-1 namen; Tanz; Tanzpunkte; KissAndCry; KissAndCry N998; KissAndCry N1; KissAndCry N2; KissAndCry N3; KissAndCry N12; Einteilung G-1; Einteilung G-1 namen; Einteilung; Einteilung namen; Qualifizierte R0; Ausgeschiedene R0; Zwischenstand R0; Zwischenstand R0 ohne Tanzspalten; Tanz R0 D-1; Tanzpunkte R0 D-1; KissAndCry R0 D-1; KissAndCry R0 D-1 N998; KissAndCry R0 D-1 N1; KissAndCry R0 D-1 N2; KissAndCry R0 D-1 N3; KissAndCry R0 D-1 N12; Einteilung R0 D-1 G-1; Einteilung R0 D-1 G-1 namen; Einteilung R0 D-1; Einteilung R0 D-1 namen; Tanz R0; Tanzpunkte R0; KissAndCry R0; KissAndCry R0 N998; KissAndCry R0 N1; KissAndCry R0 N2; KissAndCry R0 N3; KissAndCry R0 N12; Einteilung R0 G-1; Einteilung R0 G-1 namen; Einteilung R0; Einteilung R0 namen; Qualifizierte T1; Ausgeschiedene T1; Zwischenstand T1; Zwischenstand T1 ohne Tanzspalten; Tanz T1 D-1; Tanzpunkte T1 D-1; KissAndCry T1 D-1; KissAndCry T1 D-1 N998; KissAndCry T1 D-1 N1; KissAndCry T1 D-1 N2; KissAndCry T1 D-1 N3; KissAndCry T1 D-1 N8; Einteilung T1 D-1 G-1; Einteilung T1 D-1 G-1 namen; Einteilung T1 D-1; Einteilung T1 D-1 namen; Tanz T1; Tanzpunkte T1; KissAndCry T1; KissAndCry T1 N998; KissAndCry T1 N1; KissAndCry T1 N2; KissAndCry T1 N3; KissAndCry T1 N8; Einteilung T1 G-1; Einteilung T1 G-1 namen; Einteilung T1; Einteilung T1 namen; Qualifizierte T1 R0; Ausgeschiedene T1 R0; Zwischenstand T1 R0; Zwischenstand T1 R0 ohne Tanzspalten; Tanz T1 R0 D-1; Tanzpunkte T1 R0 D-1; KissAndCry T1 R0 D-1; KissAndCry T1 R0 D-1 N998; KissAndCry T1 R0 D-1 N1; KissAndCry T1 R0 D-1 N2; KissAndCry T1 R0 D-1 N3; KissAndCry T1 R0 D-1 N8; Einteilung T1 R0 D-1 G-1; Einteilung T1 R0 D-1 G-1 namen; Einteilung T1 R0 D-1; Einteilung T1 R0 D-1 namen; Tanz T1 R0; Tanzpunkte T1 R0; KissAndCry T1 R0; KissAndCry T1 R0 N998; KissAndCry T1 R0 N1; KissAndCry T1 R0 N2; KissAndCry T1 R0 N3; KissAndCry T1 R0 N8; Einteilung T1 R0 G-1; Einteilung T1 R0 G-1 namen; Einteilung T1 R0; Einteilung T1 R0 namen
+[4e038cf0bc] Wertungsgericht; Wertungsgericht R0
+[90e49604ac] Wertungsgericht S1; Wertungsgericht S-1; Wertungsgericht R0 S1; Wertungsgericht R0 S-1; Wertungsgericht T1 S1; Wertungsgericht T1 S-1; Wertungsgericht T1 R0 S1; Wertungsgericht T1 R0 S-1
+[6ea42f1c58] Wertung; Wertung ohne Tanzspalten; Wertung R0; Wertung R0 ohne Tanzspalten; Wertung T1; Wertung T1 ohne Tanzspalten; Wertung T1 R0; Wertung T1 R0 ohne Tanzspalten
+[dc08b73f7f] Paar D-1; Paar D-1 N998; Paar; Paar N998; Paar R0 D-1; Paar R0 D-1 N998; Paar R0; Paar R0 N998; Paar T1 D-1; Paar T1 D-1 N998; Paar T1; Paar T1 N998; Paar T1 R0 D-1; Paar T1 R0 D-1 N998; Paar T1 R0; Paar T1 R0 N998
+[3dabd01e2b] Paar D-1 N1; Paar N1; Paar R0 D-1 N1; Paar R0 N1
+[7437877d24] Paar D-1 N2; Paar N2; Paar R0 D-1 N2; Paar R0 N2
+[57e35f92ae] Paar D-1 N3; Paar N3; Paar R0 D-1 N3; Paar R0 N3
+[0b7bce3efe] Paar D-1 N12; Paar N12; Paar R0 D-1 N12; Paar R0 N12
+[1a4321a442] Eroeffnung T1; Eroeffnung T1 S1; Eroeffnung T1 S-1
+[5a6be9b8c9] Offizieller T1 O1
+[22659b276f] Offizieller T1 O2
+[de16fb5ca9] Offizieller T1 O3
+[4a0bf9a011] Offizieller T1 O4
+[90da11f84f] Offizieller T1 O5
+[66d96f3d63] Offizieller T1 O6
+[a69c011548] Offizieller T1 O7
+[4ed91aafcf] Offizieller T1 O-1
+[3f037efe2d] Offizieller T1 O-2
+[ce70d8e1ff] Offizieller T1 O-3
+[2fe8fd399d] Offizieller T1 O-4
+[bdf6cd56b4] Offizieller T1 O-5
+[d7f90750fc] Wertungsgericht T1; Wertungsgericht T1 R0
+[5dcd4cf1a1] Paar T1 D-1 N1; Paar T1 N1; Paar T1 R0 D-1 N1; Paar T1 R0 N1
+[e290827fae] Paar T1 D-1 N2; Paar T1 N2; Paar T1 R0 D-1 N2; Paar T1 R0 N2
+[cebe16917b] Paar T1 D-1 N3; Paar T1 N3; Paar T1 R0 D-1 N3; Paar T1 R0 N3
+[113b0baaa4] Paar T1 D-1 N8; Paar T1 N8; Paar T1 R0 D-1 N8; Paar T1 R0 N8
+[9f65c1e3d3] Tanz T-1 R0; Tanz T2 R0; Paar T-1 R0; Paar T2 R0; Offizieller T-1 R0; Offizieller T2 R0; Einteilung T-1 R0; Einteilung T2 R0; Qualifizierte T-1 R0; Qualifizierte T2 R0; Ausgeschiedene T-1 R0; Ausgeschiedene T2 R0; Ergebnis T-1 R0; Ergebnis T2 R0; Wertung T-1 R0; Wertung T2 R0; Siegerehrung T-1 R0; Siegerehrung T2 R0; Wertungsgericht T-1 R0; Wertungsgericht T2 R0; Zwischenstand T-1 R0; Zwischenstand T2 R0; Podest T-1 R0; Podest T2 R0; KissAndCry T-1 R0; KissAndCry T2 R0; Tanzpunkte T-1 R0; Tanzpunkte T2 R0
+[cccb097894] Pause T-1 R0; Pause T2 R0
+[6c4c7f0b20] Infotext T-1 R0; Infotext T2 R0
+[278d5488fd] Uhr T-1 R0; Uhr T2 R0
+[fb9cf22447] Eroeffnung T-1 R0; Eroeffnung T2 R0
+[d37b332244] Zeitplan T-1 R0; Zeitplan T2 R0
+  form:2
+  bild:17
+  titel:Zeitplan
+  untertitel:Sonntag, 14. März · Seite 1 von 2
+  seiten:2
+  felder:disziplinTitel=Zeitplan¦ort=Musterstadt¦VERANSTALTUNG
+  - links:11:50 | mitte:Show
+  - links:12:05 | mitte:Hauptgruppe B Standard | rechts:Vorrunde
+  - links:12:28 | mitte:Pause
+  - links:12:38 | mitte:Hauptgruppe B Standard | rechts:Endrunde
+  - links:12:51 | mitte:Hauptgruppe B Standard | rechts:Siegerehrung
+[1939810118] AlsNaechstes T-1 R0; AlsNaechstes T2 R0
+  form:1
+  bild:18
+  kennung:11:50
+  titel:Show
+  untertitel:Als Nächstes · Sonntag, 14. März
+  seiten:1
+  felder:disziplinTitel=Show¦ort=Musterstadt¦VERANSTALTUNG
 
 ## Tafeln
 [fb9cf22447] Eroeffnung T-1; Eroeffnung T-1 S1; Eroeffnung T-1 S-1

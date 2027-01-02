@@ -1,7 +1,7 @@
 # Videoausgabe (Einblendungen für Livestream und Saalbild)
 
 Stand 2026-12-29. Eingebaut im Turnierbüro, kein eigenes Programm.
-Code: `src/app/videoausgabe.h`, `videoszene.cpp` (Texte), `videozeichnen.cpp` (Bild, Bewegungsablauf, Testbild), `videofenster.cpp` (Fenster), `videogpu.cpp` (Anzeige über die Grafikkarte), `videosignal.cpp` (Bildgeber, Key und Fill auf Bildschirmen), `videondi.cpp`, `videoomt.cpp`, `videodecklink.cpp` (SDI), `videosignalzeile.cpp` (Bedienung der Signalwege), `videobrowser.cpp` und `web/quelle.html` (Browserquelle), `videoautomatik.cpp` (Betrieb ohne Bediener), `videofernsteuerung.cpp` (Stream Deck) mit `web/bedienen.html` (Bedienseite), `flaggen.cpp`.
+Code: `src/app/videoausgabe.h`, `videoszene.h` mit `videoszene*.cpp` (Auswahl und Texte, eigene Bibliothek ohne Fenster), `videozeichnen.cpp` (Bild, Bewegungsablauf, Testbild), `videofenster.cpp` (Fenster) mit seinen Regeln in `videoauswahl.cpp`, `videofreigaben.cpp`, `videosendung.cpp` und `videovorlagenwahl.cpp`, `videogpu.cpp` (Anzeige über die Grafikkarte), `videosignal.cpp` (Bildgeber, Key und Fill auf Bildschirmen), `videondi.cpp`, `videoomt.cpp`, `videodecklink.cpp` (SDI), `videosignalzeile.cpp` (Bedienung der Signalwege), `videobrowser.cpp` und `web/quelle.html` (Browserquelle), `videoautomatik.cpp` (Betrieb ohne Bediener), `videofernsteuerung.cpp` (Stream Deck) mit `web/bedienen.html` (Bedienseite), `flaggen.cpp`.
 
 ## Bedienung
 
@@ -272,7 +272,7 @@ Bei Paar, Offiziellen, Siegerehrung und allen Listen mit Namen steht die Flagge 
 
 ## Automatik ohne Bediener
 
-Für Turniere, bei denen niemand die Einblendungen bedienen kann. Haken „Automatik ohne Bediener“ über den Knöpfen, dazu die Ausgabe wie sonst starten, zum Beispiel die Browserquelle. Code: `videoautomatik.cpp` (was gezeigt wird), `videofenster.cpp` (wann).
+Für Turniere, bei denen niemand die Einblendungen bedienen kann. Haken „Automatik ohne Bediener“ über den Knöpfen, dazu die Ausgabe wie sonst starten, zum Beispiel die Browserquelle. Code: `videoautomatik.cpp` (was gezeigt wird), `videoautomatiklauf.cpp` (wann).
 
 | Stand des Turniers | zu sehen |
 |---|---|
