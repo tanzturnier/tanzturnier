@@ -202,6 +202,25 @@ QByteArray xmlDatei(const Veranstaltung &v, const Turnier &t)
     return s.toUtf8();
 }
 
+// Dateien zur zuletzt getanzten Runde; nach dem Endergebnis auch die der Endrunde.
+// `geprueft`: erste Runde, deren Wertungen nicht mehr zum nächsten Feld passen, -1 = keine.
+void planeLetzteRunde(const Veranstaltung &v, const Turnier &t, int geprueft, bool ergebnisFertig, const Gesamtergebnis &g,
+                      const TvExportOptionen &o, TvExportPlan &plan, const QString &basis)
+{
+    const Runde &letzte = geprueft >= 0 ? t.runden[static_cast<std::size_t>(geprueft)] : t.runden.back(); // das Feld danach bleibt zurück
+    std::vector<Ergebniszeile> aktuell;
+    for (const Ergebniszeile &z : g.zeilen)
+        if (std::find(letzte.startnummern.begin(), letzte.startnummern.end(), z.startnummer) != letzte.startnummern.end())
+            aktuell.push_back(z);
+    plan.dateien[basis + QStringLiteral("current/data.csv")] = standDatei(v, t, aktuell, o, false);
+
+    if (ergebnisFertig && istSichtung(t))
+        plan.dateien[basis + QStringLiteral("final/results.csv")] = standDatei(v, t, aktuell, o, true);
+    else if (ergebnisFertig)
+        if (const Endrundenauswertung e = werteEndrundeImTurnier(t, letzte); e.auswertbar)
+            plan.dateien[basis + QStringLiteral("final/results.csv")] = endrundenDatei(v, t, letzte, e, g, o);
+}
+
 void planeTurnier(const Veranstaltung &v, const Turnier &eigenes, const TvExportOptionen &o,
                   TvExportPlan &plan)
 {
@@ -226,20 +245,8 @@ void planeTurnier(const Veranstaltung &v, const Turnier &eigenes, const TvExport
     // overall: alle Zeilen; current: nur Paare der zuletzt getanzten Runde.
     plan.dateien[basis + QStringLiteral("overall/data.csv")] = standDatei(v, t, g.zeilen, o, false);
 
-    if (!t.runden.empty()) {
-        const Runde &letzte = geprueft >= 0 ? t.runden[static_cast<std::size_t>(geprueft)] : t.runden.back(); // das Feld danach bleibt zurück
-        std::vector<Ergebniszeile> aktuell;
-        for (const Ergebniszeile &z : g.zeilen)
-            if (std::find(letzte.startnummern.begin(), letzte.startnummern.end(), z.startnummer) != letzte.startnummern.end())
-                aktuell.push_back(z);
-        plan.dateien[basis + QStringLiteral("current/data.csv")] = standDatei(v, t, aktuell, o, false);
-
-        if (stand.ergebnisFertig && istSichtung(t))
-            plan.dateien[basis + QStringLiteral("final/results.csv")] = standDatei(v, t, aktuell, o, true);
-        else if (stand.ergebnisFertig)
-            if (const Endrundenauswertung e = werteEndrundeImTurnier(t, letzte); e.auswertbar)
-                plan.dateien[basis + QStringLiteral("final/results.csv")] = endrundenDatei(v, t, letzte, e, g, o);
-    }
+    if (!t.runden.empty())
+        planeLetzteRunde(v, t, geprueft, stand.ergebnisFertig, g, o, plan, basis);
 
     plan.dateien[basis + QStringLiteral("starters.csv")] = starterDatei(v, eigenes, o);
     if (o.xml)

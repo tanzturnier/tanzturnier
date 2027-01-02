@@ -138,72 +138,87 @@ std::vector<double> werteTanz(const TanzWertungen &wertungen)
     return plaetze;
 }
 
-std::vector<Endplatz> werteSumme(const std::vector<std::vector<double>> &tanzplaetze,
-                                 const std::vector<TanzWertungen> &wertungen,
-                                 std::vector<Skatingschritt> *schritte)
+namespace {
+
+// Regeln 9 bis 11: Endplätze aus den Tanzplätzen.
+class Summenwertung
 {
-    const int taenze = static_cast<int>(tanzplaetze.size());
-    const int n = taenze ? static_cast<int>(tanzplaetze.front().size()) : 0;
-    // Uneinheitliche Paarzahl je Tanz: nicht auswertbar (pruefeEndrunde meldet es).
-    for (const auto &tanz : tanzplaetze)
-        if (static_cast<int>(tanz.size()) != n)
-            return {};
-    std::vector<Endplatz> plaetze(n);
-    for (int s = 0; s < n; ++s)
-        for (int t = 0; t < taenze; ++t)
-            plaetze[s].summe += tanzplaetze[t][s];
-
-    // Für Regel 11: alle Wertungen eines Starters über alle Tänze hintereinander.
-    std::vector<std::vector<int>> alleWertungen(n);
-    int wertungenJeStarter = 0;
-    for (const auto &tanz : wertungen) {
-        for (int s = 0; s < n && s < static_cast<int>(tanz.size()); ++s)
-            alleWertungen[s].insert(alleWertungen[s].end(), tanz[s].begin(), tanz[s].end());
+public:
+    Summenwertung(const std::vector<std::vector<double>> &tanzplaetze, const std::vector<TanzWertungen> &wertungen, int starter,
+                  std::vector<Skatingschritt> *schritte)
+        : m_tanzplaetze(tanzplaetze), m_alleWertungen(starter), m_schritte(schritte), m_plaetze(starter), m_maxPlatz11(starter)
+    {
+        for (const auto &tanz : tanzplaetze)
+            for (int s = 0; s < starter; ++s)
+                m_plaetze[s].summe += tanz[s];
+        for (const auto &tanz : wertungen)
+            for (int s = 0; s < starter && s < static_cast<int>(tanz.size()); ++s)
+                m_alleWertungen[s].insert(m_alleWertungen[s].end(), tanz[s].begin(), tanz[s].end());
+        if (starter)
+            m_majoritaet11 = static_cast<int>(m_alleWertungen.front().size()) / 2 + 1;
+        for (const auto &zeile : m_alleWertungen)
+            for (int w : zeile)
+                m_maxPlatz11 = std::max(m_maxPlatz11, w);
     }
-    if (n)
-        wertungenJeStarter = static_cast<int>(alleWertungen.front().size());
-    const int majoritaet11 = wertungenJeStarter / 2 + 1;
-    // In einer Rangliste über Turniere kann eine Wertung schlechter sein als der letzte Rang.
-    int maxPlatz11 = n;
-    for (const auto &zeile : alleWertungen)
-        for (int w : zeile)
-            maxPlatz11 = std::max(maxPlatz11, w);
 
-    auto vergib = [&](const std::vector<int> &starter, int platz, int regel) {
-        const int k = static_cast<int>(starter.size());
-        for (int s : starter) {
-            plaetze[s].platz = platz + (k - 1) / 2.0;
-            plaetze[s].regel = regel;
-            plaetze[s].geteilt = k > 1;
+    // Regel 9: nach Summe ordnen, Gruppen gleicher Summe gemeinsam behandeln.
+    std::vector<Endplatz> werte()
+    {
+        std::vector<int> reihenfolge(m_plaetze.size());
+        for (std::size_t i = 0; i < reihenfolge.size(); ++i)
+            reihenfolge[i] = static_cast<int>(i);
+        std::stable_sort(reihenfolge.begin(), reihenfolge.end(),
+                         [&](int a, int b) { return m_plaetze[a].summe < m_plaetze[b].summe; });
+        for (auto von = reihenfolge.begin(); von != reihenfolge.end();) {
+            const auto bis = std::find_if(von, reihenfolge.end(), [&](int s) { return m_plaetze[s].summe != m_plaetze[*von].summe; });
+            verteile({von, bis}, static_cast<int>(von - reihenfolge.begin()) + 1, 9);
+            von = bis;
         }
-    };
+        return std::move(m_plaetze);
+    }
 
+private:
     struct R10 {
         int anzahl = 0;
         double summe = 0;
         bool operator==(const R10 &) const = default;
     };
+
     // Halbe Plätze zählen erst beim nächsten ganzen Platz mit (2,5 gilt als
     // "3. und besser"), gehen aber mit ihrem Wert in die Summe ein.
-    auto r10 = [&](int s, int platz) {
+    R10 r10(int s, int platz) const
+    {
         R10 r;
-        for (int t = 0; t < taenze; ++t) {
-            if (tanzplaetze[t][s] <= platz) {
+        for (const auto &tanz : m_tanzplaetze) {
+            if (tanz[s] <= platz) {
                 ++r.anzahl;
-                r.summe += tanzplaetze[t][s];
+                r.summe += tanz[s];
             }
         }
         return r;
-    };
-    auto besser10 = [](const R10 &a, const R10 &b) {
+    }
+
+    static bool besser10(const R10 &a, const R10 &b)
+    {
         if (a.anzahl != b.anzahl)
             return a.anzahl > b.anzahl;
         return a.summe < b.summe;
-    };
+    }
+
+    void vergib(const std::vector<int> &starter, int platz, int regel)
+    {
+        const int k = static_cast<int>(starter.size());
+        for (int s : starter) {
+            m_plaetze[s].platz = platz + (k - 1) / 2.0;
+            m_plaetze[s].regel = regel;
+            m_plaetze[s].geteilt = k > 1;
+        }
+    }
 
     // Verteilt die Plätze ab `platz` an eine Gruppe mit gleicher Summe.
     // `regel` ist die Regel, die die Gruppe von den anderen getrennt hat.
-    auto verteile = [&](auto &&selbst, std::vector<int> gruppe, int platz, int regel) -> void {
+    void verteile(std::vector<int> gruppe, int platz, int regel)
+    {
         while (!gruppe.empty()) {
             if (gruppe.size() == 1) {
                 vergib(gruppe, platz, regel);
@@ -219,57 +234,66 @@ std::vector<Endplatz> werteSumme(const std::vector<std::vector<double>> &tanzpla
                 (r10(s, platz) == bestwert ? beste : rest).push_back(s);
 
             regel = 10;
-            const int k = static_cast<int>(beste.size());
-            if (schritte) {
-                Skatingschritt x;
-                x.platz = platz;
-                x.starter = gruppe;
-                x.sieger = beste;
-                x.spalten.push_back({platz, {}, {}});
-                for (int s : gruppe) {
-                    x.spalten[0].anzahl.push_back(r10(s, platz).anzahl);
-                    x.spalten[0].summe.push_back(r10(s, platz).summe);
-                }
-                schritte->push_back(std::move(x));
-            }
-            if (k == 1) {
+            if (m_schritte)
+                m_schritte->push_back(schritt10(gruppe, beste, platz));
+            if (beste.size() == 1)
                 vergib(beste, platz, 10);
-            } else {
-                // Regel 10 trennt `beste` nicht: Regel 11 nur für diese Paare,
-                // beginnend beim umstrittenen Platz. Das beste Paar erhält den
-                // Platz, die übrigen gehen für den nächsten Platz zurück zu
-                // Regel 10 (Regel 11d). Paare, die nach Regel 10 schlechter
-                // sind (`rest`), liegen in jedem Fall dahinter.
-                std::vector<int> sieger = ordne(alleWertungen, beste, platz, maxPlatz11, majoritaet11).front();
-                if (schritte)
-                    schritte->push_back(schritt11(alleWertungen, beste, sieger, platz, maxPlatz11, majoritaet11));
-                vergib(sieger, platz, 11);
-                std::erase_if(beste, [&](int s) {
-                    return std::find(sieger.begin(), sieger.end(), s) != sieger.end();
-                });
-                selbst(selbst, beste, platz + static_cast<int>(sieger.size()), 11);
-            }
-            platz += k;
+            else
+                trenneNachRegel11(beste, platz);
+            platz += static_cast<int>(beste.size());
             gruppe = std::move(rest);
         }
-    };
-
-    // Regel 9: nach Summe ordnen, Gruppen gleicher Summe gemeinsam behandeln.
-    std::vector<int> reihenfolge(n);
-    for (int i = 0; i < n; ++i)
-        reihenfolge[i] = i;
-    std::stable_sort(reihenfolge.begin(), reihenfolge.end(),
-                     [&](int a, int b) { return plaetze[a].summe < plaetze[b].summe; });
-    for (size_t i = 0; i < reihenfolge.size();) {
-        size_t j = i + 1;
-        while (j < reihenfolge.size()
-               && plaetze[reihenfolge[j]].summe == plaetze[reihenfolge[i]].summe)
-            ++j;
-        verteile(verteile, {reihenfolge.begin() + i, reihenfolge.begin() + j},
-                 static_cast<int>(i) + 1, 9);
-        i = j;
     }
-    return plaetze;
+
+    Skatingschritt schritt10(const std::vector<int> &gruppe, const std::vector<int> &beste, int platz) const
+    {
+        Skatingschritt x;
+        x.platz = platz;
+        x.starter = gruppe;
+        x.sieger = beste;
+        x.spalten.push_back({platz, {}, {}});
+        for (int s : gruppe) {
+            x.spalten[0].anzahl.push_back(r10(s, platz).anzahl);
+            x.spalten[0].summe.push_back(r10(s, platz).summe);
+        }
+        return x;
+    }
+
+    // Regel 10 trennt `beste` nicht: Regel 11 nur für diese Paare,
+    // beginnend beim umstrittenen Platz. Das beste Paar erhält den
+    // Platz, die übrigen gehen für den nächsten Platz zurück zu
+    // Regel 10 (Regel 11d). Paare, die nach Regel 10 schlechter
+    // sind, liegen in jedem Fall dahinter.
+    void trenneNachRegel11(std::vector<int> beste, int platz)
+    {
+        const std::vector<int> sieger = ordne(m_alleWertungen, beste, platz, m_maxPlatz11, m_majoritaet11).front();
+        if (m_schritte)
+            m_schritte->push_back(schritt11(m_alleWertungen, beste, sieger, platz, m_maxPlatz11, m_majoritaet11));
+        vergib(sieger, platz, 11);
+        std::erase_if(beste, [&](int s) { return std::find(sieger.begin(), sieger.end(), s) != sieger.end(); });
+        verteile(std::move(beste), platz + static_cast<int>(sieger.size()), 11);
+    }
+
+    const std::vector<std::vector<double>> &m_tanzplaetze;
+    std::vector<std::vector<int>> m_alleWertungen; // für Regel 11: je Starter über alle Tänze hintereinander
+    std::vector<Skatingschritt> *m_schritte;
+    std::vector<Endplatz> m_plaetze;
+    int m_majoritaet11 = 1;
+    int m_maxPlatz11; // in einer Rangliste über Turniere kann eine Wertung schlechter sein als der letzte Rang
+};
+
+} // namespace
+
+std::vector<Endplatz> werteSumme(const std::vector<std::vector<double>> &tanzplaetze,
+                                 const std::vector<TanzWertungen> &wertungen,
+                                 std::vector<Skatingschritt> *schritte)
+{
+    const std::size_t n = tanzplaetze.empty() ? 0 : tanzplaetze.front().size();
+    // Uneinheitliche Paarzahl je Tanz: nicht auswertbar (pruefeEndrunde meldet es).
+    for (const auto &tanz : tanzplaetze)
+        if (tanz.size() != n)
+            return {};
+    return Summenwertung(tanzplaetze, wertungen, static_cast<int>(n), schritte).werte();
 }
 
 Endergebnis werteEndrunde(const std::vector<TanzWertungen> &wertungen)
@@ -281,9 +305,26 @@ Endergebnis werteEndrunde(const std::vector<TanzWertungen> &wertungen)
     return e;
 }
 
+// Die Plätze eines Wertungsrichters (Spalte `w`) im Tanz `t`.
+static void pruefeSpalte(const TanzWertungen &tanz, std::size_t t, std::size_t w, std::vector<std::string> &hinweise)
+{
+    const int n = static_cast<int>(tanz.size());
+    std::vector<int> vergeben(tanz.size() + 1, 0);
+    for (const auto &zeile : tanz) {
+        const int p = zeile[w];
+        if (p < 1 || p > n) {
+            hinweise.push_back(satz("Tanz %1, WR %2: Wertung fehlt oder ungültig", t + 1, w + 1));
+            return;
+        }
+        ++vergeben[p];
+    }
+    for (int p = 1; p <= n; ++p)
+        if (vergeben[p] > 1)
+            hinweise.push_back(satz("Tanz %1, WR %2: Platz %3 mehrfach vergeben", t + 1, w + 1, p));
+}
+
 std::vector<std::string> pruefeEndrunde(const std::vector<TanzWertungen> &wertungen)
 {
-    std::vector<std::string> hinweise;
     // Alle Tänze brauchen dieselbe Paarzahl, alle Zeilen dieselbe WR-Zahl.
     const std::size_t paare = wertungen.empty() ? 0 : wertungen.front().size();
     const std::size_t richter = paare ? wertungen.front().front().size() : 0;
@@ -291,33 +332,13 @@ std::vector<std::string> pruefeEndrunde(const std::vector<TanzWertungen> &wertun
         bool passt = wertungen[t].size() == paare;
         for (const auto &zeile : wertungen[t])
             passt = passt && zeile.size() == richter;
-        if (!passt) {
-            hinweise.push_back(satz("Tanz %1: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)", t + 1));
-            return hinweise;
-        }
+        if (!passt)
+            return {satz("Tanz %1: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)", t + 1)};
     }
-    for (size_t t = 0; t < wertungen.size(); ++t) {
-        const auto &tanz = wertungen[t];
-        const int n = static_cast<int>(tanz.size());
-        const int wr = n ? static_cast<int>(tanz.front().size()) : 0;
-        for (int w = 0; w < wr; ++w) {
-            std::vector<int> vergeben(n + 1, 0);
-            bool gueltig = true;
-            for (int s = 0; s < n && gueltig; ++s) {
-                const int p = tanz[s][w];
-                if (p < 1 || p > n) {
-                    hinweise.push_back(satz("Tanz %1, WR %2: Wertung fehlt oder ungültig", t + 1, w + 1));
-                    gueltig = false;
-                } else {
-                    ++vergeben[p];
-                }
-            }
-            for (int p = 1; gueltig && p <= n; ++p) {
-                if (vergeben[p] > 1)
-                    hinweise.push_back(satz("Tanz %1, WR %2: Platz %3 mehrfach vergeben", t + 1, w + 1, p));
-            }
-        }
-    }
+    std::vector<std::string> hinweise;
+    for (size_t t = 0; t < wertungen.size(); ++t)
+        for (std::size_t w = 0; w < richter; ++w)
+            pruefeSpalte(wertungen[t], t, w, hinweise);
     return hinweise;
 }
 

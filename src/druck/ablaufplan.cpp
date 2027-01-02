@@ -271,6 +271,27 @@ private:
         }
     }
 
+    void legendenmuster(const Legendeneintrag &e, const QRectF &muster)
+    {
+        if (e.art == "kante-entscheidung" || e.art == "planung") {
+            QPen s(e.art == "planung" ? kKantePlanung : kKanteEntscheidung, L(0.32));
+            s.setStyle(e.art == "planung" ? Qt::SolidLine : Qt::DashLine);
+            m_p.setPen(s);
+            m_p.drawLine(QPointF(muster.left(), muster.center().y()), QPointF(muster.right() - L(1.5), muster.center().y()));
+            pfeilspitze(QPointF(muster.left(), muster.center().y()), QPointF(muster.right(), muster.center().y()),
+                        s.color());
+        } else if (e.art == "wiederholbar") {
+            kreispfeil(muster.center(), 1.4, QColor(0x2E, 0x6D, 0xB4));
+        } else {
+            Planknoten k;
+            k.art = e.art == "entscheidung" ? Planknotenart::Entscheidung : Planknotenart::Phase;
+            k.typ = e.art == "platzierung" ? Phasentyp::Platzierung
+                    : e.art == "sichtung"  ? Phasentyp::Sichtung
+                                           : Phasentyp::Auswahl;
+            form(k, farbenFuer(k), muster);
+        }
+    }
+
     void legende()
     {
         if (m_plan.legende.empty())
@@ -289,23 +310,7 @@ private:
                 y += zeile;
             }
             const QRectF muster = R(x, y + 0.8, 7, 3.6);
-            if (e.art == "kante-entscheidung" || e.art == "planung") {
-                QPen s(e.art == "planung" ? kKantePlanung : kKanteEntscheidung, L(0.32));
-                s.setStyle(e.art == "planung" ? Qt::SolidLine : Qt::DashLine);
-                m_p.setPen(s);
-                m_p.drawLine(QPointF(muster.left(), muster.center().y()), QPointF(muster.right() - L(1.5), muster.center().y()));
-                pfeilspitze(QPointF(muster.left(), muster.center().y()), QPointF(muster.right(), muster.center().y()),
-                            s.color());
-            } else if (e.art == "wiederholbar") {
-                kreispfeil(muster.center(), 1.4, QColor(0x2E, 0x6D, 0xB4));
-            } else {
-                Planknoten k;
-                k.art = e.art == "entscheidung" ? Planknotenart::Entscheidung : Planknotenart::Phase;
-                k.typ = e.art == "platzierung" ? Phasentyp::Platzierung
-                        : e.art == "sichtung"  ? Phasentyp::Sichtung
-                                               : Phasentyp::Auswahl;
-                form(k, farbenFuer(k), muster);
-            }
+            legendenmuster(e, muster);
             textZeile(f, R(x + 9, y, tb + 1, 5.2), Qt::AlignLeft, t, QColor(0x22, 0x22, 0x22));
             x += gesamt;
         }

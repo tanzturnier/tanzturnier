@@ -1,0 +1,2098 @@
+== liga 0
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   1 45 0-0 regel 90  | 110 110 1,510 110
+   3 115 0-0 regel 90  | 110 510 110 4,510
+   4 115 0-0 regel 90  | 310 310 3,510 210
+   5 245 0-0 regel 90  | 510 8 n41 6,5 n41 510
+   2 75 0-0 regel 90  | 110 –00 110 3,510
+  hinweis: Die Platzziffer von Formation 2 in Ligaturnier 4 fehlt. Plätze gibt es erst, wenn alle da sind.
+  hinweis: Formation 3 ist in Ligaturnier 4 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 3 ist in Ligaturnier 1 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 3 ist zu 2 Ligaturnieren nicht angetreten: Abstieg nach TSO I 25.6 prüfen.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 20
+   8 303 1-1 | 8. / 63630 1. / 80800 00 1. / 1601600 00
+   2 288 2-2 | 1. / 80800 3. / 72720 (D / 0)01 5. / 1361360 (4. / 70)701
+   1 278 3-3 | (D / 0)01 (8. / 63)631 3. / 72720 8. / 1261260 1. / 80800
+   7 276 4-4 | (6. / 66)661 5. / 68680 1. / 80800 7. / 1281280 00
+   6 274 5-5 | 5. / 68680 6. / 66660 00 4. / 1401400 (8. / 63)631
+   5 271 6-6 | 00 (D / 0)01 8. / 63630 3. / 1441440 7. / 64640
+   3 147 7-7 | 3. / 72720 00 2. / 75750 00 (3. / 72)721
+   4 130 8-8 | 7. / 64640 (D / 0)01 (20. / 51)511 00 6. / 66660
+  hinweis: Zwischenstand: 4 von 5 Qualifikationsturnieren. Es zählen die besten 2.
+  hinweis: Das Abschlussturnier Cup 5 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 1
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   1 75 1-1 regel 90  | 1,510 110 510
+   3 85 2-2 regel 90  | 2,510 2 D30 4 D30
+   7 90 3-3 regel 90  | 110 510 3 D30
+   2 105 4-4 regel 100 Gleiche Summe, Regel 10: 2 × Platz 4 und besser, Summe 3,5 | 210 710 1,510
+   4 105 5-5 regel 100 Gleiche Summe, Regel 10: 2 × Platz 4 und besser, Summe 6 | 410 4,510 210
+   6 110 6-6 regel 90  | 7 n40 1 D30 310
+   5 120 7-7 regel 90  | 310 210 7 A20
+   Gleiche Summe 10,5: Formation 2, Formation 4
+  schritt: Regel 10, Rang 4, Platz 4 und besser: Formation 2 2 (3,5), Formation 4 2 (6)
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   6 80 1-2 | (D / 0)01 00 1. / 80800 (5. / 68)681
+   7 80 1-2 | 00 (28. / 43)431 (3. / 72)721 1. / 80800
+   2 75 3-4 | (5. / 68)681 (16. / 55)551 (8. / 63)631 2. / 75750
+   3 75 3-4 | 2. / 75750 (32. / 39)391 (4. / 70)701 (8. / 63)631
+   5 72 5-5 | (4. / 70)701 (8. / 63)631 00 3. / 72720
+   1 70 6-6 | 4. / 70700 00 00 (6. / 66)661
+   4 66 7-7 | 6. / 66660 00 00 00
+   8 55 8-8 | 00 00 00 16. / 55550
+  hinweis: 4 Qualifikationsturniere in der Liste, vorgesehen sind 3. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+== liga 2
+  hinzu 
+  tabelle 1
+   7 15 1-1 regel 90  | 1,510
+   2 20 2-2 regel 110 Gleiche Summe, Regel 11: 3 Wertungen Platz 2 und besser, Summe 3 | 210
+   4 20 3-3 regel 110 Gleiche Summe, Regel 11: 0 Wertungen Platz 2 und besser, Summe 0 | 210
+   1 30 4-4 regel 110 Gleiche Summe, Regel 11: 3 Wertungen Platz 4 und besser, Summe 5 | 310
+   5 30 5-5 regel 110 Gleiche Summe, Regel 11: 2 Wertungen Platz 4 und besser, Summe 4 | 3 n40
+   3 40 6-6 regel 90  | 410
+   6 50 7-7 regel 90  | 510
+   Gleiche Summe 2: Formation 2, Formation 4
+  schritt: Regel 10, Rang 2, Platz 2 und besser: Formation 2 1 (2), Formation 4 1 (2)
+  schritt: Regel 11, Rang 2, Platz 2 und besser: Formation 2 3 (3), Formation 4 0 (0)
+   Gleiche Summe 3: Formation 1, Formation 5
+  schritt: Regel 10, Rang 4, Platz 4 und besser: Formation 1 1 (3), Formation 5 1 (3)
+  schritt: Regel 11, Rang 4, Platz 4 und besser: Formation 1 3 (5), Formation 5 2 (4)
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Regel 11 mit Kreuzen (TSO I 23.1.3): Ein Kreuz zählt als Platz in Höhe der Kreuzvorgabe, kein Kreuz als letzter Platz der Runde.
+  hinweis: Regel 11: Disqualifikation und Nichtantreten zählen bei jedem Wertungsrichter als letzter Platz, Nichtantreten mit Zuschlag (Auslegung).
+  cup 
+  cup 
+  serie 20
+   1 213 1-1 | 8. / 63630 2. / 1501500
+   2 210 2-2 | 4. / 70700 4. / 1401400
+   5 207 3-3 | 8. / 63630 3. / 1441440
+   4 204 4-4 | 3. / 72720 6. / 1321320
+   3 68 5-5 | 5. / 68680 00
+  hinweis: Zwischenstand: 1 von 5 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 3
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  zuordnung 
+  tabelle 1
+   5 100 1-1 regel 90  | 110 310 210 110 310
+   4 155 2-2 regel 90  | 2,510 210 610 410 110
+   2 195 3-3 regel 100 Gleiche Summe, Regel 10: 2 × Platz 3 und besser, Summe 2 | 5,510 110 110 510 710
+   7 195 4-4 regel 100 Gleiche Summe, Regel 10: 2 × Platz 3 und besser, Summe 2,5 | 710 1,510 110 410 610
+   3 215 5-5 regel 90  | 2,510 510 210 710 510
+   1 240 6-6 regel 90  | 10 n41 610 1 n40 610 110
+   6 305 7-7 regel 90  | 610 7 D30 410 3,510 10 n41
+   8 400 8-8 regel 90  | 110 10 n41 9 n41 10 n41 10 n41
+   Gleiche Summe 19,5: Formation 2, Formation 7
+  schritt: Regel 10, Rang 3, Platz 3 und besser: Formation 2 2 (2), Formation 7 2 (2,5)
+  hinweis: Formation 1 steht zweimal in der Tabelle. Bitte die Zuordnung prüfen.
+  hinweis: Formation 1 ist in Ligaturnier 2 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 1 ist zu 2 Ligaturnieren nicht angetreten: Abstieg nach TSO I 25.6 prüfen.
+  hinweis: Formation 6 ist in Ligaturnier 3 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 1 ist in Ligaturnier 4 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 1 ist in Ligaturnier 5 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 1 ist in Ligaturnier 1 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 1 ist in Ligaturnier 3 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 1 ist zu 4 Ligaturnieren nicht angetreten: Abstieg nach TSO I 25.6 prüfen.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   1 80 1-5 | 00 1. / 80800 (4. / 70)701 (D / 0)01 (5. / 68)681 (16. / 55)551
+   3 80 1-5 | 00 (5. / 68)681 00 (6. / 66)661 (28. / 43)431 1. / 80800
+   4 80 1-5 | (8. / 63)631 (2. / 75)751 (D / 0)01 1. / 80800 (3. / 72)721 (2. / 75)751
+   6 80 1-5 | 1. / 80800 00 (1. / 80)801 (5. / 68)681 00 (6. / 66)661
+   7 80 1-5 | (4. / 70)701 (D / 0)01 (3. / 72)721 (7. / 64)641 1. / 80800 00
+   2 75 6-7 | 2. / 75750 (3. / 72)721 (6. / 66)661 (3. / 72)721 (8. / 63)631 (5. / 68)681
+   5 75 6-7 | (3. / 72)721 (D / 0)01 (7. / 64)641 2. / 75750 00 (7. / 64)641
+   8 70 8-8 | 00 00 00 00 4. / 70700 00
+  hinweis: 6 Qualifikationsturniere in der Liste, vorgesehen sind 2. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+== liga 4
+  hinzu 
+  tabelle 1
+   2 10 1-1 regel 110 Gleiche Summe, Regel 11: 5 Wertungen Platz 1 und besser, Summe 5 | 110
+   1 10 2-2 regel 110 Gleiche Summe, Regel 11: 2 Wertungen Platz 1 und besser, Summe 2 | 110
+   4 20 3-3 regel 90  | 210
+   3 25 4-4 regel 90  | 2,510
+   Gleiche Summe 1: Formation 1, Formation 2
+  schritt: Regel 10, Rang 1, Platz 1 und besser: Formation 1 1 (1), Formation 2 1 (1)
+  schritt: Regel 11, Rang 1, Platz 1 und besser: Formation 1 2 (2), Formation 2 5 (5)
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Regel 11: Disqualifikation und Nichtantreten zählen bei jedem Wertungsrichter als letzter Platz, Nichtantreten mit Zuschlag (Auslegung).
+  cup 
+  cup 
+  serie 20
+   2 218 1-1 | 5. / 68680 2. / 1501500
+   6 216 2-2 | 3. / 72720 3. / 1441440
+   1 215 3-3 | 16. / 55550 1. / 1601600
+   5 202 4-4 | 4. / 70700 6. / 1321320
+   4 199 5-5 | 8. / 63630 5. / 1361360
+   7 140 6-6 | 00 4. / 1401400
+   3 64 7-7 | 7. / 64640 D / 000
+  hinweis: Zwischenstand: 1 von 5 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 5
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   6 70 1-1 regel 90  | 310 210 210
+   5 100 2-2 regel 90  | 210 510 310
+   3 110 3-3 regel 90  | 110 610 410
+   2 120 4-4 regel 90  | 610 310 310
+   4 125 5-5 regel 90  | 410 1,5 A20 710
+   7 230 6-6 regel 90  | 710 10 n41 610
+  hinweis: Formation 7 ist in Ligaturnier 2 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 20
+   1 147 1-1 | 3. / 72720 (6. / 66)661 (6. / 66)661 2. / 75750
+   4 145 2-3 | 4. / 70700 (7. / 64)641 2. / 75750 (5. / 68)681
+   5 145 2-3 | 2. / 75750 4. / 70700 (16. / 55)551 00
+   3 138 4-4 | 4. / 70700 (D / 0)01 5. / 68680 (D / 0)01
+   6 133 5-5 | 00 8. / 63630 4. / 70700 00
+   2 129 6-6 | 6. / 66660 8. / 63630 00 (8. / 63)631
+   7 127 7-7 | 7. / 64640 00 8. / 63630 00
+   8 64 8-8 | 00 00 7. / 64640 00
+  hinweis: Alle 4 Qualifikationsturniere sind da, es zählen die besten 2. Das Abschlussturnier fehlt noch.
+== liga 6
+  hinzu 
+  hinzu 
+  tabelle 1
+   1 30 1-2 regel 111 Gleiche Summe, auch nach Regel 10 gleich. Regel 11 nicht rechenbar: Einzelwertungen fehlen. | 110 210
+   2 30 1-2 regel 111 Gleiche Summe, auch nach Regel 10 gleich. Regel 11 nicht rechenbar: Einzelwertungen fehlen. | 210 110
+   Gleiche Summe 3: Formation 1, Formation 2
+  schritt: Regel 10, Rang 1, Platz 1 und besser: Formation 1 1 (1), Formation 2 1 (1)
+  schritt: Regel 11, Rang 1: Einzelwertungen fehlen, offen.
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Regel 11 ist nicht rechenbar, die Reihenfolge bleibt offen. Einzelwertungen fehlen für Formation 2 (Ligaturnier 1).
+  cup 
+  cup 
+  cup 
+  serie 10
+   4 80 1-1 | (4. / 70)701 1. / 80800 (2. / 75)751
+   2 75 2-3 | 2. / 75750 00 (28. / 43)431
+   5 75 2-3 | (6. / 66)661 2. / 75750 (5. / 68)681
+   1 72 4-5 | 3. / 72720 (6. / 66)661 (4. / 70)701
+   7 72 4-5 | 00 (5. / 68)681 3. / 72720
+   3 70 6-6 | (5. / 68)681 4. / 70700 (8. / 63)631
+   6 64 7-8 | 7. / 64640 00 00
+   8 64 7-8 | 00 7. / 64640 00
+  hinweis: Alle 3 Qualifikationsturniere sind da, es zählen die besten 1. Das Abschlussturnier fehlt noch.
+== liga 7
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   3 50 1-1 regel 90  | 210 210 110
+   2 60 2-2 regel 90  | 310 1 n40 210
+   1 70 3-3 regel 90  | 110 310 310
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 11
+   1 210 1-1 | (D / 0)01 3. / 1441440 (D / 0)01 6. / 66660
+   2 201 2-2 | 2. / 75750 8. / 1261260 (4. / 70)701 (4. / 70)701
+   5 194 3-3 | (8. / 63)631 8. / 1261260 (8. / 63)631 5. / 68680
+   4 80 4-4 | (4. / 70)701 00 (20. / 51)511 1. / 80800
+   6 75 5-5 | 00 00 (3. / 72)721 2. / 75750
+   7 72 6-6 | 00 D / 000 00 3. / 72720
+   3 64 7-7 | 7. / 64640 00 (7. / 64)641 (D / 0)01
+  hinweis: Das Abschlussturnier Cup 4 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+  hinweis: Seriensieger: Paar 2 mit 210 Punkten.
+== liga 8
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   1 60 1-1 regel 90  | 110 110 210 110 110
+   2 90 2-2 regel 90  | 110 210 110 4 n41 110
+  hinweis: Formation 2 ist in Ligaturnier 5 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   1 80 1-2 | 00 (6. / 66)661 1. / 80800 00 (8. / 63)631 (5. / 68)681
+   4 80 1-2 | 00 00 (6. / 66)661 (D / 0)01 (3. / 72)721 1. / 80800
+   3 75 3-5 | (7. / 64)641 00 2. / 75750 (4. / 70)701 00 (7. / 64)641
+   7 75 3-5 | 2. / 75750 (8. / 63)631 00 (20. / 51)511 (5. / 68)681 (8. / 63)631
+   8 75 3-5 | (12. / 59)591 (D / 0)01 00 00 (7. / 64)641 2. / 75750
+   2 72 6-6 | 00 3. / 72720 (5. / 68)681 00 00 00
+   6 70 7-7 | 4. / 70700 (4. / 70)701 00 00 00 (4. / 70)701
+   5 68 8-8 | 00 5. / 68680 00 00 00 00
+  hinweis: 6 Qualifikationsturniere in der Liste, vorgesehen sind 3. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+== liga 9
+  hinzu 
+  hinzu 
+  hinzu 
+  zuordnung 
+  tabelle 1
+   1 60 1-1 regel 90  | 2,510 210 1,510
+   2 85 2-2 regel 90  | 1,510 5 n41 210
+  hinweis: Formation 1 ist in Ligaturnier 1 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   3 80 1-3 | 1. / 80800 (2. / 75)751 (8. / 63)631 (3. / 72)721
+   4 80 1-3 | (7. / 64)641 (24. / 47)471 1. / 80800 (6. / 66)661
+   5 80 1-3 | (3. / 72)721 00 (7. / 64)641 1. / 80800
+   7 75 4-4 | 00 (5. / 68)681 2. / 75750 (D / 0)01
+   1 70 5-5 | 4. / 70700 00 (4. / 70)701 (7. / 64)641
+   2 68 6-7 | 5. / 68680 00 (6. / 66)661 00
+   8 68 6-7 | 00 (8. / 63)631 5. / 68680 (8. / 63)631
+   6 63 8-8 | 8. / 63630 (D / 0)01 (D / 0)01 00
+  hinweis: 4 Qualifikationsturniere in der Liste, vorgesehen sind 2. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+== liga 10
+  hinzu 
+  hinzu 
+  tabelle 1
+   4 40 1-1 regel 90  | 210 210
+   3 50 2-2 regel 90  | 210 310
+   7 55 3-3 regel 90  | 4,5 D30 110
+   2 90 4-4 regel 100 Gleiche Summe, Regel 10: 1 × Platz 4 und besser, Summe 3 | 310 610
+   1 90 5-5 regel 100 Gleiche Summe, Regel 10: 1 × Platz 4 und besser, Summe 4 | 410 510
+   5 120 6-6 regel 90  | 210 10 n41
+   6 140 7-7 regel 90  | 710 710
+   Gleiche Summe 9: Formation 1, Formation 2
+  schritt: Regel 10, Rang 4, Platz 4 und besser: Formation 1 1 (4), Formation 2 1 (3)
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Formation 5 ist in Ligaturnier 2 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  serie 20
+   1 146 1-1 | 1. / 80800 00 6. / 66660
+   3 145 2-2 | 4. / 70700 2. / 75750 00
+   4 144 3-3 | 7. / 64640 1. / 80800 00
+   5 140 4-4 | 3. / 72720 5. / 68680 (5. / 68)681
+   2 136 5-5 | 6. / 66660 4. / 70700 (D / 0)01
+   6 70 6-6 | 00 D / 000 4. / 70700
+   7 66 7-7 | 00 6. / 66660 00
+   8 64 8-8 | 00 7. / 64640 00
+  hinweis: Zwischenstand: 3 von 5 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 11
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   2 55 0-0 regel 90  | 110 1 n40 2,510 110
+   3 70 0-0 regel 90  | 210 210 110 210
+   4 105 0-0 regel 90  | 210 2,510 310 310
+   1 165 0-0 regel 90  | –00 –00 4,510 410
+  hinweis: Die Platzziffer von Formation 1 in Ligaturnier 4 fehlt. Plätze gibt es erst, wenn alle da sind.
+  hinweis: Die Platzziffer von Formation 1 in Ligaturnier 1 fehlt. Plätze gibt es erst, wenn alle da sind.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 21
+   3 305 1-1 | 2. / 75750 4. / 70700 00 (4. / 70)701 1. / 1601600
+   5 290 2-2 | (7. / 64)641 6. / 66660 (7. / 64)641 1. / 80800 3. / 1441440
+   4 284 3-3 | 1. / 80800 (8. / 63)631 3. / 72720 (8. / 63)631 6. / 1321320
+   7 274 4-4 | 3. / 72720 00 (8. / 63)631 6. / 66660 5. / 1361360
+   2 273 5-5 | (16. / 55)551 3. / 72720 (6. / 66)661 2. / 75750 8. / 1261260
+   6 268 6-6 | 5. / 68680 (20. / 51)511 (5. / 68)681 3. / 72720 7. / 1281280
+   8 204 7-7 | 00 00 00 7. / 64640 4. / 1401400
+   1 130 8-8 | 6. / 66660 7. / 64640 00 (20. / 51)511 D / 000
+  hinweis: Seriensieger: Paar 3 mit 305 Punkten.
+== liga 12
+  hinzu 
+  hinzu 
+  zuordnung Formation 2 steht in diesem Turnier schon bei einem anderen Teilnehmer.
+  tabelle 0
+   2 30 0-0 regel 90  | 210 110
+   3 70 0-0 regel 90  | 5 n41 210
+   1 10 0-0 regel 90  | 110 –00
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Die Platzziffer von Formation 1 in Ligaturnier 2 fehlt. Plätze gibt es erst, wenn alle da sind.
+  hinweis: Formation 3 ist in Ligaturnier 1 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  serie 20
+   5 152 1-1 | 1. / 80800 3. / 72720 00
+   2 145 2-2 | 4. / 70700 (24. / 47)471 2. / 75750
+   4 140 3-3 | (28. / 43)431 5. / 68680 3. / 72720
+   3 135 4-4 | 3. / 72720 (D / 0)01 8. / 63630
+   1 129 5-5 | 6. / 66660 8. / 63630 00
+   6 75 6-6 | 00 2. / 75750 00
+   8 68 7-7 | 00 00 5. / 68680
+   7 0 0-0 | 00 00 D / 000
+  hinweis: Zwischenstand: 3 von 4 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 13
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   1 30 0-0 regel 90  | 110 110 110
+   2 55 0-0 regel 90  | 110 3,510 110
+   3 50 0-0 regel 90  | 210 –00 310
+  hinweis: Die Platzziffer von Formation 3 in Ligaturnier 3 fehlt. Plätze gibt es erst, wenn alle da sind.
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 20
+   5 160 1-1 | 1. / 80800 (D / 0)01 1. / 80800 00
+   8 152 2-2 | 00 3. / 72720 00 1. / 80800
+   1 147 3-3 | 3. / 72720 2. / 75750 (32. / 39)391 00
+   6 146 4-4 | 00 1. / 80800 6. / 66660 (12. / 59)591
+   3 143 5-6 | (8. / 63)631 (D / 0)01 2. / 75750 5. / 68680
+   7 143 5-6 | 00 (7. / 64)641 5. / 68680 2. / 75750
+   4 136 7-7 | 4. / 70700 6. / 66660 00 00
+   2 134 8-8 | 6. / 66660 5. / 68680 (7. / 64)641 (6. / 66)661
+  hinweis: Alle 4 Qualifikationsturniere sind da, es zählen die besten 2. Das Abschlussturnier fehlt noch.
+== liga 14
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   4 40 0-0 regel 90  | 110 110 210
+   2 70 0-0 regel 90  | 110 210 410
+   5 100 0-0 regel 90  | 210 510 310
+   3 90 0-0 regel 90  | 510 310 –00
+  hinweis: Die Platzziffer von Formation 3 in Ligaturnier 2 fehlt. Plätze gibt es erst, wenn alle da sind.
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 20
+   2 152 1-2 | (D / 0)01 3. / 72720 00 1. / 80800
+   4 152 1-2 | 1. / 80800 (5. / 68)681 3. / 72720 (5. / 68)681
+   1 142 3-3 | 3. / 72720 (7. / 64)641 4. / 70700 00
+   7 140 4-4 | 4. / 70700 4. / 70700 (32. / 39)391 (7. / 64)641
+   3 139 5-5 | 7. / 64640 00 00 2. / 75750
+   5 136 6-6 | 6. / 66660 (8. / 63)631 (8. / 63)631 4. / 70700
+   6 133 7-7 | (20. / 51)511 4. / 70700 00 8. / 63630
+   8 132 8-8 | (8. / 63)631 6. / 66660 (D / 0)01 6. / 66660
+  hinweis: Alle 4 Qualifikationsturniere sind da, es zählen die besten 2. Das Abschlussturnier fehlt noch.
+== liga 15
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  zuordnung Formation 2 steht in diesem Turnier schon bei einem anderen Teilnehmer.
+  tabelle 1
+   1 55 1-1 regel 90  | 1,510 210 110 110
+   2 60 2-2 regel 90  | 110 110 210 210
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 21
+   7 300 1-1 | (7. / 64)641 00 4. / 70700 2. / 1501500 1. / 80800
+   8 299 2-2 | 1. / 80800 2. / 75750 00 3. / 1441440 (3. / 72)721
+   2 276 3-3 | (4. / 70)701 3. / 72720 3. / 72720 6. / 1321320 (5. / 68)681
+   6 275 4-4 | (8. / 63)631 7. / 64640 2. / 75750 5. / 1361360 (D / 0)01
+   4 272 5-5 | 00 (32. / 39)391 5. / 68680 4. / 1401400 7. / 64640
+   1 264 6-6 | 3. / 72720 6. / 66660 (8. / 63)631 8. / 1261260 (16. / 55)551
+   5 255 7-7 | 00 00 7. / 64640 7. / 1281280 8. / 63630
+   3 150 8-8 | (5. / 68)681 4. / 70700 1. / 80800 D / 000 (6. / 66)661
+  hinweis: Das Abschlussturnier Cup 5 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+  hinweis: Seriensieger: Paar 8 mit 300 Punkten.
+== liga 16
+  hinzu 
+  hinzu 
+  tabelle 1
+   3 35 1-1 regel 90  | 210 1,510
+   6 45 2-2 regel 90  | 110 3,510
+   4 55 3-3 regel 90  | 3,510 210
+   1 70 4-4 regel 90  | 510 210
+   2 75 5-5 regel 90  | 610 1,510
+   7 100 6-6 regel 100 Gleiche Summe, Regel 10: 2 × Platz 6 und besser, Summe 10 | 410 610
+   5 100 7-7 regel 100 Gleiche Summe, Regel 10: 1 × Platz 6 und besser, Summe 3 | 710 310
+   Gleiche Summe 10: Formation 5, Formation 7
+  schritt: Regel 10, Rang 6, Platz 6 und besser: Formation 5 1 (3), Formation 7 2 (10)
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  cup 
+  cup 
+  cup 
+  serie 20
+   2 268 1-1 | 7. / 64640 6. / 1321320 3. / 72720
+   3 267 2-2 | 8. / 63630 4. / 1401400 7. / 64640
+   4 214 3-3 | 4. / 70700 3. / 1441440 00
+   1 208 4-4 | 1. / 80800 7. / 1281280 00
+   6 198 5-5 | 3. / 72720 8. / 1261260 00
+   8 138 6-6 | 5. / 68680 00 4. / 70700
+   7 129 7-7 | 6. / 66660 00 8. / 63630
+   5 63 8-8 | 8. / 63630 00 00
+  hinweis: Zwischenstand: 2 von 4 Qualifikationsturnieren. Es zählen die besten 2.
+  hinweis: Das Abschlussturnier Cup 3 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 17
+  hinzu 
+  tabelle 0
+   6 10 0-0 regel 90  | 110
+   1 20 0-0 regel 90  | 210
+   3 20 0-0 regel 90  | 210
+   5 40 0-0 regel 90  | 410
+   2 50 0-0 regel 90  | 510
+   4 20 0-0 regel 90  | –00
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Die Platzziffer von Formation 4 in Ligaturnier 1 fehlt. Plätze gibt es erst, wenn alle da sind.
+  cup 
+  cup 
+  serie 30
+   5 230 1-1 | 1. / 80800 2. / 1501500
+   2 228 2-2 | 5. / 68680 1. / 1601600
+   1 191 3-3 | 8. / 63630 7. / 1281280
+   8 144 4-4 | 00 3. / 1441440
+   7 140 5-5 | 00 4. / 1401400
+   4 136 6-6 | D / 000 5. / 1361360
+   6 132 7-7 | 00 6. / 1321320
+   3 126 8-8 | D / 000 8. / 1261260
+  hinweis: Zwischenstand: 1 von 6 Qualifikationsturnieren. Es zählen die besten 3.
+== liga 18
+  hinzu 
+  tabelle 1
+   5 10 1-1 regel 90  | 110
+   2 20 2-2 regel 110 Gleiche Summe, Regel 11: 3 Wertungen Platz 2 und besser, Summe 3 | 210
+   3 20 3-3 regel 110 Gleiche Summe, Regel 11: 3 Wertungen Platz 2 und besser, Summe 6 | 210
+   1 30 4-4 regel 90  | 310
+   6 40 5-5 regel 90  | 410
+   4 50 6-6 regel 90  | 510
+   Gleiche Summe 2: Formation 2, Formation 3
+  schritt: Regel 10, Rang 2, Platz 2 und besser: Formation 2 1 (2), Formation 3 1 (2)
+  schritt: Regel 11, Rang 2, Platz 2 und besser: Formation 2 3 (3), Formation 3 3 (6)
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Regel 11 mit Kreuzen (TSO I 23.1.3): Ein Kreuz zählt als Platz in Höhe der Kreuzvorgabe, kein Kreuz als letzter Platz der Runde.
+  cup 
+  cup 
+  serie 10
+   1 80 1-2 | 1. / 80800 00
+   2 80 1-2 | (D / 0)01 1. / 80800
+   3 72 3-4 | 3. / 72720 00
+   5 72 3-4 | 00 3. / 72720
+   7 64 5-5 | 00 7. / 64640
+   4 63 6-6 | (D / 0)01 8. / 63630
+   6 51 7-7 | 00 20. / 51510
+  hinweis: Zwischenstand: 2 von 3 Qualifikationsturnieren. Es zählen die besten 1.
+== liga 19
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   3 60 1-1 regel 90  | 210 2 A20 110 110
+   2 90 2-2 regel 90  | 210 410 110 2 A20
+   1 100 3-3 regel 90  | 110 110 310 510
+   4 110 4-4 regel 90  | 110 310 410 310
+   5 175 5-5 regel 90  | 510 510 3,510 410
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   2 235 1-1 | 2. / 75750 00 (8. / 63)631 (8. / 63)631 1. / 1601600
+   4 215 2-2 | (4. / 70)701 (7. / 64)641 2. / 75750 00 4. / 1401400
+   5 208 3-3 | (7. / 64)641 (3. / 72)721 1. / 80800 (6. / 66)661 7. / 1281280
+   1 196 4-4 | (20. / 51)511 00 4. / 70700 00 8. / 1261260
+   7 80 5-5 | (3. / 72)721 1. / 80800 (D / 0)01 (2. / 75)751 00
+   6 75 6-6 | (16. / 55)551 2. / 75750 (6. / 66)661 00 D / 000
+   8 72 7-7 | 00 00 3. / 72720 (3. / 72)721 00
+   3 68 8-8 | (6. / 66)661 00 (D / 0)01 5. / 68680 00
+  hinweis: 4 Qualifikationsturniere in der Liste, vorgesehen sind 3. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+== liga 20
+  hinzu 
+  zuordnung 
+  tabelle 1
+   4 10 1-1 regel 90  | 110
+   3 20 2-2 regel 90  | 210
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  cup 
+  cup 
+  serie 20
+   1 214 1-1 | 7. / 64640 2. / 1501500
+   3 204 2-2 | 5. / 68680 5. / 1361360
+   6 190 3-3 | 3. / 72720 12. / 1181180
+   7 160 4-4 | 6. / 66660 24. / 94940
+   8 140 5-5 | 00 4. / 1401400
+   4 80 6-6 | 1. / 80800 00
+   5 75 7-7 | 2. / 75750 00
+   2 70 8-8 | 4. / 70700 00
+  hinweis: Zwischenstand: 1 von 4 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 21
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   1 90 0-0 regel 90  | 210 210 110 210 210
+   2 120 0-0 regel 90  | 410 110 210 110 410
+   4 175 0-0 regel 90  | 3,510 310 210 7 n41 210
+   3 110 0-0 regel 90  | –00 210 310 410 110
+  hinweis: Die Platzziffer von Formation 3 in Ligaturnier 3 fehlt. Plätze gibt es erst, wenn alle da sind.
+  hinweis: Formation 4 ist in Ligaturnier 4 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 30
+   2 385 1-1 | 1. / 80800 (6. / 66)661 1. / 80800 00 2. / 75750 2. / 1501500
+   7 353 2-2 | 6. / 66660 2. / 75750 5. / 68680 (D / 0)01 (6. / 66)661 3. / 1441440
+   1 350 3-3 | 3. / 72720 3. / 72720 00 1. / 80800 (8. / 63)631 8. / 1261260
+   5 331 4-4 | 00 8. / 63630 00 7. / 64640 3. / 72720 6. / 1321320
+   3 316 5-5 | (20. / 51)511 7. / 64640 3. / 72720 4. / 70700 (16. / 55)551 16. / 1101100
+   4 276 6-6 | 00 4. / 70700 4. / 70700 00 00 5. / 1361360
+   6 220 7-7 | 4. / 70700 1. / 80800 (8. / 63)631 00 4. / 70700 00
+   8 211 8-8 | 00 5. / 68680 2. / 75750 (D / 0)01 5. / 68680 D / 000
+  hinweis: Zwischenstand: 5 von 6 Qualifikationsturnieren. Es zählen die besten 3.
+== liga 22
+  hinzu 
+  hinzu 
+  tabelle 1
+   2 20 1-1 regel 90  | 110 110
+   3 30 2-2 regel 90  | 110 210
+   1 50 3-3 regel 90  | 210 310
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  cup 
+  cup 
+  cup 
+  serie 10
+   8 228 1-1 | 00 1. / 1601600 5. / 68680
+   5 198 2-2 | (7. / 64)641 8. / 1261260 3. / 72720
+   1 196 3-3 | 4. / 70700 8. / 1261260 (4. / 70)701
+   7 195 4-4 | 00 6. / 1321320 8. / 63630
+   6 183 5-5 | (D / 0)01 4. / 1401400 28. / 43430
+   4 75 6-6 | (5. / 68)681 00 2. / 75750
+   3 70 7-7 | (8. / 63)631 00 4. / 70700
+   2 47 8-8 | 00 D / 000 24. / 47470
+  hinweis: Zwischenstand: 2 von 3 Qualifikationsturnieren. Es zählen die besten 1.
+  hinweis: Das Abschlussturnier Cup 3 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 23
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   5 65 1-1 regel 90  | 1,510 2 D30 210 110
+   2 90 2-2 regel 90  | 510 110 110 210
+   1 140 3-3 regel 90  | 310 310 510 310
+   3 145 4-4 regel 90  | 2 A20 510 210 5,510
+   4 150 5-5 regel 90  | 410 410 310 410
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   8 235 1-1 | (3. / 72)721 1. / 1601600 00 2. / 75750 00
+   6 224 2-2 | 1. / 80800 3. / 1441440 00 (1. / 80)801 (8. / 63)631
+   1 222 3-3 | (4. / 70)701 2. / 1501500 (4. / 70)701 3. / 72720 00
+   4 215 4-4 | 00 4. / 1401400 2. / 75750 00 00
+   7 201 5-5 | 2. / 75750 8. / 1261260 00 (5. / 68)681 (20. / 51)511
+   5 198 6-6 | 00 7. / 1281280 (5. / 68)681 4. / 70700 00
+   3 80 7-7 | (5. / 68)681 00 1. / 80800 (7. / 64)641 (7. / 64)641
+   2 64 8-8 | 7. / 64640 00 (8. / 63)631 00 00
+  hinweis: 4 Qualifikationsturniere in der Liste, vorgesehen sind 3. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+  hinweis: Das Abschlussturnier Cup 5 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 24
+  hinzu 
+  zuordnung 
+  tabelle 1
+   4 10 1-1 regel 90  | 110
+   3 20 2-2 regel 90  | 210
+   2 30 3-3 regel 90  | 310
+   5 40 4-4 regel 90  | 410
+   1 50 5-5 regel 90  | 510
+   6 60 6-6 regel 90  | 610
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  cup 
+  cup 
+  serie 20
+   2 134 1-1 | 5. / 68680 6. / 66660
+   4 126 2-2 | 2. / 75750 20. / 51510
+   1 80 3-4 | 1. / 80800 00
+   6 80 3-4 | 00 1. / 80800
+   7 75 5-5 | 00 2. / 75750
+   3 70 6-7 | 4. / 70700 00
+   5 70 6-7 | 00 4. / 70700
+   8 0 0-0 | 00 D / 000
+  hinweis: Zwischenstand: 2 von 4 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 25
+  hinzu 
+  hinzu 
+  tabelle 1
+   1 30 1-1 regel 110 Gleiche Summe, Regel 11: 8 Wertungen Platz 2 und besser, Summe 10 | 110 210
+   4 30 2-2 regel 110 Gleiche Summe, Regel 11: 8 Wertungen Platz 2 und besser, Summe 15 | 210 110
+   2 50 3-3 regel 90  | 4 A20 110
+   5 65 4-4 regel 90  | 3,510 310
+   3 70 5-5 regel 100 Gleiche Summe, Regel 10: 2 × Platz 5 und besser, Summe 7 | 510 210
+   6 70 6-6 regel 100 Gleiche Summe, Regel 10: 1 × Platz 5 und besser, Summe 1 | 110 6 n40
+   Gleiche Summe 3: Formation 1, Formation 4
+  schritt: Regel 10, Rang 1, Platz 1 und besser: Formation 1 1 (1), Formation 4 1 (1)
+  schritt: Regel 11, Rang 1, Platz 2 und besser: Formation 1 8 (10), Formation 4 8 (15)
+   Gleiche Summe 7: Formation 3, Formation 6
+  schritt: Regel 10, Rang 5, Platz 5 und besser: Formation 3 2 (7), Formation 6 1 (1)
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Regel 11 mit Kreuzen (TSO I 23.1.3): Ein Kreuz zählt als Platz in Höhe der Kreuzvorgabe, kein Kreuz als letzter Platz der Runde.
+  hinweis: Regel 11: Disqualifikation und Nichtantreten zählen bei jedem Wertungsrichter als letzter Platz, Nichtantreten mit Zuschlag (Auslegung).
+  cup 
+  cup 
+  cup 
+  serie 10
+   2 232 1-1 | 00 1. / 1601600 3. / 72720
+   3 219 2-2 | 2. / 75750 3. / 1441440 (5. / 68)681
+   6 213 3-3 | 00 2. / 1501500 8. / 63630
+   7 211 4-4 | 00 5. / 1361360 2. / 75750
+   1 202 5-5 | 4. / 70700 6. / 1321320 (4. / 70)701
+   4 189 6-6 | 8. / 63630 8. / 1261260 (D / 0)01
+   5 80 7-7 | (7. / 64)641 00 1. / 80800
+   8 68 8-8 | 5. / 68680 00 00
+  hinweis: Zwischenstand: 2 von 3 Qualifikationsturnieren. Es zählen die besten 1.
+  hinweis: Das Abschlussturnier Cup 3 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 26
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   2 60 1-1 regel 90  | 310 110 210
+   3 90 2-2 regel 90  | 210 410 310
+   4 125 3-3 regel 90  | 4,510 210 6 n40
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 20
+   3 290 1-1 | 00 1. / 80800 6. / 66660 3. / 1441440
+   5 282 2-2 | 3. / 72720 (7. / 64)641 4. / 70700 4. / 1401400
+   6 259 3-3 | 4. / 70700 00 8. / 63630 8. / 1261260
+   8 203 4-4 | 00 D / 000 2. / 75750 7. / 1281280
+   2 147 5-5 | 2. / 75750 3. / 72720 (7. / 64)641 00
+   7 70 6-6 | 00 D / 000 4. / 70700 00
+   1 68 7-7 | 00 00 5. / 68680 00
+   4 63 8-8 | 8. / 63630 00 D / 000 00
+  hinweis: Zwischenstand: 3 von 4 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 27
+  hinzu 
+  hinzu 
+  tabelle 1
+   2 40 1-1 regel 100 Gleiche Summe, Regel 10: 1 × Platz 1 und besser, Summe 1 | 110 310
+   3 40 2-2 regel 100 Gleiche Summe, Regel 10: 0 × Platz 1 und besser, Summe 0 | 210 210
+   1 45 3-3 regel 90  | 310 1,510
+   Gleiche Summe 4: Formation 2, Formation 3
+  schritt: Regel 10, Rang 1, Platz 1 und besser: Formation 2 1 (1), Formation 3 0 (0)
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  cup 
+  cup 
+  cup 
+  serie 10
+   2 80 1-2 | 1. / 80800 (1. / 80)801 (D / 0)01
+   4 80 1-2 | 00 (6. / 66)661 1. / 80800
+   1 72 3-3 | (7. / 64)641 3. / 72720 (4. / 70)701
+   6 68 4-4 | 5. / 68680 (7. / 64)641 (5. / 68)681
+   3 63 5-6 | 00 00 8. / 63630
+   5 63 5-6 | 8. / 63630 00 (D / 0)01
+   8 55 7-7 | 16. / 55550 00 00
+   7 0 0-0 | D / 000 (D / 0)01 00
+  hinweis: Alle 3 Qualifikationsturniere sind da, es zählen die besten 1. Das Abschlussturnier fehlt noch.
+== liga 28
+  hinzu 
+  hinzu 
+  tabelle 1
+   2 40 1-1 regel 110 Gleiche Summe, Regel 11: 6 Wertungen Platz 1 und besser, Summe 6 | 110 310
+   5 40 2-2 regel 110 Gleiche Summe, Regel 11: 0 Wertungen Platz 1 und besser, Summe 0 | 310 110
+   1 70 3-3 regel 90  | 310 410
+   3 80 4-4 regel 90  | 210 610
+   6 115 5-5 regel 100 Gleiche Summe, Regel 10: 1 × Platz 5 und besser, Summe 2 | 9,5 n41 210
+   4 115 6-6 regel 100 Gleiche Summe, Regel 10: 1 × Platz 5 und besser, Summe 5 | 6,510 510
+   Gleiche Summe 4: Formation 2, Formation 5
+  schritt: Regel 10, Rang 1, Platz 1 und besser: Formation 2 1 (1), Formation 5 1 (1)
+  schritt: Regel 11, Rang 1, Platz 1 und besser: Formation 2 6 (6), Formation 5 0 (0)
+   Gleiche Summe 11,5: Formation 4, Formation 6
+  schritt: Regel 10, Rang 5, Platz 5 und besser: Formation 4 1 (5), Formation 6 1 (2)
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Formation 6 ist in Ligaturnier 2 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Regel 11 mit Kreuzen (TSO I 23.1.3): Ein Kreuz zählt als Platz in Höhe der Kreuzvorgabe, kein Kreuz als letzter Platz der Runde.
+  hinweis: Regel 11: Disqualifikation und Nichtantreten zählen bei jedem Wertungsrichter als letzter Platz, Nichtantreten mit Zuschlag (Auslegung).
+  cup 
+  cup 
+  cup 
+  serie 20
+   6 320 1-1 | 1. / 1601600 1. / 80800 1. / 80800
+   4 281 2-2 | 2. / 1501500 5. / 68680 8. / 63630
+   7 267 3-3 | 5. / 1361360 8. / 63630 5. / 68680
+   1 264 4-4 | 8. / 1261260 3. / 72720 6. / 66660
+   8 216 5-5 | 3. / 1441440 00 3. / 72720
+   3 215 6-6 | 4. / 1401400 2. / 75750 00
+   2 195 7-7 | 6. / 1321320 D / 000 8. / 63630
+   5 43 8-8 | 00 28. / 43430 00
+  hinweis: Zwischenstand: 2 von 4 Qualifikationsturnieren. Es zählen die besten 2.
+  hinweis: Das Abschlussturnier Cup 3 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 29
+  hinzu 
+  hinzu 
+  tabelle 1
+   1 30 1-1 regel 110 Gleiche Summe, Regel 11: 5 Wertungen Platz 1 und besser, Summe 5 | 210 110
+   3 30 2-2 regel 110 Gleiche Summe, Regel 11: 2 Wertungen Platz 1 und besser, Summe 2 | 210 110
+   2 50 3-3 regel 90  | 310 210
+   Gleiche Summe 3: Formation 1, Formation 3
+  schritt: Regel 10, Rang 1, Platz 1 und besser: Formation 1 1 (1), Formation 3 1 (1)
+  schritt: Regel 11, Rang 1, Platz 1 und besser: Formation 1 5 (5), Formation 3 2 (2)
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Regel 11 mit Kreuzen (TSO I 23.1.3): Ein Kreuz zählt als Platz in Höhe der Kreuzvorgabe, kein Kreuz als letzter Platz der Runde.
+  hinweis: Regel 11: Disqualifikation und Nichtantreten zählen bei jedem Wertungsrichter als letzter Platz, Nichtantreten mit Zuschlag (Auslegung).
+  cup 
+  cup 
+  cup 
+  serie 10
+   7 80 1-1 | (4. / 70)701 (D / 0)01 1. / 80800
+   1 75 2-3 | (8. / 63)631 2. / 75750 (24. / 47)471
+   2 75 2-3 | (4. / 70)701 (7. / 64)641 2. / 75750
+   4 72 4-4 | (6. / 66)661 3. / 72720 (20. / 51)511
+   6 70 5-6 | (5. / 68)681 00 4. / 70700
+   8 70 5-6 | (D / 0)01 4. / 70700 (7. / 64)641
+   3 66 7-7 | (8. / 63)631 6. / 66660 00
+   5 59 8-8 | 12. / 59590 (32. / 39)391 (D / 0)01
+  hinweis: Alle 3 Qualifikationsturniere sind da, es zählen die besten 1. Das Abschlussturnier fehlt noch.
+== liga 30
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   1 35 0-0 regel 90  | 1,510 1 A20 110
+   5 70 0-0 regel 90  | 110 310 310
+   6 90 0-0 regel 90  | 210 310 410
+   4 130 0-0 regel 90  | 510 6 n40 210
+   2 140 0-0 regel 90  | 610 210 610
+   3 145 0-0 regel 90  | 410 –00 5 A20
+  hinweis: Die Platzziffer von Formation 3 in Ligaturnier 1 fehlt. Plätze gibt es erst, wenn alle da sind.
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 20
+   1 155 1-1 | 2. / 75750 (6. / 66)661 (4. / 70)701 1. / 80800
+   6 150 2-2 | (5. / 68)681 (5. / 68)681 2. / 75750 2. / 75750
+   3 147 3-3 | 00 2. / 75750 3. / 72720 (8. / 63)631
+   7 143 4-4 | 1. / 80800 8. / 63630 00 (D / 0)01
+   5 138 5-5 | 00 00 5. / 68680 4. / 70700
+   2 136 6-6 | 00 3. / 72720 7. / 64640 00
+   4 134 7-7 | 7. / 64640 00 4. / 70700 00
+   8 63 8-8 | 8. / 63630 00 00 D / 000
+  hinweis: Zwischenstand: 4 von 5 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 31
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   2 60 1-1 regel 90  | 110 110 310 110
+   1 80 2-2 regel 90  | 310 310 110 1 A20
+   3 95 3-3 regel 90  | 210 210 2,510 3 n40
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   1 80 1-3 | (3. / 72)721 (3. / 72)721 00 (4. / 70)701 1. / 80800
+   3 80 1-3 | (2. / 75)751 1. / 80800 (1. / 80)801 (3. / 72)721 (D / 0)01
+   8 80 1-3 | 00 (4. / 70)701 00 1. / 80800 (12. / 59)591
+   4 75 4-5 | (5. / 68)681 2. / 75750 00 (20. / 51)511 (6. / 66)661
+   7 75 4-5 | 00 (8. / 63)631 (D / 0)01 (8. / 63)631 2. / 75750
+   2 72 6-6 | (8. / 63)631 (D / 0)01 3. / 72720 (8. / 63)631 (4. / 70)701
+   5 70 7-8 | 4. / 70700 (6. / 66)661 (8. / 63)631 (7. / 64)641 00
+   6 70 7-8 | 00 00 4. / 70700 (6. / 66)661 (32. / 39)391
+  hinweis: 5 Qualifikationsturniere in der Liste, vorgesehen sind 3. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+== liga 32
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   2 90 0-0 regel 90  | 110 110 110 410 210
+   5 150 0-0 regel 90  | 510 7 n41 110 110 110
+   6 170 0-0 regel 90  | 310 310 5 n41 310 310
+   3 180 0-0 regel 90  | 210 310 210 610 510
+   4 250 0-0 regel 90  | 6 D30 410 6 n40 210 710
+   7 260 0-0 regel 90  | 9 n41 410 5 n41 410 410
+   1 140 0-0 regel 90  | 110 110 –00 710 110
+  hinweis: Die Platzziffer von Formation 1 in Ligaturnier 3 fehlt. Plätze gibt es erst, wenn alle da sind.
+  hinweis: Formation 5 ist in Ligaturnier 5 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 6 ist in Ligaturnier 3 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 7 ist in Ligaturnier 4 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 7 ist in Ligaturnier 3 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 7 ist zu 2 Ligaturnieren nicht angetreten: Abstieg nach TSO I 25.6 prüfen.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 21
+   6 291 1-1 | 2. / 75750 00 1. / 80800 (3. / 72)721 00 5. / 1361360
+   4 284 2-2 | 00 6. / 66660 00 5. / 68680 (8. / 63)631 2. / 1501500
+   1 276 3-3 | 5. / 68680 1. / 80800 (6. / 66)661 00 (7. / 64)641 7. / 1281280
+   7 275 4-4 | 1. / 80800 8. / 63630 (8. / 63)631 (24. / 47)471 00 6. / 1321320
+   2 274 5-5 | 6. / 66660 5. / 68680 00 00 (6. / 66)661 4. / 1401400
+   5 266 6-6 | 00 00 4. / 70700 4. / 70700 00 8. / 1261260
+   8 246 7-7 | 00 00 28. / 43430 28. / 43430 00 1. / 1601600
+   3 145 8-8 | (16. / 55)551 4. / 70700 2. / 75750 (D / 0)01 (4. / 70)701 00
+  hinweis: Seriensieger: Paar 3 mit 291 Punkten.
+== liga 33
+  hinzu 
+  zuordnung 
+  tabelle 1
+   7 10 1-1 regel 90  | 110
+   3 20 2-2 regel 90  | 210
+   4 25 3-3 regel 110 Gleiche Summe, Regel 11: 2 Wertungen Platz 3 und besser, Summe 3 | 2,510
+   5 25 4-4 regel 110 Gleiche Summe, Regel 11: 1 Wertungen Platz 3 und besser, Summe 3 | 2,510
+   6 50 5-5 regel 90  | 510
+   2 60 6-6 regel 90  | 610
+   Gleiche Summe 2,5: Formation 4, Formation 5
+  schritt: Regel 10, Rang 3, Platz 3 und besser: Formation 4 1 (2,5), Formation 5 1 (2,5)
+  schritt: Regel 11, Rang 3, Platz 3 und besser: Formation 4 2 (3), Formation 5 1 (3)
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Regel 11 mit Kreuzen (TSO I 23.1.3): Ein Kreuz zählt als Platz in Höhe der Kreuzvorgabe, kein Kreuz als letzter Platz der Runde.
+  cup 
+  cup 
+  serie 10
+   6 80 1-2 | 1. / 80800 (6. / 66)661
+   7 80 1-2 | 00 1. / 80800
+   1 75 3-4 | (7. / 64)641 2. / 75750
+   2 75 3-4 | 2. / 75750 (16. / 55)551
+   5 72 5-5 | 3. / 72720 (7. / 64)641
+   3 68 6-7 | (8. / 63)631 5. / 68680
+   8 68 6-7 | 5. / 68680 00
+   4 66 8-8 | 6. / 66660 (8. / 63)631
+  hinweis: Zwischenstand: 2 von 3 Qualifikationsturnieren. Es zählen die besten 1.
+== liga 34
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   2 85 1-1 regel 90  | 110 2,510 210 210 110
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 20
+   6 160 1-1 | (6. / 66)661 (8. / 63)631 00 (8. / 63)631 1. / 80800 1. / 80800
+   2 155 2-3 | 1. / 80800 (3. / 72)721 2. / 75750 (5. / 68)681 (6. / 66)661 (12. / 59)591
+   7 155 2-3 | 2. / 75750 1. / 80800 00 (4. / 70)701 00 00
+   3 150 4-4 | (8. / 63)631 (6. / 66)661 (D / 0)01 2. / 75750 (7. / 64)641 2. / 75750
+   1 148 5-5 | (7. / 64)641 5. / 68680 1. / 80800 (12. / 59)591 (20. / 51)511 (8. / 63)631
+   8 144 6-6 | 00 7. / 64640 (7. / 64)641 1. / 80800 00 00
+   5 142 7-7 | 4. / 70700 00 (4. / 70)701 (7. / 64)641 3. / 72720 (6. / 66)661
+   4 138 8-8 | (20. / 51)511 8. / 63630 (8. / 63)631 00 2. / 75750 (D / 0)01
+  hinweis: 6 Qualifikationsturniere in der Liste, vorgesehen sind 5. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+== liga 35
+  hinzu 
+  hinzu 
+  zuordnung Formation 2 steht in diesem Turnier schon bei einem anderen Teilnehmer.
+  tabelle 1
+   7 40 1-1 regel 90  | 110 310
+   4 45 2-2 regel 90  | 2,510 210
+   6 50 3-3 regel 90  | 410 110
+   5 70 4-4 regel 110 Gleiche Summe, Regel 11: 12 Wertungen Platz 4 und besser, Summe 34 | 510 2 n40
+   3 70 5-5 regel 110 Gleiche Summe, Regel 11: 9 Wertungen Platz 4 und besser, Summe 15 | 210 510
+   2 80 6-6 regel 90  | 110 710
+   1 90 7-7 regel 90  | 310 610
+   Gleiche Summe 7: Formation 3, Formation 5
+  schritt: Regel 10, Rang 4, Platz 4 und besser: Formation 3 1 (2), Formation 5 1 (2)
+  schritt: Regel 11, Rang 4, Platz 4 und besser: Formation 3 9 (15), Formation 5 12 (34)
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Regel 11 mit Kreuzen (TSO I 23.1.3): Ein Kreuz zählt als Platz in Höhe der Kreuzvorgabe, kein Kreuz als letzter Platz der Runde.
+  hinweis: Regel 11: Disqualifikation und Nichtantreten zählen bei jedem Wertungsrichter als letzter Platz, Nichtantreten mit Zuschlag (Auslegung).
+  cup 
+  cup 
+  cup 
+  serie 30
+   4 284 1-1 | 7. / 64640 2. / 1501500 4. / 70700
+   6 212 2-2 | 00 6. / 1321320 1. / 80800
+   3 211 3-3 | 2. / 75750 5. / 1361360 00
+   5 201 4-4 | 00 8. / 1261260 2. / 75750
+   8 140 5-5 | 00 4. / 1401400 00
+   2 138 6-6 | 6. / 66660 00 3. / 72720
+   1 105 7-7 | 32. / 39390 00 6. / 66660
+   7 64 8-8 | 00 00 7. / 64640
+  hinweis: Zwischenstand: 2 von 6 Qualifikationsturnieren. Es zählen die besten 3.
+  hinweis: Das Abschlussturnier Cup 3 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 36
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   5 140 1-1 regel 90  | 310 210 2,510 310 3,510
+   3 145 2-2 regel 90  | 410 110 5,510 210 210
+   2 150 3-3 regel 90  | 110 210 310 510 410
+   6 170 4-4 regel 90  | 510 110 110 9 n41 110
+   1 180 5-5 regel 100 Gleiche Summe, Regel 10: 3 × Platz 5 und besser, Summe 5,5 | 1 A20 310 610 1,510 6,510
+   4 180 6-6 regel 100 Gleiche Summe, Regel 10: 3 × Platz 5 und besser, Summe 6 | 210 610 110 610 310
+   Gleiche Summe 18: Formation 1, Formation 5
+  schritt: Regel 10, Rang 5, Platz 5 und besser: Formation 1 3 (5,5), Formation 5 3 (6)
+  hinweis: Formation 2 ist in Ligaturnier 1 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   8 240 1-1 | 00 00 1. / 80800 1. / 1601600 (16. / 55)551 00
+   2 230 2-2 | (32. / 39)391 00 00 2. / 1501500 (5. / 68)681 1. / 80800
+   3 219 3-3 | (7. / 64)641 (4. / 70)701 (5. / 68)681 3. / 1441440 2. / 75750 00
+   7 206 4-4 | 00 1. / 80800 (8. / 63)631 8. / 1261260 (8. / 63)631 (8. / 63)631
+   6 200 5-5 | 3. / 72720 (D / 0)01 00 7. / 1281280 (3. / 72)721 (28. / 43)431
+   5 80 6-6 | (5. / 68)681 (8. / 63)631 (3. / 72)721 00 1. / 80800 (8. / 63)631
+   1 75 7-8 | 2. / 75750 00 00 00 (6. / 66)661 (5. / 68)681
+   4 75 7-8 | (4. / 70)701 2. / 75750 00 D / 000 (7. / 64)641 (4. / 70)701
+  hinweis: 5 Qualifikationsturniere in der Liste, vorgesehen sind 2. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+  hinweis: Das Abschlussturnier Cup 6 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 37
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   1 60 1-1 regel 90  | 310 110 110 110
+   2 80 2-2 regel 90  | 110 110 310 310
+   4 100 3-3 regel 90  | 210 410 210 210
+   3 105 4-4 regel 90  | 4,510 210 210 210
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 30
+   8 230 1-1 | 00 1. / 80800 2. / 75750 00 2. / 75750
+   5 228 2-2 | 1. / 80800 (8. / 63)631 5. / 68680 1. / 80800 00
+   7 208 3-3 | 5. / 68680 5. / 68680 3. / 72720 00 (7. / 64)641
+   3 207 4-4 | 3. / 72720 3. / 72720 (D / 0)01 8. / 63630 (32. / 39)391
+   2 204 5-6 | 00 00 7. / 64640 5. / 68680 3. / 72720
+   4 204 5-6 | 6. / 66660 00 8. / 63630 2. / 75750 00
+   6 202 7-7 | (D / 0)01 (7. / 64)641 6. / 66660 6. / 66660 4. / 70700
+   1 111 8-8 | 00 00 00 28. / 43430 5. / 68680
+  hinweis: Zwischenstand: 5 von 6 Qualifikationsturnieren. Es zählen die besten 3.
+== liga 38
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   2 30 1-1 regel 90  | 110 1 D30 110
+   3 70 2-2 regel 90  | 210 110 4 n41
+   1 100 3-3 regel 90  | 310 310 4 n41
+  hinweis: Formation 1 ist in Ligaturnier 3 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 3 ist in Ligaturnier 3 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 30
+   2 283 1-1 | 7. / 1281280 1. / 80800 D / 000 2. / 75750
+   7 204 2-2 | 4. / 1401400 00 D / 000 7. / 64640
+   5 202 3-4 | 00 5. / 68680 2. / 75750 12. / 59590
+   6 202 3-4 | 00 6. / 66660 6. / 66660 4. / 70700
+   8 150 5-5 | 00 00 1. / 80800 4. / 70700
+   3 72 6-6 | D / 000 3. / 72720 00 00
+   4 64 7-7 | 00 7. / 64640 00 00
+   1 63 8-8 | D / 000 8. / 63630 00 00
+  hinweis: Zwischenstand: 3 von 6 Qualifikationsturnieren. Es zählen die besten 3.
+  hinweis: Das Abschlussturnier Cup 4 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 39
+  hinzu 
+  tabelle 1
+   1 10 1-1 regel 90  | 110
+   2 20 2-2 regel 90  | 210
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  cup 
+  cup 
+  serie 20
+   2 220 1-1 | 4. / 70700 2. / 1501500
+   4 203 2-2 | 2. / 75750 7. / 1281280
+   5 191 3-3 | 24. / 47470 3. / 1441440
+   6 160 4-4 | 00 1. / 1601600
+   8 136 5-5 | 00 5. / 1361360
+   7 132 6-6 | 00 6. / 1321320
+   1 64 7-7 | 7. / 64640 D / 000
+   3 63 8-8 | 8. / 63630 D / 000
+  hinweis: Zwischenstand: 1 von 5 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 40
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   1 90 1-1 regel 90  | 110 110 410 110 210
+   4 130 2-2 regel 90  | 410 310 210 210 210
+   2 140 3-3 regel 90  | 210 510 310 310 110
+   3 170 4-4 regel 90  | 510 410 110 510 210
+   5 190 5-5 regel 90  | 310 2 A20 510 410 510
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   1 240 1-1 | (8. / 63)631 1. / 80800 (D / 0)01 (8. / 63)631 (1. / 80)801 1. / 1601600
+   6 211 2-2 | 00 2. / 75750 (2. / 75)751 (20. / 51)511 (5. / 68)681 5. / 1361360
+   8 210 3-3 | 00 6. / 66660 (D / 0)01 00 00 3. / 1441440
+   3 208 4-4 | 5. / 68680 (12. / 59)591 (6. / 66)661 (7. / 64)641 (7. / 64)641 4. / 1401400
+   5 207 5-5 | (3. / 72)721 (8. / 63)631 (5. / 68)681 2. / 75750 (3. / 72)721 6. / 1321320
+   2 200 6-6 | (28. / 43)431 (5. / 68)681 00 3. / 72720 (24. / 47)471 7. / 1281280
+   7 196 7-7 | 00 (7. / 64)641 (12. / 59)591 4. / 70700 (16. / 55)551 8. / 1261260
+   4 70 8-8 | 4. / 70700 (4. / 70)701 00 00 (8. / 63)631 00
+  hinweis: 5 Qualifikationsturniere in der Liste, vorgesehen sind 3. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+== liga 41
+  hinzu 
+  tabelle 1
+   1 10 1-2 regel 111 Gleiche Summe, auch nach Regel 10 gleich. Regel 11 nicht rechenbar: Einzelwertungen fehlen. | 110
+   4 10 1-2 regel 111 Gleiche Summe, auch nach Regel 10 gleich. Regel 11 nicht rechenbar: Einzelwertungen fehlen. | 110
+   3 30 3-3 regel 90  | 310
+   5 40 4-4 regel 90  | 410
+   2 50 5-5 regel 90  | 510
+   Gleiche Summe 1: Formation 1, Formation 4
+  schritt: Regel 10, Rang 1, Platz 1 und besser: Formation 1 1 (1), Formation 4 1 (1)
+  schritt: Regel 11, Rang 1: Einzelwertungen fehlen, offen.
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Regel 11 ist nicht rechenbar, die Reihenfolge bleibt offen. Einzelwertungen fehlen für Formation 1 (Ligaturnier 1).
+  cup 
+  cup 
+  serie 20
+   6 146 1-1 | 1. / 80800 6. / 66660
+   2 133 2-2 | 4. / 70700 8. / 63630
+   5 128 3-3 | 7. / 64640 7. / 64640
+   4 114 4-4 | 8. / 63630 20. / 51510
+   7 80 5-5 | 00 1. / 80800
+   3 68 6-6 | 5. / 68680 00
+   1 66 7-7 | 6. / 66660 D / 000
+  hinweis: Zwischenstand: 2 von 4 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 42
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  zuordnung 
+  tabelle 1
+   2 85 1-1 regel 90  | 110 110 3,510 310
+   3 100 2-2 regel 90  | 110 510 210 210
+   6 125 3-3 regel 90  | 210 310 410 3,510
+   5 130 4-4 regel 90  | 510 210 310 310
+   1 150 5-5 regel 90  | 9 n41 4 D30 110 110
+   4 190 6-6 regel 90  | 610 610 510 2 n40
+  hinweis: Formation 1 ist in Ligaturnier 2 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 20
+   5 279 1-1 | 00 (7. / 64)641 6. / 1321320 3. / 72720 2. / 75750
+   2 276 2-2 | 3. / 72720 00 4. / 1401400 (8. / 63)631 7. / 64640
+   8 267 3-3 | 00 5. / 68680 5. / 1361360 00 8. / 63630
+   1 258 4-4 | (D / 0)01 00 8. / 1261260 7. / 64640 5. / 68680
+   4 181 5-5 | 16. / 55550 00 8. / 1261260 D / 000 00
+   6 150 6-6 | 00 2. / 75750 00 2. / 75750 00
+   3 142 7-8 | (8. / 63)631 3. / 72720 00 4. / 70700 (D / 0)01
+   7 142 7-8 | 00 4. / 70700 00 (5. / 68)681 3. / 72720
+  hinweis: Zwischenstand: 4 von 5 Qualifikationsturnieren. Es zählen die besten 2.
+  hinweis: Das Abschlussturnier Cup 5 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 43
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   4 105 1-1 regel 90  | 310 3,510 310 110
+   3 115 2-2 regel 90  | 2,510 310 310 310
+   2 120 3-3 regel 90  | 210 210 6 n41 210
+   5 160 4-4 regel 90  | 6 n41 510 110 410
+  hinweis: Formation 3 ist in Ligaturnier 4 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 1 ist in Ligaturnier 1 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   7 224 1-1 | (3. / 72)721 1. / 80800 (3. / 72)721 00 3. / 1441440
+   5 220 2-2 | 1. / 80800 (7. / 64)641 (1. / 80)801 (5. / 68)681 4. / 1401400
+   1 207 3-3 | 00 00 2. / 75750 (3. / 72)721 6. / 1321320
+   4 206 4-4 | (7. / 64)641 4. / 70700 (D / 0)01 (7. / 64)641 5. / 1361360
+   6 201 5-5 | 00 2. / 75750 00 (8. / 63)631 8. / 1261260
+   8 194 6-6 | (8. / 63)631 6. / 66660 00 00 7. / 1281280
+   3 190 7-7 | 00 (8. / 63)631 (8. / 63)631 1. / 80800 16. / 1101100
+   2 66 8-8 | 00 00 00 6. / 66660 00
+  hinweis: 4 Qualifikationsturniere in der Liste, vorgesehen sind 2. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+== liga 44
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   2 45 0-0 regel 90  | 1,510 210 110
+   5 140 0-0 regel 90  | 510 310 610
+   1 145 0-0 regel 90  | 9 n41 110 4,510
+   4 145 0-0 regel 90  | 610 5,510 310
+   6 185 0-0 regel 90  | 110 8,5 n41 9 n41
+   3 70 0-0 regel 90  | 210 310 –00
+  hinweis: Formation 1 ist in Ligaturnier 2 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Die Platzziffer von Formation 3 in Ligaturnier 3 fehlt. Plätze gibt es erst, wenn alle da sind.
+  hinweis: Formation 5 ist in Ligaturnier 1 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 5 ist in Ligaturnier 3 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 5 ist zu 2 Ligaturnieren nicht angetreten: Abstieg nach TSO I 25.6 prüfen.
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   1 80 1-4 | (2. / 75)751 (24. / 47)471 1. / 80800 00
+   4 80 1-4 | 1. / 80800 (7. / 64)641 (4. / 70)701 (4. / 70)701
+   6 80 1-4 | (6. / 66)661 1. / 80800 00 00
+   7 80 1-4 | (5. / 68)681 (5. / 68)681 00 1. / 80800
+   3 75 5-6 | (28. / 43)431 (32. / 39)391 (5. / 68)681 2. / 75750
+   5 75 5-6 | (4. / 70)701 2. / 75750 (2. / 75)751 00
+   2 72 7-7 | 00 3. / 72720 (7. / 64)641 00
+   8 63 8-8 | 8. / 63630 00 00 (D / 0)01
+  hinweis: 4 Qualifikationsturniere in der Liste, vorgesehen sind 3. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+== liga 45
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   2 80 0-0 regel 90  | 1 D30 210 1 D30 110 310
+   3 110 0-0 regel 90  | 310 310 110 2 n40 –00
+   1 120 0-0 regel 90  | 210 110 2 n40 –00 6 n41
+  hinweis: Die Platzziffer von Formation 1 in Ligaturnier 4 fehlt. Plätze gibt es erst, wenn alle da sind.
+  hinweis: Formation 1 ist in Ligaturnier 5 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 1 ist zu 2 Ligaturnieren nicht angetreten: Abstieg nach TSO I 25.6 prüfen.
+  hinweis: Die Platzziffer von Formation 3 in Ligaturnier 5 fehlt. Plätze gibt es erst, wenn alle da sind.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   3 230 1-1 | (D / 0)01 00 (8. / 63)631 00 4. / 70700 1. / 1601600
+   1 214 2-2 | 00 00 (D / 0)01 4. / 70700 (5. / 68)681 3. / 1441440
+   7 207 3-3 | (3. / 72)721 (D / 0)01 (12. / 59)591 (6. / 66)661 2. / 75750 6. / 1321320
+   4 198 4-4 | (6. / 66)661 00 (7. / 64)641 3. / 72720 (D / 0)01 8. / 1261260
+   2 80 5-5 | 1. / 80800 (28. / 43)431 (4. / 70)701 (D / 0)01 (7. / 64)641 D / 000
+   5 75 6-6 | 00 (8. / 63)631 00 2. / 75750 (6. / 66)661 00
+   6 70 7-7 | (20. / 51)511 4. / 70700 00 (5. / 68)681 (8. / 63)631 00
+   8 68 8-8 | (7. / 64)641 00 5. / 68680 (8. / 63)631 00 D / 000
+  hinweis: 5 Qualifikationsturniere in der Liste, vorgesehen sind 3. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+== liga 46
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   3 80 1-1 regel 90  | 210 110 210 110 210
+   1 100 2-2 regel 90  | 110 310 310 210 110
+   4 110 3-3 regel 90  | 210 210 110 410 210
+   2 165 4-4 regel 90  | 410 410 4,510 3 D30 110
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 20
+   5 160 1-1 | (24. / 47)471 (4. / 70)701 00 (D / 0)01 1. / 80800 1. / 80800
+   8 152 2-2 | 3. / 72720 1. / 80800 (3. / 72)721 (3. / 72)721 00 00
+   2 150 3-3 | 4. / 70700 (7. / 64)641 00 1. / 80800 (4. / 70)701 (4. / 70)701
+   1 147 4-4 | 2. / 75750 3. / 72720 (6. / 66)661 (6. / 66)661 (5. / 68)681 (7. / 64)641
+   3 143 5-5 | (D / 0)01 5. / 68680 (7. / 64)641 2. / 75750 (7. / 64)641 (8. / 63)631
+   7 138 6-6 | (7. / 64)641 6. / 66660 00 00 00 3. / 72720
+   4 134 7-7 | 5. / 68680 (D / 0)01 00 00 (12. / 59)591 6. / 66660
+   6 132 8-8 | (8. / 63)631 (8. / 63)631 00 7. / 64640 00 5. / 68680
+  hinweis: 6 Qualifikationsturniere in der Liste, vorgesehen sind 4. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+== liga 47
+  hinzu 
+  hinzu 
+  tabelle 1
+   2 40 1-1 regel 100 Gleiche Summe, Regel 10: 1 × Platz 1 und besser, Summe 1 | 310 110
+   3 40 2-2 regel 100 Gleiche Summe, Regel 10: 0 × Platz 1 und besser, Summe 0 | 210 210
+   Gleiche Summe 4: Formation 2, Formation 3
+  schritt: Regel 10, Rang 1, Platz 1 und besser: Formation 2 1 (1), Formation 3 0 (0)
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  cup 
+  cup 
+  cup 
+  serie 30
+   6 271 1-1 | 4. / 70700 8. / 1261260 2. / 75750
+   3 222 2-2 | 3. / 72720 2. / 1501500 00
+   7 206 3-3 | 00 4. / 1401400 6. / 66660
+   5 203 4-4 | 2. / 75750 7. / 1281280 D / 000
+   8 144 5-5 | 00 3. / 1441440 00
+   2 136 6-6 | 5. / 68680 00 5. / 68680
+   4 127 7-7 | 8. / 63630 00 7. / 64640
+   1 123 8-8 | 7. / 64640 00 12. / 59590
+  hinweis: Zwischenstand: 2 von 6 Qualifikationsturnieren. Es zählen die besten 3.
+  hinweis: Das Abschlussturnier Cup 3 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 48
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  zuordnung Formation 2 steht in diesem Turnier schon bei einem anderen Teilnehmer.
+  tabelle 1
+   2 55 1-1 regel 90  | 1,510 110 110 210
+   1 60 2-2 regel 90  | 110 210 210 110
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 30
+   1 384 1-1 | 1. / 80800 (7. / 64)641 1. / 1601600 3. / 72720 3. / 72720
+   4 359 2-2 | 4. / 70700 4. / 70700 3. / 1441440 2. / 75750 (20. / 51)511
+   3 297 3-3 | 3. / 72720 2. / 75750 28. / 86860 00 7. / 64640
+   6 253 4-4 | 24. / 47470 00 8. / 1261260 D / 000 1. / 80800
+   5 201 5-5 | 8. / 63630 5. / 68680 00 (D / 0)01 4. / 70700
+   7 191 6-6 | 7. / 64640 12. / 59590 00 5. / 68680 (D / 0)01
+   2 155 7-7 | 2. / 75750 1. / 80800 00 00 D / 000
+   8 138 8-8 | 5. / 68680 00 D / 000 4. / 70700 00
+  hinweis: Zwischenstand: 4 von 6 Qualifikationsturnieren. Es zählen die besten 3.
+  hinweis: Das Abschlussturnier Cup 5 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 49
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   1 50 0-0 regel 90  | 110 310 110
+   5 60 0-0 regel 90  | 110 310 210
+   2 110 0-0 regel 90  | 310 510 310
+   3 110 0-0 regel 90  | 210 210 7 n41
+   4 50 0-0 regel 90  | –00 110 410
+  hinweis: Formation 3 ist in Ligaturnier 3 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Die Platzziffer von Formation 4 in Ligaturnier 2 fehlt. Plätze gibt es erst, wenn alle da sind.
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   1 235 1-1 | (5. / 68)681 2. / 75750 (2. / 75)751 1. / 1601600
+   4 208 2-2 | (7. / 64)641 5. / 68680 00 4. / 1401400
+   7 196 3-3 | 00 (8. / 63)631 4. / 70700 8. / 1261260
+   3 187 4-4 | 16. / 55550 00 (28. / 43)431 6. / 1321320
+   8 158 5-5 | 00 3. / 72720 (8. / 63)631 28. / 86860
+   5 80 6-6 | 00 1. / 80800 (3. / 72)721 00
+   2 75 7-7 | 2. / 75750 00 00 00
+   6 64 8-8 | 00 7. / 64640 00 D / 000
+  hinweis: 3 Qualifikationsturniere in der Liste, vorgesehen sind 2. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+== liga 50
+  hinzu 
+  tabelle 1
+   2 10 1-1 regel 90  | 110
+   3 20 2-3 regel 110 Gleiche Summe, auch nach Regel 11 gleich. | 2 n40
+   4 20 2-3 regel 110 Gleiche Summe, auch nach Regel 11 gleich. | 210
+   5 30 4-4 regel 90  | 310
+   1 50 5-5 regel 90  | 510
+   Gleiche Summe 2: Formation 3, Formation 4
+  schritt: Regel 10, Rang 2, Platz 2 und besser: Formation 3 1 (2), Formation 4 1 (2)
+  schritt: Regel 11, Rang 2, Platz 2 und besser: Formation 3 5 (10), Formation 4 5 (10)
+  schritt: Regel 11, Rang 2, Platz 3 und besser: Formation 3 5 (10), Formation 4 5 (10)
+  schritt: Regel 11, Rang 2, Platz 4 und besser: Formation 3 5 (10), Formation 4 5 (10)
+  schritt: Regel 11, Rang 2, Platz 5 und besser: Formation 3 5 (10), Formation 4 5 (10)
+  schritt: Regel 11, Rang 2: gleich. Die TSO lässt die Entscheidung offen.
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Regel 11 mit Kreuzen (TSO I 23.1.3): Ein Kreuz zählt als Platz in Höhe der Kreuzvorgabe, kein Kreuz als letzter Platz der Runde.
+  hinweis: Regel 11: Disqualifikation und Nichtantreten zählen bei jedem Wertungsrichter als letzter Platz, Nichtantreten mit Zuschlag (Auslegung).
+  cup 
+  cup 
+  serie 20
+   6 203 1-1 | 8. / 63630 4. / 1401400
+   5 202 2-2 | 4. / 70700 6. / 1321320
+   1 201 3-3 | 2. / 75750 8. / 1261260
+   4 195 4-4 | 20. / 51510 3. / 1441440
+   3 160 5-5 | D / 000 1. / 1601600
+   8 128 6-6 | 00 7. / 1281280
+   7 126 7-7 | 00 8. / 1261260
+   2 66 8-8 | 6. / 66660 00
+  hinweis: Zwischenstand: 1 von 5 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 51
+  hinzu 
+  hinzu 
+  tabelle 1
+   2 20 1-1 regel 90  | 110 110
+   1 30 2-2 regel 90  | 110 210
+   3 45 3-3 regel 90  | 210 2,510
+   4 80 4-4 regel 90  | 410 410
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  cup 
+  cup 
+  cup 
+  serie 10
+   1 240 1-1 | 1. / 1601600 (D / 0)01 1. / 80800
+   4 211 2-2 | 5. / 1361360 (6. / 66)661 2. / 75750
+   7 208 3-3 | 7. / 1281280 1. / 80800 (3. / 72)721
+   2 201 4-4 | 8. / 1261260 2. / 75750 (6. / 66)661
+   6 195 5-5 | 6. / 1321320 8. / 63630 (8. / 63)631
+   3 70 6-6 | 00 4. / 70700 (5. / 68)681
+   5 64 7-8 | 00 7. / 64640 (D / 0)01
+   8 64 7-8 | D / 000 00 7. / 64640
+  hinweis: Zwischenstand: 2 von 3 Qualifikationsturnieren. Es zählen die besten 1.
+  hinweis: Das Abschlussturnier Cup 3 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 52
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   2 35 1-1 regel 90  | 110 1,510 110
+   4 55 2-2 regel 90  | 110 2,510 2 D30
+   5 80 3-3 regel 90  | 310 210 310
+   3 90 4-4 regel 90  | 410 110 410
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   4 80 1-3 | (3. / 72)721 1. / 80800 (6. / 66)661 (2. / 75)751
+   5 80 1-3 | (5. / 68)681 (4. / 70)701 (7. / 64)641 1. / 80800
+   7 80 1-3 | 1. / 80800 (8. / 63)631 00 (7. / 64)641
+   8 72 4-4 | 00 (8. / 63)631 00 3. / 72720
+   2 70 5-7 | (6. / 66)661 (7. / 64)641 4. / 70700 00
+   3 70 5-7 | (8. / 63)631 00 4. / 70700 00
+   6 70 5-7 | 4. / 70700 (20. / 51)511 00 (8. / 63)631
+   1 68 8-8 | (D / 0)01 00 5. / 68680 (D / 0)01
+  hinweis: 4 Qualifikationsturniere in der Liste, vorgesehen sind 3. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+== liga 53
+  hinzu 
+  hinzu 
+  tabelle 1
+   2 35 1-1 regel 90  | 2,510 110
+   5 55 2-2 regel 90  | 3,510 210
+   4 60 3-3 regel 90  | 410 210
+   7 70 4-4 regel 90  | 110 6 D30
+   1 80 5-5 regel 90  | 110 710
+   3 100 6-6 regel 90  | 610 410
+   6 105 7-7 regel 90  | 510 5,510
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  cup 
+  cup 
+  cup 
+  serie 20
+   1 269 1-1 | 6. / 66660 8. / 63630 4. / 1401400
+   4 268 2-2 | 3. / 72720 7. / 64640 6. / 1321320
+   2 190 3-3 | 7. / 64640 00 8. / 1261260
+   7 183 4-4 | 00 24. / 47470 5. / 1361360
+   6 160 5-5 | 1. / 80800 1. / 80800 00
+   5 75 6-6 | 2. / 75750 00 00
+   8 72 7-7 | 00 3. / 72720 D / 000
+   3 55 8-8 | 16. / 55550 00 D / 000
+  hinweis: Zwischenstand: 2 von 5 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 54
+  hinzu 
+  tabelle 1
+   2 10 1-1 regel 90  | 110
+   3 20 2-3 regel 111 Gleiche Summe, auch nach Regel 10 gleich. Regel 11 nicht rechenbar: Einzelwertungen fehlen. | 210
+   4 20 2-3 regel 111 Gleiche Summe, auch nach Regel 10 gleich. Regel 11 nicht rechenbar: Einzelwertungen fehlen. | 210
+   5 30 4-4 regel 90  | 310
+   Gleiche Summe 2: Formation 3, Formation 4
+  schritt: Regel 10, Rang 2, Platz 2 und besser: Formation 3 1 (2), Formation 4 1 (2)
+  schritt: Regel 11, Rang 2: Einzelwertungen fehlen, offen.
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Regel 11 ist nicht rechenbar, die Reihenfolge bleibt offen. Einzelwertungen fehlen für Formation 4 (Ligaturnier 1).
+  cup 
+  cup 
+  serie 20
+   8 160 1-1 | 1. / 80800 1. / 80800
+   7 145 2-2 | 2. / 75750 4. / 70700
+   1 141 3-3 | 6. / 66660 2. / 75750
+   2 136 4-4 | 7. / 64640 3. / 72720
+   6 135 5-5 | 3. / 72720 8. / 63630
+   5 134 6-6 | 5. / 68680 6. / 66660
+   4 127 7-7 | 8. / 63630 7. / 64640
+   3 70 8-8 | 4. / 70700 00
+  hinweis: Zwischenstand: 2 von 4 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 55
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  zuordnung 
+  tabelle 1
+   1 75 1-1 regel 90  | 110 1,510 110 210 210
+   2 85 2-2 regel 90  | 110 4,5 n41 110 110 1 A20
+  hinweis: Formation 2 ist in Ligaturnier 4 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   2 232 1-1 | (7. / 64)641 3. / 72720 00 00 1. / 1601600 00
+   3 218 2-2 | 5. / 68680 (6. / 66)661 00 (D / 0)01 2. / 1501500 (5. / 68)681
+   7 215 3-3 | 00 (5. / 68)681 (3. / 72)721 2. / 75750 4. / 1401400 (3. / 72)721
+   8 212 4-4 | 00 00 5. / 68680 00 3. / 1441440 (D / 0)01
+   1 206 5-5 | (12. / 59)591 (7. / 64)641 00 (5. / 68)681 5. / 1361360 4. / 70700
+   4 203 6-6 | (D / 0)01 2. / 75750 00 (12. / 59)591 7. / 1281280 00
+   5 202 7-7 | (8. / 63)631 (8. / 63)631 (6. / 66)661 (D / 0)01 6. / 1321320 4. / 70700
+   6 75 8-8 | 00 (4. / 70)701 (8. / 63)631 (4. / 70)701 D / 000 2. / 75750
+  hinweis: 5 Qualifikationsturniere in der Liste, vorgesehen sind 2. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+  hinweis: Das Abschlussturnier Cup 6 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 56
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   5 60 0-0 regel 90  | 110 2 D30 310
+   4 90 0-0 regel 90  | 310 2 D30 410
+   2 50 0-0 regel 90  | –00 110 3 n40
+   3 70 0-0 regel 90  | 210 –00 110
+   1 85 0-0 regel 90  | 210 110 –00
+  hinweis: Die Platzziffer von Formation 1 in Ligaturnier 1 fehlt. Plätze gibt es erst, wenn alle da sind.
+  hinweis: Die Platzziffer von Formation 2 in Ligaturnier 3 fehlt. Plätze gibt es erst, wenn alle da sind.
+  hinweis: Die Platzziffer von Formation 3 in Ligaturnier 2 fehlt. Plätze gibt es erst, wenn alle da sind.
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   5 224 1-1 | 3. / 1441440 1. / 80800 (2. / 75)751 00
+   3 208 2-2 | 5. / 1361360 3. / 72720 00 00
+   2 201 3-3 | 8. / 1261260 2. / 75750 (D / 0)01 00
+   7 195 4-4 | 6. / 1321320 00 00 8. / 63630
+   1 68 5-6 | D / 000 (6. / 66)661 5. / 68680 (6. / 66)661
+   4 68 5-6 | 00 (8. / 63)631 00 5. / 68680
+   6 63 7-7 | 00 00 8. / 63630 00
+   8 0 0-0 | D / 000 00 00 D / 000
+  hinweis: 3 Qualifikationsturniere in der Liste, vorgesehen sind 2. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+  hinweis: Das Abschlussturnier Cup 4 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 57
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   2 40 1-1 regel 90  | 110 210 110
+   3 65 2-2 regel 90  | 210 1,510 310
+   5 110 3-3 regel 90  | 310 510 310
+   4 165 4-4 regel 100 Gleiche Summe, Regel 10: 1 × Platz 4 und besser, Summe 2 | 5,510 210 9 n41
+   6 165 5-5 regel 100 Gleiche Summe, Regel 10: 1 × Platz 4 und besser, Summe 3 | 8,5 n41 310 5 n40
+   Gleiche Summe 16,5: Formation 4, Formation 6
+  schritt: Regel 10, Rang 4, Platz 4 und besser: Formation 4 1 (2), Formation 6 1 (3)
+  hinweis: Formation 4 ist in Ligaturnier 3 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 6 ist in Ligaturnier 2 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 6 ist zu 2 Ligaturnieren nicht angetreten: Abstieg nach TSO I 25.6 prüfen.
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 20
+   6 294 1-1 | 1. / 1601600 4. / 70700 00 7. / 64640
+   2 282 2-2 | 3. / 1441440 2. / 75750 8. / 63630 (D / 0)01
+   5 272 3-3 | 6. / 1321320 00 3. / 72720 5. / 68680
+   7 255 4-4 | 7. / 1281280 7. / 64640 00 8. / 63630
+   8 150 5-5 | 2. / 1501500 00 00 00
+   4 143 6-6 | 00 5. / 68680 (6. / 66)661 2. / 75750
+   3 141 7-7 | 00 6. / 66660 2. / 75750 00
+   1 138 8-8 | 00 (12. / 59)591 5. / 68680 4. / 70700
+  hinweis: Zwischenstand: 3 von 5 Qualifikationsturnieren. Es zählen die besten 2.
+  hinweis: Das Abschlussturnier Cup 4 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 58
+  hinzu 
+  hinzu 
+  hinzu 
+  zuordnung 
+  tabelle 1
+   5 80 1-1 regel 90  | 310 310 210
+   3 90 2-2 regel 100 Gleiche Summe, Regel 10: 1 × Platz 2 und besser, Summe 1 | 510 310 110
+   4 90 3-3 regel 100 Gleiche Summe, Regel 10: 1 × Platz 2 und besser, Summe 2 | 310 210 4 A20
+   1 95 4-4 regel 90  | 110 510 3,510
+   2 100 5-5 regel 90  | 410 110 510
+   Gleiche Summe 9: Formation 3, Formation 4
+  schritt: Regel 10, Rang 2, Platz 2 und besser: Formation 3 1 (1), Formation 4 1 (2)
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 20
+   1 304 1-1 | 3. / 72720 3. / 72720 00 1. / 1601600
+   2 288 2-2 | 4. / 70700 00 5. / 68680 2. / 1501500
+   6 287 3-3 | 00 2. / 75750 1. / 80800 6. / 1321320
+   3 286 4-4 | (7. / 64)641 1. / 80800 4. / 70700 5. / 1361360
+   4 264 5-5 | (8. / 63)631 7. / 64640 3. / 72720 7. / 1281280
+   7 259 6-6 | 00 6. / 66660 2. / 75750 12. / 1181180
+   8 140 7-7 | 00 00 00 4. / 1401400
+   5 129 8-8 | 6. / 66660 00 8. / 63630 D / 000
+  hinweis: Zwischenstand: 3 von 4 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 59
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   2 90 0-0 regel 90  | 310 210 110 1 D30 2 D30
+   1 100 0-0 regel 90  | 110 110 210 310 310
+   3 115 0-0 regel 90  | 210 310 310 2,510 –00
+  hinweis: Die Platzziffer von Formation 3 in Ligaturnier 4 fehlt. Plätze gibt es erst, wenn alle da sind.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 21
+   3 296 1-1 | 00 (5. / 68)681 (D / 0)01 1. / 80800 3. / 72720 3. / 1441440
+   4 276 2-2 | 00 3. / 72720 (8. / 63)631 3. / 72720 (7. / 64)641 6. / 1321320
+   8 235 3-3 | 00 00 00 00 2. / 75750 1. / 1601600
+   7 160 4-4 | 1. / 80800 1. / 80800 00 (5. / 68)681 (8. / 63)631 00
+   2 150 5-5 | (6. / 66)661 00 1. / 80800 (8. / 63)631 4. / 70700 00
+   5 144 6-6 | 00 (16. / 55)551 00 7. / 64640 1. / 80800 D / 000
+   6 143 7-7 | 5. / 68680 (8. / 63)631 00 2. / 75750 (6. / 66)661 D / 000
+   1 142 8-8 | 3. / 72720 (D / 0)01 (D / 0)01 4. / 70700 00 D / 000
+  hinweis: Seriensieger: Paar 6 mit 296 Punkten.
+== liga 60
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   2 60 1-1 regel 90  | 110 110 210 210
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   7 225 1-1 | (6. / 66)661 2. / 75750 2. / 1501500 00 00
+   5 216 2-2 | 1. / 80800 (6. / 66)661 5. / 1361360 (D / 0)01 00
+   1 215 3-3 | (5. / 68)681 00 4. / 1401400 2. / 75750 00
+   2 212 4-4 | (D / 0)01 1. / 80800 6. / 1321320 (D / 0)01 (2. / 75)751
+   6 206 5-5 | (D / 0)01 00 4. / 1401400 00 6. / 66660
+   4 198 6-6 | (12. / 59)591 4. / 70700 7. / 1281280 (7. / 64)641 (D / 0)01
+   3 75 7-7 | 2. / 75750 (D / 0)01 00 (4. / 70)701 (8. / 63)631
+   8 70 8-8 | 00 (7. / 64)641 D / 000 00 4. / 70700
+  hinweis: 4 Qualifikationsturniere in der Liste, vorgesehen sind 3. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+  hinweis: Das Abschlussturnier Cup 5 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 61
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   2 90 1-1 regel 90  | 410 210 110 210
+   4 110 2-2 regel 90  | 1,510 410 210 3,510
+   3 145 3-3 regel 90  | 310 310 210 6,5 n41
+  hinweis: Formation 3 ist in Ligaturnier 4 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 30
+   7 225 1-1 | 4. / 70700 2. / 75750 00 1. / 80800 00
+   2 212 2-2 | (8. / 63)631 3. / 72720 4. / 70700 00 4. / 70700
+   3 210 3-4 | 3. / 72720 4. / 70700 (8. / 63)631 00 5. / 68680
+   6 210 3-4 | 00 8. / 63630 00 2. / 75750 3. / 72720
+   1 173 5-5 | (D / 0)01 00 5. / 68680 6. / 66660 32. / 39390
+   8 138 6-6 | 6. / 66660 00 00 3. / 72720 00
+   5 119 7-7 | 20. / 51510 5. / 68680 00 00 00
+   4 39 8-8 | 00 00 D / 000 32. / 39390 D / 000
+  hinweis: Zwischenstand: 5 von 6 Qualifikationsturnieren. Es zählen die besten 3.
+== liga 62
+  hinzu 
+  zuordnung 
+  tabelle 0
+   2 25 0-0 regel 90  | 2,510
+   4 35 0-0 regel 90  | 3,510
+   3 45 0-0 regel 90  | –00
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Die Platzziffer von Formation 4 in Ligaturnier 1 fehlt. Plätze gibt es erst, wenn alle da sind.
+  cup 
+  cup 
+  serie 10
+   1 212 1-2 | 1. / 80800 6. / 1321320
+   2 212 1-2 | 5. / 68680 3. / 1441440
+   7 201 3-3 | 2. / 75750 8. / 1261260
+   4 198 4-4 | 3. / 72720 8. / 1261260
+   3 191 5-5 | 8. / 63630 7. / 1281280
+   8 160 6-6 | 00 1. / 1601600
+   5 70 7-7 | 4. / 70700 00
+   6 66 8-8 | 6. / 66660 00
+  hinweis: Zwischenstand: 1 von 2 Qualifikationsturnieren. Es zählen die besten 1.
+== liga 63
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   2 80 0-0 regel 90  | 110 110 410 110 110
+   6 135 0-0 regel 90  | 410 310 310 1,510 210
+   3 150 0-0 regel 90  | 210 310 210 510 310
+   4 170 0-0 regel 90  | 310 2,510 210 310 6,5 D30
+   5 280 0-0 regel 90  | 310 610 310 6,510 9,5 n41
+   1 130 0-0 regel 90  | 510 –00 1,510 –00 410
+  hinweis: Die Platzziffer von Formation 1 in Ligaturnier 3 fehlt. Plätze gibt es erst, wenn alle da sind.
+  hinweis: Die Platzziffer von Formation 1 in Ligaturnier 4 fehlt. Plätze gibt es erst, wenn alle da sind.
+  hinweis: Formation 5 ist in Ligaturnier 5 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 20
+   5 303 1-1 | (6. / 66)661 2. / 75750 1. / 1601600 5. / 68680 00 (7. / 64)641
+   2 291 2-2 | (4. / 70)701 3. / 72720 3. / 1441440 00 (28. / 43)431 2. / 75750
+   6 278 3-3 | (D / 0)01 (8. / 63)631 4. / 1401400 3. / 72720 00 6. / 66660
+   7 276 4-4 | 1. / 80800 5. / 68680 7. / 1281280 00 00 00
+   8 266 5-5 | 00 7. / 64640 5. / 1361360 6. / 66660 00 00
+   1 155 6-7 | (8. / 63)631 1. / 80800 D / 000 (4. / 70)701 2. / 75750 (D / 0)01
+   3 155 6-7 | 2. / 75750 (4. / 70)701 D / 000 1. / 80800 (24. / 47)471 (3. / 72)721
+   4 127 8-8 | 00 24. / 47470 00 00 1. / 80800 00
+  hinweis: 5 Qualifikationsturniere in der Liste, vorgesehen sind 4. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+  hinweis: Das Abschlussturnier Cup 6 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 64
+  hinzu 
+  tabelle 0
+   3 20 0-0 regel 90  | 210
+   2 35 0-0 regel 90  | 3,510
+   1 15 0-0 regel 90  | –00
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Die Platzziffer von Formation 1 in Ligaturnier 1 fehlt. Plätze gibt es erst, wenn alle da sind.
+  cup 
+  cup 
+  serie 10
+   3 235 1-1 | 2. / 75750 1. / 1601600
+   2 200 2-2 | 7. / 64640 5. / 1361360
+   5 198 3-3 | 3. / 72720 8. / 1261260
+   6 189 4-4 | 32. / 39390 2. / 1501500
+   7 128 5-5 | 00 7. / 1281280
+   4 80 6-6 | 1. / 80800 00
+   1 66 7-7 | 6. / 66660 00
+  hinweis: Zwischenstand: 1 von 3 Qualifikationsturnieren. Es zählen die besten 1.
+== liga 65
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   2 60 1-1 regel 90  | 110 110 410
+   4 70 2-2 regel 90  | 210 410 110
+   3 80 3-3 regel 90  | 410 2 A20 210
+   1 100 4-4 regel 90  | 7 n41 210 110
+  hinweis: Formation 1 ist in Ligaturnier 2 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 30
+   3 202 1-1 | (D / 0)01 4. / 70700 7. / 64640 5. / 68680
+   2 150 2-2 | 00 D / 000 4. / 70700 1. / 80800
+   7 138 3-3 | 00 00 6. / 66660 3. / 72720
+   4 136 4-4 | D / 000 6. / 66660 00 4. / 70700
+   1 127 5-5 | 00 8. / 63630 00 7. / 64640
+   8 75 6-6 | 00 00 00 2. / 75750
+   5 66 7-7 | D / 000 00 00 6. / 66660
+   6 64 8-8 | 7. / 64640 00 00 00
+  hinweis: Zwischenstand: 4 von 6 Qualifikationsturnieren. Es zählen die besten 3.
+== liga 66
+  hinzu 
+  tabelle 1
+   1 25 1-1 regel 90  | 2,510
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  cup 
+  cup 
+  serie 10
+   5 196 1-1 | 6. / 1321320 7. / 64640
+   1 166 2-2 | 28. / 86860 1. / 80800
+   7 150 3-3 | 2. / 1501500 00
+   8 102 4-4 | 20. / 1021020 00
+   6 75 5-5 | 00 2. / 75750
+   2 72 6-6 | 00 3. / 72720
+   3 66 7-7 | 00 6. / 66660
+   4 63 8-8 | 00 8. / 63630
+  hinweis: Zwischenstand: 1 von 3 Qualifikationsturnieren. Es zählen die besten 1.
+  hinweis: Das Abschlussturnier Cup 2 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 67
+  hinzu 
+  hinzu 
+  hinzu 
+  zuordnung Formation 3 steht in diesem Turnier schon bei einem anderen Teilnehmer.
+  tabelle 1
+   3 50 1-1 regel 90  | 110 2 A20 210
+   1 55 2-2 regel 90  | 1 A20 1,510 310
+   2 85 3-3 regel 90  | 210 410 2,510
+   4 90 4-4 regel 90  | 110 210 6 n41
+  hinweis: Formation 2 ist in Ligaturnier 1 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   6 228 1-1 | (8. / 63)631 1. / 1601600 00 5. / 68680
+   5 220 2-2 | (2. / 75)751 4. / 1401400 1. / 80800 (6. / 66)661
+   2 198 3-3 | (7. / 64)641 8. / 1261260 3. / 72720 (D / 0)01
+   4 80 4-4 | 1. / 80800 00 00 (8. / 63)631
+   1 75 5-5 | (4. / 70)701 00 2. / 75750 (D / 0)01
+   7 72 6-6 | 3. / 72720 00 (5. / 68)681 00
+   3 70 7-7 | 00 00 00 4. / 70700
+   8 63 8-8 | 00 D / 000 8. / 63630 00
+  hinweis: 3 Qualifikationsturniere in der Liste, vorgesehen sind 2. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+  hinweis: Das Abschlussturnier Cup 4 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 68
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   5 140 0-0 regel 90  | 310 510 3 A20 310
+   2 150 0-0 regel 90  | 610 210 110 6 D30
+   6 170 0-0 regel 90  | 210 710 510 310
+   3 180 0-0 regel 90  | 4 A20 4,510 7 A20 2,510
+   1 195 0-0 regel 90  | 1,510 610 210 10 n41
+   4 65 0-0 regel 90  | –00 110 2,510 110
+   7 190 0-0 regel 90  | –00 310 410 710
+  hinweis: Formation 1 ist in Ligaturnier 4 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Die Platzziffer von Formation 4 in Ligaturnier 3 fehlt. Plätze gibt es erst, wenn alle da sind.
+  hinweis: Die Platzziffer von Formation 7 in Ligaturnier 3 fehlt. Plätze gibt es erst, wenn alle da sind.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 21
+   3 310 1-1 | 00 1. / 80800 (8. / 63)631 4. / 70700 1. / 1601600
+   5 279 2-2 | 00 6. / 66660 8. / 63630 00 2. / 1501500
+   2 272 3-3 | 5. / 68680 3. / 72720 00 00 6. / 1321320
+   4 265 4-4 | 6. / 66660 8. / 63630 00 00 5. / 1361360
+   7 264 5-5 | (D / 0)01 00 3. / 72720 6. / 66660 8. / 1261260
+   1 155 6-6 | 1. / 80800 2. / 75750 (5. / 68)681 (5. / 68)681 00
+   6 140 7-7 | 4. / 70700 4. / 70700 (6. / 66)661 (7. / 64)641 00
+  hinweis: Seriensieger: Paar 4 mit 310 Punkten.
+== liga 69
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   3 70 0-0 regel 90  | 110 210 210 210
+   2 110 0-0 regel 90  | 210 310 110 5 n40
+   1 70 0-0 regel 90  | 110 2 D30 310 –00
+  hinweis: Die Platzziffer von Formation 1 in Ligaturnier 4 fehlt. Plätze gibt es erst, wenn alle da sind.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 30
+   3 356 1-1 | 6. / 66660 2. / 1501500 00 5. / 68680 3. / 72720
+   7 257 2-2 | 00 6. / 1321320 12. / 59590 00 6. / 66660
+   4 216 3-4 | 1. / 80800 00 (24. / 47)471 6. / 66660 4. / 70700
+   6 216 3-4 | D / 000 5. / 1361360 D / 000 1. / 80800 00
+   1 204 5-5 | 7. / 64640 00 00 3. / 72720 5. / 68680
+   2 193 6-6 | 8. / 63630 00 16. / 55550 2. / 75750 00
+   5 143 7-7 | D / 000 D / 000 8. / 63630 00 1. / 80800
+   8 0 0-0 | 00 00 D / 000 00 00
+  hinweis: Zwischenstand: 4 von 6 Qualifikationsturnieren. Es zählen die besten 3.
+  hinweis: Das Abschlussturnier Cup 5 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 70
+  hinzu 
+  tabelle 1
+   2 10 1-1 regel 90  | 110
+   4 20 2-2 regel 90  | 210
+   6 30 3-3 regel 110 Gleiche Summe, Regel 11: 5 Wertungen Platz 3 und besser, Summe 14 | 310
+   5 30 4-4 regel 110 Gleiche Summe, Regel 11: 4 Wertungen Platz 3 und besser, Summe 12 | 310
+   3 40 5-5 regel 90  | 410
+   1 60 6-6 regel 90  | 610
+   Gleiche Summe 3: Formation 5, Formation 6
+  schritt: Regel 10, Rang 3, Platz 3 und besser: Formation 5 1 (3), Formation 6 1 (3)
+  schritt: Regel 11, Rang 3, Platz 3 und besser: Formation 5 4 (12), Formation 6 5 (14)
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Regel 11: Disqualifikation und Nichtantreten zählen bei jedem Wertungsrichter als letzter Platz, Nichtantreten mit Zuschlag (Auslegung).
+  cup 
+  cup 
+  serie 10
+   8 224 1-1 | 1. / 1601600 7. / 64640
+   2 208 2-2 | 5. / 1361360 3. / 72720
+   7 203 3-3 | 4. / 1401400 8. / 63630
+   4 160 4-4 | 24. / 94940 6. / 66660
+   1 80 5-5 | 00 1. / 80800
+   6 75 6-6 | 00 2. / 75750
+   5 70 7-7 | D / 000 4. / 70700
+   3 68 8-8 | 00 5. / 68680
+  hinweis: Zwischenstand: 1 von 2 Qualifikationsturnieren. Es zählen die besten 1.
+  hinweis: Das Abschlussturnier Cup 2 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 71
+  hinzu 
+  hinzu 
+  hinzu 
+  zuordnung 
+  tabelle 1
+   4 60 1-1 regel 90  | 210 210 210
+   3 110 2-2 regel 90  | 210 610 310
+   5 115 3-3 regel 90  | 410 4,510 310
+   2 130 4-4 regel 90  | 110 310 9 n41
+   6 180 5-5 regel 90  | 310 9 n41 610
+   1 210 6-6 regel 90  | 7 n41 9 n41 5 D30
+  hinweis: Formation 1 ist in Ligaturnier 1 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 1 ist in Ligaturnier 2 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 1 ist zu 2 Ligaturnieren nicht angetreten: Abstieg nach TSO I 25.6 prüfen.
+  hinweis: Formation 2 ist in Ligaturnier 3 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Formation 6 ist in Ligaturnier 2 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   5 232 1-1 | 3. / 72720 (5. / 68)681 00 1. / 1601600
+   8 230 2-2 | 00 (2. / 75)751 1. / 80800 2. / 1501500
+   2 220 3-3 | (2. / 75)751 1. / 80800 (6. / 66)661 4. / 1401400
+   3 216 4-4 | 1. / 80800 (7. / 64)641 00 5. / 1361360
+   7 214 5-5 | 00 4. / 70700 (D / 0)01 3. / 1441440
+   1 204 6-6 | (6. / 66)661 3. / 72720 (4. / 70)701 6. / 1321320
+   6 203 7-7 | (8. / 63)631 (6. / 66)661 2. / 75750 7. / 1281280
+   4 63 8-8 | (20. / 51)511 8. / 63630 (D / 0)01 00
+  hinweis: 3 Qualifikationsturniere in der Liste, vorgesehen sind 2. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+== liga 72
+  hinzu 
+  zuordnung 
+  tabelle 1
+   2 20 1-1 regel 90  | 210
+   3 30 2-2 regel 90  | 310
+   4 55 3-3 regel 90  | 5,510
+  hinweis: Vorläufig: 1 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  cup 
+  cup 
+  serie 20
+   5 148 1-1 | 1. / 80800 5. / 68680
+   2 132 2-2 | 5. / 68680 7. / 64640
+   3 123 3-3 | 28. / 43430 1. / 80800
+   1 122 4-4 | 8. / 63630 12. / 59590
+   6 72 5-5 | 3. / 72720 00
+   4 63 6-6 | 00 8. / 63630
+  hinweis: Zwischenstand: 2 von 4 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 73
+  hinzu 
+  hinzu 
+  tabelle 1
+   7 40 1-1 regel 90  | 210 210
+   4 50 2-2 regel 90  | 310 210
+   5 85 3-3 regel 90  | 710 1,510
+   6 95 4-4 regel 100 Gleiche Summe, Regel 10: 1 × Platz 4 und besser, Summe 3 | 6,510 310
+   2 95 5-5 regel 100 Gleiche Summe, Regel 10: 0 × Platz 4 und besser, Summe 0 | 4,510 510
+   1 100 6-6 regel 90  | 110 9 n41
+   3 110 7-7 regel 90  | 5 A20 610
+   Gleiche Summe 9,5: Formation 2, Formation 6
+  schritt: Regel 10, Rang 4, Platz 4 und besser: Formation 2 0 (0), Formation 6 1 (3)
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Formation 1 ist in Ligaturnier 2 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  serie 30
+   3 262 1-1 | 7. / 64640 3. / 72720 8. / 1261260
+   2 228 2-2 | D / 000 5. / 68680 1. / 1601600
+   4 195 3-3 | 00 8. / 63630 6. / 1321320
+   1 192 4-4 | 00 7. / 64640 7. / 1281280
+   7 150 5-5 | 1. / 80800 4. / 70700 00
+   5 136 6-8 | 6. / 66660 4. / 70700 00
+   6 136 6-8 | 4. / 70700 6. / 66660 00
+   8 136 6-8 | 00 00 5. / 1361360
+  hinweis: Zwischenstand: 2 von 6 Qualifikationsturnieren. Es zählen die besten 3.
+== liga 74
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   1 90 0-0 regel 90  | 410 210 110 1 D30 110
+   2 115 0-0 regel 90  | 110 1 A20 410 1,510 410
+   4 155 0-0 regel 90  | 510 510 210 2,510 110
+   5 155 0-0 regel 90  | 110 110 510 5,5 n41 310
+   3 150 0-0 regel 90  | –00 310 310 210 5 A20
+  hinweis: Die Platzziffer von Formation 3 in Ligaturnier 4 fehlt. Plätze gibt es erst, wenn alle da sind.
+  hinweis: Formation 5 ist in Ligaturnier 2 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 10
+   8 226 1-1 | 00 00 00 00 1. / 1601600 6. / 66660
+   7 224 2-2 | 00 (2. / 75)751 (3. / 72)721 (2. / 75)751 3. / 1441440 1. / 80800
+   2 206 3-3 | 6. / 66660 00 (7. / 64)641 (8. / 63)631 4. / 1401400 00
+   3 75 4-5 | (7. / 64)641 (3. / 72)721 (6. / 66)661 (3. / 72)721 00 2. / 75750
+   5 75 4-5 | 2. / 75750 (4. / 70)701 (8. / 63)631 00 00 (5. / 68)681
+   1 72 6-6 | 3. / 72720 00 (5. / 68)681 00 00 00
+   4 70 7-8 | 4. / 70700 (8. / 63)631 (4. / 70)701 00 D / 000 00
+   6 70 7-8 | 4. / 70700 00 00 00 00 (8. / 63)631
+  hinweis: 5 Qualifikationsturniere in der Liste, vorgesehen sind 2. Bitte die Zahl prüfen: Davon hängt ab, wie viele Wertungen zählen.
+  hinweis: Das Abschlussturnier Cup 6 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 75
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   1 130 0-0 regel 90  | 1,510 3,510 610 210
+   3 140 0-0 regel 90  | 210 510 310 410
+   4 145 0-0 regel 90  | 610 2,510 510 110
+   6 180 0-0 regel 90  | 410 410 410 610
+   2 185 0-0 regel 90  | 5,510 6,5 D30 110 5,510
+   5 60 0-0 regel 90  | 110 –00 210 310
+  hinweis: Die Platzziffer von Formation 5 in Ligaturnier 3 fehlt. Plätze gibt es erst, wenn alle da sind.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 20
+   7 307 1-1 | 1. / 1601600 00 3. / 72720 00 2. / 75750
+   3 292 2-2 | 4. / 1401400 3. / 72720 00 1. / 80800 (5. / 68)681
+   4 279 3-3 | 6. / 1321320 (4. / 70)701 00 2. / 75750 3. / 72720
+   8 266 4-4 | 8. / 1261260 00 4. / 70700 00 4. / 70700
+   5 254 5-5 | 3. / 1441440 24. / 47470 00 00 8. / 63630
+   1 148 6-6 | D / 000 (7. / 64)641 5. / 68680 00 1. / 80800
+   6 136 7-7 | 00 00 4. / 70700 (7. / 64)641 6. / 66660
+   2 75 8-8 | D / 000 2. / 75750 00 D / 000 00
+  hinweis: Zwischenstand: 4 von 5 Qualifikationsturnieren. Es zählen die besten 2.
+  hinweis: Das Abschlussturnier Cup 5 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+== liga 76
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 1
+   1 30 1-1 regel 90  | 110 110 110
+   4 80 2-2 regel 90  | 210 410 210
+   3 100 3-3 regel 90  | 210 3,510 4,510
+   2 110 4-4 regel 90  | 310 7 n41 110
+  hinweis: Formation 2 ist in Ligaturnier 3 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 30
+   3 218 1-1 | 6. / 66660 3. / 72720 00 1. / 80800
+   2 215 2-3 | (D / 0)01 2. / 75750 5. / 68680 3. / 72720
+   4 215 2-3 | 4. / 70700 4. / 70700 (24. / 47)471 2. / 75750
+   6 211 4-4 | 3. / 72720 7. / 64640 2. / 75750 (8. / 63)631
+   1 209 5-5 | 8. / 63630 1. / 80800 00 6. / 66660
+   8 132 6-6 | 7. / 64640 5. / 68680 D / 000 00
+   5 68 7-8 | 00 00 00 5. / 68680
+   7 68 7-8 | 5. / 68680 00 00 00
+  hinweis: Zwischenstand: 4 von 6 Qualifikationsturnieren. Es zählen die besten 3.
+== liga 77
+  hinzu 
+  hinzu 
+  tabelle 1
+   3 20 1-1 regel 90  | 110 110
+   1 40 2-2 regel 90  | 210 210
+   2 60 3-3 regel 90  | 310 310
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  cup 
+  cup 
+  cup 
+  serie 20
+   1 152 1-1 | (6. / 66)661 1. / 80800 3. / 72720
+   5 148 2-2 | 5. / 68680 (7. / 64)641 1. / 80800
+   3 131 3-3 | 8. / 63630 5. / 68680 00
+   4 129 4-4 | 00 6. / 66660 8. / 63630
+   7 119 5-5 | 16. / 55550 00 7. / 64640
+   6 72 6-6 | 3. / 72720 00 00
+   8 66 7-7 | 00 00 6. / 66660
+   2 63 8-8 | 00 8. / 63630 00
+  hinweis: Zwischenstand: 3 von 4 Qualifikationsturnieren. Es zählen die besten 2.
+== liga 78
+  hinzu 
+  hinzu 
+  hinzu 
+  hinzu 
+  tabelle 0
+   4 60 0-0 regel 90  | 110 210 1 n40 210
+   2 125 0-0 regel 90  | 5,5 n41 210 210 3 A20
+   3 125 0-0 regel 90  | 2,510 210 4 A20 410
+   1 145 0-0 regel 90  | 110 510 310 5,510
+   5 145 0-0 regel 90  | –00 4,510 7 n41 110
+  hinweis: Formation 3 ist in Ligaturnier 4 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  hinweis: Die Platzziffer von Formation 2 in Ligaturnier 4 fehlt. Plätze gibt es erst, wenn alle da sind.
+  hinweis: Formation 2 ist in Ligaturnier 1 nicht oder nicht mehr gemeldet und zählt dort als nicht angetreten.
+  cup 
+  cup 
+  cup 
+  cup 
+  cup 
+  serie 21
+   4 287 1-1 | 3. / 1441440 2. / 75750 (8. / 63)631 (28. / 43)431 5. / 68680
+   1 282 2-2 | 5. / 1361360 00 6. / 66660 (6. / 66)661 1. / 80800
+   3 268 3-3 | 7. / 1281280 (5. / 68)681 4. / 70700 4. / 70700 (7. / 64)641
+   2 245 4-4 | 8. / 1261260 3. / 72720 00 (32. / 39)391 24. / 47470
+   5 155 5-6 | D / 000 1. / 80800 00 2. / 75750 (3. / 72)721
+   7 155 5-6 | 00 (6. / 66)661 (3. / 72)721 1. / 80800 2. / 75750
+   6 150 7-7 | D / 000 (8. / 63)631 1. / 80800 (5. / 68)681 4. / 70700
+   8 140 8-8 | 4. / 1401400 00 00 00 00
+  hinweis: Das Abschlussturnier Cup 5 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+  hinweis: Seriensieger: Paar 5 mit 287 Punkten.
+== liga 79
+  hinzu 
+  hinzu 
+  tabelle 0
+   4 30 0-0 regel 90  | 110 210
+   2 50 0-0 regel 90  | 110 410
+   5 80 0-0 regel 90  | 310 510
+   1 45 0-0 regel 90  | 110 –00
+   3 65 0-0 regel 90  | 5,510 –00
+  hinweis: Vorläufig: 2 von mindestens 3 Ligaturnieren (TSO I 23.1.1, TSO I 23.1.2, TSO I 23.1.3).
+  hinweis: Die Platzziffer von Formation 1 in Ligaturnier 2 fehlt. Plätze gibt es erst, wenn alle da sind.
+  hinweis: Die Platzziffer von Formation 3 in Ligaturnier 2 fehlt. Plätze gibt es erst, wenn alle da sind.
+  cup 
+  cup 
+  cup 
+  serie 11
+   4 228 1-1 | 5. / 68680 1. / 1601600 (6. / 66)661
+   6 216 2-2 | 3. / 72720 3. / 1441440 00
+   7 136 3-3 | 00 5. / 1361360 00
+   8 94 4-4 | 00 24. / 94940 00
+   1 80 5-5 | 1. / 80800 D / 000 (2. / 75)751
+   5 75 6-6 | 2. / 75750 00 (8. / 63)631
+   3 68 7-7 | (6. / 66)661 D / 000 5. / 68680
+   2 64 8-8 | 00 D / 000 7. / 64640
+  hinweis: Das Abschlussturnier Cup 3 liegt vor einer Qualifikation. Bitte prüfen, ob das richtige Turnier doppelt zählt.
+  hinweis: Seriensieger: Paar 6 mit 228 Punkten.

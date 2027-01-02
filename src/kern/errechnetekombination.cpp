@@ -308,20 +308,99 @@ void raeumeErrechneteKombinationen(Veranstaltung &v)
     });
 }
 
+namespace {
+
+// Öffentliche Fassung: Plätze aus allen, Gesperrte weglassen
+Kombinationsergebnis ohneGesperrte(const Veranstaltung &v, const ErrechneteKombination &k)
+{
+    Kombinationsergebnis r = errechneteKombination(*v.voll, k);
+    const Turnier *a = turnierMitId(v, k.standardId), *b = turnierMitId(v, k.lateinId);
+    const auto fehlt = [&](const Turnier *t, int nr) {
+        const Turnier *f = t ? fuehrendesTurnier(v, *t) : nullptr;
+        return !t || !starterMitNummer(v, f ? *f : *t, nr);
+    };
+    const auto weg = [&](const auto &z) { return !findeStarter(v, z.starterId) || fehlt(a, z.nummerStandard) || fehlt(b, z.nummerLatein); };
+    std::erase_if(r.zeilen, weg);
+    std::erase_if(r.ohnePlatz, weg);
+    return r;
+}
+
+// Hinweise, wenn die Turniere nicht zur Regel der TSO passen
+std::vector<std::string> regelhinweise(const Veranstaltung &v, const Turnier &a, const Turnier &b, const Regelwerk &rw, const std::string &fundstelleTso)
+{
+    std::vector<std::string> l;
+    if (!nachTso(a) || !nachTso(b)) {
+        const bool taf = verbandDesTurniers(a) == Verband::TAF || verbandDesTurniers(b) == Verband::TAF;
+        l.push_back(taf ? satz("Mindestens ein Turnier läuft nach TAF-Regeln; die errechnete Kombination ist eine Regel der TSO (%1).", fundstelleTso)
+                                 : satz("Mindestens ein Turnier läuft nach WDSF-Regeln; die errechnete Kombination ist eine Regel der TSO (%1).",
+                                        fundstelleTso));
+    }
+    if (!gleicheKlasse(v, a, b))
+        l.push_back(satz("Startgruppe oder Startklasse der beiden Turniere sind verschieden. Für die Basic Kombination der "
+                                  "C-Klasse (Anhang 8) müsste zuvor das Ergebnis der D-Klasse angehängt werden; das rechnet das "
+                                  "Programm nicht."));
+    else if (a.turnierform == "DM" && wettbewerbsart(a) == "Einzel" && rw.regeln.errechneteKombination.vorhanden
+             && !nachTabelle(rw, a))
+        l.push_back(satz("Für diese Deutsche Meisterschaft sieht die TSO keine errechnete Kombination vor (%1).",
+                                  fundstelle(rw, "meisterschaften", "F I 4.2.2")));
+    return l;
+}
+
+bool gewertet(const Quelle::Teilnahme &x) { return x.gestartet && !x.disqualifiziert && !x.platz.ohnePlatz(); }
+
+// Warum es für das Paar in diesem Turnier keinen Platz gibt
+std::string ohnePlatzGrund(const Quelle &q, const Quelle::Teilnahme &x)
+{
+    return !x.gestartet        ? satz("in „%1“ nicht gestartet", name(*q.turnier))
+           : x.disqualifiziert ? satz("in „%1“ disqualifiziert", name(*q.turnier))
+                               : satz("in „%1“ ohne Platz", name(*q.turnier));
+}
+
+const Quelle::Teilnahme *selbesPaarIn(const Veranstaltung &v, const Quelle &q, const Quelle::Teilnahme &x)
+{
+    const Starter *sa = findeStarter(v, x.starterId);
+    const auto y = std::find_if(q.alle.begin(), q.alle.end(), [&](const Quelle::Teilnahme &t) {
+        const Starter *sb = findeStarter(v, t.starterId);
+        return x.starterId == t.starterId || (sa && sb && selbesPaar(*sa, *sb));
+    });
+    return y == q.alle.end() ? nullptr : &*y;
+}
+
+void rechne(const Veranstaltung &v, const Quelle &qs, const Quelle &ql, Kombinationsergebnis &r)
+{
+    std::vector<Kombinationsrang> std_, lat;
+    std::map<int, Kombinationszeile> zeilen;
+    for (const Quelle::Teilnahme &x : qs.alle) {
+        const Quelle::Teilnahme *y = selbesPaarIn(v, ql, x);
+        if (!y)
+            continue;
+        if (gewertet(x) && gewertet(*y)) {
+            std_.push_back({x.starterId, x.platz});
+            lat.push_back({x.starterId, y->platz});
+            zeilen[x.starterId] = {x.starterId, x.nummer, y->nummer, {}};
+            continue;
+        }
+        KombinationOhnePlatz o{x.starterId, x.nummer, y->nummer, {}};
+        if (!gewertet(x))
+            o.gruende.push_back(ohnePlatzGrund(qs, x));
+        if (!gewertet(*y))
+            o.gruende.push_back(ohnePlatzGrund(ql, *y));
+        r.ohnePlatz.push_back(o);
+    }
+    for (const Kombinationsplatz &p : rechneKombination(std_, lat)) {
+        Kombinationszeile z = zeilen.at(p.schluessel);
+        z.p = p;
+        r.mitMittelwert = r.mitMittelwert || p.bereinigtStandard.geteilt() || p.bereinigtLatein.geteilt();
+        r.zeilen.push_back(z);
+    }
+}
+
+} // namespace
+
 Kombinationsergebnis errechneteKombination(const Veranstaltung &v, const ErrechneteKombination &k)
 {
-    if (v.voll) { // öffentliche Fassung: Plätze aus allen, Gesperrte weglassen
-        Kombinationsergebnis r = errechneteKombination(*v.voll, k);
-        const Turnier *a = turnierMitId(v, k.standardId), *b = turnierMitId(v, k.lateinId);
-        const auto fehlt = [&](const Turnier *t, int nr) {
-            const Turnier *f = t ? fuehrendesTurnier(v, *t) : nullptr;
-            return !t || !starterMitNummer(v, f ? *f : *t, nr);
-        };
-        const auto weg = [&](const auto &z) { return !findeStarter(v, z.starterId) || fehlt(a, z.nummerStandard) || fehlt(b, z.nummerLatein); };
-        std::erase_if(r.zeilen, weg);
-        std::erase_if(r.ohnePlatz, weg);
-        return r;
-    }
+    if (v.voll)
+        return ohneGesperrte(v, k);
     Kombinationsergebnis r;
     const Turnier *a = turnierMitId(v, k.standardId), *b = turnierMitId(v, k.lateinId);
     r.fundstelle = "TSO F I 6.8.3.2";
@@ -332,60 +411,12 @@ Kombinationsergebnis errechneteKombination(const Veranstaltung &v, const Errechn
     const Regelwerk &rw = regelnDesTurniers(v, *a);
     if (nachTso(*a))
         r.fundstelle = fundstelle(rw, "ergebnis", "F I 6.8.3.2");
-    if (!nachTso(*a) || !nachTso(*b)) {
-        const bool taf = verbandDesTurniers(*a) == Verband::TAF || verbandDesTurniers(*b) == Verband::TAF;
-        r.hinweise.push_back(taf ? satz("Mindestens ein Turnier läuft nach TAF-Regeln; die errechnete Kombination ist eine Regel der TSO (%1).", r.fundstelle)
-                                 : satz("Mindestens ein Turnier läuft nach WDSF-Regeln; die errechnete Kombination ist eine Regel der TSO (%1).",
-                                        r.fundstelle));
-    }
-    if (!gleicheKlasse(v, *a, *b))
-        r.hinweise.push_back(satz("Startgruppe oder Startklasse der beiden Turniere sind verschieden. Für die Basic Kombination der "
-                                  "C-Klasse (Anhang 8) müsste zuvor das Ergebnis der D-Klasse angehängt werden; das rechnet das "
-                                  "Programm nicht."));
-    else if (a->turnierform == "DM" && wettbewerbsart(*a) == "Einzel" && rw.regeln.errechneteKombination.vorhanden
-             && !nachTabelle(rw, *a))
-        r.hinweise.push_back(satz("Für diese Deutsche Meisterschaft sieht die TSO keine errechnete Kombination vor (%1).",
-                                  fundstelle(rw, "meisterschaften", "F I 4.2.2")));
+    r.hinweise = regelhinweise(v, *a, *b, rw, r.fundstelle);
     for (const Turnier *t : {a, b})
         if (r.hindernis = turnierhindernis(v, *t); !r.hindernis.empty())
             return r;
 
-    const Quelle qs = quelle(v, *a), ql = quelle(v, *b);
-    std::vector<Kombinationsrang> std_, lat;
-    std::map<int, Kombinationszeile> zeilen;
-    const auto grundDer = [&](const Quelle &q, const Quelle::Teilnahme &x) {
-        return !x.gestartet        ? satz("in „%1“ nicht gestartet", name(*q.turnier))
-               : x.disqualifiziert ? satz("in „%1“ disqualifiziert", name(*q.turnier))
-                                   : satz("in „%1“ ohne Platz", name(*q.turnier));
-    };
-    const auto gewertet = [](const Quelle::Teilnahme &x) { return x.gestartet && !x.disqualifiziert && !x.platz.ohnePlatz(); };
-    for (const Quelle::Teilnahme &x : qs.alle) {
-        const Starter *sa = findeStarter(v, x.starterId);
-        const auto y = std::find_if(ql.alle.begin(), ql.alle.end(), [&](const Quelle::Teilnahme &t) {
-            const Starter *sb = findeStarter(v, t.starterId);
-            return x.starterId == t.starterId || (sa && sb && selbesPaar(*sa, *sb));
-        });
-        if (y == ql.alle.end())
-            continue;
-        if (gewertet(x) && gewertet(*y)) {
-            std_.push_back({x.starterId, x.platz});
-            lat.push_back({x.starterId, y->platz});
-            zeilen[x.starterId] = {x.starterId, x.nummer, y->nummer, {}};
-            continue;
-        }
-        KombinationOhnePlatz o{x.starterId, x.nummer, y->nummer, {}};
-        if (!gewertet(x))
-            o.gruende.push_back(grundDer(qs, x));
-        if (!gewertet(*y))
-            o.gruende.push_back(grundDer(ql, *y));
-        r.ohnePlatz.push_back(o);
-    }
-    for (const Kombinationsplatz &p : rechneKombination(std_, lat)) {
-        Kombinationszeile z = zeilen.at(p.schluessel);
-        z.p = p;
-        r.mitMittelwert = r.mitMittelwert || p.bereinigtStandard.geteilt() || p.bereinigtLatein.geteilt();
-        r.zeilen.push_back(z);
-    }
+    rechne(v, quelle(v, *a), quelle(v, *b), r);
     if (r.zeilen.empty())
         r.hindernis = satz("Kein Paar ist in beiden Turnieren gestartet und platziert.");
     return r;

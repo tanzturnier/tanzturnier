@@ -4,6 +4,8 @@
 #include "kern/regelfassung.h"
 #include "kern/verfahren.h"
 
+#include <algorithm>
+
 namespace tz {
 
 namespace {
@@ -32,6 +34,36 @@ void vermerke(Rundenschnappschuss &s, Facette f, const std::optional<Bausteinbez
 
 } // namespace
 
+namespace {
+
+// Wertungsschema: das der Phase, wenn seine Auswertung die der Runde ist,
+// sonst das erste mit dieser Auswertung (AJS-Runde in einer Kreuzphase:
+// Wertungswahl ajs-geltung@1).
+const Wertungsschema *schemaDerRunde(const Ablaufdaten &d, bool implizit, const Phase *p, const Runde &rd, const std::string &auswertung)
+{
+    if (const Wertungsschema *x = p ? d.wertung(p->wertung) : nullptr;
+        x && x->auswertung
+        && (x->auswertung->kennung == auswertung
+            // Weitere AJS-Fassung (regeln.ajsWeitere) unter demselben Schema „ajs“
+            || (erfassungsart(rd) == Erfassungsart::AjsWerte && x->erfassung == "ajsWerte" && !x->ajs.regeln.vorhanden)))
+        return x;
+    const auto w = std::find_if(d.wertungen.begin(), d.wertungen.end(), [&](const Wertungsschema &x) {
+        return x.auswertung && x.auswertung->kennung == auswertung
+               && !(implizit && x.ajs.regeln.vorhanden); // der eigene AJS-Block gilt nur im eigenen Ablauf
+    });
+    return w == d.wertungen.end() ? nullptr : &*w;
+}
+
+// Gleichstandsregeln des Wertungsschemas
+void vermerkeGleichstand(Rundenschnappschuss &s, const Wertungsschema &w)
+{
+    for (const Bausteinbezug &g : w.gleichstand)
+        if (!g.offen)
+            vermerke(s, Facette::Gleichstand, g.kennung, g.parameter);
+}
+
+} // namespace
+
 Rundenschnappschuss schnappschussAusRegelwerk(const Turnier &t, int ri, const Regelwerk &r)
 {
     Rundenschnappschuss s;
@@ -52,22 +84,7 @@ Rundenschnappschuss schnappschussAusRegelwerk(const Turnier &t, int ri, const Re
     const Ablaufdaten *d = bezug.daten.get();
     const Phase *vorgabe = a ? a->phase(phaseDerRunde(t, ri)) : nullptr;
     const Phase *p = vorgabe ? &phaseMitWertung(*vorgabe, *d, rd) : nullptr;
-    // Wertungsschema: das der Phase, wenn seine Auswertung die der Runde ist,
-    // sonst das erste mit dieser Auswertung (AJS-Runde in einer Kreuzphase:
-    // Wertungswahl ajs-geltung@1).
-    const Wertungsschema *w = nullptr;
-    if (a && !auswertung.empty()) {
-        if (const Wertungsschema *x = p ? d->wertung(p->wertung) : nullptr;
-            x && x->auswertung
-            && (x->auswertung->kennung == auswertung
-                // Weitere AJS-Fassung (regeln.ajsWeitere) unter demselben Schema „ajs“
-                || (erfassungsart(rd) == Erfassungsart::AjsWerte && x->erfassung == "ajsWerte" && !x->ajs.regeln.vorhanden)))
-            w = x;
-        for (const Wertungsschema &x : d->wertungen)
-            if (!w && x.auswertung && x.auswertung->kennung == auswertung
-                && !(bezug.implizit && x.ajs.regeln.vorhanden)) // der eigene AJS-Block gilt nur im eigenen Ablauf
-                w = &x;
-    }
+    const Wertungsschema *w = a && !auswertung.empty() ? schemaDerRunde(*d, bezug.implizit, p, rd, auswertung) : nullptr;
     if (a)
         s.ablauf = a->name;
     if (w)
@@ -85,9 +102,7 @@ Rundenschnappschuss schnappschussAusRegelwerk(const Turnier &t, int ri, const Re
         vermerke(s, Facette::Platzierung, p->ausgeschiedene);
     }
     if (w)
-        for (const Bausteinbezug &g : w->gleichstand)
-            if (!g.offen)
-                vermerke(s, Facette::Gleichstand, g.kennung, g.parameter);
+        vermerkeGleichstand(s, *w);
     return s;
 }
 

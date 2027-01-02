@@ -85,6 +85,36 @@ void zeichneFormat(Matrix &m, int maske)
     m.setze(8, m.n - 8, true); // immer dunkles Modul
 }
 
+void zeichneFindermuster(Matrix &m, int cx, int cy)
+{
+    for (int dy = -4; dy <= 4; ++dy)
+        for (int dx = -4; dx <= 4; ++dx) {
+            const int x = cx + dx, y = cy + dy;
+            if (x < 0 || y < 0 || x >= m.n || y >= m.n)
+                continue;
+            const int d = std::max(std::abs(dx), std::abs(dy));
+            m.setze(x, y, d != 2 && d != 4);
+        }
+}
+
+void zeichneAusrichtungsmuster(Matrix &m, int cx, int cy)
+{
+    for (int dy = -2; dy <= 2; ++dy)
+        for (int dx = -2; dx <= 2; ++dx)
+            m.setze(cx + dx, cy + dy, std::max(std::abs(dx), std::abs(dy)) != 1);
+}
+
+void zeichneVersion(Matrix &m, int version)
+{
+    const int bits = versionsBits(version);
+    for (int i = 0; i < 18; ++i) {
+        const bool b = ((bits >> i) & 1) != 0;
+        const int a = m.n - 11 + i % 3, c = i / 3;
+        m.setze(a, c, b);
+        m.setze(c, a, b);
+    }
+}
+
 void zeichneFunktionsmuster(Matrix &m, int version)
 {
     const int n = m.n;
@@ -92,19 +122,9 @@ void zeichneFunktionsmuster(Matrix &m, int version)
         m.setze(6, i, i % 2 == 0);
         m.setze(i, 6, i % 2 == 0);
     }
-    const auto finder = [&](int cx, int cy) {
-        for (int dy = -4; dy <= 4; ++dy)
-            for (int dx = -4; dx <= 4; ++dx) {
-                const int x = cx + dx, y = cy + dy;
-                if (x < 0 || y < 0 || x >= n || y >= n)
-                    continue;
-                const int d = std::max(std::abs(dx), std::abs(dy));
-                m.setze(x, y, d != 2 && d != 4);
-            }
-    };
-    finder(3, 3);
-    finder(n - 4, 3);
-    finder(3, n - 4);
+    zeichneFindermuster(m, 3, 3);
+    zeichneFindermuster(m, n - 4, 3);
+    zeichneFindermuster(m, 3, n - 4);
 
     const std::vector<int> pos = ausrichtung(version);
     const int k = static_cast<int>(pos.size());
@@ -113,21 +133,12 @@ void zeichneFunktionsmuster(Matrix &m, int version)
             // Die drei Ecken mit Findermustern auslassen.
             if ((i == 0 && j == 0) || (i == 0 && j == k - 1) || (i == k - 1 && j == 0))
                 continue;
-            for (int dy = -2; dy <= 2; ++dy)
-                for (int dx = -2; dx <= 2; ++dx)
-                    m.setze(pos[i] + dx, pos[j] + dy, std::max(std::abs(dx), std::abs(dy)) != 1);
+            zeichneAusrichtungsmuster(m, pos[i], pos[j]);
         }
 
     zeichneFormat(m, 0); // Platzhalter, wird nach der Maskenwahl überschrieben
-    if (version >= 7) {
-        const int bits = versionsBits(version);
-        for (int i = 0; i < 18; ++i) {
-            const bool b = ((bits >> i) & 1) != 0;
-            const int a = n - 11 + i % 3, c = i / 3;
-            m.setze(a, c, b);
-            m.setze(c, a, b);
-        }
-    }
+    if (version >= 7)
+        zeichneVersion(m, version);
 }
 
 std::vector<std::uint8_t> mitFehlerkorrektur(const std::vector<std::uint8_t> &daten, int version)
@@ -198,63 +209,76 @@ void wendeMaskeAn(Matrix &m, int maske)
                 m.modul[y][x] = !m.modul[y][x];
 }
 
-// Strafpunkte nach ISO/IEC 18004, 7.8.3.
-long strafpunkte(const Matrix &m)
+// Regel 1: Folgen gleicher Farbe ab 5.
+long strafeFolgen(const std::vector<bool> &l)
 {
-    const int n = m.n;
+    const int n = static_cast<int>(l.size());
     long summe = 0;
-    const auto linie = [&](bool zeilen, int k) {
-        std::vector<bool> l(static_cast<std::size_t>(n));
-        for (int i = 0; i < n; ++i)
-            l[static_cast<std::size_t>(i)] = zeilen ? m.modul[k][i] : m.modul[i][k];
-        return l;
-    };
-    for (int richtung = 0; richtung < 2; ++richtung)
-        for (int k = 0; k < n; ++k) {
-            const std::vector<bool> l = linie(richtung == 0, k);
-            // Regel 1: Folgen gleicher Farbe ab 5.
-            int lauf = 1;
-            for (int i = 1; i <= n; ++i) {
-                if (i < n && l[static_cast<std::size_t>(i)] == l[static_cast<std::size_t>(i - 1)]) {
-                    ++lauf;
-                    continue;
-                }
-                if (lauf >= 5)
-                    summe += 3 + (lauf - 5);
-                lauf = 1;
-            }
-            // Regel 3: Muster 1:1:3:1:1 mit 4 hellen Modulen davor oder danach
-            // (außerhalb der Matrix gilt die Ruhezone als hell).
-            std::vector<bool> p(static_cast<std::size_t>(n + 8), false);
-            for (int i = 0; i < n; ++i)
-                p[static_cast<std::size_t>(i + 4)] = l[static_cast<std::size_t>(i)];
-            static const bool a[11] = {true, false, true, true, true, false, true, false, false, false, false};
-            static const bool b[11] = {false, false, false, false, true, false, true, true, true, false, true};
-            for (int i = 0; i + 11 <= n + 8; ++i) {
-                bool ta = true, tb = true;
-                for (int j = 0; j < 11; ++j) {
-                    const bool v = p[static_cast<std::size_t>(i + j)];
-                    ta = ta && v == a[j];
-                    tb = tb && v == b[j];
-                }
-                summe += (ta ? 40 : 0) + (tb ? 40 : 0);
-            }
+    int lauf = 1;
+    for (int i = 1; i <= n; ++i) {
+        if (i < n && l[static_cast<std::size_t>(i)] == l[static_cast<std::size_t>(i - 1)]) {
+            ++lauf;
+            continue;
         }
-    // Regel 2: 2×2-Blöcke gleicher Farbe.
-    for (int y = 0; y + 1 < n; ++y)
-        for (int x = 0; x + 1 < n; ++x) {
+        if (lauf >= 5)
+            summe += 3 + (lauf - 5);
+        lauf = 1;
+    }
+    return summe;
+}
+
+// Regel 3: Muster 1:1:3:1:1 mit 4 hellen Modulen davor oder danach
+// (außerhalb der Matrix gilt die Ruhezone als hell).
+long strafeFindermuster(const std::vector<bool> &l)
+{
+    std::vector<bool> p(l.size() + 8, false);
+    std::copy(l.begin(), l.end(), p.begin() + 4);
+    static const bool a[11] = {true, false, true, true, true, false, true, false, false, false, false};
+    static const bool b[11] = {false, false, false, false, true, false, true, true, true, false, true};
+    long summe = 0;
+    for (auto von = p.cbegin(); p.cend() - von >= 11; ++von)
+        summe += (std::equal(a, a + 11, von) ? 40 : 0) + (std::equal(b, b + 11, von) ? 40 : 0);
+    return summe;
+}
+
+// Regel 2: 2×2-Blöcke gleicher Farbe.
+long strafeBloecke(const Matrix &m)
+{
+    long summe = 0;
+    for (int y = 0; y + 1 < m.n; ++y)
+        for (int x = 0; x + 1 < m.n; ++x) {
             const bool c = m.modul[y][x];
             if (c == m.modul[y][x + 1] && c == m.modul[y + 1][x] && c == m.modul[y + 1][x + 1])
                 summe += 3;
         }
-    // Regel 4: Anteil dunkler Module.
+    return summe;
+}
+
+// Regel 4: Anteil dunkler Module.
+long strafeAnteil(const Matrix &m)
+{
     long dunkel = 0;
     for (const auto &zeile : m.modul)
         for (bool v : zeile)
             dunkel += v ? 1 : 0;
-    const long gesamt = static_cast<long>(n) * n;
+    const long gesamt = static_cast<long>(m.n) * m.n;
     const long k = (std::abs(dunkel * 20 - gesamt * 10) + gesamt - 1) / gesamt - 1;
-    summe += std::max(0L, k) * 10;
+    return std::max(0L, k) * 10;
+}
+
+// Strafpunkte nach ISO/IEC 18004, 7.8.3.
+long strafpunkte(const Matrix &m)
+{
+    long summe = strafeBloecke(m) + strafeAnteil(m);
+    for (int k = 0; k < m.n; ++k) {
+        std::vector<bool> zeile, spalte;
+        for (int i = 0; i < m.n; ++i) {
+            zeile.push_back(m.modul[k][i]);
+            spalte.push_back(m.modul[i][k]);
+        }
+        for (const std::vector<bool> &l : {zeile, spalte})
+            summe += strafeFolgen(l) + strafeFindermuster(l);
+    }
     return summe;
 }
 

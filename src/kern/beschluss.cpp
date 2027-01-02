@@ -99,6 +99,33 @@ const Ergebniszeile *zeile(const Gesamtergebnis &g, int nr)
 
 } // namespace
 
+namespace {
+
+// Zusammen durchgeführte Klassen (F III 71.6, 71.7): F III 76.2.4.1 regelt nur
+// die einzelnen. Annahme: je nach eigener Klasse, der Platz des Turniers zählt.
+void setzeZusammengelegt(Beschlussrahmen &r, const Turnier &t, const std::vector<std::string> &zusammen)
+{
+    const bool a = std::find(zusammen.begin(), zusammen.end(), "A") != zusammen.end();
+    const bool b = std::find(zusammen.begin(), zusammen.end(), "B") != zusammen.end();
+    const bool s = std::find(zusammen.begin(), zusammen.end(), "S") != zusammen.end();
+    r.erlaubt = a || b;
+    r.bisPlatz = b ? 0 : 3;
+    if (b && s)
+        r.text = satz("Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV aus der B-Klasse die Endrundenteilnehmer, aus der "
+                      "A-Klasse nur die Plätze 1 bis 3, aus der S-Klasse niemand (%2). Es gilt die Startklasse laut Startbuch.",
+                      t.startklasse, r.fundstelle);
+    else if (b)
+        r.text = satz("Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV aus der B-Klasse die Endrundenteilnehmer, aus der "
+                      "A-Klasse nur die Plätze 1 bis 3 (%2). Es gilt die Startklasse laut Startbuch.",
+                      t.startklasse, r.fundstelle);
+    else
+        r.text = satz("Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV nur aus der A-Klasse die Plätze 1 bis 3 (%2). Es "
+                      "gilt die Startklasse laut Startbuch.",
+                      t.startklasse, r.fundstelle);
+}
+
+} // namespace
+
 Beschlussrahmen beschlussrahmen(const Turnier &t, const Regelwerk &regeln)
 {
     Beschlussrahmen r;
@@ -127,25 +154,7 @@ Beschlussrahmen beschlussrahmen(const Turnier &t, const Regelwerk &regeln)
         return w ? w->einzelklassen(t.startklasse) : std::vector<std::string>{};
     }();
     if (solo && f == Form::LM && zusammen.size() > 1) {
-        // Zusammen durchgeführte Klassen (F III 71.6, 71.7): F III 76.2.4.1 regelt nur
-        // die einzelnen. Annahme: je nach eigener Klasse, der Platz des Turniers zählt.
-        const bool a = std::find(zusammen.begin(), zusammen.end(), "A") != zusammen.end();
-        const bool b = std::find(zusammen.begin(), zusammen.end(), "B") != zusammen.end();
-        const bool s = std::find(zusammen.begin(), zusammen.end(), "S") != zusammen.end();
-        r.erlaubt = a || b;
-        r.bisPlatz = b ? 0 : 3;
-        if (b && s)
-            r.text = satz("Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV aus der B-Klasse die Endrundenteilnehmer, aus der "
-                          "A-Klasse nur die Plätze 1 bis 3, aus der S-Klasse niemand (%2). Es gilt die Startklasse laut Startbuch.",
-                          t.startklasse, r.fundstelle);
-        else if (b)
-            r.text = satz("Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV aus der B-Klasse die Endrundenteilnehmer, aus der "
-                          "A-Klasse nur die Plätze 1 bis 3 (%2). Es gilt die Startklasse laut Startbuch.",
-                          t.startklasse, r.fundstelle);
-        else
-            r.text = satz("Landesmeisterschaft %1: Aufsteigen können nach Beschluss des LTV nur aus der A-Klasse die Plätze 1 bis 3 (%2). Es "
-                          "gilt die Startklasse laut Startbuch.",
-                          t.startklasse, r.fundstelle);
+        setzeZusammengelegt(r, t, zusammen);
         return r;
     }
     if (f == Form::LM && k == 'A') {
@@ -199,6 +208,43 @@ Beschlussrahmen beschlussrahmen(const Veranstaltung &v, const Turnier &t)
     return r;
 }
 
+namespace {
+
+// Rahmen und Platz jedes Paars im eigenen Turnier der Kombination
+void nimmEigenes(Beschlussangaben &a, const Veranstaltung &v, const Turnier &t, const std::map<int, Beschlussrahmen> &rahmen)
+{
+    const std::vector<Teilergebnis> teile = teilergebnisse(v, t);
+    for (const Meldung &m : t.meldungen) {
+        const int id = ursprungDerMeldung(t, m);
+        if (m.startnummer <= 0 || !rahmen.count(id))
+            continue;
+        Beschlussangaben::Eigenes e{id, rahmen.at(id), {}, false};
+        if (const Teilergebnis *te = teilergebnisVon(teile, id)) {
+            e.lautGesamt = te->lautGesamt;
+            for (const Teilzeile &z : te->zeilen)
+                if (z.startnummer == m.startnummer)
+                    e.platz = z.turnier;
+        }
+        a.eigenes[m.startnummer] = e;
+    }
+}
+
+// Landesmeisterschaft mehrerer Verbände: der Verband jedes Paars
+void nimmVerbaende(Beschlussangaben &a, const Veranstaltung &v, const Turnier &t)
+{
+    std::set<std::string> verbaende;
+    for (const Meldung &m : t.meldungen)
+        if (const Starter *s = startet(m) && m.startnummer > 0 ? findeStarter(v, m.starterId) : nullptr) {
+            a.ltv[m.startnummer] = s->verein.ltv;
+            if (!s->verein.ltv.empty())
+                verbaende.insert(s->verein.ltv);
+        }
+    if (verbaende.size() < 2)
+        a.ltv.clear();
+}
+
+} // namespace
+
 Beschlussangaben beschlussangaben(const Veranstaltung &v, const Turnier &t)
 {
     Beschlussangaben a(startnummernOhneAufstieg(v, t));
@@ -209,32 +255,10 @@ Beschlussangaben beschlussangaben(const Veranstaltung &v, const Turnier &t)
             rahmen[p->id] = beschlussrahmen(*p, regelnDesTurniers(v, *p));
             lm = lm || form(p->turnierform) == Form::LM;
         }
-        const std::vector<Teilergebnis> teile = teilergebnisse(v, t);
-        for (const Meldung &m : t.meldungen) {
-            const int id = ursprungDerMeldung(t, m);
-            if (m.startnummer <= 0 || !rahmen.count(id))
-                continue;
-            Beschlussangaben::Eigenes e{id, rahmen[id], {}, false};
-            if (const Teilergebnis *te = teilergebnisVon(teile, id)) {
-                e.lautGesamt = te->lautGesamt;
-                for (const Teilzeile &z : te->zeilen)
-                    if (z.startnummer == m.startnummer)
-                        e.platz = z.turnier;
-            }
-            a.eigenes[m.startnummer] = e;
-        }
+        nimmEigenes(a, v, t, rahmen);
     }
-    if (!lm)
-        return a;
-    std::set<std::string> verbaende;
-    for (const Meldung &m : t.meldungen)
-        if (const Starter *s = startet(m) && m.startnummer > 0 ? findeStarter(v, m.starterId) : nullptr) {
-            a.ltv[m.startnummer] = s->verein.ltv;
-            if (!s->verein.ltv.empty())
-                verbaende.insert(s->verein.ltv);
-        }
-    if (verbaende.size() < 2)
-        a.ltv.clear();
+    if (lm)
+        nimmVerbaende(a, v, t);
     return a;
 }
 

@@ -827,6 +827,12 @@ void TstFeed::absoluteWertungMitSkating()
     QCOMPARE(l[0].toObject()["total"].toInt(), 6); // 2 Tänze, 3 Wertungsrichter
     QCOMPARE(l[2].toObject()["total"].toInt(), 0);
     QVERIFY(!vor.contains("judges") && !l[0].toObject().contains("marks"));
+    // Vor der Runde zurückgezogen: keine Summe statt null Kreuze.
+    QVERIFY(l[3].toObject()["number"].toInt() == 4 && l[3].toObject().contains("total"));
+    t.runden[0].ausfaelle = {ausfall(4, Ausfallart::NichtAngetreten)};
+    const QJsonObject weg = dok("t7.r1.round")["results"].toArray()[3].toObject();
+    QVERIFY(weg["number"].toInt() == 4 && !weg.contains("total"));
+    t.runden[0].ausfaelle.clear();
 
     werte(t.runden[1], 1, 850);
     werte(t.runden[1], 2, 900);
@@ -879,6 +885,13 @@ void TstFeed::xmlNachrichten()
     QVERIFY(!vor.contains("<Note>"));
     QCOMPARE(saal.xml("t7.ranking").count("<Result "), 4); // wer noch tanzt, fehlt
     QVERIFY(kopf(saal.xml("t7.r2.round")).startsWith(u"STDOT7----------------FNL-000200--"));
+
+    // Auch zwei Paare auf demselben Platz sind „gleich“: 7 bekommt ein Kreuz, 6 und 8 teilen sich Platz 7.
+    Veranstaltung zwei = v;
+    zwei.turniere[0].runden[0].wertungen[1][6][0] = 1;
+    Empfaenger y(FeedZugang::Oeffentlich);
+    y.hole(zwei);
+    QCOMPARE(y.xml("t7.r1.round").count("Rank=\"7\" RankEqual=\"Y\""), 2);
 
     // Ohne Auslosung ist die Startfolge die der Startnummern, nicht die der Plätze.
     Veranstaltung ohne = v;

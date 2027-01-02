@@ -90,62 +90,84 @@ QJsonObject terminalPaar(const Veranstaltung &v, const std::string &tag, const T
     return {{"id", s->id}, {"name", q(anzeigename(*s))}, {"verein", q(s->verein.name)}, {"startgeldOffen", offen}, {"turniere", turniere}};
 }
 
-QJsonObject terminalSuche(const Veranstaltung &v, const std::string &tag, const Terminaleinstellung &e, const QString &eingabe)
-{
-    const auto antwort = [](const char *art) { return QJsonObject{{"art", QLatin1String(art)}}; };
-    const auto paar = [&](int id) {
-        const QJsonObject p = terminalPaar(v, tag, e, id);
-        if (p.isEmpty())
-            return antwort("keine");
-        QJsonObject o = antwort("paar");
-        o["paar"] = p;
-        return o;
-    };
-    const QString text = eingabe.left(100).simplified();
-    if (text.isEmpty())
-        return antwort("leer");
-    if (const Checkincode c = leseCheckincode(text.toStdString()); c.art) {
-        // Ohne Zusatz ist der Code nur eine laufende Nummer: So viel wert wie die Startnummer.
-        const Codepruefung p = pruefeCheckincode(v, c);
-        if (p == Codepruefung::Falsch || (p == Codepruefung::OhneZusatz && e.nurKennung))
-            return antwort("altcode");
-        return c.art == 'W' ? antwort("wertungsrichter") : paar(c.id);
-    }
-    for (const Wertungsrichter &w : v.wertungsrichter)
-        if ((!w.verbandsId.empty() && q(w.verbandsId).compare(text, Qt::CaseInsensitive) == 0)
-            || (!w.wdsfId.empty() && q(w.wdsfId).compare(text, Qt::CaseInsensitive) == 0))
-            return antwort("wertungsrichter");
+namespace {
 
+bool istKennungEinesWertungsrichters(const Veranstaltung &v, const QString &text)
+{
+    const auto gleich = [&](const std::string &id) { return !id.empty() && q(id).compare(text, Qt::CaseInsensitive) == 0; };
+    return std::any_of(v.wertungsrichter.begin(), v.wertungsrichter.end(), [&](const Wertungsrichter &w) { return gleich(w.verbandsId) || gleich(w.wdsfId); });
+}
+
+// Nicht gesperrte Starter mit Meldungen am Tag, auf die der Text passt.
+std::vector<int> treffer(const Veranstaltung &v, const std::string &tag, const Terminaleinstellung &e, const QString &text)
+{
     bool nummer = false;
     const int nr = text.toInt(&nummer);
     const QStringList namen = woerter(text);
+    const auto passt = [&](const Starter &s, const auto &zeilen) {
+        if (kennungPasst(s, text))
+            return true;
+        if (e.nurKennung)
+            return false;
+        if (nummer)
+            return nr > 0 && std::any_of(zeilen.begin(), zeilen.end(), [nr](const Checkinzeile &z) { return z.startnummer == nr; });
+        return !namen.isEmpty() && namePasst(s, namen);
+    };
     std::vector<int> ids;
     for (const Starter &s : v.starter) {
         if (s.gesperrt)
             continue;
         const auto zeilen = meldungenZumCheckin(v, {tag, -1}, s.id);
-        if (zeilen.empty())
-            continue;
-        bool passt = kennungPasst(s, text);
-        if (!passt && !e.nurKennung)
-            passt = nummer ? nr > 0 && std::any_of(zeilen.begin(), zeilen.end(), [nr](const Checkinzeile &z) { return z.startnummer == nr; })
-                           : !namen.isEmpty() && namePasst(s, namen);
-        if (passt)
+        if (!zeilen.empty() && passt(s, zeilen))
             ids.push_back(s.id);
     }
+    return ids;
+}
+
+QJsonObject suchantwort(const char *art)
+{
+    return QJsonObject{{"art", QLatin1String(art)}};
+}
+
+} // namespace
+
+QJsonObject terminalSuche(const Veranstaltung &v, const std::string &tag, const Terminaleinstellung &e, const QString &eingabe)
+{
+    const auto paar = [&](int id) {
+        const QJsonObject p = terminalPaar(v, tag, e, id);
+        if (p.isEmpty())
+            return suchantwort("keine");
+        QJsonObject o = suchantwort("paar");
+        o["paar"] = p;
+        return o;
+    };
+    const QString text = eingabe.left(100).simplified();
+    if (text.isEmpty())
+        return suchantwort("leer");
+    if (const Checkincode c = leseCheckincode(text.toStdString()); c.art) {
+        // Ohne Zusatz ist der Code nur eine laufende Nummer: So viel wert wie die Startnummer.
+        const Codepruefung p = pruefeCheckincode(v, c);
+        if (p == Codepruefung::Falsch || (p == Codepruefung::OhneZusatz && e.nurKennung))
+            return suchantwort("altcode");
+        return c.art == 'W' ? suchantwort("wertungsrichter") : paar(c.id);
+    }
+    if (istKennungEinesWertungsrichters(v, text))
+        return suchantwort("wertungsrichter");
+
+    const std::vector<int> ids = treffer(v, tag, e, text);
     if (ids.empty())
-        return antwort("keine");
+        return suchantwort("keine");
     if (ids.size() == 1)
         return paar(ids.front());
     if (ids.size() > static_cast<std::size_t>(kTerminalTreffer))
-        return antwort("viele");
-    QJsonArray treffer;
+        return suchantwort("viele");
+    QJsonArray auswahl;
     for (int id : ids) {
         const Starter *s = findeStarter(v, id);
-        treffer.append(QJsonObject{{"id", id}, {"name", q(anzeigename(*s))}, {"verein", q(s->verein.name)}});
+        auswahl.append(QJsonObject{{"id", id}, {"name", q(anzeigename(*s))}, {"verein", q(s->verein.name)}});
     }
-    QJsonObject o = antwort("auswahl");
-    o["treffer"] = treffer;
+    QJsonObject o = suchantwort("auswahl");
+    o["treffer"] = auswahl;
     return o;
 }
 

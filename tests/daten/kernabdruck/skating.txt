@@ -1,0 +1,1751 @@
+== skating 0
+0 Paare, 2 Wertungsrichter, 2 Tänze
+  tanz 
+  tanz 
+== skating 1
+2 Paare, 6 Wertungsrichter, 2 Tänze
+  tanz 1,2
+  tanz 1,2
+  2.000 1.000 regel 9
+  4.000 2.000 regel 9
+  prüfung: Tanz 1, WR 4: Wertung fehlt oder ungültig
+== skating 2
+2 Paare, 2 Wertungsrichter, 0 Tänze
+== skating 3
+5 Paare, 4 Wertungsrichter, 1 Tänze
+  tanz 1,2,3,4,5
+  1.000 1.000 regel 9
+  2.000 2.000 regel 9
+  3.000 3.000 regel 9
+  4.000 4.000 regel 9
+  5.000 5.000 regel 9
+== skating 4
+6 Paare, 8 Wertungsrichter, 1 Tänze
+  tanz 1,2,3,4,5,6
+  1.000 1.000 regel 9
+  2.000 2.000 regel 9
+  3.000 3.000 regel 9
+  4.000 4.000 regel 9
+  5.000 5.000 regel 9
+  6.000 6.000 regel 9
+== skating 5
+5 Paare, 1 Wertungsrichter, 0 Tänze
+== skating 6
+6 Paare, 6 Wertungsrichter, 4 Tänze
+  tanz 1,2,3,5,4,6
+  tanz 1,2,3,4,5,6
+  tanz 1,2,3,4,5,6
+  tanz 1,2,3,4,5,6
+  4.000 1.000 regel 9
+  8.000 2.000 regel 9
+  12.000 3.000 regel 9
+  17.000 4.000 regel 9
+  19.000 5.000 regel 9
+  24.000 6.000 regel 9
+  prüfung: Tanz 4, WR 1: Wertung fehlt oder ungültig
+== skating 7
+7 Paare, 9 Wertungsrichter, 0 Tänze
+== skating 8
+6 Paare, 4 Wertungsrichter, 3 Tänze
+  tanz 1,3,4,2,5,6
+  tanz 1,2,5,3,4,6
+  tanz 2,1,3,4,5,6
+  4.000 1.000 regel 9
+  6.000 2.000 regel 9
+  12.000 4.000 regel 9
+  9.000 3.000 regel 9
+  14.000 5.000 regel 9
+  18.000 6.000 regel 9
+  prüfung: Tanz 2, WR 1: Platz 3 mehrfach vergeben
+  prüfung: Tanz 3, WR 1: Platz 3 mehrfach vergeben
+== skating 9
+3 Paare, 4 Wertungsrichter, 0 Tänze
+== skating 10
+8 Paare, 3 Wertungsrichter, 5 Tänze
+  tanz 1,2,4,3,5,6,7,8
+  tanz 2,1,3,4,5,6,7,8
+  tanz 2,1,3,4,5,6,7,8
+  tanz 1,2,4,3,5,6,7,8
+  tanz 1,2,3,4,5,6,7,8
+  7.000 1.000 regel 9
+  8.000 2.000 regel 9
+  17.000 3.000 regel 9
+  18.000 4.000 regel 9
+  25.000 5.000 regel 9
+  30.000 6.000 regel 9
+  35.000 7.000 regel 9
+  40.000 8.000 regel 9
+  prüfung: Tanz 3, WR 3: Platz 4 mehrfach vergeben
+== skating 11
+5 Paare, 6 Wertungsrichter, 5 Tänze
+  tanz 1,2,3,4,5
+  tanz 1,2,3,4,5
+  tanz 1,2,3,5,4
+  tanz 1,2,4,3,5
+  tanz 1,2,3.5,5,3.5
+  5.000 1.000 regel 9
+  10.000 2.000 regel 9
+  16.500 3.000 regel 9
+  21.000 4.000 regel 9
+  22.500 5.000 regel 9
+  prüfung: Tanz 1, WR 2: Wertung fehlt oder ungültig
+== skating 12
+7 Paare, 2 Wertungsrichter, 1 Tänze
+  tanz 1.5,1.5,3.5,3.5,6,5,7
+  1.500 1.500 regel 11 geteilt
+  1.500 1.500 regel 11 geteilt
+  3.500 3.500 regel 11 geteilt
+  3.500 3.500 regel 11 geteilt
+  6.000 6.000 regel 9
+  5.000 5.000 regel 9
+  7.000 7.000 regel 9
+  regel 10 platz 1 0,1 -> 0,1 | 1: 0,0 / 0,0
+  regel 11 platz 1 0,1 -> 0,1 | 2: 2,2 / 3,3 | 3: 2,2 / 3,3 | 4: 2,2 / 3,3 | 5: 2,2 / 3,3 | 6: 2,2 / 3,3 | 7: 2,2 / 3,3
+  regel 10 platz 3 2,3 -> 2,3 | 3: 0,0 / 0,0
+  regel 11 platz 3 2,3 -> 2,3 | 5: 2,2 / 8,8 | 6: 2,2 / 8,8 | 7: 2,2 / 8,8
+== skating 13
+4 Paare, 7 Wertungsrichter, 1 Tänze
+  tanz 1,2,3,4
+  1.000 1.000 regel 9
+  2.000 2.000 regel 9
+  3.000 3.000 regel 9
+  4.000 4.000 regel 9
+== skating 14
+0 Paare, 8 Wertungsrichter, 0 Tänze
+== skating 15
+3 Paare, 4 Wertungsrichter, 5 Tänze
+  tanz 1,3,2
+  tanz 3,2,1
+  tanz 1,3,2
+  tanz 1,3,2
+  tanz 2,1,3
+  prüfung: Tanz 5: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 16
+5 Paare, 1 Wertungsrichter, 4 Tänze
+  tanz 1,2,4,3,5
+  tanz 1,2,4,3,5
+  tanz 1,2,4,3,5
+  tanz 2,1,3,4,5
+  5.000 1.000 regel 9
+  7.000 2.000 regel 9
+  15.000 4.000 regel 9
+  13.000 3.000 regel 9
+  20.000 5.000 regel 9
+  prüfung: Tanz 2, WR 1: Platz 4 mehrfach vergeben
+  prüfung: Tanz 3, WR 1: Wertung fehlt oder ungültig
+== skating 17
+8 Paare, 7 Wertungsrichter, 4 Tänze
+  tanz 1,2,3,4,5,6,7,8
+  tanz 1,2,3,4,5,6,7,8
+  tanz 1,2,3,4,5,6,7,8
+  tanz 1,2,3,4,5,6,8,7
+  4.000 1.000 regel 9
+  8.000 2.000 regel 9
+  12.000 3.000 regel 9
+  16.000 4.000 regel 9
+  20.000 5.000 regel 9
+  24.000 6.000 regel 9
+  29.000 7.000 regel 9
+  31.000 8.000 regel 9
+  prüfung: Tanz 1: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 18
+4 Paare, 6 Wertungsrichter, 4 Tänze
+  tanz 1,2,3,4
+  tanz 1,3,2,4
+  tanz 1,2,3,4
+  tanz 3,2,1,4
+  6.000 1.000 regel 9
+  9.000 2.000 regel 10
+  9.000 3.000 regel 10
+  16.000 4.000 regel 9
+  regel 10 platz 2 1,2 -> 1 | 2: 3,2 / 6,3
+  prüfung: Tanz 1: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 19
+3 Paare, 2 Wertungsrichter, 3 Tänze
+  tanz 1,3,2
+  tanz 2,1,3
+  tanz 2,1,3
+  5.000 2.000 regel 10
+  5.000 1.000 regel 10
+  8.000 3.000 regel 9
+== skating 20
+4 Paare, 5 Wertungsrichter, 1 Tänze
+  tanz 1,2,3,4
+  1.000 1.000 regel 9
+  2.000 2.000 regel 9
+  3.000 3.000 regel 9
+  4.000 4.000 regel 9
+  prüfung: Tanz 1, WR 2: Wertung fehlt oder ungültig
+  prüfung: Tanz 1, WR 4: Wertung fehlt oder ungültig
+== skating 21
+2 Paare, 5 Wertungsrichter, 0 Tänze
+== skating 22
+1 Paare, 7 Wertungsrichter, 2 Tänze
+  tanz 1
+  tanz 1
+  2.000 1.000 regel 9
+  prüfung: Tanz 2: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 23
+3 Paare, 1 Wertungsrichter, 4 Tänze
+  tanz 1,3,2
+  tanz 1,3,2
+  tanz 2,1,3
+  tanz 2,1,3
+  6.000 1.000 regel 9
+  8.000 2.000 regel 9
+  10.000 3.000 regel 9
+  prüfung: Tanz 1: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 24
+7 Paare, 8 Wertungsrichter, 4 Tänze
+  tanz 2,1,3,4,6,5,7
+  tanz 1,2,3,4,5,6,7
+  tanz 1,2,3,4,5,6,7
+  tanz 1,2,3,4,5,6,7
+  5.000 1.000 regel 9
+  7.000 2.000 regel 9
+  12.000 3.000 regel 9
+  16.000 4.000 regel 9
+  21.000 5.000 regel 9
+  23.000 6.000 regel 9
+  28.000 7.000 regel 9
+  prüfung: Tanz 4, WR 1: Platz 5 mehrfach vergeben
+== skating 25
+4 Paare, 4 Wertungsrichter, 2 Tänze
+  tanz 1,2,3,4
+  tanz 1,2,3,4
+  2.000 1.000 regel 9
+  4.000 2.000 regel 9
+  6.000 3.000 regel 9
+  8.000 4.000 regel 9
+  prüfung: Tanz 1, WR 2: Platz 2 mehrfach vergeben
+  prüfung: Tanz 2, WR 4: Wertung fehlt oder ungültig
+== skating 26
+8 Paare, 2 Wertungsrichter, 4 Tänze
+  tanz 1.5,1.5,3,5.5,4,5.5,7,8
+  tanz 2,1,3,4,5,6,7.5,7.5
+  tanz 1.5,1.5,3,4,5.5,5.5,7,8
+  tanz 1,3,2,4,5.5,5.5,7,8
+  6.000 1.000 regel 9
+  7.000 2.000 regel 9
+  11.000 3.000 regel 9
+  17.500 4.000 regel 9
+  20.000 5.000 regel 9
+  22.500 6.000 regel 9
+  28.500 7.000 regel 9
+  31.500 8.000 regel 9
+== skating 27
+4 Paare, 6 Wertungsrichter, 5 Tänze
+  tanz 3.5,1,2,3.5
+  tanz 2,1,4,3
+  tanz 4,2,3,1
+  tanz 3,2,1,4
+  tanz 2,4,1,3
+  14.500 3.000 regel 11
+  10.000 1.000 regel 9
+  11.000 2.000 regel 9
+  14.500 4.000 regel 11
+  regel 10 platz 3 0,3 -> 0,3 | 3: 3,3 / 7,7
+  regel 11 platz 3 0,3 -> 0 | 3: 22,21 / 47,47
+  prüfung: Tanz 2, WR 3: Platz 1 mehrfach vergeben
+== skating 28
+4 Paare, 4 Wertungsrichter, 1 Tänze
+  tanz 1,2,4,3
+  1.000 1.000 regel 9
+  2.000 2.000 regel 9
+  4.000 4.000 regel 9
+  3.000 3.000 regel 9
+  prüfung: Tanz 1, WR 2: Wertung fehlt oder ungültig
+== skating 29
+1 Paare, 8 Wertungsrichter, 3 Tänze
+  tanz 1
+  tanz 1
+  tanz 1
+  3.000 1.000 regel 9
+  prüfung: Tanz 1, WR 7: Wertung fehlt oder ungültig
+== skating 30
+4 Paare, 8 Wertungsrichter, 3 Tänze
+  tanz 2,1,4,3
+  tanz 2,1,4,3
+  tanz 1,2,3,4
+  5.000 2.000 regel 9
+  4.000 1.000 regel 9
+  11.000 4.000 regel 9
+  10.000 3.000 regel 9
+== skating 31
+4 Paare, 3 Wertungsrichter, 4 Tänze
+  tanz 1,4,2,3
+  tanz 1,3,2,4
+  tanz 2,2,2,4
+  tanz 2,3,1,4
+  6.000 1.000 regel 9
+  12.000 3.000 regel 9
+  7.000 2.000 regel 9
+  15.000 4.000 regel 9
+== skating 32
+5 Paare, 2 Wertungsrichter, 4 Tänze
+  tanz 2,1,3,5,4
+  tanz 1,3,2,4,5
+  tanz 2.5,1,2.5,4.5,4.5
+  tanz 1,2.5,4.5,2.5,4.5
+  6.500 1.000 regel 9
+  7.500 2.000 regel 9
+  12.000 3.000 regel 9
+  16.000 4.000 regel 9
+  18.000 5.000 regel 9
+  prüfung: Tanz 1, WR 2: Wertung fehlt oder ungültig
+== skating 33
+4 Paare, 4 Wertungsrichter, 0 Tänze
+== skating 34
+6 Paare, 7 Wertungsrichter, 2 Tänze
+  tanz 4,5,6,1,3,2
+  tanz 2,5,3,4,1,6
+  6.000 3.000 regel 9
+  10.000 6.000 regel 9
+  9.000 5.000 regel 9
+  5.000 2.000 regel 9
+  4.000 1.000 regel 9
+  8.000 4.000 regel 9
+== skating 35
+8 Paare, 4 Wertungsrichter, 5 Tänze
+  tanz 1.5,1.5,3,4,5,6,7,8
+  tanz 1,2,3,4,5,6,7,8
+  tanz 1,2,3,4,5,6,7,8
+  tanz 1,2,3,4,5,6,7,8
+  tanz 1,2,3,4,5,6,7,8
+  5.500 1.000 regel 9
+  9.500 2.000 regel 9
+  15.000 3.000 regel 9
+  20.000 4.000 regel 9
+  25.000 5.000 regel 9
+  30.000 6.000 regel 9
+  35.000 7.000 regel 9
+  40.000 8.000 regel 9
+  prüfung: Tanz 5: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 36
+7 Paare, 9 Wertungsrichter, 5 Tänze
+  tanz 1,2,3,4,5,6,7
+  tanz 1,2,3,5,4,6,7
+  tanz 1,2,3,4,5,6,7
+  tanz 2,1,3,4,5,6,7
+  tanz 1,2,3,4,5,6,7
+  6.000 1.000 regel 9
+  9.000 2.000 regel 9
+  15.000 3.000 regel 9
+  21.000 4.000 regel 9
+  24.000 5.000 regel 9
+  30.000 6.000 regel 9
+  35.000 7.000 regel 9
+  prüfung: Tanz 2, WR 9: Platz 6 mehrfach vergeben
+  prüfung: Tanz 3, WR 6: Wertung fehlt oder ungültig
+== skating 37
+2 Paare, 9 Wertungsrichter, 3 Tänze
+  tanz 1,2
+  tanz 1,2
+  tanz 1,2
+  3.000 1.000 regel 9
+  6.000 2.000 regel 9
+  prüfung: Tanz 2, WR 8: Wertung fehlt oder ungültig
+== skating 38
+1 Paare, 6 Wertungsrichter, 0 Tänze
+== skating 39
+3 Paare, 8 Wertungsrichter, 2 Tänze
+  tanz 2.5,1,2.5
+  tanz 2.5,1,2.5
+  5.000 2.500 regel 11 geteilt
+  2.000 1.000 regel 9
+  5.000 2.500 regel 11 geteilt
+  regel 10 platz 2 0,2 -> 0,2 | 2: 0,0 / 0,0
+  regel 11 platz 2 0,2 -> 0,2 | 2: 9,9 / 12,12 | 3: 16,16 / 33,33
+  prüfung: Tanz 2, WR 5: Platz 2 mehrfach vergeben
+  prüfung: Tanz 2, WR 8: Wertung fehlt oder ungültig
+== skating 40
+0 Paare, 3 Wertungsrichter, 3 Tänze
+  tanz 
+  tanz 
+  tanz 
+== skating 41
+0 Paare, 2 Wertungsrichter, 1 Tänze
+  tanz 
+== skating 42
+1 Paare, 8 Wertungsrichter, 4 Tänze
+  tanz 1
+  tanz 1
+  tanz 1
+  tanz 1
+  4.000 1.000 regel 9
+  prüfung: Tanz 4: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 43
+6 Paare, 3 Wertungsrichter, 2 Tänze
+  tanz 6,2,4,1,3,5
+  tanz 4,1,3,6,5,2
+  10.000 6.000 regel 9
+  3.000 1.000 regel 9
+  7.000 4.000 regel 10
+  7.000 2.000 regel 10
+  8.000 5.000 regel 9
+  7.000 3.000 regel 10
+  regel 10 platz 2 2,3,5 -> 3 | 2: 0,1,1 / 0,1,2
+  regel 10 platz 3 2,5 -> 5 | 3: 1,1 / 3,2
+  prüfung: Tanz 2: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 44
+1 Paare, 7 Wertungsrichter, 3 Tänze
+  tanz 1
+  tanz 1
+  tanz 1
+  prüfung: Tanz 2, WR 4: Wertung fehlt oder ungültig
+== skating 45
+1 Paare, 2 Wertungsrichter, 4 Tänze
+  tanz 1
+  tanz 1
+  tanz 1
+  tanz 1
+  4.000 1.000 regel 9
+  prüfung: Tanz 2, WR 1: Wertung fehlt oder ungültig
+  prüfung: Tanz 3, WR 2: Wertung fehlt oder ungültig
+== skating 46
+5 Paare, 8 Wertungsrichter, 3 Tänze
+  tanz 2,1,3,4,5
+  tanz 1,2.5,2.5,4.5,4.5
+  tanz 1,2,3,4,5
+  4.000 1.000 regel 9
+  5.500 2.000 regel 9
+  8.500 3.000 regel 9
+  12.500 4.000 regel 9
+  14.500 5.000 regel 9
+== skating 47
+4 Paare, 6 Wertungsrichter, 4 Tänze
+  tanz 3.5,3.5,1,2
+  tanz 2.5,4,1,2.5
+  tanz 1,2,3,4
+  tanz 2,3,4,1
+  9.000 2.000 regel 10
+  12.500 4.000 regel 9
+  9.000 1.000 regel 10
+  9.500 3.000 regel 9
+  regel 10 platz 1 0,2 -> 2 | 1: 1,2 / 1,2
+== skating 48
+3 Paare, 4 Wertungsrichter, 3 Tänze
+  tanz 1,3,2
+  tanz 3,2,1
+  tanz 1,2,3
+  5.000 1.000 regel 9
+  7.000 3.000 regel 9
+  6.000 2.000 regel 9
+== skating 49
+3 Paare, 5 Wertungsrichter, 3 Tänze
+  tanz 1,2,3
+  tanz 2,3,1
+  tanz 1,2,3
+  4.000 1.000 regel 9
+  7.000 2.000 regel 10
+  7.000 3.000 regel 10
+  prüfung: Tanz 3, WR 4: Wertung fehlt oder ungültig
+== skating 50
+0 Paare, 6 Wertungsrichter, 4 Tänze
+  tanz 
+  tanz 
+  tanz 
+  tanz 
+== skating 51
+5 Paare, 6 Wertungsrichter, 5 Tänze
+  tanz 2,1,3,4,5
+  tanz 1,2,3,5,4
+  tanz 1,2,3,5,4
+  tanz 2,1,3,4,5
+  tanz 2,1,3,4,5
+  8.000 2.000 regel 9
+  7.000 1.000 regel 9
+  15.000 3.000 regel 9
+  22.000 4.000 regel 9
+  23.000 5.000 regel 9
+  prüfung: Tanz 1, WR 6: Platz 3 mehrfach vergeben
+== skating 52
+6 Paare, 4 Wertungsrichter, 3 Tänze
+  tanz 1,2,3,4,5,6
+  tanz 1,2.5,2.5,4,5,6
+  tanz 1,2,3,4,5,6
+  3.000 1.000 regel 9
+  6.500 2.000 regel 9
+  8.500 3.000 regel 9
+  12.000 4.000 regel 9
+  15.000 5.000 regel 9
+  18.000 6.000 regel 9
+== skating 53
+8 Paare, 6 Wertungsrichter, 3 Tänze
+  tanz 2,3,6,8,1,7,4,5
+  tanz 4,3,5,1.5,8,1.5,7,6
+  tanz 1,8,3,2,4,5,7,6
+== skating 54
+3 Paare, 1 Wertungsrichter, 1 Tänze
+  tanz 3,1,2
+  3.000 3.000 regel 9
+  1.000 1.000 regel 9
+  2.000 2.000 regel 9
+  prüfung: Tanz 1, WR 1: Wertung fehlt oder ungültig
+== skating 55
+0 Paare, 7 Wertungsrichter, 0 Tänze
+== skating 56
+0 Paare, 9 Wertungsrichter, 5 Tänze
+  tanz 
+  tanz 
+  tanz 
+  tanz 
+  tanz 
+== skating 57
+7 Paare, 1 Wertungsrichter, 0 Tänze
+== skating 58
+0 Paare, 8 Wertungsrichter, 5 Tänze
+  tanz 
+  tanz 
+  tanz 
+  tanz 
+  tanz 
+== skating 59
+7 Paare, 3 Wertungsrichter, 5 Tänze
+  tanz 1,3,2,4,6,5,7
+  tanz 1,2,4,3,5,6,7
+  tanz 1,2,3,5,4,7,6
+  tanz 1,2,3,4,6,5,7
+  tanz 1,2,3,4,6,5,7
+  5.000 1.000 regel 9
+  11.000 2.000 regel 9
+  15.000 3.000 regel 9
+  20.000 4.000 regel 9
+  27.000 5.000 regel 9
+  28.000 6.000 regel 9
+  34.000 7.000 regel 9
+== skating 60
+6 Paare, 3 Wertungsrichter, 5 Tänze
+  tanz 2,3,1,6,4,5
+  tanz 4,6,3,5,2,1
+  tanz 6,1,2,4,3,5
+  tanz 3.5,1,2,6,5,3.5
+  tanz 3,2,5,1,6,4
+  18.500 3.000 regel 10
+  13.000 1.000 regel 10
+  13.000 2.000 regel 10
+  22.000 6.000 regel 9
+  20.000 5.000 regel 9
+  18.500 4.000 regel 10
+== skating 61
+5 Paare, 2 Wertungsrichter, 3 Tänze
+  tanz 1,2,4.5,3,4.5
+  tanz 1,4.5,3,2,4.5
+  tanz 4,2,3,1,5
+  6.000 1.000 regel 10
+  8.500 3.000 regel 9
+  10.500 4.000 regel 9
+  6.000 2.000 regel 10
+  14.000 5.000 regel 9
+  regel 10 platz 1 0,3 -> 0 | 1: 2,1 / 2,1
+== skating 62
+3 Paare, 7 Wertungsrichter, 2 Tänze
+  tanz 2,1,3
+  tanz 2,1,3
+  4.000 2.000 regel 9
+  2.000 1.000 regel 9
+  6.000 3.000 regel 9
+== skating 63
+1 Paare, 3 Wertungsrichter, 2 Tänze
+  tanz 1
+  tanz 1
+  2.000 1.000 regel 9
+  prüfung: Tanz 1, WR 3: Wertung fehlt oder ungültig
+== skating 64
+7 Paare, 1 Wertungsrichter, 1 Tänze
+  tanz 1,2,3,7,4,5,6
+  1.000 1.000 regel 9
+  2.000 2.000 regel 9
+  3.000 3.000 regel 9
+  7.000 7.000 regel 9
+  4.000 4.000 regel 9
+  5.000 5.000 regel 9
+  6.000 6.000 regel 9
+  prüfung: Tanz 1: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 65
+2 Paare, 7 Wertungsrichter, 5 Tänze
+  tanz 2,1
+  tanz 2,1
+  tanz 2,1
+  tanz 2,1
+  tanz 2,1
+  10.000 2.000 regel 9
+  5.000 1.000 regel 9
+== skating 66
+0 Paare, 4 Wertungsrichter, 4 Tänze
+  tanz 
+  tanz 
+  tanz 
+  tanz 
+== skating 67
+5 Paare, 1 Wertungsrichter, 5 Tänze
+  tanz 1,3,2,5,4
+  tanz 1,3,4,2,5
+  tanz 2,1,4,3,5
+  tanz 1,2,5,3,4
+  tanz 1,4,2,3,5
+  6.000 1.000 regel 9
+  13.000 2.000 regel 9
+  17.000 4.000 regel 9
+  16.000 3.000 regel 9
+  23.000 5.000 regel 9
+  prüfung: Tanz 3, WR 1: Wertung fehlt oder ungültig
+== skating 68
+8 Paare, 9 Wertungsrichter, 2 Tänze
+  tanz 1,2,3,4,5,6,7,8
+  tanz 1,2,3,4,5,7,6,8
+  2.000 1.000 regel 9
+  4.000 2.000 regel 9
+  6.000 3.000 regel 9
+  8.000 4.000 regel 9
+  10.000 5.000 regel 9
+  13.000 7.000 regel 11
+  13.000 6.000 regel 11
+  16.000 8.000 regel 9
+  prüfung: Tanz 2, WR 1: Platz 4 mehrfach vergeben
+  prüfung: Tanz 2, WR 2: Platz 5 mehrfach vergeben
+== skating 69
+1 Paare, 6 Wertungsrichter, 5 Tänze
+  tanz 1
+  tanz 1
+  tanz 1
+  tanz 1
+  tanz 1
+  5.000 1.000 regel 9
+== skating 70
+7 Paare, 7 Wertungsrichter, 4 Tänze
+  tanz 1,2,3,4,5,6,7
+  tanz 1,2,4,3,5,6,7
+  tanz 1,2,3,4,5,6,7
+  tanz 1,3,2,4,5,6,7
+  4.000 1.000 regel 9
+  9.000 2.000 regel 9
+  12.000 3.000 regel 9
+  15.000 4.000 regel 9
+  20.000 5.000 regel 9
+  24.000 6.000 regel 9
+  28.000 7.000 regel 9
+  prüfung: Tanz 2, WR 4: Platz 1 mehrfach vergeben
+== skating 71
+1 Paare, 7 Wertungsrichter, 2 Tänze
+  tanz 1
+  tanz 1
+  2.000 1.000 regel 9
+  prüfung: Tanz 2: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 72
+3 Paare, 6 Wertungsrichter, 2 Tänze
+  tanz 1,2,3
+  tanz 2,2,2
+  3.000 1.000 regel 9
+  4.000 2.000 regel 9
+  5.000 3.000 regel 9
+  prüfung: Tanz 1: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 73
+5 Paare, 4 Wertungsrichter, 5 Tänze
+  tanz 1,3,4,5,2
+  tanz 1,2,3,4,5
+  tanz 1,2,3,4,5
+  tanz 1,2,3.5,3.5,5
+  tanz 1,2,3,4,5
+  5.000 1.000 regel 9
+  11.000 2.000 regel 9
+  16.500 3.000 regel 9
+  20.500 4.000 regel 9
+  22.000 5.000 regel 9
+== skating 74
+0 Paare, 8 Wertungsrichter, 5 Tänze
+  tanz 
+  tanz 
+  tanz 
+  tanz 
+  tanz 
+== skating 75
+4 Paare, 8 Wertungsrichter, 2 Tänze
+  tanz 2,1,3,4
+  tanz 1,2,4,3
+  3.000 2.000 regel 11
+  3.000 1.000 regel 11
+  7.000 3.000 regel 11
+  7.000 4.000 regel 11
+  regel 10 platz 1 0,1 -> 0,1 | 1: 1,1 / 1,1
+  regel 11 platz 1 0,1 -> 1 | 2: 12,12 / 19,18
+  regel 10 platz 3 2,3 -> 2,3 | 3: 1,1 / 3,3
+  regel 11 platz 3 2,3 -> 2 | 3: 10,10 / 21,26
+== skating 76
+8 Paare, 1 Wertungsrichter, 5 Tänze
+  tanz 1,2,3,4,5,8,6,7
+  tanz 1,2,4,3,6,5,7,8
+  tanz 1,2,3,4,7,5,6,8
+  tanz 1,2,3,4,5,6,7,8
+  tanz 1,2,3,4,5,6,7,8
+  5.000 1.000 regel 9
+  10.000 2.000 regel 9
+  16.000 3.000 regel 9
+  19.000 4.000 regel 9
+  28.000 5.000 regel 9
+  30.000 6.000 regel 9
+  33.000 7.000 regel 9
+  39.000 8.000 regel 9
+== skating 77
+4 Paare, 5 Wertungsrichter, 3 Tänze
+  tanz 1,2,3.5,3.5
+  tanz 1,3,4,2
+  tanz 2,1,4,3
+  4.000 1.000 regel 9
+  6.000 2.000 regel 9
+  11.500 4.000 regel 9
+  8.500 3.000 regel 9
+== skating 78
+6 Paare, 1 Wertungsrichter, 2 Tänze
+  tanz 4,1,2,3,5,6
+  tanz 3,1,4,2,5,6
+  7.000 4.000 regel 9
+  2.000 1.000 regel 9
+  6.000 3.000 regel 9
+  5.000 2.000 regel 9
+  10.000 5.000 regel 9
+  12.000 6.000 regel 9
+== skating 79
+3 Paare, 4 Wertungsrichter, 1 Tänze
+  tanz 1,2,3
+  1.000 1.000 regel 9
+  2.000 2.000 regel 9
+  3.000 3.000 regel 9
+  prüfung: Tanz 1, WR 1: Wertung fehlt oder ungültig
+  prüfung: Tanz 1, WR 4: Wertung fehlt oder ungültig
+== skating 80
+6 Paare, 4 Wertungsrichter, 4 Tänze
+  tanz 1,2,3,4,5,6
+  tanz 1,2,3,5,4,6
+  tanz 1,2,3,4,5,6
+  tanz 1,3,2,4,5,6
+  4.000 1.000 regel 9
+  9.000 2.000 regel 9
+  11.000 3.000 regel 9
+  17.000 4.000 regel 9
+  19.000 5.000 regel 9
+  24.000 6.000 regel 9
+  prüfung: Tanz 1, WR 3: Platz 4 mehrfach vergeben
+  prüfung: Tanz 1, WR 4: Platz 6 mehrfach vergeben
+== skating 81
+0 Paare, 5 Wertungsrichter, 1 Tänze
+  tanz 
+== skating 82
+2 Paare, 8 Wertungsrichter, 4 Tänze
+  tanz 2,1
+  tanz 2,1
+  tanz 2,1
+  tanz 2,1
+  8.000 2.000 regel 9
+  4.000 1.000 regel 9
+== skating 83
+2 Paare, 3 Wertungsrichter, 0 Tänze
+== skating 84
+8 Paare, 1 Wertungsrichter, 4 Tänze
+  tanz 1,2,3,5,4,6,7,8
+  tanz 1,2,3,4,6,5,7,8
+  tanz 1,2,3,4,5,7,6,8
+  tanz 1,2,3,5,4,6,7,8
+  4.000 1.000 regel 9
+  8.000 2.000 regel 9
+  12.000 3.000 regel 9
+  18.000 4.000 regel 9
+  19.000 5.000 regel 9
+  24.000 6.000 regel 9
+  27.000 7.000 regel 9
+  32.000 8.000 regel 9
+== skating 85
+7 Paare, 5 Wertungsrichter, 4 Tänze
+  tanz 1,2,3,4,5,6,7
+  tanz 1,2,3,4,6,5,7
+  tanz 1,2,3,4,5,6,7
+  tanz 1,2,3,4,5,6,7
+  4.000 1.000 regel 9
+  8.000 2.000 regel 9
+  12.000 3.000 regel 9
+  16.000 4.000 regel 9
+  21.000 5.000 regel 9
+  23.000 6.000 regel 9
+  28.000 7.000 regel 9
+  prüfung: Tanz 3, WR 3: Platz 5 mehrfach vergeben
+== skating 86
+0 Paare, 4 Wertungsrichter, 2 Tänze
+  tanz 
+  tanz 
+== skating 87
+5 Paare, 2 Wertungsrichter, 5 Tänze
+  tanz 2,1,3,4,5
+  tanz 1,2,4,3,5
+  tanz 1,2.5,2.5,4.5,4.5
+  tanz 1,2,3,5,4
+  tanz 1,2,3,4,5
+  6.000 1.000 regel 9
+  9.500 2.000 regel 9
+  15.500 3.000 regel 9
+  20.500 4.000 regel 9
+  23.500 5.000 regel 9
+  prüfung: Tanz 1, WR 1: Wertung fehlt oder ungültig
+== skating 88
+0 Paare, 5 Wertungsrichter, 3 Tänze
+  tanz 
+  tanz 
+  tanz 
+== skating 89
+3 Paare, 7 Wertungsrichter, 0 Tänze
+== skating 90
+0 Paare, 3 Wertungsrichter, 4 Tänze
+  tanz 
+  tanz 
+  tanz 
+  tanz 
+== skating 91
+7 Paare, 4 Wertungsrichter, 5 Tänze
+  tanz 1.5,1.5,3.5,3.5,5,6.5,6.5
+  tanz 1,2,3,4,5,6,7
+  tanz 1,2,3,4,5,6,7
+  tanz 2,1,3,4,6,5,7
+  tanz 2,1,3,4,5.5,5.5,7
+== skating 92
+7 Paare, 3 Wertungsrichter, 4 Tänze
+  tanz 6,7,3,2,1,5,4
+  tanz 6,1,3,2,5,4,7
+  tanz 4,3,7,6,1,2,5
+  tanz 7,3,6,1,4,2,5
+  23.000 7.000 regel 9
+  14.000 4.000 regel 9
+  19.000 5.000 regel 9
+  11.000 2.000 regel 10
+  11.000 1.000 regel 10
+  13.000 3.000 regel 9
+  21.000 6.000 regel 9
+  regel 10 platz 1 3,4 -> 4 | 1: 1,2 / 1,2
+  prüfung: Tanz 3, WR 2: Platz 1 mehrfach vergeben
+== skating 93
+8 Paare, 8 Wertungsrichter, 0 Tänze
+== skating 94
+0 Paare, 1 Wertungsrichter, 2 Tänze
+  tanz 
+  tanz 
+== skating 95
+0 Paare, 7 Wertungsrichter, 1 Tänze
+  tanz 
+== skating 96
+5 Paare, 8 Wertungsrichter, 2 Tänze
+  tanz 1,2,3,4,5
+  tanz 1,2,3,4,5
+  2.000 1.000 regel 9
+  4.000 2.000 regel 9
+  6.000 3.000 regel 9
+  8.000 4.000 regel 9
+  10.000 5.000 regel 9
+  prüfung: Tanz 2, WR 8: Platz 3 mehrfach vergeben
+== skating 97
+5 Paare, 5 Wertungsrichter, 2 Tänze
+  tanz 1,2,3,5,4
+  tanz 1,2,3,5,4
+  2.000 1.000 regel 9
+  4.000 2.000 regel 9
+  6.000 3.000 regel 9
+  10.000 5.000 regel 9
+  8.000 4.000 regel 9
+  prüfung: Tanz 2: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 98
+6 Paare, 8 Wertungsrichter, 4 Tänze
+  tanz 1,2,3,4,5,6
+  tanz 1,2,3,4,5,6
+  tanz 1,2,4,3,5,6
+  tanz 1,2,3,4,5,6
+  4.000 1.000 regel 9
+  8.000 2.000 regel 9
+  13.000 3.000 regel 9
+  15.000 4.000 regel 9
+  20.000 5.000 regel 9
+  24.000 6.000 regel 9
+== skating 99
+4 Paare, 5 Wertungsrichter, 3 Tänze
+  tanz 1,2,3,4
+  tanz 1,4,2,3
+  tanz 1,3,2,4
+  3.000 1.000 regel 9
+  9.000 3.000 regel 9
+  7.000 2.000 regel 9
+  11.000 4.000 regel 9
+== skating 100
+7 Paare, 9 Wertungsrichter, 3 Tänze
+  tanz 1,2,3,4,5,6,7
+  tanz 1,2,3,4,5,6,7
+  tanz 1,2,3,4,5,6,7
+  3.000 1.000 regel 9
+  6.000 2.000 regel 9
+  9.000 3.000 regel 9
+  12.000 4.000 regel 9
+  15.000 5.000 regel 9
+  18.000 6.000 regel 9
+  21.000 7.000 regel 9
+  prüfung: Tanz 3, WR 2: Platz 3 mehrfach vergeben
+  prüfung: Tanz 3, WR 5: Wertung fehlt oder ungültig
+== skating 101
+8 Paare, 5 Wertungsrichter, 4 Tänze
+  tanz 1,2,3,4,5,6,7,8
+  tanz 1,2,3,4,5,6,7,8
+  tanz 1,2,3,4,5,6,7,8
+  tanz 1,2,3,4,5,6,7,8
+  4.000 1.000 regel 9
+  8.000 2.000 regel 9
+  12.000 3.000 regel 9
+  16.000 4.000 regel 9
+  20.000 5.000 regel 9
+  24.000 6.000 regel 9
+  28.000 7.000 regel 9
+  32.000 8.000 regel 9
+  prüfung: Tanz 4, WR 2: Platz 1 mehrfach vergeben
+  prüfung: Tanz 4, WR 4: Platz 6 mehrfach vergeben
+== skating 102
+2 Paare, 9 Wertungsrichter, 4 Tänze
+  tanz 2,1
+  tanz 2,1
+  tanz 2,1
+  tanz 2,1
+  8.000 2.000 regel 9
+  4.000 1.000 regel 9
+== skating 103
+7 Paare, 2 Wertungsrichter, 2 Tänze
+  tanz 7,6,4.5,2,3,1,4.5
+  tanz 2.5,6,7,5,1,2.5,4
+  9.500 5.000 regel 9
+  12.000 7.000 regel 9
+  11.500 6.000 regel 9
+  7.000 3.000 regel 9
+  4.000 2.000 regel 9
+  3.500 1.000 regel 9
+  8.500 4.000 regel 9
+== skating 104
+6 Paare, 3 Wertungsrichter, 0 Tänze
+== skating 105
+1 Paare, 4 Wertungsrichter, 3 Tänze
+  tanz 1
+  tanz 1
+  tanz 1
+  3.000 1.000 regel 9
+  prüfung: Tanz 2: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 106
+5 Paare, 1 Wertungsrichter, 0 Tänze
+== skating 107
+3 Paare, 7 Wertungsrichter, 5 Tänze
+  tanz 2,1,3
+  tanz 2,1,3
+  tanz 2,3,1
+  tanz 2,1,3
+  tanz 2,1,3
+  10.000 2.000 regel 9
+  7.000 1.000 regel 9
+  13.000 3.000 regel 9
+  prüfung: Tanz 5: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 108
+4 Paare, 5 Wertungsrichter, 4 Tänze
+  tanz 4,1,3,2
+  tanz 2,1,3.5,3.5
+  tanz 1,2,3,4
+  tanz 1,4,3,2
+  8.000 1.000 regel 11
+  8.000 2.000 regel 11
+  12.500 4.000 regel 9
+  11.500 3.000 regel 9
+  regel 10 platz 1 0,1 -> 0,1 | 1: 2,2 / 2,2
+  regel 11 platz 1 0,1 -> 0 | 2: 11,11 / 15,16
+  prüfung: Tanz 2, WR 4: Wertung fehlt oder ungültig
+== skating 109
+4 Paare, 7 Wertungsrichter, 3 Tänze
+  tanz 1,2,4,3
+  tanz 1,3,2,4
+  tanz 2,1,3,4
+  4.000 1.000 regel 9
+  6.000 2.000 regel 9
+  9.000 3.000 regel 9
+  11.000 4.000 regel 9
+  prüfung: Tanz 2, WR 1: Wertung fehlt oder ungültig
+== skating 110
+3 Paare, 2 Wertungsrichter, 0 Tänze
+== skating 111
+3 Paare, 2 Wertungsrichter, 0 Tänze
+== skating 112
+0 Paare, 9 Wertungsrichter, 5 Tänze
+  tanz 
+  tanz 
+  tanz 
+  tanz 
+  tanz 
+== skating 113
+3 Paare, 2 Wertungsrichter, 4 Tänze
+  tanz 1,2,3
+  tanz 1,3,2
+  tanz 1,2,3
+  tanz 3,1.5,1.5
+  6.000 1.000 regel 9
+  8.500 2.000 regel 9
+  9.500 3.000 regel 9
+== skating 114
+8 Paare, 7 Wertungsrichter, 1 Tänze
+  tanz 4,5.5,1,7,8,5.5,2,3
+  4.000 4.000 regel 9
+  5.500 5.500 regel 11 geteilt
+  1.000 1.000 regel 9
+  7.000 7.000 regel 9
+  8.000 8.000 regel 9
+  5.500 5.500 regel 11 geteilt
+  2.000 2.000 regel 9
+  3.000 3.000 regel 9
+  prüfung: Tanz 1, WR 1: Platz 4 mehrfach vergeben
+  prüfung: Tanz 1, WR 7: Platz 3 mehrfach vergeben
+== skating 115
+0 Paare, 9 Wertungsrichter, 4 Tänze
+  tanz 
+  tanz 
+  tanz 
+  tanz 
+== skating 116
+7 Paare, 6 Wertungsrichter, 3 Tänze
+  tanz 5,7,6,3,1,4,2
+  tanz 6,7,3,2,4,1,5
+  tanz 7,6,2,4,3,1,5
+  18.000 6.000 regel 9
+  20.000 7.000 regel 9
+  11.000 4.000 regel 9
+  9.000 3.000 regel 9
+  8.000 2.000 regel 9
+  6.000 1.000 regel 9
+  12.000 5.000 regel 9
+  prüfung: Tanz 3: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 117
+8 Paare, 9 Wertungsrichter, 3 Tänze
+  tanz 1,2,3,4,5,6,7,8
+  tanz 1,2,3,4,5,6,7,8
+  tanz 1,2,3,4,5,6,7,8
+  3.000 1.000 regel 9
+  6.000 2.000 regel 9
+  9.000 3.000 regel 9
+  12.000 4.000 regel 9
+  15.000 5.000 regel 9
+  18.000 6.000 regel 9
+  21.000 7.000 regel 9
+  24.000 8.000 regel 9
+  prüfung: Tanz 2: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 118
+1 Paare, 1 Wertungsrichter, 1 Tänze
+  tanz 1
+  1.000 1.000 regel 9
+== skating 119
+7 Paare, 6 Wertungsrichter, 2 Tänze
+  tanz 1,2,3,4,5,6,7
+  tanz 1.5,1.5,3,4,5,6,7
+  2.500 1.000 regel 9
+  3.500 2.000 regel 9
+  6.000 3.000 regel 9
+  8.000 4.000 regel 9
+  10.000 5.000 regel 9
+  12.000 6.000 regel 9
+  14.000 7.000 regel 9
+== skating 120
+8 Paare, 1 Wertungsrichter, 2 Tänze
+  tanz 1,2,3,4,5,6,7,8
+  tanz 2,1,3,5,4,6,7,8
+  3.000 1.500 regel 11 geteilt
+  3.000 1.500 regel 11 geteilt
+  6.000 3.000 regel 9
+  9.000 4.500 regel 11 geteilt
+  9.000 4.500 regel 11 geteilt
+  12.000 6.000 regel 9
+  14.000 7.000 regel 9
+  16.000 8.000 regel 9
+  regel 10 platz 1 0,1 -> 0,1 | 1: 1,1 / 1,1
+  regel 11 platz 1 0,1 -> 0,1 | 2: 2,2 / 3,3 | 3: 2,2 / 3,3 | 4: 2,2 / 3,3 | 5: 2,2 / 3,3 | 6: 2,2 / 3,3 | 7: 2,2 / 3,3 | 8: 2,2 / 3,3
+  regel 10 platz 4 3,4 -> 3,4 | 4: 1,1 / 4,4
+  regel 11 platz 4 3,4 -> 3,4 | 5: 2,2 / 9,9 | 6: 2,2 / 9,9 | 7: 2,2 / 9,9 | 8: 2,2 / 9,9
+== skating 121
+1 Paare, 8 Wertungsrichter, 5 Tänze
+  tanz 1
+  tanz 1
+  tanz 1
+  tanz 1
+  tanz 1
+  prüfung: Tanz 5, WR 5: Wertung fehlt oder ungültig
+== skating 122
+7 Paare, 7 Wertungsrichter, 3 Tänze
+  tanz 1,2,3,4,6,5,7
+  tanz 1,2,3,4,5,6,7
+  tanz 1,2,3,4,5,6,7
+  3.000 1.000 regel 9
+  6.000 2.000 regel 9
+  9.000 3.000 regel 9
+  12.000 4.000 regel 9
+  16.000 5.000 regel 9
+  17.000 6.000 regel 9
+  21.000 7.000 regel 9
+== skating 123
+3 Paare, 1 Wertungsrichter, 2 Tänze
+  tanz 2,3,1
+  tanz 1,2,3
+  3.000 1.000 regel 9
+  5.000 3.000 regel 9
+  4.000 2.000 regel 9
+== skating 124
+5 Paare, 3 Wertungsrichter, 4 Tänze
+  tanz 1,2,3,5,4
+  tanz 1,2,3,4,5
+  tanz 1,2,3,4,5
+  tanz 1,2,4,3,5
+  4.000 1.000 regel 9
+  8.000 2.000 regel 9
+  13.000 3.000 regel 9
+  16.000 4.000 regel 9
+  19.000 5.000 regel 9
+== skating 125
+0 Paare, 9 Wertungsrichter, 3 Tänze
+  tanz 
+  tanz 
+  tanz 
+== skating 126
+4 Paare, 7 Wertungsrichter, 5 Tänze
+  tanz 1,2,3,4
+  tanz 1,2,3,4
+  tanz 2,3,1,4
+  tanz 1,2,3,4
+  tanz 1,2,3,4
+  6.000 1.000 regel 9
+  11.000 2.000 regel 9
+  13.000 3.000 regel 9
+  20.000 4.000 regel 9
+  prüfung: Tanz 5, WR 3: Wertung fehlt oder ungültig
+  prüfung: Tanz 5, WR 6: Wertung fehlt oder ungültig
+== skating 127
+2 Paare, 1 Wertungsrichter, 5 Tänze
+  tanz 2,1
+  tanz 2,1
+  tanz 2,1
+  tanz 2,1
+  tanz 2,1
+  10.000 2.000 regel 9
+  5.000 1.000 regel 9
+  prüfung: Tanz 3: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 128
+5 Paare, 3 Wertungsrichter, 4 Tänze
+  tanz 1,2,5,3,4
+  tanz 1,3,2,4,5
+  tanz 1,2,3,4,5
+  tanz 1,2,3,4,5
+  4.000 1.000 regel 9
+  9.000 2.000 regel 9
+  13.000 3.000 regel 9
+  15.000 4.000 regel 9
+  19.000 5.000 regel 9
+== skating 129
+5 Paare, 6 Wertungsrichter, 5 Tänze
+  tanz 1,2,3,4,5
+  tanz 1,2,3,4,5
+  tanz 1,2,3,4,5
+  tanz 1,2,3,4,5
+  tanz 1,2,4,3,5
+  5.000 1.000 regel 9
+  10.000 2.000 regel 9
+  16.000 3.000 regel 9
+  19.000 4.000 regel 9
+  25.000 5.000 regel 9
+  prüfung: Tanz 1, WR 4: Wertung fehlt oder ungültig
+  prüfung: Tanz 3, WR 2: Platz 3 mehrfach vergeben
+== skating 130
+0 Paare, 2 Wertungsrichter, 2 Tänze
+  tanz 
+  tanz 
+== skating 131
+6 Paare, 1 Wertungsrichter, 1 Tänze
+  tanz 1,2,3,4,6,5
+  1.000 1.000 regel 9
+  2.000 2.000 regel 9
+  3.000 3.000 regel 9
+  4.000 4.000 regel 9
+  6.000 6.000 regel 9
+  5.000 5.000 regel 9
+  prüfung: Tanz 1, WR 1: Wertung fehlt oder ungültig
+== skating 132
+5 Paare, 9 Wertungsrichter, 4 Tänze
+  tanz 1,2,3,4,5
+  tanz 1,2,4,3,5
+  tanz 1,2,3,4,5
+  tanz 1,2,3,4,5
+  4.000 1.000 regel 9
+  8.000 2.000 regel 9
+  13.000 3.000 regel 9
+  15.000 4.000 regel 9
+  20.000 5.000 regel 9
+  prüfung: Tanz 4: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 133
+3 Paare, 5 Wertungsrichter, 4 Tänze
+  tanz 1,3,2
+  tanz 1,2,3
+  tanz 1,3,2
+  tanz 2,3,1
+  5.000 1.000 regel 9
+  11.000 3.000 regel 9
+  8.000 2.000 regel 9
+== skating 134
+0 Paare, 8 Wertungsrichter, 2 Tänze
+  tanz 
+  tanz 
+== skating 135
+8 Paare, 5 Wertungsrichter, 0 Tänze
+== skating 136
+7 Paare, 9 Wertungsrichter, 4 Tänze
+  tanz 1,2,3,4,5,6,7
+  tanz 1,2,3,4,5,6,7
+  tanz 1,2,3,4,5,6,7
+  tanz 1,2,3,4,5,6,7
+  4.000 1.000 regel 9
+  8.000 2.000 regel 9
+  12.000 3.000 regel 9
+  16.000 4.000 regel 9
+  20.000 5.000 regel 9
+  24.000 6.000 regel 9
+  28.000 7.000 regel 9
+== skating 137
+5 Paare, 8 Wertungsrichter, 2 Tänze
+  tanz 1,2,3,4,5
+  tanz 1,2,3,5,4
+  2.000 1.000 regel 9
+  4.000 2.000 regel 9
+  6.000 3.000 regel 9
+  9.000 4.000 regel 11
+  9.000 5.000 regel 11
+  regel 10 platz 4 3,4 -> 3,4 | 4: 1,1 / 4,4
+  regel 11 platz 4 3,4 -> 3 | 4: 10,8 / 32,30
+== skating 138
+2 Paare, 6 Wertungsrichter, 5 Tänze
+  tanz 1,2
+  tanz 1,2
+  tanz 1,2
+  tanz 1,2
+  tanz 1,2
+  5.000 1.000 regel 9
+  10.000 2.000 regel 9
+== skating 139
+7 Paare, 6 Wertungsrichter, 2 Tänze
+  tanz 5,1,7,4,2,3,6
+  tanz 3,4,6,1,7,5,2
+  8.000 5.000 regel 11
+  5.000 2.000 regel 11
+  13.000 7.000 regel 9
+  5.000 1.000 regel 11
+  9.000 6.000 regel 9
+  8.000 4.000 regel 11
+  8.000 3.000 regel 10
+  prüfung: Tanz 2, WR 4: Wertung fehlt oder ungültig
+== skating 140
+4 Paare, 2 Wertungsrichter, 2 Tänze
+  tanz 3.5,3.5,1.5,1.5
+  tanz 1,3,2,4
+  4.500 2.000 regel 9
+  6.500 4.000 regel 9
+  3.500 1.000 regel 9
+  5.500 3.000 regel 9
+== skating 141
+3 Paare, 6 Wertungsrichter, 5 Tänze
+  tanz 1,3,2
+  tanz 2,1,3
+  tanz 1,2,3
+  tanz 1,3,2
+  tanz 1,2,3
+  6.000 1.000 regel 9
+  11.000 2.000 regel 9
+  13.000 3.000 regel 9
+  prüfung: Tanz 3, WR 6: Wertung fehlt oder ungültig
+== skating 142
+2 Paare, 3 Wertungsrichter, 3 Tänze
+  tanz 1,2
+  tanz 1,2
+  tanz 1,2
+  3.000 1.000 regel 9
+  6.000 2.000 regel 9
+== skating 143
+2 Paare, 1 Wertungsrichter, 4 Tänze
+  tanz 1,2
+  tanz 1,2
+  tanz 1,2
+  tanz 1,2
+  4.000 1.000 regel 9
+  8.000 2.000 regel 9
+  prüfung: Tanz 2, WR 1: Wertung fehlt oder ungültig
+== skating 144
+6 Paare, 7 Wertungsrichter, 5 Tänze
+  tanz 1,2,3,4,5,6
+  tanz 1,2,3,4,5,6
+  tanz 1,3,2,4,5,6
+  tanz 1,2,3,4,5,6
+  tanz 1,3,2,4,5,6
+  prüfung: Tanz 1, WR 4: Platz 1 mehrfach vergeben
+  prüfung: Tanz 2, WR 3: Wertung fehlt oder ungültig
+== skating 145
+1 Paare, 6 Wertungsrichter, 3 Tänze
+  tanz 1
+  tanz 1
+  tanz 1
+  3.000 1.000 regel 9
+  prüfung: Tanz 3: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 146
+3 Paare, 7 Wertungsrichter, 4 Tänze
+  tanz 2,1,3
+  tanz 1,3,2
+  tanz 2,1,3
+  tanz 2,3,1
+  7.000 1.000 regel 9
+  8.000 2.000 regel 9
+  9.000 3.000 regel 9
+  prüfung: Tanz 2, WR 7: Wertung fehlt oder ungültig
+  prüfung: Tanz 4, WR 1: Platz 3 mehrfach vergeben
+== skating 147
+1 Paare, 1 Wertungsrichter, 5 Tänze
+  tanz 1
+  tanz 1
+  tanz 1
+  tanz 1
+  tanz 1
+  5.000 1.000 regel 9
+== skating 148
+0 Paare, 8 Wertungsrichter, 3 Tänze
+  tanz 
+  tanz 
+  tanz 
+== skating 149
+2 Paare, 6 Wertungsrichter, 4 Tänze
+  tanz 2,1
+  tanz 2,1
+  tanz 2,1
+  tanz 2,1
+  8.000 2.000 regel 9
+  4.000 1.000 regel 9
+== skating 150
+5 Paare, 3 Wertungsrichter, 2 Tänze
+  tanz 1,3,4,2,5
+  tanz 1,3,2,5,4
+  2.000 1.000 regel 9
+  6.000 3.000 regel 10
+  6.000 2.000 regel 10
+  7.000 4.000 regel 9
+  9.000 5.000 regel 9
+  regel 10 platz 2 1,2 -> 2 | 2: 0,1 / 0,2
+  prüfung: Tanz 1, WR 1: Wertung fehlt oder ungültig
+  prüfung: Tanz 1, WR 3: Platz 4 mehrfach vergeben
+== skating 151
+5 Paare, 2 Wertungsrichter, 5 Tänze
+  tanz 2,1,4,5,3
+  tanz 2.5,4.5,4.5,2.5,1
+  tanz 5,4,2,3,1
+  tanz 4.5,3,1,4.5,2
+  tanz 1.5,4,1.5,5,3
+  15.500 3.000 regel 9
+  16.500 4.000 regel 9
+  13.000 2.000 regel 9
+  20.000 5.000 regel 9
+  10.000 1.000 regel 9
+== skating 152
+1 Paare, 3 Wertungsrichter, 0 Tänze
+== skating 153
+2 Paare, 8 Wertungsrichter, 0 Tänze
+== skating 154
+5 Paare, 5 Wertungsrichter, 3 Tänze
+  tanz 1,3,2,4,5
+  tanz 1,2,3,4,5
+  tanz 1,2,4,3,5
+  3.000 1.000 regel 9
+  7.000 2.000 regel 9
+  9.000 3.000 regel 9
+  11.000 4.000 regel 9
+  15.000 5.000 regel 9
+  prüfung: Tanz 2: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 155
+5 Paare, 1 Wertungsrichter, 4 Tänze
+  tanz 1,3,2,5,4
+  tanz 1,3,2,5,4
+  tanz 2,1,3,5,4
+  tanz 1,4,2,3,5
+  5.000 1.000 regel 9
+  11.000 3.000 regel 9
+  9.000 2.000 regel 9
+  18.000 5.000 regel 9
+  17.000 4.000 regel 9
+== skating 156
+2 Paare, 3 Wertungsrichter, 5 Tänze
+  tanz 1,2
+  tanz 1,2
+  tanz 1,2
+  tanz 1,2
+  tanz 1,2
+  5.000 1.000 regel 9
+  10.000 2.000 regel 9
+  prüfung: Tanz 3: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 157
+6 Paare, 5 Wertungsrichter, 5 Tänze
+  tanz 1,2,3,4,5,6
+  tanz 1,2,3,4,5,6
+  tanz 1,2,3,4,5,6
+  tanz 1,2,3,4,5,6
+  tanz 1,2,3,4,5,6
+  5.000 1.000 regel 9
+  10.000 2.000 regel 9
+  15.000 3.000 regel 9
+  20.000 4.000 regel 9
+  25.000 5.000 regel 9
+  30.000 6.000 regel 9
+== skating 158
+1 Paare, 8 Wertungsrichter, 0 Tänze
+== skating 159
+4 Paare, 7 Wertungsrichter, 2 Tänze
+  tanz 1,2,4,3
+  tanz 1,2,4,3
+  2.000 1.000 regel 9
+  4.000 2.000 regel 9
+  8.000 4.000 regel 9
+  6.000 3.000 regel 9
+  prüfung: Tanz 1: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 160
+7 Paare, 1 Wertungsrichter, 5 Tänze
+  tanz 6,2,7,4,5,3,1
+  tanz 1,5,7,6,3,2,4
+  tanz 3,2,5,1,7,6,4
+  tanz 4,6,3,5,7,2,1
+  tanz 3,4,6,5,1,7,2
+  17.000 2.000 regel 9
+  19.000 3.000 regel 9
+  28.000 7.000 regel 9
+  21.000 5.000 regel 9
+  23.000 6.000 regel 9
+  20.000 4.000 regel 9
+  12.000 1.000 regel 9
+  prüfung: Tanz 4, WR 1: Platz 1 mehrfach vergeben
+== skating 161
+4 Paare, 4 Wertungsrichter, 1 Tänze
+  tanz 1,3,2,4
+  1.000 1.000 regel 9
+  3.000 3.000 regel 9
+  2.000 2.000 regel 9
+  4.000 4.000 regel 9
+  prüfung: Tanz 1, WR 3: Platz 4 mehrfach vergeben
+  prüfung: Tanz 1, WR 4: Wertung fehlt oder ungültig
+== skating 162
+1 Paare, 5 Wertungsrichter, 3 Tänze
+  tanz 1
+  tanz 1
+  tanz 1
+  3.000 1.000 regel 9
+== skating 163
+6 Paare, 3 Wertungsrichter, 4 Tänze
+  tanz 1,2,3,4,5,6
+  tanz 1,3,2,4,5,6
+  tanz 1,2,3,4,5,6
+  tanz 1,2,3,4,5,6
+  4.000 1.000 regel 9
+  9.000 2.000 regel 9
+  11.000 3.000 regel 9
+  16.000 4.000 regel 9
+  20.000 5.000 regel 9
+  24.000 6.000 regel 9
+== skating 164
+0 Paare, 1 Wertungsrichter, 3 Tänze
+  tanz 
+  tanz 
+  tanz 
+== skating 165
+3 Paare, 1 Wertungsrichter, 1 Tänze
+  tanz 3,1,2
+  3.000 3.000 regel 9
+  1.000 1.000 regel 9
+  2.000 2.000 regel 9
+== skating 166
+6 Paare, 6 Wertungsrichter, 2 Tänze
+  tanz 1,2,4,3,5,6
+  tanz 1,3,2,5,4,6
+  2.000 1.000 regel 9
+  5.000 2.000 regel 9
+  6.000 3.000 regel 9
+  8.000 4.000 regel 9
+  9.000 5.000 regel 9
+  12.000 6.000 regel 9
+  prüfung: Tanz 2, WR 6: Platz 1 mehrfach vergeben
+== skating 167
+4 Paare, 9 Wertungsrichter, 3 Tänze
+  tanz 1,2,3,4
+  tanz 1,2,3,4
+  tanz 2,1,3,4
+  4.000 1.000 regel 9
+  5.000 2.000 regel 9
+  9.000 3.000 regel 9
+  12.000 4.000 regel 9
+  prüfung: Tanz 1, WR 8: Platz 1 mehrfach vergeben
+== skating 168
+3 Paare, 6 Wertungsrichter, 2 Tänze
+  tanz 1,2,3
+  tanz 1,2,3
+  prüfung: Tanz 2, WR 4: Platz 3 mehrfach vergeben
+  prüfung: Tanz 2, WR 5: Platz 1 mehrfach vergeben
+== skating 169
+4 Paare, 3 Wertungsrichter, 3 Tänze
+  tanz 4,3,2,1
+  tanz 2,1,4,3
+  tanz 3,1,2,4
+  9.000 4.000 regel 9
+  5.000 1.000 regel 9
+  8.000 2.000 regel 10
+  8.000 3.000 regel 10
+  regel 10 platz 2 2,3 -> 2 | 2: 2,1 / 4,1
+  prüfung: Tanz 3: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 170
+7 Paare, 8 Wertungsrichter, 1 Tänze
+  tanz 1,2,3,4,5,6,7
+  1.000 1.000 regel 9
+  2.000 2.000 regel 9
+  3.000 3.000 regel 9
+  4.000 4.000 regel 9
+  5.000 5.000 regel 9
+  6.000 6.000 regel 9
+  7.000 7.000 regel 9
+  prüfung: Tanz 1, WR 1: Wertung fehlt oder ungültig
+  prüfung: Tanz 1, WR 7: Platz 5 mehrfach vergeben
+  prüfung: Tanz 1, WR 8: Wertung fehlt oder ungültig
+== skating 171
+1 Paare, 4 Wertungsrichter, 4 Tänze
+  tanz 1
+  tanz 1
+  tanz 1
+  tanz 1
+  4.000 1.000 regel 9
+  prüfung: Tanz 2, WR 4: Wertung fehlt oder ungültig
+  prüfung: Tanz 4, WR 4: Wertung fehlt oder ungültig
+== skating 172
+7 Paare, 2 Wertungsrichter, 1 Tänze
+  tanz 1,2,3.5,3.5,5.5,5.5,7
+  1.000 1.000 regel 9
+  2.000 2.000 regel 9
+  3.500 3.500 regel 11 geteilt
+  3.500 3.500 regel 11 geteilt
+  5.500 5.500 regel 11 geteilt
+  5.500 5.500 regel 11 geteilt
+  7.000 7.000 regel 9
+  regel 10 platz 3 2,3 -> 2,3 | 3: 0,0 / 0,0
+  regel 11 platz 3 2,3 -> 2,3 | 4: 2,2 / 7,7 | 5: 2,2 / 7,7 | 6: 2,2 / 7,7 | 7: 2,2 / 7,7
+  regel 10 platz 5 4,5 -> 4,5 | 5: 0,0 / 0,0
+  regel 11 platz 5 4,5 -> 4,5 | 6: 2,2 / 11,11 | 7: 2,2 / 11,11
+  prüfung: Tanz 1, WR 1: Platz 3 mehrfach vergeben
+  prüfung: Tanz 1, WR 2: Platz 5 mehrfach vergeben
+== skating 173
+0 Paare, 2 Wertungsrichter, 0 Tänze
+== skating 174
+5 Paare, 6 Wertungsrichter, 3 Tänze
+  tanz 4,3,5,2,1
+  tanz 4,1,3,5,2
+  tanz 1,2,5,3,4
+  9.000 3.000 regel 9
+  6.000 1.000 regel 9
+  13.000 5.000 regel 9
+  10.000 4.000 regel 9
+  7.000 2.000 regel 9
+== skating 175
+3 Paare, 7 Wertungsrichter, 5 Tänze
+  tanz 1,3,2
+  tanz 1,3,2
+  tanz 2,1,3
+  tanz 2,1,3
+  tanz 2,1,3
+  8.000 1.000 regel 9
+  9.000 2.000 regel 9
+  13.000 3.000 regel 9
+  prüfung: Tanz 1, WR 3: Wertung fehlt oder ungültig
+  prüfung: Tanz 4, WR 7: Wertung fehlt oder ungültig
+== skating 176
+0 Paare, 5 Wertungsrichter, 1 Tänze
+  tanz 
+== skating 177
+4 Paare, 1 Wertungsrichter, 0 Tänze
+== skating 178
+0 Paare, 1 Wertungsrichter, 4 Tänze
+  tanz 
+  tanz 
+  tanz 
+  tanz 
+== skating 179
+2 Paare, 1 Wertungsrichter, 5 Tänze
+  tanz 1,2
+  tanz 1,2
+  tanz 2,1
+  tanz 2,1
+  tanz 1,2
+  7.000 1.000 regel 9
+  8.000 2.000 regel 9
+  prüfung: Tanz 5: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 180
+7 Paare, 7 Wertungsrichter, 3 Tänze
+  tanz 3,1,4,5,7,2,6
+  tanz 6,5,7,2,4,1,3
+  tanz 6,3,1,4,2,5,7
+  15.000 6.000 regel 9
+  9.000 2.000 regel 9
+  12.000 4.000 regel 9
+  11.000 3.000 regel 9
+  13.000 5.000 regel 9
+  8.000 1.000 regel 9
+  16.000 7.000 regel 9
+== skating 181
+8 Paare, 8 Wertungsrichter, 2 Tänze
+  tanz 1,2,3,4,5,6,7,8
+  tanz 2,1,3,4,5,6,8,7
+  prüfung: Tanz 1: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 182
+4 Paare, 6 Wertungsrichter, 5 Tänze
+  tanz 1,2,3,4
+  tanz 1,2,3,4
+  tanz 1,2,3,4
+  tanz 1,2,3,4
+  tanz 1,2,3,4
+  5.000 1.000 regel 9
+  10.000 2.000 regel 9
+  15.000 3.000 regel 9
+  20.000 4.000 regel 9
+  prüfung: Tanz 1, WR 3: Wertung fehlt oder ungültig
+== skating 183
+5 Paare, 1 Wertungsrichter, 3 Tänze
+  tanz 5,1,3,2,4
+  tanz 5,1,4,3,2
+  tanz 1,2,4,5,3
+  11.000 5.000 regel 10
+  4.000 1.000 regel 9
+  11.000 4.000 regel 10
+  10.000 3.000 regel 9
+  9.000 2.000 regel 9
+  prüfung: Tanz 3, WR 1: Platz 4 mehrfach vergeben
+== skating 184
+7 Paare, 7 Wertungsrichter, 3 Tänze
+  tanz 1,2,3,4,5,6.5,6.5
+  tanz 1,2,4,3,5,6,7
+  tanz 1,2,3,4,5,6,7
+  3.000 1.000 regel 9
+  6.000 2.000 regel 9
+  10.000 3.000 regel 9
+  11.000 4.000 regel 9
+  15.000 5.000 regel 9
+  18.500 6.000 regel 9
+  20.500 7.000 regel 9
+== skating 185
+1 Paare, 8 Wertungsrichter, 4 Tänze
+  tanz 1
+  tanz 1
+  tanz 1
+  tanz 1
+  prüfung: Tanz 4, WR 1: Wertung fehlt oder ungültig
+== skating 186
+8 Paare, 7 Wertungsrichter, 3 Tänze
+  tanz 1,2,3,4,5,6,7,8
+  tanz 1,2,3,4,5,6,7,8
+  tanz 1,2,3,4,5,6,7,8
+  3.000 1.000 regel 9
+  6.000 2.000 regel 9
+  9.000 3.000 regel 9
+  12.000 4.000 regel 9
+  15.000 5.000 regel 9
+  18.000 6.000 regel 9
+  21.000 7.000 regel 9
+  24.000 8.000 regel 9
+  prüfung: Tanz 1: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 187
+1 Paare, 8 Wertungsrichter, 2 Tänze
+  tanz 1
+  tanz 1
+  2.000 1.000 regel 9
+  prüfung: Tanz 2: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 188
+8 Paare, 9 Wertungsrichter, 4 Tänze
+  tanz 2,7,6,1,4,5,8,3
+  tanz 8,3,4,7,6,2,1,5
+  tanz 7,6,1,3,8,4,2,5
+  tanz 3,6,7,8,5,1,2,4
+  20.000 6.000 regel 9
+  22.000 7.000 regel 9
+  18.000 4.000 regel 9
+  19.000 5.000 regel 9
+  23.000 8.000 regel 9
+  12.000 1.000 regel 9
+  13.000 2.000 regel 9
+  17.000 3.000 regel 9
+  prüfung: Tanz 3, WR 8: Platz 2 mehrfach vergeben
+== skating 189
+0 Paare, 7 Wertungsrichter, 4 Tänze
+  tanz 
+  tanz 
+  tanz 
+  tanz 
+== skating 190
+0 Paare, 7 Wertungsrichter, 0 Tänze
+== skating 191
+3 Paare, 4 Wertungsrichter, 5 Tänze
+  tanz 1,2,3
+  tanz 2,1,3
+  tanz 2,1,3
+  tanz 2,1,3
+  tanz 3,2,1
+  10.000 2.000 regel 9
+  7.000 1.000 regel 9
+  13.000 3.000 regel 9
+  prüfung: Tanz 5: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 192
+5 Paare, 4 Wertungsrichter, 1 Tänze
+  tanz 1,2,3,4,5
+  1.000 1.000 regel 9
+  2.000 2.000 regel 9
+  3.000 3.000 regel 9
+  4.000 4.000 regel 9
+  5.000 5.000 regel 9
+== skating 193
+1 Paare, 6 Wertungsrichter, 0 Tänze
+== skating 194
+8 Paare, 8 Wertungsrichter, 4 Tänze
+  tanz 8,2,1,6,4,5,7,3
+  tanz 3,8,1,5,2,7,4,6
+  tanz 1,3,8,4,7,6,5,2
+  tanz 1,4,2,7,3,6,8,5
+  13.000 2.000 regel 9
+  17.000 5.000 regel 9
+  12.000 1.000 regel 9
+  22.000 6.000 regel 9
+  16.000 3.000 regel 11
+  24.000 7.000 regel 10
+  24.000 8.000 regel 10
+  16.000 4.000 regel 11
+  regel 10 platz 3 4,7 -> 4,7 | 3: 2,2 / 5,5
+  regel 11 platz 3 4,7 -> 4 | 4: 20,15 / 58,36
+  regel 10 platz 7 5,6 -> 5 | 7: 4,3 / 24,16
+  prüfung: Tanz 2: unvollständig (Zahl der Paare oder Wertungen passt nicht zum ersten Tanz)
+== skating 195
+2 Paare, 3 Wertungsrichter, 4 Tänze
+  tanz 1,2
+  tanz 1,2
+  tanz 1,2
+  tanz 1,2
+  4.000 1.000 regel 9
+  8.000 2.000 regel 9
+  prüfung: Tanz 3, WR 3: Wertung fehlt oder ungültig
+== skating 196
+0 Paare, 4 Wertungsrichter, 2 Tänze
+  tanz 
+  tanz 
+== skating 197
+4 Paare, 3 Wertungsrichter, 0 Tänze
+== skating 198
+0 Paare, 1 Wertungsrichter, 0 Tänze
+== skating 199
+6 Paare, 1 Wertungsrichter, 2 Tänze
+  tanz 2,6,5,3,1,4
+  tanz 6,1,4,3,5,2
+  8.000 5.000 regel 9
+  7.000 4.000 regel 9
+  9.000 6.000 regel 9
+  6.000 3.000 regel 10
+  6.000 1.000 regel 10
+  6.000 2.000 regel 10
+  regel 10 platz 1 3,4,5 -> 4 | 1: 0,1,0 / 0,1,0
+  regel 10 platz 2 3,5 -> 5 | 2: 0,1 / 0,2

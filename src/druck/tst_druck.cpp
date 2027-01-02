@@ -2600,6 +2600,40 @@ private slots:
         speicherePdf(erzeuge(w, {Liste::AjsEinzelwertungen, 0, fi}), ziel.filePath(QStringLiteral("alle-listen/ajs-endrunde-einzelwertungen.pdf")));
     }
 
+    // Gleichstand, den auch Regel 11 nicht trennt: 102 und 103 haben die Tanzplätze 3, 3, 4, 4 und alle
+    // fünf Wertungen gleich. Der Rechenweg endet bei Regel 10 mit Platz 3, bei Regel 11 mit der Mehrheit von 20 Wertungen.
+    void rechenwegBeiGleichstand()
+    {
+        Veranstaltung w = mitRunden();
+        geteilterDritterPlatz(w);
+        const Dokument d = erzeuge(w, {Liste::WertungstabelleSkating, 0});
+        QVERIFY2(d.fehler.isEmpty(), qPrintable(d.fehler));
+        QCOMPARE(d.abschnitte.size(), 3);
+        const auto zelle = [](const Abschnitt &a, const QString &nr) {
+            for (const Zeile &z : a.zeilen)
+                if (z.zellen[0] == nr)
+                    return z.zellen;
+            return QStringList();
+        };
+        for (const char *nr : {"102", "103"}) {
+            QCOMPARE(zelle(d.abschnitte[1], QLatin1String(nr)), QStringList({nr, "", "", "2 (6)", "", "", "", ""}));
+            QCOMPARE(zelle(d.abschnitte[2], QLatin1String(nr)), QStringList({nr, "", "", "10 (30)", "20 (70)", "", "", "3,5"}));
+        }
+        QCOMPARE(zelle(d.abschnitte[2], QStringLiteral("101")), QStringList({"101", "", "", "", "", "", "", ""}));
+        QVERIFY(d.abschnitte[2].hinweise.join(u' ').contains(QStringLiteral("auch Regel 11 trennt die Paare nicht")));
+    }
+
+    // Abgemeldete stehen in der gesamten Startliste mit Vermerk an ihrem Turnier.
+    void gesamteStartlisteNenntAbmeldung()
+    {
+        Veranstaltung w = mitRunden();
+        const auto text = [&] { return texte(erzeuge(w, {Liste::GesamteStartliste})).join(u'\n'); };
+        const auto vorher = text().count(QStringLiteral("1 abgem."));
+        QVERIFY(w.turniere[0].meldungen[0].status != Meldestatus::Abgemeldet);
+        w.turniere[0].meldungen[0].status = Meldestatus::Abgemeldet;
+        QCOMPARE(text().count(QStringLiteral("1 abgem.")), vorher + 1);
+    }
+
     void individuelleWertungen()
     {
         const Veranstaltung w = mitRunden();

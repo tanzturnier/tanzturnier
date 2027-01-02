@@ -112,29 +112,35 @@ private:
         return QFontMetricsF(f, &geraet).horizontalAdvance(s);
     }
 
+    // Teilt ein Wort, das allein nicht in die Zeile passt; liefert den Rest.
+    QString teileWort(const QFont &f, QString wort, double platz, QStringList &zeilen) const
+    {
+        while (wort.size() > 1 && textBreite(f, wort) > platz) {
+            qsizetype n = wort.size() - 1;
+            while (n > 1 && textBreite(f, wort.left(n)) > platz)
+                --n;
+            if (n > 1 && wort[n - 1].isHighSurrogate())
+                --n;
+            zeilen << wort.left(n);
+            wort.remove(0, n);
+        }
+        return wort;
+    }
+
     // Bricht an Zeilenwechseln und Leerzeichen um, ein Wort nur, wenn es allein nicht in die Zeile passt.
     QStringList umbrechen(const QFont &f, const QString &s, double platz) const
     {
         QStringList zeilen;
         for (const QString &absatz : s.split(u'\n')) {
             QString aktuell;
-            for (QString wort : absatz.simplified().split(u' ', Qt::SkipEmptyParts)) {
+            for (const QString &wort : absatz.simplified().split(u' ', Qt::SkipEmptyParts)) {
                 if (const QString probe = aktuell + u' ' + wort; !aktuell.isEmpty() && textBreite(f, probe) <= platz) {
                     aktuell = probe;
                     continue;
                 }
                 if (!aktuell.isEmpty())
                     zeilen << aktuell;
-                while (wort.size() > 1 && textBreite(f, wort) > platz) {
-                    qsizetype n = wort.size() - 1;
-                    while (n > 1 && textBreite(f, wort.left(n)) > platz)
-                        --n;
-                    if (n > 1 && wort[n - 1].isHighSurrogate())
-                        --n;
-                    zeilen << wort.left(n);
-                    wort.remove(0, n);
-                }
-                aktuell = wort;
+                aktuell = teileWort(f, wort, platz, zeilen);
             }
             if (!aktuell.isEmpty())
                 zeilen << aktuell;
@@ -371,6 +377,21 @@ private:
         return a.hoechstBreiteMm > 0 ? std::min(breite, a.hoechstBreiteMm * mm) : breite;
     }
 
+    QList<double> mindestbreiten(const Abschnitt &a) const
+    {
+        const double pad = 2.6 * mm;
+        QList<double> minimum;
+        for (int i = 0; i < a.spalten.size(); ++i) {
+            double b = textBreite(spaltenSchrift, a.spalten[i].titel) + pad;
+            if (zahlenspalte(a.spalten[i]))
+                for (const Zeile &z : a.zeilen)
+                    if (!z.trenner && i < z.zellen.size())
+                        b = std::max(b, textBreite(fettSchrift, z.zellen[i]) + pad + 0.4 * mm);
+            minimum << b;
+        }
+        return minimum;
+    }
+
     // Zahlenspalten werden nie gekürzt: ihre Mindestbreite ist der breiteste
     // tatsächliche Inhalt (Kopf und alle Zellen, fett gemessen). Textspalten
     // (Paar, Verein) teilen sich den Rest und werden notfalls mit „…“ gekürzt.
@@ -379,16 +400,9 @@ private:
         if (const auto it = m_breiten.find(&a); it != m_breiten.end())
             return it.value();
         const int n = static_cast<int>(a.spalten.size());
-        QList<double> minimum(n), b(n);
+        const QList<double> minimum = mindestbreiten(a);
+        QList<double> b(n);
         QList<bool> fest(n, false);
-        const double pad = 2.6 * mm;
-        for (int i = 0; i < n; ++i) {
-            minimum[i] = textBreite(spaltenSchrift, a.spalten[i].titel) + pad;
-            if (zahlenspalte(a.spalten[i]))
-                for (const Zeile &z : a.zeilen)
-                    if (!z.trenner && i < z.zellen.size())
-                        minimum[i] = std::max(minimum[i], textBreite(fettSchrift, z.zellen[i]) + pad + 0.4 * mm);
-        }
         for (bool geaendert = true; geaendert;) {
             geaendert = false;
             double frei = tabBreite(a), gewicht = 0;
@@ -505,21 +519,48 @@ private:
             spaltenLinien(a, y - kopfZeilenHoehe, kopfZeilenHoehe);
     }
 
+    // Zwischenzeile über die ganze Breite.
+    void trennzeile(const Abschnitt &a, const Zeile &z, double h)
+    {
+        if (painter)
+            painter->fillRect(QRectF(0, y, tabBreite(a), h), QColor(235, 235, 235));
+        gitterLinien(a, h);
+        if (painter && a.gitter) {
+            // Zwischenzeile über die ganze Breite: senkrechte Linien überdecken
+            painter->fillRect(QRectF(0.2 * mm, y + 0.2 * mm, tabBreite(a) - 0.4 * mm, h - 0.4 * mm),
+                              QColor(235, 235, 235));
+        }
+        text(fettSchrift, QRectF(1.2 * mm, y, tabBreite(a) - 2.4 * mm, h), Qt::AlignLeft,
+             z.zellen.value(0));
+        y += h;
+    }
+
+    // Zelle in Spalte `i` ab `x`, Breite `b`, Zeilenhöhe `h`.
+    void zelle(const Abschnitt &a, const Zeile &z, int i, double x, double b, double h)
+    {
+        const double pad = 1.2 * mm;
+        const QStringList l = zellZeilen(a, z, i);
+        const double lh = umbruchHoehe(), erste = zeilenHoehe * a.zeilenFaktor;
+        const double oben = y + (obenbuendig ? erste - lh : h - static_cast<double>(l.size()) * lh) / 2;
+        zahlenZelle = zahlenspalte(a.spalten[i]);
+        const Zellstil stil = z.stile.value(i);
+        if (painter && stil.ton > 0)
+            painter->fillRect(QRectF(x, y, b, h), stil.ton == 1 ? QColor(214, 214, 214) : stil.ton == 2 ? QColor(160, 160, 160) : Qt::black);
+        QFont f = z.hervorheben || stil.fett ? fettSchrift : zellSchrift;
+        f.setStrikeOut(stil.durchgestrichen);
+        for (int k = 0; k < l.size(); ++k)
+            text(f,
+                 l.size() == 1 ? QRectF(x + pad, y, b - 2 * pad, obenbuendig ? erste : h)
+                               : QRectF(x + pad, oben + k * lh, b - 2 * pad, lh),
+                 ausrichtung(a.spalten[i]), l[k], stil.ton >= 3 ? Qt::white : Qt::black);
+        zahlenZelle = false;
+    }
+
     void zeile(const Abschnitt &a, const Zeile &z, int nr)
     {
         const double h = zeilenH(a, z);
         if (z.trenner) {
-            if (painter)
-                painter->fillRect(QRectF(0, y, tabBreite(a), h), QColor(235, 235, 235));
-            gitterLinien(a, h);
-            if (painter && a.gitter) {
-                // Zwischenzeile über die ganze Breite: senkrechte Linien überdecken
-                painter->fillRect(QRectF(0.2 * mm, y + 0.2 * mm, tabBreite(a) - 0.4 * mm, h - 0.4 * mm),
-                                  QColor(235, 235, 235));
-            }
-            text(fettSchrift, QRectF(1.2 * mm, y, tabBreite(a) - 2.4 * mm, h), Qt::AlignLeft,
-                 z.zellen.value(0));
-            y += h;
+            trennzeile(a, z, h);
             return;
         }
         const auto b = spaltenBreiten(a);
@@ -531,23 +572,8 @@ private:
         if (z.linieDavor)
             strich({0, y}, {tabBreite(a), y}, 0.25, QColor(120, 120, 120));
         double x = 0;
-        const double pad = 1.2 * mm;
         for (int i = 0; i < a.spalten.size(); ++i) {
-            const QStringList l = zellZeilen(a, z, i);
-            const double lh = umbruchHoehe(), erste = zeilenHoehe * a.zeilenFaktor;
-            const double oben = y + (obenbuendig ? erste - lh : h - static_cast<double>(l.size()) * lh) / 2;
-            zahlenZelle = zahlenspalte(a.spalten[i]);
-            const Zellstil stil = z.stile.value(i);
-            if (painter && stil.ton > 0)
-                painter->fillRect(QRectF(x, y, b[i], h), stil.ton == 1 ? QColor(214, 214, 214) : stil.ton == 2 ? QColor(160, 160, 160) : Qt::black);
-            QFont f = z.hervorheben || stil.fett ? fettSchrift : zellSchrift;
-            f.setStrikeOut(stil.durchgestrichen);
-            for (int k = 0; k < l.size(); ++k)
-                text(f,
-                     l.size() == 1 ? QRectF(x + pad, y, b[i] - 2 * pad, obenbuendig ? erste : h)
-                                   : QRectF(x + pad, oben + k * lh, b[i] - 2 * pad, lh),
-                     ausrichtung(a.spalten[i]), l[k], stil.ton >= 3 ? Qt::white : Qt::black);
-            zahlenZelle = false;
+            zelle(a, z, i, x, b[i], h);
             x += b[i];
         }
         y += h;
@@ -583,11 +609,10 @@ private:
         return h;
     }
 
-    void setzeAbschnitt(const Abschnitt &a)
+    // Neue Seite, wenn der Abschnitt sie verlangt oder hier nicht sinnvoll beginnen kann.
+    void beginneAbschnitt(const Abschnitt &a, double kopfH)
     {
         const double h = abschnittHoehe(a);
-        const QStringList kopfzeilen = kopfText(a);
-        const double kopfH = kopfzeilen.size() * textHoehe;
         // Text über mehr als eine Seite beginnt hier und läuft weiter.
         const double kopfMitZeile = ueberH(a) + (ueberH(a) + kopfH > platzProSeite() ? 3 * textHoehe : kopfH)
                                     + (a.spalten.isEmpty() ? 0 : tabellenKopfH(a) + (a.zeilen.isEmpty() ? zeilenHoehe : mindestH(a, a.zeilen.first())));
@@ -595,8 +620,10 @@ private:
             && (a.neueSeite || (a.zusammenhalten && y + h > unten() && h <= platzProSeite())
                 || y + kopfMitZeile > unten()))
             neueSeite();
+    }
 
-        ueberschrift(a, false);
+    void setzeKopfzeilen(const Abschnitt &a, const QStringList &kopfzeilen)
+    {
         for (const QString &k : kopfzeilen) {
             if (y + textHoehe > unten()) {
                 neueSeite();
@@ -607,28 +634,34 @@ private:
         }
         if (!a.kopfzeilen.isEmpty())
             y += 1 * mm;
-        if (a.ablaufplan)
-            setzeAblaufplan(a);
-        if (!a.spalten.isEmpty()) {
-            tabellenKopf(a);
-            int nr = 0;
-            for (const Zeile &z : a.zeilen) {
-                if (y + mindestH(a, z) > unten()) {
-                    neueSeite();
-                    ueberschrift(a, true);
-                    tabellenKopf(a);
-                }
-                if (zuHoch(a, z))
-                    geteilteZeile(a, z, nr);
-                else
-                    zeile(a, z, nr);
-                nr = z.trenner ? 0 : nr + 1; // Streifen beginnen nach jeder Zwischenzeile neu
+    }
+
+    void setzeTabelle(const Abschnitt &a)
+    {
+        if (a.spalten.isEmpty())
+            return;
+        tabellenKopf(a);
+        int nr = 0;
+        for (const Zeile &z : a.zeilen) {
+            if (y + mindestH(a, z) > unten()) {
+                neueSeite();
+                ueberschrift(a, true);
+                tabellenKopf(a);
             }
-            if (painter && (a.gitter || a.spaltenlinien)) {
-                painter->setPen(QPen(Qt::black, 0.25 * mm));
-                painter->drawLine(QPointF(0, y), QPointF(tabBreite(a), y));
-            }
+            if (zuHoch(a, z))
+                geteilteZeile(a, z, nr);
+            else
+                zeile(a, z, nr);
+            nr = z.trenner ? 0 : nr + 1; // Streifen beginnen nach jeder Zwischenzeile neu
         }
+        if (painter && (a.gitter || a.spaltenlinien)) {
+            painter->setPen(QPen(Qt::black, 0.25 * mm));
+            painter->drawLine(QPointF(0, y), QPointF(tabBreite(a), y));
+        }
+    }
+
+    void setzeHinweise(const Abschnitt &a)
+    {
         if (!a.hinweise.isEmpty())
             y += 1.5 * mm;
         for (const QString &hw : a.hinweise)
@@ -638,31 +671,49 @@ private:
                 text(hinweisSchrift, QRectF(0, y, breite, hinweisHoehe), Qt::AlignLeft, s);
                 y += hinweisHoehe;
             }
-        if (!a.unterschriften.isEmpty()) {
-            if (y + unterschriftHoehe > unten())
-                neueSeite();
-            const int n = static_cast<int>(a.unterschriften.size());
-            const double abstand = 10 * mm;
-            const double w = std::min(75 * mm, (breite - (n - 1) * abstand) / n);
-            const double linieY = y + unterschriftHoehe - hinweisHoehe - 1 * mm;
-            for (int i = 0; i < n; ++i) {
-                const double x0 = i * (w + abstand);
-                linie(linieY, 0.2, x0, x0 + w);
-                text(fussSchrift, QRectF(x0, linieY + 0.5 * mm, w, hinweisHoehe), Qt::AlignLeft,
-                     a.unterschriften[i]);
-            }
-            if (painter && !a.unterschriftStriche.empty()) {
-                const double mass = std::min(w / 1000, (linieY - y) / 300);
-                painter->setPen(QPen(Qt::black, 0.3 * mm, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-                for (const std::vector<int> &strich : a.unterschriftStriche) {
-                    QPolygonF zug;
-                    for (size_t k = 0; k + 1 < strich.size(); k += 2)
-                        zug << QPointF(strich[k] * mass, y + strich[k + 1] * mass);
-                    painter->drawPolyline(zug);
-                }
-            }
-            y += unterschriftHoehe;
+    }
+
+    // Unterschriftslinien nebeneinander; eine am Gerät geleistete Unterschrift steht über der ersten.
+    void setzeUnterschriftsfelder(const Abschnitt &a)
+    {
+        if (a.unterschriften.isEmpty())
+            return;
+        if (y + unterschriftHoehe > unten())
+            neueSeite();
+        const int n = static_cast<int>(a.unterschriften.size());
+        const double abstand = 10 * mm;
+        const double w = std::min(75 * mm, (breite - (n - 1) * abstand) / n);
+        const double linieY = y + unterschriftHoehe - hinweisHoehe - 1 * mm;
+        for (int i = 0; i < n; ++i) {
+            const double x0 = i * (w + abstand);
+            linie(linieY, 0.2, x0, x0 + w);
+            text(fussSchrift, QRectF(x0, linieY + 0.5 * mm, w, hinweisHoehe), Qt::AlignLeft,
+                 a.unterschriften[i]);
         }
+        if (painter && !a.unterschriftStriche.empty()) {
+            const double mass = std::min(w / 1000, (linieY - y) / 300);
+            painter->setPen(QPen(Qt::black, 0.3 * mm, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            for (const std::vector<int> &strich : a.unterschriftStriche) {
+                QPolygonF zug;
+                for (size_t k = 0; k + 1 < strich.size(); k += 2)
+                    zug << QPointF(strich[k] * mass, y + strich[k + 1] * mass);
+                painter->drawPolyline(zug);
+            }
+        }
+        y += unterschriftHoehe;
+    }
+
+    void setzeAbschnitt(const Abschnitt &a)
+    {
+        const QStringList kopfzeilen = kopfText(a);
+        beginneAbschnitt(a, kopfzeilen.size() * textHoehe);
+        ueberschrift(a, false);
+        setzeKopfzeilen(a, kopfzeilen);
+        if (a.ablaufplan)
+            setzeAblaufplan(a);
+        setzeTabelle(a);
+        setzeHinweise(a);
+        setzeUnterschriftsfelder(a);
         y += 5 * mm;
         if (a.schnittlinie && y < unten()) {
             if (painter) {
@@ -731,17 +782,19 @@ private:
         painter->drawLine(a, b);
     }
 
-    // Zettel für Formationen in der Form des DTV-Formulars „Formationen Standard/Latein
-    // RJS“ (Stand 1.1.2026), ohne Logo. Was das Formular nicht kennt (Kreuzvorgabe,
-    // Folgeseite, Kennzeile), steht klein über dem Rahmen.
-    void zeichneRjsZettel(const WrZettel &z, double y0)
+    // Text in einem Feld, notfalls kleiner gesetzt statt gekürzt.
+    void eingepasst(QFont f, double kleinste, const QRectF &r, const QString &s)
+    {
+        while (f.pointSizeF() > kleinste && textBreite(f, s) > r.width())
+            f.setPointSizeF(f.pointSizeF() - 0.5);
+        text(f, r, Qt::AlignLeft, s);
+    }
+
+    // Über dem Rahmen: rechts die Kennzeile, links Vorgabe, Folgeseite, Hinweis und wer fehlt.
+    void rjsKennzeile(const WrZettel &z, double y0)
     {
         using namespace druckintern::zettelmass;
-        ++zettel;
-        const QFont klein = schrift(7.5), bez = schrift(9), titel = schrift(11.5), nummer = schrift(12, true),
-                    wert = schrift(9.5, true);
-        const double dick = 0.7, mittel = 0.5;
-
+        const QFont klein = schrift(7.5), oberhalb = schrift(8.5, true);
         QStringList oben;
         if (!z.vorgabe.isEmpty())
             oben << z.vorgabe;
@@ -751,24 +804,24 @@ private:
             oben << z.hinweis;
         const double kennB = textBreite(klein, z.kennzeile) + 2 * mm;
         text(klein, QRectF(breite - kennB, y0, kennB, kenn * mm), Qt::AlignRight, z.kennzeile);
-        const QFont oberhalb = schrift(8.5, true);
         if (!z.ohne.isEmpty() && textBreite(oberhalb, (oben + QStringList{z.ohne}).join(QStringLiteral("  ·  "))) <= breite - kennB - 3 * mm) {
             oben << z.ohne;
             ++ohneNummern;
         }
         text(oberhalb, QRectF(0, y0, breite - kennB - 3 * mm, kenn * mm), Qt::AlignLeft, oben.join(QStringLiteral("  ·  ")));
+    }
 
-        // Kopf: zwei Zeilen rechts vom Platz des Logos, dort das Turnierkürzel
-        const double yk = y0 + kenn * mm, kz = rjsKopfzeile * mm, xl = 16 * mm;
+    // Kopf: zwei Zeilen rechts vom Platz des Logos, dort das Turnierkürzel
+    void rjsKopf(const WrZettel &z, double yk, double kz)
+    {
+        const QFont bez = schrift(9), wert = schrift(9.5, true);
+        const double xl = 16 * mm;
         wasserzeichenText(QRectF(0, yk, xl, 2 * kz));
-        strich({xl, yk + kz}, {breite, yk + kz}, mittel);
+        strich({xl, yk + kz}, {breite, yk + kz}, 0.5);
         auto feld = [&](double x, double bis, int zeile, const QString &name, const QString &inhalt) {
             const double b = textBreite(bez, name) + 1.5 * mm, platz = bis - x - b - 1 * mm;
             text(bez, QRectF(x, yk + zeile * kz, b, kz), Qt::AlignLeft, name);
-            QFont f = wert; // notfalls kleiner setzen statt kürzen
-            while (f.pointSizeF() > 6 && textBreite(f, inhalt) > platz)
-                f.setPointSizeF(f.pointSizeF() - 0.5);
-            text(f, QRectF(x + b, yk + zeile * kz, platz, kz), Qt::AlignLeft, inhalt);
+            eingepasst(wert, 6, QRectF(x + b, yk + zeile * kz, platz, kz), inhalt);
         };
         const double x0 = 16.8 * mm, xName = 48.2 * mm, xDatum = 81 * mm, xBereich = 124.8 * mm, xArt = 157.4 * mm;
         feld(x0, xName, 0, dok.sprache == DruckSprache::Englisch ? QStringLiteral("Adjudicator") : QStringLiteral("Wertungsrichter"), z.kuerzel);
@@ -779,25 +832,47 @@ private:
         feld(xDatum, xBereich, 1, tx(dok.sprache, "Datum"), z.datum);
         feld(xBereich, xArt, 1, tx(dok.sprache, "Liga"), z.liga);
         feld(xArt, breite, 1, tx(dok.sprache, "Runde"), z.runde);
+    }
+
+    // Titel der Rasterzeile `i`: Startnummer, Gebiete, Summe, Kreuz / Platz. `tb`: Breite der Titelspalte.
+    void rjsZeilentitel(const WrZettel &z, int i, double yz, double zh, double tb)
+    {
+        const QFont titel = schrift(11.5);
+        const int anzahl = static_cast<int>(z.gebiete.size());
+        if (i > 0 && i <= anzahl) {
+            const auto &[kurz, name] = z.gebiete[i - 1];
+            text(titel, QRectF(1 * mm, yz, 7.5 * mm, zh), Qt::AlignLeft, kurz);
+            painter->setFont(schrift(8.5));
+            painter->setPen(Qt::black);
+            painter->drawText(QRectF(8.8 * mm, yz, tb - 9 * mm, zh), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap, name);
+            return;
+        }
+        text(titel, QRectF(1 * mm, yz, tb - 2 * mm, zh), Qt::AlignLeft,
+             i == 0            ? tx(dok.sprache, "Startnummer")
+             : i == anzahl + 2 ? tx(dok.sprache, "Kreuz / Platz")
+                               : tx(dok.sprache, "Summe"));
+    }
+
+    // Zettel für Formationen in der Form des DTV-Formulars „Formationen Standard/Latein
+    // RJS“ (Stand 1.1.2026), ohne Logo. Was das Formular nicht kennt (Kreuzvorgabe,
+    // Folgeseite, Kennzeile), steht klein über dem Rahmen.
+    void zeichneRjsZettel(const WrZettel &z, double y0)
+    {
+        using namespace druckintern::zettelmass;
+        ++zettel;
+        const double dick = 0.7, mittel = 0.5;
+        rjsKennzeile(z, y0);
+        const double yk = y0 + kenn * mm, kz = rjsKopfzeile * mm;
+        rjsKopf(z, yk, kz);
 
         // Raster: Startnummer, Gebiete, Summe, Kreuz / Platz
+        const QFont nummer = schrift(12, true);
         const double yr = yk + 2 * kz, zh = rjsZeile * mm, tb = rjsTitelspalte * mm, fb = (breite - tb) / rjsFelder;
-        const int anzahl = static_cast<int>(z.gebiete.size()), zeilen = anzahl + 3;
+        const int zeilen = static_cast<int>(z.gebiete.size()) + 3;
         for (int i = 0; i < zeilen; ++i) {
             const double yz = yr + i * zh;
             strich({0, yz}, {breite, yz}, i == 0 ? dick : mittel);
-            if (i > 0 && i <= anzahl) {
-                const auto &[kurz, name] = z.gebiete[i - 1];
-                text(titel, QRectF(1 * mm, yz, 7.5 * mm, zh), Qt::AlignLeft, kurz);
-                painter->setFont(schrift(8.5));
-                painter->setPen(Qt::black);
-                painter->drawText(QRectF(8.8 * mm, yz, tb - 9 * mm, zh), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap, name);
-            } else {
-                text(titel, QRectF(1 * mm, yz, tb - 2 * mm, zh), Qt::AlignLeft,
-                     i == 0            ? tx(dok.sprache, "Startnummer")
-                     : i == zeilen - 1 ? tx(dok.sprache, "Kreuz / Platz")
-                                       : tx(dok.sprache, "Summe"));
-            }
+            rjsZeilentitel(z, i, yz, zh, tb);
             const QStringList werte = i == 0 ? z.nummern : i == zeilen - 1 ? z.eintraege.value(0) : QStringList();
             zahlenZelle = true;
             for (int s = 0; s < rjsFelder && s < werte.size(); ++s)
@@ -811,29 +886,20 @@ private:
 
         // Fuß: Unterschrift und Standort
         const double yu = yf + fh - 2.8 * mm;
-        text(bez, QRectF(0, yu - 5 * mm, tb - 1.8 * mm, 5 * mm), Qt::AlignRight, tx(dok.sprache, "Unterschrift"));
+        text(schrift(9), QRectF(0, yu - 5 * mm, tb - 1.8 * mm, 5 * mm), Qt::AlignRight, tx(dok.sprache, "Unterschrift"));
         strich({tb, yu}, {tb + 10 * fb, yu}, mittel);
         text(schrift(12, true), QRectF(tb + 10 * fb, yf, 4 * fb - 4.5 * mm, fh), Qt::AlignRight, z.standort);
         rahmen(QRectF(0, yk, breite, yf + fh - yk), dick);
     }
 
-    void zeichneZettel(const WrZettel &z, double y0)
-    {
-        if (!painter)
-            return;
-        if (!z.gebiete.isEmpty()) {
-            zeichneRjsZettel(z, y0);
-            return;
-        }
-        using namespace druckintern::zettelmass;
-        ++zettel;
-        const QFont klein = schrift(7.5);
-        const QFont feld = schrift(10);
-        const QFont feldFett = schrift(10, true);
-        const QFont nummer = schrift(10.5);
-        const double dick = 0.45, mittel = 0.3, duenn = 0.15, gruppenlinie = 0.9;
+    // Strichstärken der Zettel in mm
+    static constexpr double zettelDick = 0.45, zettelMittel = 0.3, zettelDuenn = 0.15, zettelGruppe = 0.9;
 
-        // Kennzeile rechts über dem Rahmen, Hinweis links
+    // Kennzeile rechts über dem Rahmen, Hinweis links
+    void zettelKennzeile(const WrZettel &z, double y0)
+    {
+        using namespace druckintern::zettelmass;
+        const QFont klein = schrift(7.5);
         const double kennB = textBreite(klein, z.kennzeile) + 2 * mm;
         text(klein, QRectF(breite - kennB, y0, kennB, kenn * mm), Qt::AlignRight, z.kennzeile);
         if (!z.hinweis.isEmpty()) {
@@ -844,22 +910,19 @@ private:
             text(fett, QRectF(0, y0, breite - kennB - 3 * mm, kenn * mm), Qt::AlignLeft, z.ohne); // sonst weglassen: gekürzt wäre es falsch
             ++ohneNummern;
         }
-        const double y0k = y0 + kenn * mm;
+    }
 
-        // Kopfkasten: Turnier am / in | Klasse | Runde / Seite, dahinter das Kürzel
-        const double kh = kopfkasten * mm;
+    // Kopfkasten: Turnier am / in | Klasse | Runde / Seite, dahinter das Kürzel
+    void zettelKopf(const WrZettel &z, double y0k, double kh)
+    {
+        const QFont feld = schrift(10);
         const double x1 = breite * 0.30, x2 = breite * 0.67;
         wasserzeichenText(QRectF(x1, y0k, x2 - x1, kh).adjusted(-6 * mm, 0.3 * mm, 6 * mm, -0.3 * mm));
         const double zh = (kh - 2 * mm) / 2;
         auto feldZeile = [&](double x, double b, double y, const QString &bez, const QString &wert, double bezB) {
             text(feld, QRectF(x + 2 * mm, y, bezB, zh), Qt::AlignLeft, bez);
             text(feld, QRectF(x + 2 * mm + bezB, y, 3 * mm, zh), Qt::AlignLeft, QStringLiteral(":"));
-            // Wert notfalls kleiner setzen statt kürzen
-            QFont f = feld;
-            const double platz = b - bezB - 6 * mm;
-            while (f.pointSizeF() > 7 && textBreite(f, wert) > platz)
-                f.setPointSizeF(f.pointSizeF() - 0.5);
-            text(f, QRectF(x + 4.5 * mm + bezB, y, platz, zh), Qt::AlignLeft, wert);
+            eingepasst(feld, 7, QRectF(x + 4.5 * mm + bezB, y, b - bezB - 6 * mm, zh), wert);
         };
         const QString bAm = tx(dok.sprache, "Turnier am"), bIn = tx(dok.sprache, "in"),
                       bKl = tx(dok.sprache, "Klasse"), bRu = tx(dok.sprache, "Runde"), bSe = tx(dok.sprache, "Seite");
@@ -872,69 +935,84 @@ private:
         zahlenZelle = true;
         feldZeile(x2, breite - x2, y0k + 1 * mm + zh, bSe, QString::number(z.seite), b3);
         zahlenZelle = false;
-        rahmen(QRectF(0, y0k, breite, kh), dick);
+        rahmen(QRectF(0, y0k, breite, kh), zettelDick);
+    }
 
-        // Blöcke: Kopfzelle (bei mehreren Tänzen diagonal „Tanz / Nr.“), Felder, je Tanz eine Zeile
-        const int anzahlTaenze = static_cast<int>(z.taenze.size());
-        const bool mehrere = anzahlTaenze > 1 || z.summenzeile;
-        double tanzB = 52 * mm;
-        const double fb = (breite - tanzB) / zettelFelder;
-        const double rk = rasterKopf * mm, tz = tanzZeile * mm;
-        double yr = y0k + kh;
-        const int nb = bloecke(z);
-        for (int b = 0; b < nb; ++b) {
-            if (b > 0)
-                yr += blockAbstand * mm;
-            const int von = b * zettelFelder;
-            const int zeilen = anzahlTaenze + (z.summenzeile ? 1 : 0);
-            const double blockH = rk + zeilen * tz;
-            if (mehrere) {
-                strich({0, yr}, {tanzB, yr + rk}, mittel);
-                text(feld, QRectF(tanzB / 2, yr, tanzB / 2 - 8 * mm, rk * 0.8), Qt::AlignRight, tx(dok.sprache, "Nr."));
-                text(feld, QRectF(2 * mm, yr + rk * 0.2, tanzB / 2, rk * 0.8), Qt::AlignLeft, tx(dok.sprache, "Tanz"));
-            } else {
-                text(feld, QRectF(2 * mm, yr, tanzB - 4 * mm, rk), Qt::AlignLeft, tx(dok.sprache, "Nr."));
-            }
-            for (int i = 0; i < zettelFelder; ++i) {
-                const double x = tanzB + i * fb;
-                strich({x, yr}, {x, yr + blockH}, i == 0 ? dick : duenn);
-                if (von + i < z.nummern.size()) {
-                    zahlenZelle = true;
-                    text(nummer, QRectF(x + 0.3 * mm, yr, fb - 0.6 * mm, rk), Qt::AlignHCenter, z.nummern[von + i]);
-                    zahlenZelle = false;
-                }
-            }
-            strich({0, yr + rk}, {breite, yr + rk}, mittel);
-            for (int t = 0; t < zeilen; ++t) {
-                const double yt = yr + rk + t * tz;
-                const bool summe = t == anzahlTaenze;
-                text(feld, QRectF(2 * mm, yt, tanzB - 4 * mm, tz), Qt::AlignLeft,
-                     summe ? tx(dok.sprache, "Summe") : z.taenze[t]);
-                if (t > 0)
-                    strich({0, yt}, {breite, yt}, summe ? mittel : duenn);
-                // Ausgefüllter Zettel: erfasste Wertungen bzw. Summen in den Feldern
-                const QStringList werte = summe ? z.summen : z.eintraege.value(t);
+    double zettelTanzspalte() const { return 52 * mm; }
+    double zettelFeldbreite() const { return (breite - zettelTanzspalte()) / zettelFelder; }
+
+    // Kopfzeile eines Blocks: bei mehreren Tänzen diagonal „Tanz / Nr.“, dann die Startnummern ab `von`.
+    void zettelBlockkopf(const WrZettel &z, int von, double yr, double blockH)
+    {
+        using namespace druckintern::zettelmass;
+        const QFont feld = schrift(10), nummer = schrift(10.5);
+        const double tanzB = zettelTanzspalte(), fb = zettelFeldbreite(), rk = rasterKopf * mm;
+        if (z.taenze.size() > 1 || z.summenzeile) {
+            strich({0, yr}, {tanzB, yr + rk}, zettelMittel);
+            text(feld, QRectF(tanzB / 2, yr, tanzB / 2 - 8 * mm, rk * 0.8), Qt::AlignRight, tx(dok.sprache, "Nr."));
+            text(feld, QRectF(2 * mm, yr + rk * 0.2, tanzB / 2, rk * 0.8), Qt::AlignLeft, tx(dok.sprache, "Tanz"));
+        } else {
+            text(feld, QRectF(2 * mm, yr, tanzB - 4 * mm, rk), Qt::AlignLeft, tx(dok.sprache, "Nr."));
+        }
+        for (int i = 0; i < zettelFelder; ++i) {
+            const double x = tanzB + i * fb;
+            strich({x, yr}, {x, yr + blockH}, i == 0 ? zettelDick : zettelDuenn);
+            if (von + i < z.nummern.size()) {
                 zahlenZelle = true;
-                for (int i = 0; i < zettelFelder && von + i < werte.size(); ++i)
-                    text(nummer, QRectF(tanzB + i * fb + 0.3 * mm, yt, fb - 0.6 * mm, tz), Qt::AlignHCenter, werte[von + i]);
+                text(nummer, QRectF(x + 0.3 * mm, yr, fb - 0.6 * mm, rk), Qt::AlignHCenter, z.nummern[von + i]);
                 zahlenZelle = false;
             }
-            rahmen(QRectF(0, yr, breite, blockH), dick);
-            // Dicker als der Rahmen, damit auch ein Wechsel am Anfang eines Blocks auffällt
-            for (const int i : z.gruppenwechsel)
-                if (i / zettelFelder == b) {
-                    const double x = tanzB + i % zettelFelder * fb;
-                    const double rand = (gruppenlinie - dick) / 2 * mm; // Strichende bündig mit dem Rahmen
-                    strich({x, yr + rand}, {x, yr + blockH - rand}, gruppenlinie);
-                }
-            yr += blockH;
         }
+        strich({0, yr + rk}, {breite, yr + rk}, zettelMittel);
+    }
 
-        // Fußkasten direkt am letzten Block: Unterschrift + „Kürzel) Name“ | Paare, Aufstellung, Vorgabe
-        const double fh = fuss(fussZeilen(z)) * mm;
-        const double xr = tanzB + 8 * fb;
-        rahmen(QRectF(0, yr, breite, fh), dick);
-        strich({xr, yr}, {xr, yr + fh}, mittel);
+    // Je Tanz eine Zeile, in Kreuzrunden darunter die Summe; im ausgefüllten Zettel mit den Wertungen.
+    void zettelBlockzeile(const WrZettel &z, int t, int von, double yt)
+    {
+        using namespace druckintern::zettelmass;
+        const QFont feld = schrift(10), nummer = schrift(10.5);
+        const double tanzB = zettelTanzspalte(), fb = zettelFeldbreite(), tz = tanzZeile * mm;
+        const bool summe = t == static_cast<int>(z.taenze.size());
+        text(feld, QRectF(2 * mm, yt, tanzB - 4 * mm, tz), Qt::AlignLeft,
+             summe ? tx(dok.sprache, "Summe") : z.taenze[t]);
+        if (t > 0)
+            strich({0, yt}, {breite, yt}, summe ? zettelMittel : zettelDuenn);
+        const QStringList werte = summe ? z.summen : z.eintraege.value(t);
+        zahlenZelle = true;
+        for (int i = 0; i < zettelFelder && von + i < werte.size(); ++i)
+            text(nummer, QRectF(tanzB + i * fb + 0.3 * mm, yt, fb - 0.6 * mm, tz), Qt::AlignHCenter, werte[von + i]);
+        zahlenZelle = false;
+    }
+
+    // Block `b` mit bis zu `zettelFelder` Startnummern; liefert seine Unterkante.
+    double zettelBlock(const WrZettel &z, int b, double yr)
+    {
+        using namespace druckintern::zettelmass;
+        const int von = b * zettelFelder;
+        const int zeilen = static_cast<int>(z.taenze.size()) + (z.summenzeile ? 1 : 0);
+        const double rk = rasterKopf * mm, tz = tanzZeile * mm, blockH = rk + zeilen * tz;
+        zettelBlockkopf(z, von, yr, blockH);
+        for (int t = 0; t < zeilen; ++t)
+            zettelBlockzeile(z, t, von, yr + rk + t * tz);
+        rahmen(QRectF(0, yr, breite, blockH), zettelDick);
+        // Dicker als der Rahmen, damit auch ein Wechsel am Anfang eines Blocks auffällt
+        for (const int i : z.gruppenwechsel)
+            if (i / zettelFelder == b) {
+                const double x = zettelTanzspalte() + i % zettelFelder * zettelFeldbreite();
+                const double rand = (zettelGruppe - zettelDick) / 2 * mm; // Strichende bündig mit dem Rahmen
+                strich({x, yr + rand}, {x, yr + blockH - rand}, zettelGruppe);
+            }
+        return yr + blockH;
+    }
+
+    // Fußkasten direkt am letzten Block: Unterschrift + „Kürzel) Name“ | Paare, Aufstellung, Vorgabe
+    void zettelFuss(const WrZettel &z, double yr)
+    {
+        const QFont feld = schrift(10);
+        const double fh = druckintern::zettelmass::fuss(fussZeilen(z)) * mm;
+        const double xr = zettelTanzspalte() + 8 * zettelFeldbreite();
+        rahmen(QRectF(0, yr, breite, fh), zettelDick);
+        strich({xr, yr}, {xr, yr + fh}, zettelMittel);
         const double lh = 4.8 * mm;
         text(feld, QRectF(2 * mm, yr + 1 * mm, xr - 4 * mm, lh), Qt::AlignLeft, tx(dok.sprache, "Unterschrift:"));
         text(feld, QRectF(2 * mm, yr + fh - lh - 1 * mm, xr - 4 * mm, lh), Qt::AlignLeft,
@@ -949,6 +1027,26 @@ private:
         for (int i = 0; i < rechts.size(); ++i)
             text(feld, QRectF(xr + 1 * mm, ry + i * lh, breite - xr - 2 * mm, lh), Qt::AlignHCenter, rechts[i]);
         zahlenZelle = false;
+    }
+
+    void zeichneZettel(const WrZettel &z, double y0)
+    {
+        if (!painter)
+            return;
+        if (!z.gebiete.isEmpty()) {
+            zeichneRjsZettel(z, y0);
+            return;
+        }
+        using namespace druckintern::zettelmass;
+        ++zettel;
+        zettelKennzeile(z, y0);
+        const double y0k = y0 + kenn * mm, kh = kopfkasten * mm;
+        zettelKopf(z, y0k, kh);
+        double yr = y0k + kh;
+        const int nb = bloecke(z);
+        for (int b = 0; b < nb; ++b)
+            yr = zettelBlock(z, b, b > 0 ? yr + blockAbstand * mm : yr);
+        zettelFuss(z, yr);
     }
 
     // Zettel der Reihe nach auf die Blätter: höchstens `zettelJeBlatt` je
@@ -1064,74 +1162,82 @@ void zeichneZiffern(QPainter &p, const FreiesFeld &f, const QRectF &r, double mm
     }
 }
 
-// Ein frei gesetztes Feld; `mm` = Gerätepunkte je Millimeter. Felder mit
-// Schriftgröße 0 werden so groß gesetzt, wie Breite und Höhe es erlauben.
-void zeichneFeld(QPainter &p, const FreiesFeld &f, double mm, QPaintDevice &geraet)
+// Bild (Logo): seitentreu eingepasst, mittig im Feld.
+void zeichneBild(QPainter &p, const FreiesFeld &f, const QRectF &r)
 {
-    const QRectF r(f.x * mm, f.y * mm, f.b * mm, f.h * mm);
-    const QColor farbe = f.farbe.isEmpty() ? QColor(Qt::black) : QColor(f.farbe);
-    if (!f.bild.isEmpty()) {
-        // Bild (Logo): seitentreu eingepasst, mittig im Feld.
-        const QImage bild = QImage::fromData(f.bild);
-        if (!bild.isNull() && f.bildFuellt) {
-            p.drawImage(r, bild);
-        } else if (!bild.isNull()) {
-            const QSizeF g = QSizeF(bild.size()).scaled(r.size(), Qt::KeepAspectRatio);
-            p.drawImage(QRectF(r.center().x() - g.width() / 2, r.center().y() - g.height() / 2, g.width(),
-                               g.height()),
-                        bild);
+    const QImage bild = QImage::fromData(f.bild);
+    if (bild.isNull())
+        return;
+    if (f.bildFuellt) {
+        p.drawImage(r, bild);
+        return;
+    }
+    const QSizeF g = QSizeF(bild.size()).scaled(r.size(), Qt::KeepAspectRatio);
+    p.drawImage(QRectF(r.center().x() - g.width() / 2, r.center().y() - g.height() / 2, g.width(),
+                       g.height()),
+                bild);
+}
+
+// QR-Code: Module als gefüllte Quadrate, mittig im Feld.
+void zeichneQrCode(QPainter &p, const FreiesFeld &f, const QRectF &r)
+{
+    const double n = static_cast<double>(f.module.size());
+    const double kante = std::min(r.width(), r.height()) / n;
+    const QPointF o(r.center().x() - kante * n / 2, r.center().y() - kante * n / 2);
+    p.setPen(Qt::NoPen);
+    p.setBrush(Qt::black);
+    for (std::size_t z = 0; z < f.module.size(); ++z)
+        for (std::size_t sp = 0; sp < f.module[z].size(); ++sp)
+            if (f.module[z][sp])
+                p.drawRect(QRectF(o.x() + sp * kante, o.y() + z * kante, kante + 0.01, kante + 0.01));
+    p.setBrush(Qt::NoBrush);
+}
+
+// Strichcode: zusammenhängende Striche als ein Rechteck (keine Haarlinien dazwischen).
+void zeichneStrichcode(QPainter &p, const FreiesFeld &f, const QRectF &r)
+{
+    const double breite = r.width() / static_cast<double>(f.striche.size());
+    p.setPen(Qt::NoPen);
+    p.setBrush(Qt::black);
+    for (std::size_t i = 0; i < f.striche.size();) {
+        if (!f.striche[i]) {
+            ++i;
+            continue;
         }
-        return;
+        std::size_t ende = i;
+        while (ende < f.striche.size() && f.striche[ende])
+            ++ende;
+        p.drawRect(QRectF(r.left() + static_cast<double>(i) * breite, r.top(),
+                          static_cast<double>(ende - i) * breite, r.height()));
+        i = ende;
     }
-    if (f.strecke) {
-        p.setPen(QPen(farbe, (f.strichMm > 0 ? f.strichMm : 0.25) * mm));
-        p.drawLine(r.topLeft(), r.bottomRight());
-        return;
-    }
-    if (f.rahmen) {
-        p.setPen(QPen(farbe, (f.strichMm > 0 ? f.strichMm : 0.4) * mm));
-        p.setBrush(Qt::NoBrush);
-        p.drawRect(r);
-    }
-    if (!f.module.empty()) {
-        // QR-Code: Module als gefüllte Quadrate, mittig im Feld.
-        const double n = static_cast<double>(f.module.size());
-        const double kante = std::min(r.width(), r.height()) / n;
-        const QPointF o(r.center().x() - kante * n / 2, r.center().y() - kante * n / 2);
-        p.setPen(Qt::NoPen);
-        p.setBrush(Qt::black);
-        for (std::size_t z = 0; z < f.module.size(); ++z)
-            for (std::size_t sp = 0; sp < f.module[z].size(); ++sp)
-                if (f.module[z][sp])
-                    p.drawRect(QRectF(o.x() + sp * kante, o.y() + z * kante, kante + 0.01, kante + 0.01));
-        p.setBrush(Qt::NoBrush);
-        return;
-    }
-    if (!f.striche.empty()) {
-        // Strichcode: zusammenhängende Striche als ein Rechteck (keine Haarlinien dazwischen).
-        const double breite = r.width() / static_cast<double>(f.striche.size());
-        p.setPen(Qt::NoPen);
-        p.setBrush(Qt::black);
-        for (std::size_t i = 0; i < f.striche.size();) {
-            if (!f.striche[i]) {
-                ++i;
-                continue;
-            }
-            std::size_t ende = i;
-            while (ende < f.striche.size() && f.striche[ende])
-                ++ende;
-            p.drawRect(QRectF(r.left() + static_cast<double>(i) * breite, r.top(),
-                              static_cast<double>(ende - i) * breite, r.height()));
-            i = ende;
-        }
-        p.setBrush(Qt::NoBrush);
-        return;
-    }
-    if (f.linie) {
-        p.setPen(QPen(farbe, (f.strichMm > 0 ? f.strichMm : 0.25) * mm));
-        p.drawLine(QPointF(r.left(), r.bottom()), QPointF(r.right(), r.bottom()));
-        return;
-    }
+    p.setBrush(Qt::NoBrush);
+}
+
+// Text so groß, wie Breite und Höhe des Felds es erlauben.
+void zeichneGrossenText(QPainter &p, const FreiesFeld &f, const QRectF &r, QFont schrift, const QColor &farbe, QPaintDevice &geraet)
+{
+    // Höhe in Punkt als Start, dann auf Breite und Höhe begrenzen.
+    double punkt = std::max(4.0, f.h * 72.0 / 25.4);
+    schrift.setPointSizeF(punkt);
+    const QFontMetricsF m(schrift, &geraet);
+    const QRectF t = m.tightBoundingRect(f.text);
+    const double faktor = std::min(r.width() / std::max(1.0, m.horizontalAdvance(f.text)),
+                                   r.height() / std::max(1.0, t.height()));
+    punkt = std::max(4.0, punkt * faktor * 0.97);
+    schrift.setPointSizeF(punkt);
+    // Ziffern optisch mittig: am engen Umriss ausrichten statt an der Schriftlinie.
+    const QFontMetricsF m2(schrift, &geraet);
+    const QRectF t2 = m2.tightBoundingRect(f.text);
+    p.setFont(schrift);
+    p.setPen(farbe);
+    const double x = r.left() + (r.width() - m2.horizontalAdvance(f.text)) / 2;
+    const double y = r.top() + (r.height() - t2.height()) / 2 - t2.top();
+    p.drawText(QPointF(x, y), f.text);
+}
+
+void zeichneText(QPainter &p, const FreiesFeld &f, const QRectF &r, double mm, const QColor &farbe, QPaintDevice &geraet)
+{
     if (f.text.isEmpty())
         return;
     if (f.ziffern.hoehe > 0) {
@@ -1141,28 +1247,11 @@ void zeichneFeld(QPainter &p, const FreiesFeld &f, double mm, QPaintDevice &gera
     QFont schrift = druckintern::druckschrift(f.schrift);
     schrift.setBold(f.fett);
     schrift.setItalic(f.kursiv);
-    double punkt = f.punkt;
-    if (punkt <= 0) {
-        // Höhe in Punkt als Start, dann auf Breite und Höhe begrenzen.
-        punkt = std::max(4.0, f.h * 72.0 / 25.4);
-        schrift.setPointSizeF(punkt);
-        const QFontMetricsF m(schrift, &geraet);
-        const QRectF t = m.tightBoundingRect(f.text);
-        const double faktor = std::min(r.width() / std::max(1.0, m.horizontalAdvance(f.text)),
-                                       r.height() / std::max(1.0, t.height()));
-        punkt = std::max(4.0, punkt * faktor * 0.97);
-        schrift.setPointSizeF(punkt);
-        // Ziffern optisch mittig: am engen Umriss ausrichten statt an der Schriftlinie.
-        const QFontMetricsF m2(schrift, &geraet);
-        const QRectF t2 = m2.tightBoundingRect(f.text);
-        p.setFont(schrift);
-        p.setPen(farbe);
-        const double x = r.left() + (r.width() - m2.horizontalAdvance(f.text)) / 2;
-        const double y = r.top() + (r.height() - t2.height()) / 2 - t2.top();
-        p.drawText(QPointF(x, y), f.text);
+    if (f.punkt <= 0) {
+        zeichneGrossenText(p, f, r, schrift, farbe, geraet);
         return;
     }
-    schrift.setPointSizeF(punkt);
+    schrift.setPointSizeF(f.punkt);
     p.setFont(schrift);
     p.setPen(farbe);
     if (f.text.contains(QLatin1Char('\n'))) { // mehrzeilig (Layout): umbrechen, nicht kürzen
@@ -1171,6 +1260,39 @@ void zeichneFeld(QPainter &p, const FreiesFeld &f, double mm, QPaintDevice &gera
     }
     const QFontMetricsF m(schrift, &geraet);
     p.drawText(r, f.ausrichtung, m.elidedText(f.text, Qt::ElideRight, r.width()));
+}
+
+// Ein frei gesetztes Feld; `mm` = Gerätepunkte je Millimeter. Felder mit
+// Schriftgröße 0 werden so groß gesetzt, wie Breite und Höhe es erlauben.
+void zeichneFeld(QPainter &p, const FreiesFeld &f, double mm, QPaintDevice &geraet)
+{
+    const QRectF r(f.x * mm, f.y * mm, f.b * mm, f.h * mm);
+    const QColor farbe = f.farbe.isEmpty() ? QColor(Qt::black) : QColor(f.farbe);
+    const auto stift = [&](double vorgabe) { return QPen(farbe, (f.strichMm > 0 ? f.strichMm : vorgabe) * mm); };
+    if (!f.bild.isEmpty()) {
+        zeichneBild(p, f, r);
+        return;
+    }
+    if (f.strecke) {
+        p.setPen(stift(0.25));
+        p.drawLine(r.topLeft(), r.bottomRight());
+        return;
+    }
+    if (f.rahmen) {
+        p.setPen(stift(0.4));
+        p.setBrush(Qt::NoBrush);
+        p.drawRect(r);
+    }
+    if (!f.module.empty()) {
+        zeichneQrCode(p, f, r);
+    } else if (!f.striche.empty()) {
+        zeichneStrichcode(p, f, r);
+    } else if (f.linie) {
+        p.setPen(stift(0.25));
+        p.drawLine(QPointF(r.left(), r.bottom()), QPointF(r.right(), r.bottom()));
+    } else {
+        zeichneText(p, f, r, mm, farbe, geraet);
+    }
 }
 
 // Frei gesetzte Blätter (Urkunden, Startnummern).

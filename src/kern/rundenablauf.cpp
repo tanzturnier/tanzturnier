@@ -287,74 +287,117 @@ bool hatEigenenRundenplan(const Turnier &t, const Regelwerk &regeln)
               });
 }
 
-std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const Regelwerk &regeln)
+namespace {
+
+// Spielt den Ablauf mit den Vorgaben der Phasen durch.
+class Ablaufvorschau
 {
-    std::vector<GeplanteRunde> plan;
-    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
-    if (!b.ablauf || b.implizit || starter < regeln.regeln.runden.mindestpaareTurniertag)
-        return plan;
-    Graphlage lage;
-    lage.starter = starter;
-    lage.turnierform = t.turnierform;
-    Engineschritt s = ersterSchritt(*b.ablauf, lage);
-    if (s.art == Schrittart::Entscheidung && !s.optionen.empty()) { // Regelfall ist die erste Option (JMC)
-        lage.option = s.optionen.front();
-        s = ersterSchritt(*b.ablauf, lage);
-        lage.option.clear();
+public:
+    Ablaufvorschau(const Turnier &t, const Ablaufdefinition &ablauf, int starter) : m_t(t), m_ablauf(ablauf), m_feld(starter), m_gewaehlt(starter)
+    {
+        m_lage.starter = starter;
+        m_lage.turnierform = t.turnierform;
     }
-    int feld = starter, gewaehlt = starter;
-    for (int i = 0; i < 12 && s.art == Schrittart::Phase; ++i) { // 12: Schutz vor einem Kreis im Ablauf
+
+    std::vector<GeplanteRunde> plane()
+    {
+        Engineschritt s = ersterSchritt(m_ablauf, m_lage);
+        if (s.art == Schrittart::Entscheidung && !s.optionen.empty()) { // Regelfall ist die erste Option (JMC)
+            m_lage.option = s.optionen.front();
+            s = ersterSchritt(m_ablauf, m_lage);
+            m_lage.option.clear();
+        }
+        for (int i = 0; i < 12 && s.art == Schrittart::Phase; ++i) { // 12: Schutz vor einem Kreis im Ablauf
+            const Phase *auswahl = planeStufe(s);
+            if (!auswahl || !waehle(*auswahl))
+                break;
+            s = naechsterSchritt(m_ablauf, auswahl->id, m_lage);
+        }
+        return std::move(m_plan);
+    }
+
+private:
+    // Plant die Runden eines Schritts; die Auswahlphase, nach der es weitergeht, sonst nichts.
+    const Phase *planeStufe(const Engineschritt &s)
+    {
         std::vector<GeplanteRunde> stufe;
         std::vector<int> platzVon;
         const Phase *auswahl = nullptr;
         for (const Schrittziel &z : s.ziele) {
-            const Phase *p = b.ablauf->phase(z.phase);
+            const Phase *p = m_ablauf.phase(z.phase);
             if (!p)
-                return plan;
-            GeplanteRunde g;
-            g.art = rundenartDesTyps(z.typ, plan.empty());
-            g.paare = z.feld == "uebrige" ? feld - gewaehlt : z.feld == "gewaehlte" ? gewaehlt : feld;
-            g.name = p->name;
-            g.phase = p->id;
-            g.einzelvortrag = p->startfolge && (p->startfolge->kennung == kFolgeJeRunde || p->startfolge->kennung == kFolgeAufAb);
-            if (z.typ == Phasentyp::Auswahl) {
-                g.kreuze = p->auswahl && p->auswahl->kennung == kPunkteschnitt ? punkteschnittVorschlag(*p, g.paare)
-                                                                             : kreuzvorgabeDerPhase(*p, g.paare, t.turnierform);
+                return nullptr;
+            if (z.typ == Phasentyp::Auswahl)
                 auswahl = p;
-            }
             // Hintere Plätze zuerst (Kleines vor Großem Finale), wie beim Anlegen.
             const auto stelle = std::find_if(platzVon.begin(), platzVon.end(), [&](int v) { return v < z.platzVon; });
-            stufe.insert(stufe.begin() + (stelle - platzVon.begin()), g);
+            stufe.insert(stufe.begin() + (stelle - platzVon.begin()), runde(z, *p));
             platzVon.insert(stelle, z.platzVon);
         }
-        plan.insert(plan.end(), stufe.begin(), stufe.end());
+        m_plan.insert(m_plan.end(), stufe.begin(), stufe.end());
         if (!auswahl || stufe.size() != 1)
-            break;
-        feld = stufe.front().paare;
-        gewaehlt = stufe.front().kreuze;
-        const bool mitZielzahl = auswahl->auswahl && auswahl->auswahl->kennung == kZielzahl;
+            return nullptr;
+        m_feld = stufe.front().paare;
+        m_gewaehlt = stufe.front().kreuze;
+        return auswahl;
+    }
+
+    GeplanteRunde runde(const Schrittziel &z, const Phase &p) const
+    {
+        GeplanteRunde g;
+        g.art = rundenartDesTyps(z.typ, m_plan.empty());
+        g.paare = z.feld == "uebrige" ? m_feld - m_gewaehlt : z.feld == "gewaehlte" ? m_gewaehlt : m_feld;
+        g.name = p.name;
+        g.phase = p.id;
+        g.einzelvortrag = p.startfolge && (p.startfolge->kennung == kFolgeJeRunde || p.startfolge->kennung == kFolgeAufAb);
+        if (z.typ == Phasentyp::Auswahl)
+            g.kreuze = hatSchnitt(p, kPunkteschnitt) ? punkteschnittVorschlag(p, g.paare) : kreuzvorgabeDerPhase(p, g.paare, m_t.turnierform);
+        return g;
+    }
+
+    static bool hatSchnitt(const Phase &p, const std::string &kennung) { return p.auswahl && p.auswahl->kennung == kennung; }
+
+    // Wie viele nach der Auswahlphase weiterkommen; falsch: hier endet die Vorschau.
+    bool waehle(const Phase &p)
+    {
+        const bool mitZielzahl = hatSchnitt(p, kZielzahl);
         if (mitZielzahl)
-            gewaehlt = zielzahlBei(*auswahl, feld);
-        const bool alleBis = mitZielzahl ? gewaehlt == feld : feld <= alleWeiterBis(*auswahl); // JMC: bis 7 Starter kommen alle weiter
+            m_gewaehlt = zielzahlBei(p, m_feld);
+        const bool alleBis = mitZielzahl ? m_gewaehlt == m_feld : m_feld <= alleWeiterBis(p); // JMC: bis 7 Starter kommen alle weiter
         if (alleBis)
-            gewaehlt = feld;
-        const bool alle = alleBis || (auswahl->auswahl && auswahl->auswahl->kennung == kPunkteschnitt); // dürfen alle weiter
-        if (gewaehlt <= 0 || gewaehlt > feld || (gewaehlt == feld && !alle))
-            break;
-        lage.starter = feld;
-        lage.gewaehlt = gewaehlt;
-        lage.uebrige = feld - gewaehlt;
-        lage.wertung = auswahl->wertung; // Vorschau mit der Vorgabe der Phase
-        if (auswahl->auswahl && (auswahl->auswahl->kennung == kKreuzschnitt || auswahl->auswahl->kennung == kRundenstaerke))
-            lage.ausgang = kreuzschnittZurEndrunde(*auswahl, gewaehlt) ? "endrunde" : "zwischenrunde";
-        const auto g = std::find_if(lage.getanzt.begin(), lage.getanzt.end(), [&](const auto &x) { return x.first == auswahl->id; });
-        if (g == lage.getanzt.end())
-            lage.getanzt.push_back({auswahl->id, 1});
+            m_gewaehlt = m_feld;
+        const bool alle = alleBis || hatSchnitt(p, kPunkteschnitt); // dürfen alle weiter
+        if (m_gewaehlt <= 0 || m_gewaehlt > m_feld || (m_gewaehlt == m_feld && !alle))
+            return false;
+        m_lage.starter = m_feld;
+        m_lage.gewaehlt = m_gewaehlt;
+        m_lage.uebrige = m_feld - m_gewaehlt;
+        m_lage.wertung = p.wertung; // Vorschau mit der Vorgabe der Phase
+        if (hatSchnitt(p, kKreuzschnitt) || hatSchnitt(p, kRundenstaerke))
+            m_lage.ausgang = kreuzschnittZurEndrunde(p, m_gewaehlt) ? "endrunde" : "zwischenrunde";
+        const auto g = std::find_if(m_lage.getanzt.begin(), m_lage.getanzt.end(), [&](const auto &x) { return x.first == p.id; });
+        if (g == m_lage.getanzt.end())
+            m_lage.getanzt.push_back({p.id, 1});
         else
             ++g->second;
-        s = naechsterSchritt(*b.ablauf, auswahl->id, lage);
+        return true;
     }
-    return plan;
+
+    const Turnier &m_t;
+    const Ablaufdefinition &m_ablauf;
+    int m_feld, m_gewaehlt;
+    Graphlage m_lage;
+    std::vector<GeplanteRunde> m_plan;
+};
+
+} // namespace
+
+std::vector<GeplanteRunde> ablaufvorschau(const Turnier &t, int starter, const Regelwerk &regeln)
+{
+    const Ablaufbezug b = ablaufDesTurniers(t, regeln, false);
+    if (!b.ablauf || b.implizit || starter < regeln.regeln.runden.mindestpaareTurniertag)
+        return {};
+    return Ablaufvorschau(t, *b.ablauf, starter).plane();
 }
 
 std::vector<GeplanteRunde> rundenplanDesTurniers(const Turnier &t, bool nurAnwesende, const Regelwerk &regeln)
@@ -436,6 +479,30 @@ std::vector<std::string> rundenfolgeHinweise(const Turnier &t, int paare, const 
     return h;
 }
 
+// Die Hälfte von `n`, mit Fortsetzung „teiler“ der kleinste bevorzugte Teiler (z. B. 6-12-24-48), der die
+// Hälfteregel 6.5.4.1 erfüllt. Vorschlag, keine TSO-Vorgabe; der Turnierleiter entscheidet.
+static int naechsteGroesse(int n, const Rundenregeln &rr)
+{
+    if (rr.fortsetzung == "teiler")
+        for (int t : rr.teiler)
+            if (t < n && 2 * t >= n)
+                return t;
+    return n / 2;
+}
+
+// Zielgrößen: die Tabelle nennt die ersten zwei Schritte; danach nach dem
+// Fortsetzungsverfahren der Regeldatei. Das ist eine Ableitung; sie ergibt
+// die Zahl der Zwischenrunden aus 6.5.1.1.
+static std::vector<int> rundengroessen(int paare, const Rundenzeile &z, const Rundenregeln &rr)
+{
+    std::vector<int> groessen{paare, z.ersteRunde};
+    if (z.zweiteRunde > 0)
+        groessen.push_back(z.zweiteRunde);
+    while (groessen.back() > rr.endrundePaare)
+        groessen.push_back(naechsteGroesse(groessen.back(), rr));
+    return groessen;
+}
+
 std::vector<GeplanteRunde> schlageRundenfolgeVor(int paare, bool mitGeneralLook, const Regelwerk &regeln, const std::string &turnierart)
 {
     std::vector<GeplanteRunde> folge;
@@ -457,30 +524,7 @@ std::vector<GeplanteRunde> schlageRundenfolgeVor(int paare, bool mitGeneralLook,
     if (!z)
         return folge; // Tabelle endet (TSO: bei 192 Paaren); nicht extrapolieren.
 
-    // Zielgrößen: die Tabelle nennt die ersten zwei Schritte; danach nach dem
-    // Fortsetzungsverfahren der Regeldatei. Das ist eine Ableitung; sie ergibt
-    // die Zahl der Zwischenrunden aus 6.5.1.1.
-    std::vector<int> groessen{paare, z->ersteRunde};
-    if (z->zweiteRunde > 0)
-        groessen.push_back(z->zweiteRunde);
-    if (rr.fortsetzung == "teiler") {
-        // Zum kleinsten bevorzugten Teiler (z. B. 6-12-24-48), der die
-        // Hälfteregel 6.5.4.1 erfüllt. Vorschlag, keine TSO-Vorgabe; der
-        // Turnierleiter entscheidet.
-        while (groessen.back() > endrunde) {
-            const int n = groessen.back();
-            int naechste = n / 2;
-            for (int t : rr.teiler)
-                if (t < n && 2 * t >= n) {
-                    naechste = t;
-                    break;
-                }
-            groessen.push_back(naechste);
-        }
-    } else { // "halbieren"
-        while (groessen.back() > endrunde)
-            groessen.push_back(groessen.back() / 2);
-    }
+    std::vector<int> groessen = rundengroessen(paare, *z, rr);
     // 6.5.1.2: Kombination höchstens vier Runden. Die Schritte der Tabelle bleiben, danach
     // folgt die Endrunde: Nach der zweiten Zwischenrunde gilt die Hälfte-Regel nicht (6.5.4.1).
     if (const auto *g = rr.rundengrenze(turnierart); g && static_cast<int>(groessen.size()) > g->runden)
@@ -803,105 +847,152 @@ std::vector<int> trageNichtAngetreteneNach(Turnier &t, int ri, const std::vector
     return geaendert;
 }
 
+namespace {
+
+// Die Ausgeschiedenen einer Auswahlrunde mit ihren Plätzen.
+class Ausgeschiedene
+{
+public:
+    Ausgeschiedene(const Turnier &t, int ri)
+        : m_t(t), m_ri(ri), m_spaeter(nummernSpaetererRunden(t, ri)), m_dqMitPlatz(verbandDesTurniers(t) == Verband::WDSF),
+          m_platzBleibtFrei(verbandDesTurniers(t) == Verband::DTV && annahmen().endrundeDisqualifiziertBleibtLetzter && !alteDqPlaetze(t)),
+          m_redance(feinrangDerRunde(t, t.runden[static_cast<std::size_t>(ri)]))
+    {
+    }
+
+    std::vector<AusgeschiedenesPaar> ermittle()
+    {
+        // Rangschlüssel aus dem Rechenbaustein der Runde (kern/verfahren.h): Kreuzsumme,
+        // bei AJS Gesamtpunkte in Tausendsteln (Annahme AJS-A9); Richtung aus dem
+        // Baustein (Schritt 3: Kreuzsumme und AJS höher ist besser).
+        const Rundenergebnis ergebnis = werteRunde(m_t, m_t.runden[static_cast<std::size_t>(m_ri)]);
+        m_richtung = ergebnis.richtung;
+        sammle(ergebnis);
+        std::sort(m_aus.begin(), m_aus.end(), [&](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) { return stehtVor(a, b); });
+        setzePlaetze(static_cast<int>(m_spaeter.size()) - spaetereOhnePlatz() + 1);
+        // Ohne Platz ans Ende, untereinander nach Startnummer.
+        const auto hinten = std::stable_partition(m_aus.begin(), m_aus.end(), [](const AusgeschiedenesPaar &p) { return !p.disqualifiziert; });
+        std::sort(hinten, m_aus.end(), [](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) { return a.startnummer < b.startnummer; });
+        if (m_richtung == Rangrichtung::HoeherBesser && ergebnis.liegtVor)
+            for (AusgeschiedenesPaar &p : m_aus)
+                p.kreuze = std::max(0, p.kreuze); // der Schlüssel „ganz hinten“ ist keine Kreuzzahl
+        return std::move(m_aus);
+    }
+
+private:
+    void sammle(const Rundenergebnis &ergebnis)
+    {
+        const std::vector<int> dq = disqualifizierteBis(m_t, m_ri);
+        const std::vector<int> &nummern = m_t.runden[static_cast<std::size_t>(m_ri)].startnummern;
+        for (std::size_t i = 0; i < nummern.size(); ++i) {
+            const int nr = nummern[i];
+            const Rundenergebniszeile *z = i < ergebnis.starter.size() ? &ergebnis.starter[i] : nullptr;
+            if (m_dqMitPlatz && z && z->letzter)
+                m_letzte.insert(nr);
+            if (std::binary_search(m_spaeter.begin(), m_spaeter.end(), nr) || nieGestartet(m_t, nr))
+                continue; // wer nie startete, gehört nicht zum Starterfeld
+            AusgeschiedenesPaar p;
+            p.startnummer = nr;
+            // Rückzug vor der Runde/DQ: hinten, wie im Gesamtergebnis (gesamtergebnisImTurnier).
+            p.kreuze = z && !z->letzter ? z->rangschluessel : hintersterSchluessel(m_richtung);
+            if (!ergebnis.liegtVor) {
+                p.kreuze = -1;
+                p.ohneKreuze = true;
+            }
+            p.disqualifiziert = std::binary_search(dq.begin(), dq.end(), nr);
+            m_aus.push_back(p);
+        }
+    }
+
+    int fein(const AusgeschiedenesPaar &p) const
+    {
+        const auto it = m_redance.find(p.startnummer);
+        return it == m_redance.end() ? 0 : it->second;
+    }
+
+    bool gleichGut(const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) const { return a.kreuze == b.kreuze && fein(a) == fein(b); }
+
+    bool stehtVor(const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) const
+    {
+        const bool gleich = gleichGut(a, b);
+        // DTV: Der Platz eines Disqualifizierten bleibt frei, die dahinter behalten ihren (C 19.1), wie in setzeGesamtergebnis.
+        if ((gleich || !m_platzBleibtFrei) && a.disqualifiziert != b.disqualifiziert)
+            return b.disqualifiziert;
+        if (gleich || (!m_platzBleibtFrei && a.disqualifiziert)) // untereinander gleich, gleich wie viele Kreuze
+            return a.startnummer < b.startnummer;
+        return a.kreuze != b.kreuze ? schluesselBesser(a.kreuze, b.kreuze, m_richtung) : fein(a) < fein(b);
+    }
+
+    // Wie viele, die weiterkamen, keinen Platz belegen.
+    int spaetereOhnePlatz() const
+    {
+        int ohnePlatz = 0;
+        // Rücken die Paare dahinter auf, belegt keinen Platz, wer später in einer Auswahlrunde disqualifiziert wurde.
+        // In der TAF rückt nur auf, wer in derselben Runde hinter ihm steht (L.3.5): Deren letzter Platz bleibt frei, hier ändert sich nichts.
+        if (!m_dqMitPlatz && !m_platzBleibtFrei && verbandDesTurniers(m_t) != Verband::TAF) {
+            int letzteAuswahl = -1;
+            for (int j = 0; j < static_cast<int>(m_t.runden.size()); ++j)
+                if (!istPlatzierungsrunde(m_t.runden[static_cast<std::size_t>(j)]))
+                    letzteAuswahl = j;
+            for (int nr : disqualifizierteBis(m_t, letzteAuswahl))
+                ohnePlatz += std::binary_search(m_spaeter.begin(), m_spaeter.end(), nr);
+        }
+        // Gesetzte Paare (Freilos), die zu ihrer ersten Runde nicht antraten, belegen ebenfalls keinen Platz.
+        for (int nr : m_spaeter)
+            ohnePlatz += nieGestartet(m_t, nr);
+        return ohnePlatz;
+    }
+
+    // WDSF: Rückzug vor der Runde teilt den letzten Platz mit den Disqualifizierten (OP-5, wie setzeGesamtergebnis).
+    bool amEnde(const AusgeschiedenesPaar &p) const { return m_dqMitPlatz && (p.disqualifiziert || m_letzte.count(p.startnummer)); }
+
+    bool teilenPlatz(const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) const
+    {
+        return (amEnde(a) && amEnde(b)) || (a.disqualifiziert == b.disqualifiziert && (a.disqualifiziert || gleichGut(a, b)));
+    }
+
+    void setzePlaetze(int erster)
+    {
+        for (std::size_t i = 0; i < m_aus.size();) {
+            std::size_t j = i;
+            while (j < m_aus.size() && teilenPlatz(m_aus[i], m_aus[j]))
+                ++j;
+            for (std::size_t k = i; k < j; ++k) {
+                if (m_aus[k].disqualifiziert && !m_dqMitPlatz)
+                    continue; // ohne Platz
+                m_aus[k].platzVon = erster + static_cast<int>(i);
+                m_aus[k].platzBis = erster + static_cast<int>(j) - 1;
+            }
+            i = j;
+        }
+    }
+
+    const Turnier &m_t;
+    const int m_ri;
+    const std::vector<int> m_spaeter;
+    const bool m_dqMitPlatz; // WDSF: Disqualifizierte sind Letzte der Runde
+    const bool m_platzBleibtFrei;
+    const std::map<int, int> m_redance;
+    Rangrichtung m_richtung = Rangrichtung::HoeherBesser;
+    std::set<int> m_letzte;
+    std::vector<AusgeschiedenesPaar> m_aus;
+};
+
+} // namespace
+
 std::vector<AusgeschiedenesPaar> ausgeschiedenePaare(const Turnier &t, int ri)
 {
-    std::vector<AusgeschiedenesPaar> aus;
     if (ri < 0 || ri + 1 >= static_cast<int>(t.runden.size()))
-        return aus;
+        return {};
     const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     if (t.voll && r.voll) {
-        aus = ausgeschiedenePaare(*t.voll, ri);
+        std::vector<AusgeschiedenesPaar> aus = ausgeschiedenePaare(*t.voll, ri);
         std::erase_if(aus, [&](const AusgeschiedenesPaar &p) { return std::find(r.startnummern.begin(), r.startnummern.end(), p.startnummer) == r.startnummern.end(); });
         return aus;
     }
-    const std::vector<int> spaeter = nummernSpaetererRunden(t, ri);
     if (istPlatzierungsrunde(r))
-        return aus;
-    const std::vector<int> dq = disqualifizierteBis(t, ri);
-    const bool dqMitPlatz = verbandDesTurniers(t) == Verband::WDSF; // dort Letzte der Runde
-    // Rangschlüssel aus dem Rechenbaustein der Runde (kern/verfahren.h): Kreuzsumme,
-    // bei AJS Gesamtpunkte in Tausendsteln (Annahme AJS-A9); Richtung aus dem
-    // Baustein (Schritt 3: Kreuzsumme und AJS höher ist besser).
-    const Rundenergebnis ergebnis = werteRunde(t, r);
-    const Rangrichtung richtung = ergebnis.richtung;
-    const bool ohneKreuze = !ergebnis.liegtVor;
-    std::set<int> letzte; // WDSF: Rückzug vor der Runde teilt den letzten Platz mit den Disqualifizierten (OP-5, wie setzeGesamtergebnis)
-    for (std::size_t i = 0; i < r.startnummern.size(); ++i) {
-        const int nr = r.startnummern[i];
-        if (dqMitPlatz && i < ergebnis.starter.size() && ergebnis.starter[i].letzter)
-            letzte.insert(nr);
-        if (std::binary_search(spaeter.begin(), spaeter.end(), nr))
-            continue;
-        if (nieGestartet(t, nr))
-            continue; // gehört nicht zum Starterfeld
-        AusgeschiedenesPaar p;
-        p.startnummer = nr;
-        // Rückzug vor der Runde/DQ: hinten, wie im Gesamtergebnis (gesamtergebnisImTurnier).
-        p.kreuze = i < ergebnis.starter.size() && !ergebnis.starter[i].letzter ? ergebnis.starter[i].rangschluessel
-                                                                               : hintersterSchluessel(richtung);
-        if (ohneKreuze) {
-            p.kreuze = -1;
-            p.ohneKreuze = true;
-        }
-        p.disqualifiziert = std::binary_search(dq.begin(), dq.end(), nr);
-        aus.push_back(p);
-    }
-    const std::map<int, int> redance = feinrangDerRunde(t, r);
-    const auto fein = [&](int nr) { const auto it = redance.find(nr); return it == redance.end() ? 0 : it->second; };
-    // DTV: Der Platz eines Disqualifizierten bleibt frei, die dahinter behalten ihren (C 19.1), wie in setzeGesamtergebnis.
-    const bool platzBleibtFrei = verbandDesTurniers(t) == Verband::DTV && annahmen().endrundeDisqualifiziertBleibtLetzter && !alteDqPlaetze(t);
-    std::sort(aus.begin(), aus.end(), [&](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) {
-        if (platzBleibtFrei) {
-            if (a.kreuze != b.kreuze)
-                return schluesselBesser(a.kreuze, b.kreuze, richtung);
-            if (fein(a.startnummer) != fein(b.startnummer))
-                return fein(a.startnummer) < fein(b.startnummer);
-        }
-        if (a.disqualifiziert != b.disqualifiziert)
-            return b.disqualifiziert;
-        if (a.disqualifiziert) // untereinander gleich, gleich wie viele Kreuze
-            return a.startnummer < b.startnummer;
-        if (a.kreuze != b.kreuze)
-            return schluesselBesser(a.kreuze, b.kreuze, richtung);
-        if (fein(a.startnummer) != fein(b.startnummer))
-            return fein(a.startnummer) < fein(b.startnummer);
-        return a.startnummer < b.startnummer;
-    });
-    // Rücken die Paare dahinter auf, belegt keinen Platz, wer später in einer Auswahlrunde disqualifiziert wurde.
-    // In der TAF rückt nur auf, wer in derselben Runde hinter ihm steht (L.3.5): Deren letzter Platz bleibt frei, hier ändert sich nichts.
-    int ohnePlatz = 0;
-    if (!dqMitPlatz && !platzBleibtFrei && verbandDesTurniers(t) != Verband::TAF) {
-        int letzteAuswahl = -1;
-        for (int j = 0; j < static_cast<int>(t.runden.size()); ++j)
-            if (!istPlatzierungsrunde(t.runden[static_cast<std::size_t>(j)]))
-                letzteAuswahl = j;
-        for (int nr : disqualifizierteBis(t, letzteAuswahl))
-            ohnePlatz += std::binary_search(spaeter.begin(), spaeter.end(), nr);
-    }
-    // Gesetzte Paare (Freilos), die zu ihrer ersten Runde nicht antraten, belegen ebenfalls keinen Platz.
-    for (int nr : spaeter)
-        ohnePlatz += nieGestartet(t, nr);
-    const int erster = static_cast<int>(spaeter.size()) - ohnePlatz + 1;
-    const auto amEnde = [&](const AusgeschiedenesPaar &p) { return dqMitPlatz && (p.disqualifiziert || letzte.count(p.startnummer)); };
-    for (std::size_t i = 0; i < aus.size();) {
-        std::size_t j = i;
-        while (j < aus.size() && ((amEnde(aus[i]) && amEnde(aus[j])) || (aus[j].disqualifiziert == aus[i].disqualifiziert && (aus[i].disqualifiziert || (aus[j].kreuze == aus[i].kreuze && fein(aus[j].startnummer) == fein(aus[i].startnummer))))))
-            ++j;
-        for (std::size_t k = i; k < j; ++k) {
-            if (aus[k].disqualifiziert && !dqMitPlatz)
-                continue; // ohne Platz
-            aus[k].platzVon = erster + static_cast<int>(i);
-            aus[k].platzBis = erster + static_cast<int>(j) - 1;
-        }
-        i = j;
-    }
-    // Ohne Platz ans Ende, untereinander nach Startnummer.
-    const auto hinten = std::stable_partition(aus.begin(), aus.end(), [](const AusgeschiedenesPaar &p) { return !p.disqualifiziert; });
-    std::sort(hinten, aus.end(), [](const AusgeschiedenesPaar &a, const AusgeschiedenesPaar &b) { return a.startnummer < b.startnummer; });
-    if (richtung == Rangrichtung::HoeherBesser && !ohneKreuze)
-        for (AusgeschiedenesPaar &p : aus)
-            p.kreuze = std::max(0, p.kreuze); // der Schlüssel „ganz hinten“ ist keine Kreuzzahl
-    return aus;
+        return {};
+    return Ausgeschiedene(t, ri).ermittle();
 }
 
 std::vector<int> weitergekommene(const Turnier &t, int ri)

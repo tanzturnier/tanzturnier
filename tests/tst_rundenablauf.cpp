@@ -1982,6 +1982,51 @@ private slots:
 
     // ADR „Regelwerk als Daten, Verfahren als Code“: Der Kern fragt nie nach
     // einer Fassungskennung. Erlaubt sind Kennungen nur in Kommentaren.
+    // Vorrang der Herkunft beim Anmelden; bleibt je Herkunft eine Fassung je Kennung.
+    void regelwerkAnmeldenNachHerkunft()
+    {
+        auto wiederherstellen = qScopeGuard([] {
+            for (const Regelherkunft h : {Regelherkunft::Eigen, Regelherkunft::Eingebettet, Regelherkunft::Mitgeliefert})
+                entferneRegelwerke(h);
+            meldeMitgelieferteRegelwerkeAn(nullptr, QStringLiteral(TZ_REGELWERK_ORDNER));
+        });
+        entferneRegelwerke(Regelherkunft::Mitgeliefert);
+        std::string fehler;
+        const auto melde = [&fehler](Regelherkunft h, const char *verband, const char *name, const char *pruefsumme) {
+            Regelwerk r;
+            r.verband = verband;
+            r.fassung = "k1";
+            r.anzeigename = name;
+            r.gueltigAb = "2040-01-01";
+            r.herkunft = h;
+            r.pruefsumme = pruefsumme;
+            fehler.clear();
+            return registriereRegelwerk(r, &fehler);
+        };
+        QVERIFY(!melde(Regelherkunft::Mitgeliefert, "XYZ", "fremd", "p0"));
+        QCOMPARE(fehler, std::string("unbekannter Verband „XYZ“"));
+
+        QVERIFY(melde(Regelherkunft::Eigen, "DTV", "eigen alt", "p1"));
+        QVERIFY(melde(Regelherkunft::Eigen, "DTV", "eigen neu", "p2")); // ersetzt
+        QCOMPARE(angemeldeteRegelwerke().size(), std::size_t(1));
+        QCOMPARE(findeRegelwerk(Verband::DTV, "k1")->anzeigename, std::string("eigen neu"));
+
+        QVERIFY(melde(Regelherkunft::Mitgeliefert, "DTV", "mitgeliefert", "p3")); // geht vor
+        QCOMPARE(angemeldeteRegelwerke().size(), std::size_t(1));
+        QCOMPARE(findeRegelwerk(Verband::DTV, "k1")->anzeigename, std::string("mitgeliefert"));
+        QVERIFY(!melde(Regelherkunft::Eigen, "DTV", "eigen", "p4"));
+        QCOMPARE(fehler, std::string("Die Kennung „k1“ gehört zu einer mitgelieferten Fassung (mitgeliefert) und darf nicht überdeckt werden."));
+        QVERIFY(melde(Regelherkunft::Eigen, "WDSF", "anderer Verband", "p5"));
+        QCOMPARE(angemeldeteRegelwerke().size(), std::size_t(2));
+
+        // Eingebettet: nur über die Prüfsumme, die erste bleibt; verdrängt nichts.
+        QVERIFY(melde(Regelherkunft::Eingebettet, "DTV", "eingebettet", "p6"));
+        QVERIFY(melde(Regelherkunft::Eingebettet, "DTV", "eingebettet doppelt", "p6"));
+        QCOMPARE(findeRegelwerk(Verband::DTV, "k1", "p6")->anzeigename, std::string("eingebettet"));
+        QCOMPARE(findeRegelwerk(Verband::DTV, "k1", "p3")->anzeigename, std::string("mitgeliefert"));
+        QCOMPARE(angemeldeteRegelwerke().size(), std::size_t(2));
+    }
+
     // Nutzer 2026-12-19: „TSO: es kann auch mehrere Versionen pro Jahr geben“ und
     // „solange es kein aktuelles Regelwerk gibt, gilt immer das letzte vorhandene“.
     // Künstliche Fassungen; danach werden die mitgelieferten neu angemeldet.

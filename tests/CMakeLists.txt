@@ -35,6 +35,8 @@ target_compile_definitions(tst_esv PRIVATE TZ_ESV_DATEN="${PROJECT_SOURCE_DIR}/t
 # HTML-Ergebnisexport; TZ_HTML_BEISPIEL: Ordner für den Beispielexport.
 tz_test(tst_html htmlexport)
 set_tests_properties(tst_html PROPERTIES ENVIRONMENT "TZ_HTML_BEISPIEL=${CMAKE_BINARY_DIR}/beispiel")
+# Rechnen und Ordnen für die Seiten, Textfassung: ohne Export.
+tz_test(tst_htmllogik htmlexport)
 # TV-/Grafik-Export (CSV/XML, bestehendes Dateiformat der Sendergrafik).
 tz_test(tst_tvexport tvexport)
 # Ergebnisdaten als JSON: Turnierdurchlauf gegen das Schema.
@@ -89,6 +91,10 @@ tz_test(tst_veranstaltungspruefung daten)
 # tests/daten/vergleichslauf; neu schreiben mit TANZTURNIER_VERGLEICHSLAUF_NEU=1.
 tz_test(tst_vergleichslauf druck htmlexport esv server)
 target_compile_definitions(tst_vergleichslauf PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
+# Abdruck der Rechen- und Prüffunktionen mit Zufallseingaben unter tests/daten/kernabdruck;
+# neu schreiben mit TANZTURNIER_KERNABDRUCK_NEU=1.
+tz_test(tst_kernabdruck daten kern Qt6::Core)
+target_compile_definitions(tst_kernabdruck PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten")
 # Prüfsummen der mitgelieferten Regeldateien festgenagelt (Änderung nur als neue Revision).
 tz_test(tst_regelpruefsummen daten)
 # Rechenbausteine mit Kennung@Version (Regel-Engine-Entwurf Schritt 1) und
@@ -236,6 +242,10 @@ endif()
 if(Python3_EXECUTABLE)
     add_test(NAME codegroesse COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/codegroesse.py")
     set_tests_properties(codegroesse PROPERTIES ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+    if(UNIX)
+        add_test(NAME ios_testen COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/ios-testen.py")
+        set_tests_properties(ios_testen PROPERTIES TIMEOUT 300 ENVIRONMENT "PYTHONDONTWRITEBYTECODE=1")
+    endif()
 endif()
 
 # Pushen nach main bei mehreren Sitzungen (werkzeuge/nach-main.sh), an einem eigenen kleinen Repository.

@@ -290,6 +290,18 @@ private slots:
             QCOMPARE(erster(m, Bildschirmart::Auslosung)->gruppen[0].nummern, (std::vector<int>{110, 109, 107, 106, 105, 104, 103, 102, 101}));
         }
 
+        // Gruppen: Wer zurückzog, fehlt in seiner Gruppe. Bei nur einem Tanz steht dessen Name da.
+        {
+            Veranstaltung ein = v;
+            Turnier &e = ein.turniere[0];
+            e.taenze = {"Tango"};
+            e.runden[0].auslosung.gruppen = {{{101, 102, 103, 104, 105}, {106, 107, 108, 109, 110}}};
+            e.runden[0].ausfaelle.push_back({108, 0, Ausfallart::NichtAngetreten, false, "", {}});
+            const Monitorfolge m = monitorfolge(ein, {}, kHeute);
+            QCOMPARE(erster(m, Bildschirmart::Auslosung)->gruppen[1].nummern, (std::vector<int>{106, 107, 109, 110}));
+            QCOMPARE(erster(m, Bildschirmart::Auslosung)->untertitel, std::string("Tango"));
+        }
+
         // Unpassende Auslosung (fremde Nummer) wird nicht gezeigt.
         v.turniere[0].runden[0].auslosung.gruppen[0][0][0] = 999;
         v.turniere[0].runden[0].auslosung.gruppen[1][0][0] = 999;
@@ -511,6 +523,30 @@ private slots:
         QCOMPARE(anzahl(f, Bildschirmart::Ergebnis), 3);
         QCOMPARE(f.bildschirme[1].turnier, std::string("Turnier 4")); // zuletzt beendet zuerst
         QCOMPARE(f.bildschirme[3].turnier, std::string("Turnier 2"));
+        // Ohne bekanntes Ende hinter allen anderen.
+        v.turniere[3].ablauf.ende.clear();
+        const Monitorfolge ohne = monitorfolge(v, {}, kHeute);
+        QCOMPARE(ohne.bildschirme[1].turnier, std::string("Turnier 3"));
+        QCOMPARE(ohne.bildschirme[3].turnier, std::string("Turnier 1"));
+    }
+
+    // Das JSON nennt nur Listen, die der Bildschirm hat; den Platz nur beim Ergebnis.
+    void jsonNurVorhandeneListen()
+    {
+        Monitorfolge f;
+        f.bildschirme.resize(4);
+        f.bildschirme[1].art = Bildschirmart::Qualifizierte;
+        f.bildschirme[1].nummern = {7};
+        f.bildschirme[2].art = Bildschirmart::Startliste;
+        f.bildschirme[2].zeilen = {{"1.", 7, "Name", "Verein"}};
+        f.bildschirme[3].art = Bildschirmart::Ergebnis;
+        f.bildschirme[3].zeilen = {{"1.", 7, "Name", "Verein"}};
+        const QJsonArray b = monitorJson(f)["bildschirme"].toArray();
+        for (const char *liste : {"gruppen", "nummern", "zeilen", "bloecke"})
+            QVERIFY(!b[0].toObject().contains(QLatin1String(liste)));
+        QCOMPARE(b[1]["nummern"].toArray(), (QJsonArray{7}));
+        QVERIFY(!b[2]["zeilen"].toArray()[0].toObject().contains(QStringLiteral("platz")));
+        QCOMPARE(b[3]["zeilen"].toArray()[0].toObject()["platz"].toString(), QString("1."));
     }
 
     void seitenumbruch()
@@ -728,6 +764,20 @@ private slots:
         QCOMPARE(r->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(), 200);
         r->deleteLater();
         QCOMPARE(QJsonDocument::fromJson(roh).object()["bildschirme"].toArray().size(), 2);
+
+        // R2-MOD-3: Ohne gewählte Sprache ist der Bildschirm eines WDSF-Turniers englisch, mit gewählter gilt sie für alle.
+        Veranstaltung wdsf = v;
+        wdsf.turniere[0].turnierform = "WDSF Open";
+        server.setzeVeranstaltung(wdsf);
+        const auto letzter = [&](const char *pfad) {
+            hole(QLatin1String(pfad), &roh, &r);
+            r->deleteLater();
+            return QJsonDocument::fromJson(roh).object()["bildschirme"].toArray().last().toObject();
+        };
+        QCOMPARE(letzter("/api/monitor")["sprache"].toString(), QString("en"));
+        QCOMPARE(letzter("/api/monitor")["ueberschrift"].toString(), QString("Final result"));
+        QVERIFY(!letzter("/api/monitor?sprache=de").contains("sprache"));
+        QVERIFY(letzter("/api/monitor?sprache=de")["ueberschrift"].toString() != QString("Final result"));
 
         // Unverändertes Modell: gleiche Version.
         const QString version = o["version"].toString();

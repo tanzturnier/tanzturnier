@@ -1337,6 +1337,20 @@ QStringList schrittHinweisZeilen(const Turnier &t, const Regelwerk &regeln)
     return l;
 }
 
+static QString stichrundeUmPlatzEins(const Stichrundenbericht &b, const QStringList &reihe)
+{
+    const QString f = q(b.fundstelleGeteilt);
+    QString x = (b.imErgebnis.von > 1 ? tx("Stichrunde um Platz %1 (Skating): ").arg(b.imErgebnis.von) + QStringLiteral("%1.")
+                                : tx("Stichrunde um Platz 1 (Skating): %1.")).arg(reihe.join(QStringLiteral(", ")));
+    if (b.nochEine)
+        x += tx(" Auch nach der Stichrunde gleich.");
+    else if (b.platzEinsGeteilt && f.isEmpty())
+        x += tx(" Auch nach der Stichrunde gleich: Der Platz bleibt geteilt.");
+    else if (b.platzEinsGeteilt)
+        x += tx(" Auch nach der Stichrunde gleich: Platz bleibt geteilt (Annahme wie %1).").arg(f);
+    return x;
+}
+
 QString stichrundenSatz(const Turnier &t, const Stichrunde &s, const Regelwerk &regeln)
 {
     const Stichrundenbericht b = stichrundenBericht(t, s, regeln);
@@ -1352,17 +1366,8 @@ QString stichrundenSatz(const Turnier &t, const Stichrunde &s, const Regelwerk &
     for (const auto &[p, nr] : b.reihe)
         reihe << tx("%1 Nr. %2").arg(platzAusgabe(platzText(p))).arg(nr);
     const QString f = q(b.fundstelleGeteilt);
-    if (b.zweck == Stichrundenzweck::PlatzEins) {
-        QString x = (b.imErgebnis.von > 1 ? tx("Stichrunde um Platz %1 (Skating): ").arg(b.imErgebnis.von) + QStringLiteral("%1.")
-                                    : tx("Stichrunde um Platz 1 (Skating): %1.")).arg(reihe.join(QStringLiteral(", ")));
-        if (b.nochEine)
-            x += tx(" Auch nach der Stichrunde gleich.");
-        else if (b.platzEinsGeteilt && f.isEmpty())
-            x += tx(" Auch nach der Stichrunde gleich: Der Platz bleibt geteilt.");
-        else if (b.platzEinsGeteilt)
-            x += tx(" Auch nach der Stichrunde gleich: Platz bleibt geteilt (Annahme wie %1).").arg(f);
-        return x;
-    }
+    if (b.zweck == Stichrundenzweck::PlatzEins)
+        return stichrundeUmPlatzEins(b, reihe);
     if (b.zweck == Stichrundenzweck::Schnitt) {
         QString x = tx("Redance am Schnitt nach der %1 (Skating): Rang %2. Weiter: %3")
                         .arg(rundeText(rundenName(t, s.nachRunde)), reihe.join(QStringLiteral(", ")), b.berechtigt.empty() ? QStringLiteral("–") : nummern(b.berechtigt));

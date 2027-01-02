@@ -159,6 +159,8 @@ flowchart TB
 | HttpServer | `src/http/httpserver.*` | HTTP mit und ohne TLS über dieselben Routen, mit Grenzen für Größe, Zeit und Zahl der Verbindungen. |
 | DigiDienst | `src/server/digidienst.*` | Fachlicher Kern: PINs, Scheine, Sitzungen, Freigaben, Entwürfe, Bögen, Bindungen. Kennt weder HTTP noch WebSocket. |
 | Ablage | `src/server/digiablage.cpp` | Schreibt und lädt `<name>.digi`. |
+| Zugang | `src/server/digizugang.*` | PINs, Sitzungen, Bindungen und Zuordnungen der Geräte, Bremse gegen Ausprobieren; gehört dem `DigiDienst`. |
+| Regeln ohne Dienst | `digifreigabe.*`, `digieingabe.*`, `digiauftrag.*`, `digianzeige.*`, `digibogen.*`, `digihandstand.*`, `digiregeln.*`, `digizustand.*` | Freie Funktionen über den Stand (`digidaten.h`): freigeben, Abgaben prüfen, Antworten bilden, Bögen eintragen und vergleichen. Buchen, Speichern und Melden bleibt im `DigiDienst`. |
 | DigiProtokoll | `src/server/digiprotokoll.*` | Hängt Ereignisse an `<name>.digiprotokoll` an und prüft die Kette. |
 | Hauptfenster | `src/app/hauptfenster.cpp`, `src/app/digianbindung.cpp` | Startet Server und Suche; `Digianbindung` prüft Abgaben am aktuellen Modell (`digiabgabe.cpp`) und übernimmt Bögen. |
 | Digiseite, Digi-Übersicht | `src/app/digiseite.*`, `src/app/digiuebersicht.*` | Freigabe, Live-Ansicht, Korrektur; Benennen, Binden und Zuordnen der Geräte. |
