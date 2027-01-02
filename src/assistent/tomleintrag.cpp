@@ -257,6 +257,50 @@ private:
         return false;
     }
 
+    bool liste(Wert &w, int tiefe)
+    {
+        bool gut = true;
+        ++m_p;
+        for (bool weiter = true; gut;) {
+            gut = zwischenraum();
+            if (gut && nimm(']'))
+                break;
+            Wert x;
+            gut = gut && weiter && wert(x, tiefe + 1) && zwischenraum();
+            w.liste << x;
+            weiter = nimm(',');
+        }
+        return gut;
+    }
+    bool tafel(Wert &w, int tiefe)
+    {
+        bool gut = true;
+        ++m_p;
+        for (bool weiter = true; gut;) {
+            gut = zwischenraum();
+            if (gut && nimm('}'))
+                break;
+            Wert x;
+            QStringList s;
+            gut = gut && weiter && pfad(s) && nimm('=') && (leer(), wert(x, tiefe + 1)) && zwischenraum();
+            w.schluessel << s;
+            weiter = nimm(',');
+        }
+        return gut;
+    }
+    // Zahl, Wahrheitswert, Datum: was bleibt, muss ganz passen.
+    bool einfach(Wert &w)
+    {
+        static const QRegularExpression muster(QStringLiteral(
+            "\\A(true|false|[+-]?(inf|nan)|[+-]?[0-9][0-9_]*(\\.[0-9][0-9_]*)?([eE][+-]?[0-9][0-9_]*)?|0x[0-9A-Fa-f][0-9A-Fa-f_]*|0o[0-7][0-7_]*|0b[01][01_]*"
+            "|[0-9]{4}-[0-9]{2}-[0-9]{2}([Tt ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?([Zz]|[+-][0-9]{2}:[0-9]{2})?)?|[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?)\\z"));
+        while (m_p < m_b.size() && !QByteArrayView(",]}#\r\n").contains(m_b[m_p]))
+            ++m_p;
+        while (m_p > w.von && (m_b[m_p - 1] == ' ' || m_b[m_p - 1] == '\t'))
+            --m_p;
+        w.text = QString::fromUtf8(m_b.mid(w.von, m_p - w.von));
+        return muster.match(w.text).hasMatch();
+    }
     bool wert(Wert &w, int tiefe)
     {
         if (tiefe > kTiefe)
@@ -269,39 +313,12 @@ private:
             gut = zeichen(1) == c && zeichen(2) == c ? mehrzeilig(w.text) : kette(w.text);
         } else if (c == '[') {
             w.art = Wert::Liste;
-            ++m_p;
-            for (bool weiter = true; gut;) {
-                gut = zwischenraum();
-                if (gut && nimm(']'))
-                    break;
-                Wert x;
-                gut = gut && weiter && wert(x, tiefe + 1) && zwischenraum();
-                w.liste << x;
-                weiter = nimm(',');
-            }
+            gut = liste(w, tiefe);
         } else if (c == '{') {
             w.art = Wert::Tafel;
-            ++m_p;
-            for (bool weiter = true; gut;) {
-                gut = zwischenraum();
-                if (gut && nimm('}'))
-                    break;
-                Wert x;
-                QStringList s;
-                gut = gut && weiter && pfad(s) && nimm('=') && (leer(), wert(x, tiefe + 1)) && zwischenraum();
-                w.schluessel << s;
-                weiter = nimm(',');
-            }
+            gut = tafel(w, tiefe);
         } else {
-            static const QRegularExpression muster(QStringLiteral(
-                "\\A(true|false|[+-]?(inf|nan)|[+-]?[0-9][0-9_]*(\\.[0-9][0-9_]*)?([eE][+-]?[0-9][0-9_]*)?|0x[0-9A-Fa-f][0-9A-Fa-f_]*|0o[0-7][0-7_]*|0b[01][01_]*"
-                "|[0-9]{4}-[0-9]{2}-[0-9]{2}([Tt ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?([Zz]|[+-][0-9]{2}:[0-9]{2})?)?|[0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]+)?)?)\\z"));
-            while (m_p < m_b.size() && !QByteArrayView(",]}#\r\n").contains(m_b[m_p]))
-                ++m_p;
-            while (m_p > w.von && (m_b[m_p - 1] == ' ' || m_b[m_p - 1] == '\t'))
-                --m_p;
-            w.text = QString::fromUtf8(m_b.mid(w.von, m_p - w.von));
-            gut = muster.match(w.text).hasMatch();
+            gut = einfach(w);
         }
         w.bis = m_p;
         return gut;
@@ -319,6 +336,31 @@ struct Befund {
     int eigene = -1;
     std::optional<Wert> command, args, enabled;
 };
+
+// Angabe in unserer eigenen Tabelle; falsch, wenn sie doppelt ist.
+bool merkeEigene(Befund &b, const Angabe &a)
+{
+    const QString &s = a.schluessel.first();
+    std::optional<Wert> *ziel = s == QLatin1String("command") ? &b.command : s == QLatin1String("args") ? &b.args : s == QLatin1String("enabled") ? &b.enabled : nullptr;
+    if (ziel && ziel->has_value())
+        return false;
+    if (ziel)
+        *ziel = a.wert;
+    // Ein Server im Netz unter unserem Namen: nicht von uns.
+    b.andersGeschrieben |= (ziel && a.schluessel.size() > 1) || s == QLatin1String("url");
+    return true;
+}
+
+// Angabe woanders; `voll`: ihr Schlüssel samt Tabelle.
+void merkeFremde(Befund &b, const QStringList &voll, const Wert &wert)
+{
+    b.andersGeschrieben |= beginntMit(voll, kEigen);
+    if (voll == QStringList{kServer}) {
+        b.geschlossen = true;
+        for (const QStringList &s : wert.schluessel)
+            b.andersGeschrieben |= s.first() == kEigen.last();
+    }
+}
 
 Befund pruefe(const QByteArray &inhalt)
 {
@@ -341,24 +383,10 @@ Befund pruefe(const QByteArray &inhalt)
     for (int i = 0; i < b.tabellen.size(); ++i)
         for (const Angabe &a : b.tabellen[i].angaben) {
             if (i == b.eigene) {
-                const QString &s = a.schluessel.first();
-                std::optional<Wert> *ziel = s == QLatin1String("command") ? &b.command : s == QLatin1String("args") ? &b.args : s == QLatin1String("enabled") ? &b.enabled : nullptr;
-                if (ziel && ziel->has_value())
+                if (!merkeEigene(b, a))
                     return b;
-                if (ziel)
-                    *ziel = a.wert;
-                // Ein Server im Netz unter unserem Namen: nicht von uns.
-                b.andersGeschrieben |= (ziel && a.schluessel.size() > 1) || s == QLatin1String("url");
-                continue;
-            }
-            if (beginntMit(b.tabellen[i].pfad, kEigen))
-                continue;
-            const QStringList voll = b.tabellen[i].pfad + a.schluessel;
-            b.andersGeschrieben |= beginntMit(voll, kEigen);
-            if (voll == QStringList{kServer}) {
-                b.geschlossen = true;
-                for (const QStringList &s : a.wert.schluessel)
-                    b.andersGeschrieben |= s.first() == kEigen.last();
+            } else if (!beginntMit(b.tabellen[i].pfad, kEigen)) {
+                merkeFremde(b, b.tabellen[i].pfad + a.schluessel, a.wert);
             }
         }
     b.lesbar = true;
@@ -406,6 +434,55 @@ Tomlstand stand(const Befund &b, const QString &programm)
 
 Tomlstand tomlStand(const QByteArray &inhalt, const QString &programm) { return stand(pruefe(inhalt), programm); }
 
+namespace {
+
+QByteArray haengeAn(const QByteArray &inhalt, const QString &programm, const QByteArray &ende)
+{
+    QByteArray neu = inhalt;
+    const QByteArray block = "[mcp_servers.tanzturnier]" + ende + "command = " + kettenform(programm) + ende + "args = " + kArgumente;
+    // Fehlt das Zeilenende am Schluss, fehlt es auch danach: So findet tomlAustragen zurück.
+    if (inhalt.size() == anfang(inhalt))
+        neu += block + ende;
+    else if (zeilenende(inhalt, inhalt.size()))
+        neu += ende + block + ende;
+    else
+        neu += ende + ende + block;
+    return neu;
+}
+
+// Unsere Tabelle steht schon da, ist aber unvollständig oder zeigt auf ein anderes Programm.
+QByteArray berichtige(const QByteArray &inhalt, const Befund &b, const QString &programm, const QByteArray &ende)
+{
+    struct Stelle {
+        qsizetype von, bis;
+        QByteArray text;
+    };
+    QList<Stelle> stellen;
+    QByteArray dazu;
+    const Tabelle &t = b.tabellen[b.eigene];
+    const bool kopfOffen = !zeilenende(inhalt, t.kopf);
+    const auto ergaenze = [&](const QByteArray &z) { dazu += kopfOffen ? ende + z : z + ende; };
+    if (!b.command)
+        ergaenze("command = " + kettenform(programm));
+    else if (!passtCommand(b, programm))
+        stellen << Stelle{b.command->von, b.command->bis, kettenform(programm)};
+    if (!b.args)
+        ergaenze("args = " + kArgumente);
+    else if (!passtArgs(b))
+        stellen << Stelle{b.args->von, b.args->bis, kArgumente};
+    if (!passtEnabled(b))
+        stellen << Stelle{b.enabled->von, b.enabled->bis, "true"};
+    if (!dazu.isEmpty())
+        stellen << Stelle{t.kopf, t.kopf, dazu};
+    std::sort(stellen.begin(), stellen.end(), [](const Stelle &x, const Stelle &y) { return x.von > y.von; });
+    QByteArray neu = inhalt;
+    for (const Stelle &x : std::as_const(stellen))
+        neu.replace(x.von, x.bis - x.von, x.text);
+    return neu;
+}
+
+} // namespace
+
 std::optional<QByteArray> tomlEintragen(const QByteArray &inhalt, const QString &programm)
 {
     const Befund b = pruefe(inhalt);
@@ -416,43 +493,7 @@ std::optional<QByteArray> tomlEintragen(const QByteArray &inhalt, const QString 
         return inhalt;
     const qsizetype erste = inhalt.indexOf('\n');
     const QByteArray ende = erste > 0 && inhalt[erste - 1] == '\r' ? "\r\n" : "\n";
-    const QByteArray command = "command = " + kettenform(programm), args = "args = " + kArgumente;
-    QByteArray neu = inhalt;
-    if (b.eigene < 0) {
-        const QByteArray block = "[mcp_servers.tanzturnier]" + ende + command + ende + args;
-        // Fehlt das Zeilenende am Schluss, fehlt es auch danach: So findet tomlAustragen zurück.
-        if (inhalt.size() == anfang(inhalt))
-            neu += block + ende;
-        else if (zeilenende(inhalt, inhalt.size()))
-            neu += ende + block + ende;
-        else
-            neu += ende + ende + block;
-    } else {
-        struct Stelle {
-            qsizetype von, bis;
-            QByteArray text;
-        };
-        QList<Stelle> stellen;
-        QByteArray dazu;
-        const Tabelle &t = b.tabellen[b.eigene];
-        const bool kopfOffen = !zeilenende(inhalt, t.kopf);
-        const auto ergaenze = [&](const QByteArray &z) { dazu += kopfOffen ? ende + z : z + ende; };
-        if (!b.command)
-            ergaenze(command);
-        else if (!passtCommand(b, programm))
-            stellen << Stelle{b.command->von, b.command->bis, kettenform(programm)};
-        if (!b.args)
-            ergaenze(args);
-        else if (!passtArgs(b))
-            stellen << Stelle{b.args->von, b.args->bis, kArgumente};
-        if (!passtEnabled(b))
-            stellen << Stelle{b.enabled->von, b.enabled->bis, "true"};
-        if (!dazu.isEmpty())
-            stellen << Stelle{t.kopf, t.kopf, dazu};
-        std::sort(stellen.begin(), stellen.end(), [](const Stelle &x, const Stelle &y) { return x.von > y.von; });
-        for (const Stelle &x : std::as_const(stellen))
-            neu.replace(x.von, x.bis - x.von, x.text);
-    }
+    const QByteArray neu = b.eigene < 0 ? haengeAn(inhalt, programm, ende) : berichtige(inhalt, b, programm, ende);
     if (tomlStand(neu, programm) != Tomlstand::Vorhanden)
         return {};
     return neu;

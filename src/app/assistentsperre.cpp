@@ -100,40 +100,53 @@ QJsonArray ohne(const QJsonArray &a, const QList<int> &ids)
     return b;
 }
 
-QString gesperrtImPlan(QJsonObject alt, QJsonObject neu, const Veranstaltung &vorher, const Veranstaltung &nachher, const Vorbereitungszugang *ruecknahme)
+// Die Angaben des Plans außerhalb der Tage. Der erste Plan bringt die Vorgaben mit ins JSON, unverändert.
+bool gleicheVorgaben(const QJsonObject &alt, const QJsonObject &neu)
 {
-    const QString tage = QStringLiteral("tage"), positionen = QStringLiteral("positionen");
-    const QJsonArray a = alt.take(tage).toArray(), b = neu.take(tage).toArray();
-    // Der erste Plan bringt die Vorgaben mit ins JSON, unverändert.
-    if (alt.isEmpty() || neu.isEmpty()) {
-        QJsonObject &da = alt.isEmpty() ? neu : alt;
-        Veranstaltung x;
-        x.zeitplan.tage.push_back({"2000-01-01", 0, {}, {}});
-        QJsonObject vorgabe = nachJson(x)["zeitplan"].toObject();
-        vorgabe.remove(tage);
-        if (!da.isEmpty() && da != vorgabe)
-            return QStringLiteral("zeitplan");
-    } else if (alt != neu) {
-        return QStringLiteral("zeitplan");
-    }
+    if (!alt.isEmpty() && !neu.isEmpty())
+        return alt == neu;
+    const QJsonObject &da = alt.isEmpty() ? neu : alt;
+    Veranstaltung x;
+    x.zeitplan.tage.push_back({"2000-01-01", 0, {}, {}});
+    QJsonObject vorgabe = nachJson(x)["zeitplan"].toObject();
+    vorgabe.remove(QStringLiteral("tage"));
+    return da.isEmpty() || da == vorgabe;
+}
+
+QString gesperrtBeiRuecknahme(const QJsonArray &a, const QJsonArray &b, const Veranstaltung &vorher, const Vorbereitungszugang &ruecknahme)
+{
+    const QString positionen = QStringLiteral("positionen");
     qsizetype j = 0;
     for (const QJsonValue &x : a) {
         QJsonObject t = x.toObject();
         const QJsonArray p = t[positionen].toArray();
-        if (ruecknahme) {
-            const QJsonArray rest = ohne(p, ruecknahme->positionen);
-            for (const QJsonValue &y : p)
-                if (!rest.contains(y) && gesperrtePosition(y.toObject(), vorher))
-                    return QStringLiteral("zeitplan.positionen");
-            if (rest.isEmpty() && !p.isEmpty()) { // Der Tag ging mit oder steht wieder leer da, wie vor dem Übernehmen.
-                j += j < b.size() && b.at(j)["tag"] == t["tag"] && b.at(j)["flaeche"] == t["flaeche"] && b.at(j)[positionen].toArray().isEmpty();
-                continue;
-            }
-            t[positionen] = rest;
-            if (j >= b.size() || b.at(j++) != QJsonValue(t))
-                return QStringLiteral("zeitplan.tage");
+        const QJsonArray rest = ohne(p, ruecknahme.positionen);
+        for (const QJsonValue &y : p)
+            if (!rest.contains(y) && gesperrtePosition(y.toObject(), vorher))
+                return QStringLiteral("zeitplan.positionen");
+        if (rest.isEmpty() && !p.isEmpty()) { // Der Tag ging mit oder steht wieder leer da, wie vor dem Übernehmen.
+            j += j < b.size() && b.at(j)["tag"] == t["tag"] && b.at(j)["flaeche"] == t["flaeche"] && b.at(j)[positionen].toArray().isEmpty();
             continue;
         }
+        t[positionen] = rest;
+        if (j >= b.size() || b.at(j++) != QJsonValue(t))
+            return QStringLiteral("zeitplan.tage");
+    }
+    return j == b.size() ? QString() : QStringLiteral("zeitplan.tage");
+}
+
+QString gesperrtImPlan(QJsonObject alt, QJsonObject neu, const Veranstaltung &vorher, const Veranstaltung &nachher, const Vorbereitungszugang *ruecknahme)
+{
+    const QString tage = QStringLiteral("tage"), positionen = QStringLiteral("positionen");
+    const QJsonArray a = alt.take(tage).toArray(), b = neu.take(tage).toArray();
+    if (!gleicheVorgaben(alt, neu))
+        return QStringLiteral("zeitplan");
+    if (ruecknahme)
+        return gesperrtBeiRuecknahme(a, b, vorher, *ruecknahme);
+    qsizetype j = 0;
+    for (const QJsonValue &x : a) {
+        const QJsonObject t = x.toObject();
+        const QJsonArray p = t[positionen].toArray();
         if (j >= b.size())
             return QStringLiteral("zeitplan.tage");
         const QJsonObject n = b.at(j++).toObject();
@@ -144,12 +157,32 @@ QString gesperrtImPlan(QJsonObject alt, QJsonObject neu, const Veranstaltung &vo
             if (gesperrtePosition(q.at(i).toObject(), nachher))
                 return QStringLiteral("zeitplan.positionen");
     }
-    if (ruecknahme)
-        return j == b.size() ? QString() : QStringLiteral("zeitplan.tage");
     for (; j < b.size(); ++j)
         for (const QJsonValue &p : b.at(j)[positionen].toArray())
             if (gesperrtePosition(p.toObject(), nachher))
                 return QStringLiteral("zeitplan.positionen");
+    return {};
+}
+
+// Flächen oder Turniere: Übernehmen hängt nur an, Zurücknehmen entfernt nur Eigenes.
+QString gesperrtInListe(const QString &f, const QJsonArray &a, const QJsonArray &b, const Vorbereitungszugang *ruecknahme)
+{
+    const bool turniere = f == QLatin1String("turniere");
+    if (ruecknahme) {
+        // Was verschwindet, muss selbst aus einem Vorschlag stammen: Die Vorschlagsdatei kann verändert sein.
+        if (turniere)
+            for (const QJsonValue &y : a)
+                if (ruecknahme->turniere.contains(y["id"].toInt()))
+                    if (const QString x = gesperrtImTurnier(y.toObject()); !x.isEmpty())
+                        return QStringLiteral("turniere.") + x;
+        return ohne(a, turniere ? ruecknahme->turniere : ruecknahme->flaechen) == b ? QString() : f;
+    }
+    if (!nurAngehaengt(a, b))
+        return f;
+    if (turniere)
+        for (qsizetype i = a.size(); i < b.size(); ++i)
+            if (const QString x = gesperrtImTurnier(b.at(i).toObject()); !x.isEmpty())
+                return QStringLiteral("turniere.") + x;
     return {};
 }
 
@@ -167,24 +200,8 @@ QString gesperrteVorbereitung(const Veranstaltung &vorher, const Veranstaltung &
         if (f == QLatin1String("assistentProtokoll") && nurAngehaengt(a, b))
             continue;
         if (f == QLatin1String("flaechen") || f == QLatin1String("turniere")) {
-            const bool turniere = f == QLatin1String("turniere");
-            if (ruecknahme) {
-                // Was verschwindet, muss selbst aus einem Vorschlag stammen: Die Vorschlagsdatei kann verändert sein.
-                if (turniere)
-                    for (const QJsonValue &y : a)
-                        if (ruecknahme->turniere.contains(y["id"].toInt()))
-                            if (const QString x = gesperrtImTurnier(y.toObject()); !x.isEmpty())
-                                return QStringLiteral("turniere.") + x;
-                if (ohne(a, turniere ? ruecknahme->turniere : ruecknahme->flaechen) == b)
-                    continue;
-                return f;
-            }
-            if (!nurAngehaengt(a, b))
-                return f;
-            if (turniere)
-                for (qsizetype i = a.size(); i < b.size(); ++i)
-                    if (const QString x = gesperrtImTurnier(b.at(i).toObject()); !x.isEmpty())
-                        return QStringLiteral("turniere.") + x;
+            if (const QString x = gesperrtInListe(f, a, b, ruecknahme); !x.isEmpty())
+                return x;
             continue;
         }
         if (f == QLatin1String("zeitplan")) {

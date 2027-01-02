@@ -124,6 +124,61 @@ void McpServer::mitteilung(const QString &methode, const QJsonObject &params)
     m_abos.removeIf([&id](const QJsonValue &a) { return schluessel(a) == schluessel(id); });
 }
 
+namespace {
+
+QString listenfehler(const QJsonObject &params)
+{
+    return params.contains("cursor") ? QStringLiteral("Unbekannter cursor; die Liste kommt in einem Stück.") : QString();
+}
+
+QString aufruffehler(const QJsonObject &params)
+{
+    const bool gut = params["name"].isString() && (!params.contains("arguments") || params["arguments"].isObject());
+    return gut ? QString() : QStringLiteral("name (Text) und arguments (Objekt) erwartet.");
+}
+
+} // namespace
+
+// Passt die Fassung der Anfrage? Sonst ist der Fehler schon beantwortet.
+bool McpServer::pruefeFassung(const QJsonValue &id, const QJsonObject &meta)
+{
+    if (!meta.contains(kMetaFassung)) {
+        if (!m_alt)
+            fehler(id, kFalscheWerte,
+                   QStringLiteral("_meta.%1 fehlt. Unterstützt: %2, mit initialize auch %3.")
+                       .arg(QLatin1String(kMetaFassung), QLatin1String(kFassung), alteFassungen().join(QStringLiteral(", "))));
+        return m_alt;
+    }
+    if (const QString f = meta[kMetaFassung].toString(); f != QLatin1String(kFassung)) {
+        fehler(id, kFassungFehlt, QStringLiteral("Unsupported protocol version"),
+               {{"supported", QJsonArray{QLatin1String(kFassung)}}, {"requested", f}});
+        return false;
+    }
+    if (!meta[kMetaFaehig].isObject()) {
+        fehler(id, kFalscheWerte, QStringLiteral("_meta.%1 fehlt.").arg(QLatin1String(kMetaFaehig)));
+        return false;
+    }
+    merkeClient(meta[kMetaClient].toObject());
+    return true;
+}
+
+void McpServer::abonniere(const QJsonValue &id, const QJsonObject &params)
+{
+    const bool liste = params["notifications"].toObject()["toolsListChanged"].toBool();
+    if (m_abos.size() >= kAbosHoechstens)
+        return fehler(id, kUngueltig, QStringLiteral("Zu viele Abonnements."));
+    QJsonObject zugesagt;
+    if (liste)
+        zugesagt["toolsListChanged"] = true;
+    schicke({{"jsonrpc", "2.0"},
+             {"method", "notifications/subscriptions/acknowledged"},
+             {"params", QJsonObject{{kMeta, QJsonObject{{kMetaAbo, id}}}, {"notifications", zugesagt}}}});
+    if (liste)
+        m_abos << id;
+    else // nichts zu melden: gleich ordentlich beenden
+        antworte(id, {{kMeta, QJsonObject{{kMetaAbo, id}}}}, true);
+}
+
 void McpServer::anfrage(const QJsonValue &id, const QString &methode, const QJsonObject &params)
 {
     const QJsonObject meta = params[kMeta].toObject();
@@ -139,19 +194,8 @@ void McpServer::anfrage(const QJsonValue &id, const QString &methode, const QJso
                          {"instructions", m_anleitung}},
                         false);
     }
-    if (neu) {
-        const QString f = meta[kMetaFassung].toString();
-        if (f != QLatin1String(kFassung))
-            return fehler(id, kFassungFehlt, QStringLiteral("Unsupported protocol version"),
-                          {{"supported", QJsonArray{QLatin1String(kFassung)}}, {"requested", f}});
-        if (!meta[kMetaFaehig].isObject())
-            return fehler(id, kFalscheWerte, QStringLiteral("_meta.%1 fehlt.").arg(QLatin1String(kMetaFaehig)));
-        merkeClient(meta[kMetaClient].toObject());
-    } else if (!m_alt) {
-        return fehler(id, kFalscheWerte,
-                      QStringLiteral("_meta.%1 fehlt. Unterstützt: %2, mit initialize auch %3.")
-                          .arg(QLatin1String(kMetaFassung), QLatin1String(kFassung), alteFassungen().join(QStringLiteral(", "))));
-    }
+    if (!pruefeFassung(id, meta))
+        return;
 
     if (neu && methode == QLatin1String("server/discover"))
         return antworte(id,
@@ -172,30 +216,14 @@ void McpServer::anfrage(const QJsonValue &id, const QString &methode, const QJso
         return fehler(id, kUngueltig, QStringLiteral("Diese id gehört zu einer laufenden Anfrage."));
 
     if (neu && methode == QLatin1String("subscriptions/listen")) {
-        const bool liste = params["notifications"].toObject()["toolsListChanged"].toBool();
-        if (m_abos.size() >= kAbosHoechstens)
-            return fehler(id, kUngueltig, QStringLiteral("Zu viele Abonnements."));
-        QJsonObject zugesagt;
-        if (liste)
-            zugesagt["toolsListChanged"] = true;
-        schicke({{"jsonrpc", "2.0"},
-                 {"method", "notifications/subscriptions/acknowledged"},
-                 {"params", QJsonObject{{kMeta, QJsonObject{{kMetaAbo, id}}}, {"notifications", zugesagt}}}});
-        if (liste)
-            m_abos << id;
-        else // nichts zu melden: gleich ordentlich beenden
-            antworte(id, {{kMeta, QJsonObject{{kMetaAbo, id}}}}, true);
+        abonniere(id, params);
         return;
     }
-    if (methode == QLatin1String("tools/list")) {
-        if (params.contains("cursor"))
-            return fehler(id, kFalscheWerte, QStringLiteral("Unbekannter cursor; die Liste kommt in einem Stück."));
-    } else if (methode == QLatin1String("tools/call")) {
-        if (!params["name"].isString() || (params.contains("arguments") && !params["arguments"].isObject()))
-            return fehler(id, kFalscheWerte, QStringLiteral("name (Text) und arguments (Objekt) erwartet."));
-    } else {
+    const bool liste = methode == QLatin1String("tools/list");
+    if (!liste && methode != QLatin1String("tools/call"))
         return fehler(id, kMethodeFehlt, QStringLiteral("Unbekannte Methode."));
-    }
+    if (const QString f = liste ? listenfehler(params) : aufruffehler(params); !f.isEmpty())
+        return fehler(id, kFalscheWerte, f);
     if (m_offen.size() >= kAnfragenHoechstens)
         return fehler(id, kUngueltig, QStringLiteral("Zu viele Anfragen gleichzeitig."));
 
@@ -203,7 +231,7 @@ void McpServer::anfrage(const QJsonValue &id, const QString &methode, const QJso
     const QPointer<McpServer> da(this);
     // true = noch erwartet; nach dem Abbruch darf nichts mehr kommen.
     const auto erwartet = [da, k] { return da && da->m_offen.remove(k); };
-    if (methode == QLatin1String("tools/list")) {
+    if (liste) {
         m_liste([=, this](const QJsonArray &werkzeuge) {
             if (!erwartet())
                 return;
