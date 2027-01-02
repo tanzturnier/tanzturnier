@@ -372,8 +372,8 @@ void anzeigeTest(Hauptfenster &f, const std::function<void(bool, const QString &
     QStringList folge;
     for (const QWidget *w = s->nextInFocusChain(); w != s && s->isAncestorOf(w); w = w->nextInFocusChain())
         if (const auto *b = qobject_cast<const QAbstractButton *>(w); b && w->focusPolicy() != Qt::NoFocus && !b->text().isEmpty())
-            folge << b->text();
-    const QString soll = QStringLiteral("Regeln prüfen|Drucken …|Veröffentlichen …|Displays …|Online-Tool …|Widerrufen|Wiederholen|▲|▼|◀|▶|Bearbeiten|"
+            folge << b->text().remove(QStringLiteral(" …")); // Knöpfe aus einer QAction: Ob das „…“ stehen bleibt, hängt von der Qt-Fassung ab
+    const QString soll = QStringLiteral("Regeln prüfen|Drucken|Veröffentlichen|Displays|Online-Tool|Widerrufen|Wiederholen|▲|▼|◀|▶|Bearbeiten|"
                                         "Aus dem Plan nehmen|Start melden|Beendet|Zeitvorgaben|Optimieren|−|+|Einplanen|Alle Turniere einplanen|Vorschlag übernehmen");
     pruefe(folge.join(QLatin1Char('|')) == soll, QStringLiteral("Zeitplan: Tabulatortaste geht in fester Reihenfolge durch die Knöpfe (%1)").arg(folge.join(QLatin1Char('|'))));
 
