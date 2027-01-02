@@ -7,115 +7,162 @@
 
 namespace tz {
 
-std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
-{
-    std::vector<Abschlusspunkt> o;
-    auto neu = [&](std::string text, Abschlussaktion aktion = Abschlussaktion::Keine) {
-        o.push_back({std::move(text), aktion, false, true});
-    };
-    auto fehler = [&](std::string text, Abschlussaktion aktion = Abschlussaktion::Keine) {
-        o.push_back({std::move(text), aktion, true, true});
-    };
-    auto anzahl = [](int n, const std::string &was) { return std::to_string(n) + " " + was; };
-    auto fs = [&](Fundstelle f) { return fundstelle(l.regeln, f); };
-    const bool tso = !l.regeln || l.regeln->verband == "DTV"; // sonst keine Fundstellen der TSO
-    const bool wdsf = l.regeln && l.regeln->verband == "WDSF", taf = l.regeln && l.regeln->verband == "TAF";
+namespace {
 
-    if (wdsf && !l.chairpersonBenannt) // Turnierleiter und Beisitzer kennt die WDSF nicht
-        neu(satz("Chairperson nicht benannt"), Abschlussaktion::Turnierleitung);
-    if (taf && !l.turnierleiterBenannt)
-        neu(satz("Supervisor nicht benannt"), Abschlussaktion::Turnierleitung);
-    if (tso && !l.turnierleiterBenannt)
-        neu(satz("Turnierleiter nicht benannt (TSO D 2.1)"), Abschlussaktion::Turnierleitung);
-    if (tso && !l.beisitzerBenannt)
-        neu(satz("Beisitzer nicht benannt (TSO D 2.1, D 4.4)"), Abschlussaktion::Turnierleitung);
-    for (const std::string &f : l.wertungsgerichtFehler) {
-        fehler(satz("Wertungsgericht: ") + f, Abschlussaktion::Wertungsgericht);
-        o.back().korrigierbar = !l.wertungsgerichtFest;
+class Abschlussliste
+{
+public:
+    explicit Abschlussliste(const Abschlusslage &l)
+        : m_l(l), m_tso(!l.regeln || l.regeln->verband == "DTV"), m_wdsf(l.regeln && l.regeln->verband == "WDSF"), m_taf(l.regeln && l.regeln->verband == "TAF")
+    {
     }
 
-    if (l.runden.empty())
-        fehler(satz("Keine Runde getanzt"));
-    else if (!l.runden.back().endrunde)
-        fehler((!tso ? satz("Letzte Runde ist keine Endrunde") : satz("Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)")));
-    for (std::size_t i = 0; i < l.runden.size(); ++i) {
-        const Rundenstand &r = l.runden[i];
+    std::vector<Abschlusspunkt> offene()
+    {
+        pruefeLeitung();
+        pruefeRunden();
+        pruefeFelder();
+        pruefeSonderfaelle();
+        pruefeUnterlagen();
+        pruefeEinreichung();
+        return std::move(m_o);
+    }
+
+private:
+    void neu(std::string text, Abschlussaktion aktion = Abschlussaktion::Keine) { m_o.push_back({std::move(text), aktion, false, true}); }
+    void fehler(std::string text, Abschlussaktion aktion = Abschlussaktion::Keine) { m_o.push_back({std::move(text), aktion, true, true}); }
+    static std::string anzahl(int n, const std::string &was) { return std::to_string(n) + " " + was; }
+    std::string fs(Fundstelle f) const { return fundstelle(m_l.regeln, f); }
+
+    void pruefeLeitung()
+    {
+        if (m_wdsf && !m_l.chairpersonBenannt) // Turnierleiter und Beisitzer kennt die WDSF nicht
+            neu(satz("Chairperson nicht benannt"), Abschlussaktion::Turnierleitung);
+        if (m_taf && !m_l.turnierleiterBenannt)
+            neu(satz("Supervisor nicht benannt"), Abschlussaktion::Turnierleitung);
+        if (m_tso && !m_l.turnierleiterBenannt)
+            neu(satz("Turnierleiter nicht benannt (TSO D 2.1)"), Abschlussaktion::Turnierleitung);
+        if (m_tso && !m_l.beisitzerBenannt)
+            neu(satz("Beisitzer nicht benannt (TSO D 2.1, D 4.4)"), Abschlussaktion::Turnierleitung);
+        for (const std::string &f : m_l.wertungsgerichtFehler) {
+            fehler(satz("Wertungsgericht: ") + f, Abschlussaktion::Wertungsgericht);
+            m_o.back().korrigierbar = !m_l.wertungsgerichtFest;
+        }
+    }
+
+    void pruefeRunden()
+    {
+        if (m_l.runden.empty())
+            fehler(satz("Keine Runde getanzt"));
+        else if (!m_l.runden.back().endrunde)
+            fehler((!m_tso ? satz("Letzte Runde ist keine Endrunde") : satz("Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)")));
+        for (std::size_t i = 0; i < m_l.runden.size(); ++i)
+            pruefeRunde(m_l.runden[i], i);
+    }
+
+    void pruefeRunde(const Rundenstand &r, std::size_t i)
+    {
         const std::string name = r.bezeichnung.empty() ? satz("Runde %1", i + 1) : r.bezeichnung;
         if (!r.wertungenVollstaendig)
             neu(satz("%1: Wertungen unvollständig", name));
         for (const auto &h : r.pruefhinweise)
             fehler(name + ": " + h);
-        const bool letzte = i + 1 == l.runden.size();
+        const bool letzte = i + 1 == m_l.runden.size();
         if (!r.endrunde && !letzte) {
             if (!r.naechsteRundeFestgelegt)
-                neu((!tso ? satz("%1: Teilnehmer der nächsten Runde nicht festgelegt", name) : satz("%1: Teilnehmer der nächsten Runde nicht festgelegt (TSO D 4.5)", name)));
+                neu((!m_tso ? satz("%1: Teilnehmer der nächsten Runde nicht festgelegt", name) : satz("%1: Teilnehmer der nächsten Runde nicht festgelegt (TSO D 4.5)", name)));
             if (!r.qualifizierteBekanntgegeben)
-                neu((!tso ? satz("%1: Qualifizierte nicht schriftlich bekanntgegeben", name) : satz("%1: Qualifizierte nicht schriftlich bekanntgegeben (TSO %2, D 4.5.4)", name,
+                neu((!m_tso ? satz("%1: Qualifizierte nicht schriftlich bekanntgegeben", name) : satz("%1: Qualifizierte nicht schriftlich bekanntgegeben (TSO %2, D 4.5.4)", name,
                          fs(Fundstelle::QualifizierteBekanntgeben))));
         }
         if (!r.ausgeschiedeneAusgehaengt)
-            neu((!tso ? satz("%1: Ergebnis der Ausgeschiedenen nicht ausgehängt", name) : satz("%1: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO %2)", name, fs(Fundstelle::ErgebnisAusgeschiedene))));
+            neu((!m_tso ? satz("%1: Ergebnis der Ausgeschiedenen nicht ausgehängt", name) : satz("%1: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO %2)", name, fs(Fundstelle::ErgebnisAusgeschiedene))));
     }
 
-    for (std::size_t i = 0; i < l.feldAbweichend.size(); ++i) {
-        const std::string &name = l.feldAbweichend[i];
-        // Entschieden wird in der Runde davor, deren Ergebnis das Feld bestimmt.
-        const std::string davor = i < l.feldEntscheidet.size() ? l.feldEntscheidet[i] : std::string();
-        neu((!tso ? satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „%2“ gehen und dort entscheiden", name, davor)
-                  : satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „%2“ gehen und dort entscheiden (TSO %3)",
-                         name, davor, fs(Fundstelle::Turnierbericht))));
+    void pruefeFelder()
+    {
+        for (std::size_t i = 0; i < m_l.feldAbweichend.size(); ++i) {
+            const std::string &name = m_l.feldAbweichend[i];
+            // Entschieden wird in der Runde davor, deren Ergebnis das Feld bestimmt.
+            const std::string davor = i < m_l.feldEntscheidet.size() ? m_l.feldEntscheidet[i] : std::string();
+            neu((!m_tso ? satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „%2“ gehen und dort entscheiden", name, davor)
+                      : satz("%1: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „%2“ gehen und dort entscheiden (TSO %3)",
+                             name, davor, fs(Fundstelle::Turnierbericht))));
+        }
     }
-    if (!l.partnermeldungen.empty())
-        neu(l.partnermeldungen);
-    if (l.stichrundenOffen > 0)
-        neu(anzahl(l.stichrundenOffen, (!tso ? satz("Stichrunde(n) offen") : satz("Stichrunde(n) offen (TSO %1)", fs(Fundstelle::StichrundePflicht)))));
-    if (l.stichrundenWeiterGeteilt > 0)
-        neu(anzahl(l.stichrundenWeiterGeteilt,
-                   satz("Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO %1, %2)",
-                        fs(Fundstelle::StichrundeGeteilt), fs(Fundstelle::Turnierbericht))));
-    if (l.ausfaelleUnvollstaendig > 0)
-        neu(anzahl(l.ausfaelleUnvollstaendig, satz("Ausfall-Vermerk(e) unvollständig")));
-    if (l.disqualifikationenOhneBegruendung > 0)
-        neu(anzahl(l.disqualifikationenOhneBegruendung,
-                           (!tso ? satz("Disqualifikation(en) ohne Begründung") : satz("Disqualifikation(en) ohne Begründung (TSO %1)", fs(Fundstelle::DisqualifikationBegruendung)))));
 
-    for (int nr : l.liftOhneDisqualifikation)
-        neu(satz("Nr. %1: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert", nr));
+    void pruefeSonderfaelle()
+    {
+        if (!m_l.partnermeldungen.empty())
+            neu(m_l.partnermeldungen);
+        if (m_l.stichrundenOffen > 0)
+            neu(anzahl(m_l.stichrundenOffen, (!m_tso ? satz("Stichrunde(n) offen") : satz("Stichrunde(n) offen (TSO %1)", fs(Fundstelle::StichrundePflicht)))));
+        if (m_l.stichrundenWeiterGeteilt > 0)
+            neu(anzahl(m_l.stichrundenWeiterGeteilt,
+                       satz("Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO %1, %2)",
+                            fs(Fundstelle::StichrundeGeteilt), fs(Fundstelle::Turnierbericht))));
+        if (m_l.ausfaelleUnvollstaendig > 0)
+            neu(anzahl(m_l.ausfaelleUnvollstaendig, satz("Ausfall-Vermerk(e) unvollständig")));
+        if (m_l.disqualifikationenOhneBegruendung > 0)
+            neu(anzahl(m_l.disqualifikationenOhneBegruendung,
+                               (!m_tso ? satz("Disqualifikation(en) ohne Begründung") : satz("Disqualifikation(en) ohne Begründung (TSO %1)", fs(Fundstelle::DisqualifikationBegruendung)))));
 
-    if (!l.ergebnislisteErstellt)
-        neu((!tso ? satz("Ergebnisliste nicht erstellt") : satz("Ergebnisliste nicht erstellt (TSO D 5.5.5)")), Abschlussaktion::Ergebnisliste);
-    if (l.ersterOrdnung && !l.aufstiegBerechnet)
-        neu(satz("Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)"));
-    if (!l.turnierberichtErstellt)
-        neu((!tso ? satz("Turnierbericht fehlt") : satz("Turnierbericht fehlt (TSO %1)", fs(Fundstelle::Turnierbericht))), Abschlussaktion::Turnierbericht);
-    if (l.berichtspflichtigeVorfaelleOhneVermerk > 0)
-        neu(anzahl(l.berichtspflichtigeVorfaelleOhneVermerk,
-                           satz("Vorkommnis(se) nicht im Turnierbericht (TSO %1)", fs(Fundstelle::Turnierbericht))));
-    if (!l.entscheidungenBegruendet && taf)
-        neu(satz("Entscheidungen des Supervisors ohne Begründung im Turnierbericht"));
-    else if (!l.entscheidungenBegruendet)
-        neu((!tso ? satz("Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht") : satz("Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO %1)", fs(Fundstelle::Turnierbericht))));
-    if (l.papierhaft && !l.unterschriftenTurnierleitung)
-        neu((taf ? satz("Unterschrift des Supervisors unter den Turnierunterlagen fehlt") : !tso ? satz("Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen") : satz("Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen (TSO D 7.2)")),
-            Abschlussaktion::Unterschriften);
-    if (l.esvNoetig && !l.esvErstellt)
-        neu((!tso ? satz("ESV-Ergebnisdatei nicht erstellt") : satz("ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)")),
-            Abschlussaktion::EsvDatei);
-    for (const Abschlusslage::EsvPartner &p : l.esvPartnerOffen) {
-        neu((!tso ? satz("ESV-Ergebnisdatei für „%1“ nicht erstellt (gemeinsam getanzt)", p.titel)
-                  : satz("ESV-Ergebnisdatei für „%1“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)", p.titel)),
-            Abschlussaktion::EsvDatei);
-        o.back().turnierId = p.turnierId;
+        for (int nr : m_l.liftOhneDisqualifikation)
+            neu(satz("Nr. %1: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert", nr));
     }
-    if (!l.breitensport && !taf && !l.wertungszettelZurEinsendung) // TAF: Einsenden verlangt das Reglement nicht
-        neu((!tso ? satz("Wertungszettel zur Einsendung nicht vorbereitet") : satz("Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO %1)",
-                 fs(Fundstelle::WertungszettelEinsenden))),
-            Abschlussaktion::Wertungszettel);
-    if (l.wdsfUploadVeraltet)
-        neu(satz("Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen"));
-    if (!l.datensicherung)
-        neu(satz("Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)"));
-    return o;
+
+    void pruefeUnterlagen()
+    {
+        if (!m_l.ergebnislisteErstellt)
+            neu((!m_tso ? satz("Ergebnisliste nicht erstellt") : satz("Ergebnisliste nicht erstellt (TSO D 5.5.5)")), Abschlussaktion::Ergebnisliste);
+        if (m_l.ersterOrdnung && !m_l.aufstiegBerechnet)
+            neu(satz("Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)"));
+        if (!m_l.turnierberichtErstellt)
+            neu((!m_tso ? satz("Turnierbericht fehlt") : satz("Turnierbericht fehlt (TSO %1)", fs(Fundstelle::Turnierbericht))), Abschlussaktion::Turnierbericht);
+        if (m_l.berichtspflichtigeVorfaelleOhneVermerk > 0)
+            neu(anzahl(m_l.berichtspflichtigeVorfaelleOhneVermerk,
+                               satz("Vorkommnis(se) nicht im Turnierbericht (TSO %1)", fs(Fundstelle::Turnierbericht))));
+        if (!m_l.entscheidungenBegruendet && m_taf)
+            neu(satz("Entscheidungen des Supervisors ohne Begründung im Turnierbericht"));
+        else if (!m_l.entscheidungenBegruendet)
+            neu((!m_tso ? satz("Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht") : satz("Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO %1)", fs(Fundstelle::Turnierbericht))));
+        if (m_l.papierhaft && !m_l.unterschriftenTurnierleitung)
+            neu((m_taf ? satz("Unterschrift des Supervisors unter den Turnierunterlagen fehlt") : !m_tso ? satz("Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen") : satz("Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen (TSO D 7.2)")),
+                Abschlussaktion::Unterschriften);
+    }
+
+    void pruefeEinreichung()
+    {
+        if (m_l.esvNoetig && !m_l.esvErstellt)
+            neu((!m_tso ? satz("ESV-Ergebnisdatei nicht erstellt") : satz("ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)")),
+                Abschlussaktion::EsvDatei);
+        for (const Abschlusslage::EsvPartner &p : m_l.esvPartnerOffen) {
+            neu((!m_tso ? satz("ESV-Ergebnisdatei für „%1“ nicht erstellt (gemeinsam getanzt)", p.titel)
+                      : satz("ESV-Ergebnisdatei für „%1“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)", p.titel)),
+                Abschlussaktion::EsvDatei);
+            m_o.back().turnierId = p.turnierId;
+        }
+        if (!m_l.breitensport && !m_taf && !m_l.wertungszettelZurEinsendung) // TAF: Einsenden verlangt das Reglement nicht
+            neu((!m_tso ? satz("Wertungszettel zur Einsendung nicht vorbereitet") : satz("Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO %1)",
+                     fs(Fundstelle::WertungszettelEinsenden))),
+                Abschlussaktion::Wertungszettel);
+        if (m_l.wdsfUploadVeraltet)
+            neu(satz("Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen"));
+        if (!m_l.datensicherung)
+            neu(satz("Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)"));
+    }
+
+    const Abschlusslage &m_l;
+    const bool m_tso; // sonst keine Fundstellen der TSO
+    const bool m_wdsf, m_taf;
+    std::vector<Abschlusspunkt> m_o;
+};
+
+} // namespace
+
+std::vector<Abschlusspunkt> offeneAbschlusspunkte(const Abschlusslage &l)
+{
+    return Abschlussliste(l).offene();
 }
 
 std::vector<std::string> offenePunkteZumAbschluss(const Abschlusslage &l)
