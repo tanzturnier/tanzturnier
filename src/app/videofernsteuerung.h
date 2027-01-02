@@ -20,10 +20,12 @@
 #include <QStringList>
 #include <QUrlQuery>
 
+#include <optional>
 #include <utility>
 
 namespace tz {
 
+enum class Videobild;
 class VideoSteuerung;
 
 class VideoFernsteuerung : public QObject {
@@ -61,6 +63,16 @@ private:
     QJsonObject stand() const;
     QJsonObject seitenstand() const; // stand() und alles, was die Bedienseite sonst zeigt
     QString basis() const;
+    // `seite`: Der Befehl kommt von der Bedienseite, sie bekommt den ganzen Stand.
+    Antwort gut(bool seite) const;
+    Antwort gehtNicht(bool seite, const QString &grund);
+    Antwort sende(bool seite);
+    Antwort einzelbefehl(const QString &was, const QUrlQuery &angaben, bool seite);
+    Antwort sendeVorschau(const QString &was, const QUrlQuery &angaben, bool seite);
+    Antwort pause(const QUrlQuery &angaben, bool seite);
+    Antwort naechstes(const QString &womit, bool seite);
+    std::optional<Antwort> schalte(const QString &was, const QString &womit, bool seite);
+    Antwort bildbefehl(const QString &was, Videobild bild, bool seite);
 
     VideoSteuerung &m_steuerung;
     QString m_schluessel;
