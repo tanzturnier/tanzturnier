@@ -388,6 +388,37 @@
 /wertungsrichter/06/name = "Doris Albers"
 /wertungsrichter/06/verbandsId = "WR-90007"
 
+## Ausgang ohne Auslosung und Panel
+/panels = []
+/turniere/00/kuerzel = ""
+/turniere/00/turnierNummer = ""
+/wertungsrichter/00/kennung = "A"
+/wertungsrichter/00/verbandsId = ""
+/wertungsrichter/01/kennung = "B"
+/wertungsrichter/01/verbandsId = ""
+/wertungsrichter/02/kennung = "C"
+/wertungsrichter/02/verbandsId = ""
+/wertungsrichter/03/kennung = "D"
+/wertungsrichter/03/verbandsId = ""
+/wertungsrichter/04/kennung = "E"
+/wertungsrichter/04/verbandsId = ""
+/wertungsrichter/05/kennung = "F"
+/wertungsrichter/05/verbandsId = ""
+/wertungsrichter/06/kennung = "G"
+/wertungsrichter/06/verbandsId = ""
+/panels/00/id entfällt
+/panels/00/name entfällt
+/panels/00/wertungsrichter entfällt
+/turniere/00/runden/00/auslosung/gruppen/00 entfällt
+/turniere/00/runden/00/auslosung/gruppen/01 entfällt
+/turniere/00/runden/00/auslosung/gruppen/02 entfällt
+/turniere/00/runden/00/auslosung/gruppen/03 entfällt
+/turniere/00/runden/00/auslosung/gruppen/04 entfällt
+/turniere/00/runden/00/auslosung/herkunft entfällt
+/turniere/00/runden/00/auslosung/jeTanz entfällt
+/turniere/00/runden/00/auslosung/startwert entfällt
+/turniere/00/runden/00/auslosung/zeitpunkt entfällt
+
 ## letzter Tanz offen
 /turniere/00/runden/01/wertungen/04 = [[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]]
 

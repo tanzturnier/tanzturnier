@@ -126,7 +126,8 @@ private slots:
     void solldatei()
     {
         QStringList zeilen{QStringLiteral("## Ausgang")};
-        zeilen << unterschied({}, werte(druckDemo())) << QString();
+        zeilen << unterschied({}, werte(druckDemo())) << QString() << QStringLiteral("## Ausgang ohne Auslosung und Panel")
+               << unterschied(werte(druckDemo()), werte(demoVeranstaltung())) << QString();
         QSet<QString> bekannt;
         for (const QStringList &folge : folgen()) {
             Veranstaltung v = druckDemo();
