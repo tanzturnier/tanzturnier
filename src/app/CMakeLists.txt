@@ -14,9 +14,10 @@ add_library(sprache STATIC sprache.h sprache.cpp anzeigenamen.h anzeigenamen.cpp
 target_include_directories(sprache PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(sprache PUBLIC kern texte Qt6::Core)
 
-# Texte der Videoeinblendungen mit ihren Flaggen, ohne Zeichnen und Fenster; auch für die Tests.
+# Texte der Videoeinblendungen mit ihren Flaggen und das Rechnen an Vorlagen, ohne Zeichnen und Fenster; auch für die Tests.
 add_library(videoszene STATIC videoszene.h videoszene_intern.h videoszene.cpp videoszene_teile.cpp
-    videoszene_ergebnis.cpp videoszene_stand.cpp videoszene_einteilung.cpp flaggen.h flaggen.cpp)
+    videoszene_ergebnis.cpp videoszene_stand.cpp videoszene_einteilung.cpp flaggen.h flaggen.cpp
+    videovorlage.h videogestaltung.h videoplatzhalter.cpp videoelementlayout.cpp videolayout.h videolayout.cpp)
 target_include_directories(videoszene PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(videoszene PUBLIC kern esv sprache Qt6::Gui)
 
@@ -282,6 +283,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videosaetze.h
     videosaetze.cpp
     videovorlage.cpp
+    videobeispiel.cpp
     vorlagenprobe.cpp
     videoeditor.h
     videoeditor.cpp
@@ -520,6 +522,12 @@ if(BUILD_TESTING)
     target_link_libraries(tst_videosendung PRIVATE kern daten videoszene Qt6::Test)
     target_compile_definitions(tst_videosendung PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_videosendung COMMAND tst_videosendung)
+    add_executable(tst_videolayout tst_videolayout.cpp)
+    target_link_libraries(tst_videolayout PRIVATE videoszene Qt6::Test)
+    add_test(NAME tst_videolayout COMMAND tst_videolayout)
+    add_executable(tst_videoplatzhalter tst_videoplatzhalter.cpp)
+    target_link_libraries(tst_videoplatzhalter PRIVATE videoszene Qt6::Test)
+    add_test(NAME tst_videoplatzhalter COMMAND tst_videoplatzhalter)
     # Veranstaltungsordner: Unterordner je Veranstaltung, Einordnen alter Bestände.
     add_executable(tst_ordner tst_ordner.cpp ordner.h ordner.cpp)
     target_include_directories(tst_ordner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
