@@ -27,6 +27,7 @@
 #include "lizenzendialog.h"
 #include "netzdialoge.h"
 #include "netzuebernahme.h"
+#include "hauptmenue.h"
 #include "pruefliste.h"
 #include "sicherungsanzeige.h"
 #include "standardmenues.h"
@@ -294,10 +295,23 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     baueStatusanzeigen();
     baueTakte();
 
-    baueDateimenue();
+    m_menue = new Hauptmenue(fensterzugang(), menuBar(), {.ausgaben = m_ausgaben, .checkin = m_checkin, .druck = m_druck, .verband = m_verband},
+                             {.veranstaltungWechseln = [this] { zeigeAuswahl(); },
+                              .oeffnen = [this] { oeffne(); },
+                              .speichern = [this] { speichern(); },
+                              .speichernUnter = [this] { speichernUnter(); },
+                              .sicherungen = [this] { zeigeSicherungen(); },
+                              .spracheWechseln = [this] { wechsleSprache(); },
+                              .neuesTurnier = [this] { neuesTurnier(); },
+                              .pruefen = [this] { zeigePruefung(); },
+                              .startgelder = [this] { startgelderFestlegen(); },
+                              .video = [this] { oeffneVideo(); },
+                              .fuelleOeffnen = [this](QMenu *m) { fuelleOeffnenMenue(m); },
+                              .ordner = [this] { return pfad().isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(pfad()); }});
+    m_menue->baueDatei();
     baueBearbeitenmenue(this);
-    baueTurniermenue();
-    baueDruckmenue();
+    m_menue->baueTurnier();
+    m_menue->baueDruck();
 
     m_netz = new NetzAnbindung(this); // Menü „Netzwerk“, Ampel (Mehrplatz Stufe 2a)
 
@@ -648,7 +662,7 @@ void Hauptfenster::verbindeRahmen()
     connect(m_rahmen, &NativRahmen::aktion, this, [this](const QString &name) {
         if (zeigtAuswahl())
             return;
-        // Was gerade nicht geht, zeigt die Leiste nicht (schalteNebenAktionen).
+        // Was gerade nicht geht, zeigt die Leiste nicht (schalteMenues).
         if (name == QLatin1String("digis"))
             zeigeDigiUebersicht(m_server, this);
         else if (name == QLatin1String("checkin"))
@@ -770,35 +784,6 @@ void Hauptfenster::baueTakte()
     connect(m_serverTakt, &QTimer::timeout, this, [this] { m_server.setzeVeranstaltung(m_veranstaltung); });
 }
 
-void Hauptfenster::baueDateimenue()
-{
-#ifdef Q_OS_MACOS
-    QMenu *datei = menuBar()->addMenu(tr("Ablage")); // so heißt das Menü in deutschen Mac-Programmen
-#else
-    QMenu *datei = menuBar()->addMenu(tr("&Datei"));
-#endif
-    datei->addAction(tr("Veranstaltung &wechseln …"), QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_O), this,
-                     [this] { zeigeAuswahl(); });
-    datei->addAction(tr("Andere Datei &öffnen …"), QKeySequence::Open, this, &Hauptfenster::oeffne);
-    datei->addSeparator();
-    m_arbeitsAktionen << datei->addAction(tr("Jetzt &speichern"), QKeySequence::Save, this, [this] { speichern(); });
-    m_arbeitsAktionen << datei->addAction(tr("Speichern &unter …"), QKeySequence::SaveAs, this,
-                                          [this] { speichernUnter(); });
-    m_arbeitsAktionen << datei->addAction(tr("Si&cherungen …"), this, &Hauptfenster::zeigeSicherungen);
-    datei->addSeparator();
-    m_arbeitsAktionen << datei->addAction(tr("Ergebnisse als &Webseiten exportieren …"), this,
-                                          [this] { oeffneHtmlExport(-1); });
-    m_arbeitsAktionen << datei->addAction(tr("TV-&Grafik-Export-Ordner festlegen …"), m_ausgaben, &Ausgaben::legeTvExportOrdnerFest);
-    QAction *tvAus = datei->addAction(tr("TV-Grafik-Export ausschalten"), this, [this] {
-        speichereTvExportOrdner(m_veranstaltung, QString(), QString());
-        statusBar()->showMessage(tr("TV-Grafik-Export ausgeschaltet. Die vorhandenen Dateien bleiben liegen."), 6000);
- });
-    connect(datei, &QMenu::aboutToShow, tvAus, [this, tvAus] { tvAus->setVisible(!tvExportOrdner(m_veranstaltung).isEmpty()); });
-    tvAus->setVisible(false);
-    m_arbeitsAktionen << datei->addAction(tr("E&rgebnisdaten für Grafik und Medien …"), m_ausgaben, &Ausgaben::zeigeErgebnisdaten);
-    baueProgrammeintraege(datei);
-}
-
 void Hauptfenster::zeigeSicherungen()
 {
     // R13: nicht modal, ein Fenster je Hauptfenster.
@@ -821,101 +806,6 @@ void Hauptfenster::zeigeSicherungen()
     dlg->setzeDateipruefung([this] { return m_datei->hindernis(); });
     dlg->setAttribute(Qt::WA_DeleteOnClose);
     dlg->show();
-}
-
-void Hauptfenster::baueProgrammeintraege(QMenu *datei)
-{
-    datei->addSeparator();
-    // Nur bei eingeschaltetem Expertenmodus: der Schalter zum Ausschalten.
-    QAction *experteAus = datei->addAction(tr("Expertenmodus ausschalten"), this, [] { setzeExpertenmodus(false); });
-    experteAus->setObjectName(QStringLiteral("expertenmodusAus"));
-    experteAus->setMenuRole(QAction::NoRole);
-    experteAus->setVisible(expertenmodus());
-    connect(&Expertenmodus::instanz(), &Expertenmodus::geaendert, experteAus, [experteAus] { experteAus->setVisible(expertenmodus()); });
-    baueSprachmenue(datei, this, [this] {
-        if (!zeigtAuswahl())
-            return false;
-        QMetaObject::invokeMethod(this, &Hauptfenster::wechsleSprache, Qt::QueuedConnection);
-        return true;
-    });
-    datei->addSeparator();
-    QAction *beenden = datei->addAction(tr("&Beenden"), QKeySequence::Quit, this, &QWidget::close);
-    beenden->setMenuRole(QAction::QuitRole); // macOS: „Tanzturnier beenden“ im Programmmenü
-}
-
-void Hauptfenster::baueTurniermenue()
-{
-    QMenu *turnier = menuBar()->addMenu(tr("&Turnier"));
-    turnier->addAction(tr("&Neues Turnier"), QKeySequence(Qt::CTRL | Qt::Key_T), this,
-                       &Hauptfenster::neuesTurnier);
-    turnier->addAction(tr("Alle &Turniere …"), this, [this] { zeigeSeite(Seitenart::Turniere); });
-    QAction *pruefungAktion = turnier->addAction(tr("Veranstaltung &prüfen …"), this, [this] { zeigePruefung(); });
-    QMenu *oeffnenUnter = turnier->addMenu(tr("Turnier &öffnen"));
-    connect(oeffnenUnter, &QMenu::aboutToShow, this, [this, oeffnenUnter] { fuelleOeffnenMenue(oeffnenUnter); });
-    QAction *checkinAktion = turnier->addAction(tr("&Check-in …"), m_checkin, &Checkinbetrieb::oeffneHeute);
-    QAction *startgeldAktion = turnier->addAction(tr("&Startgeld …"), this, [this] {
-        if (CheckinFenster *c = oeffneCheckin())
-            c->oeffneStartgeld();
-    });
-    turnier->addAction(tr("Startgelder festlegen …"), this, &Hauptfenster::startgelderFestlegen);
-    QAction *terminalAktion = turnier->addAction(tr("Check-in-Ter&minal …"), this, [this] {
-        sichereCodeschluessel();
-        zeigeTerminalDialog(m_server, this);
-    });
-    turnier->addAction(tr("Di&gis …"), this, [this] { zeigeDigiUebersicht(m_server, this); });
-    QAction *kombinationAktion = turnier->addAction(tr("Errechnete K&ombination …"), this, [this] { m_kontext.errechneteKombination(); });
-    m_videoAktion = turnier->addAction(tr("&Videoausgabe …"), this, [this] { oeffneVideo(); });
-    turnier->addSeparator();
-    m_verband->baueMenue(turnier);
-    m_arbeitsAktionen << turnier->addAction(tr("&Kennwort der Chairperson …"), this, &Hauptfenster::setzeChairKennwort);
-    turnier->addSeparator();
-    // Rechnet nur mit fremden Dateien: auch ohne geöffnete Veranstaltung und am Arbeitsplatz.
-    QAction *ligaAktion = turnier->addAction(tr("&Ligatabelle …"), this, &Hauptfenster::zeigeLigatabelle);
-    QAction *serienAktion = turnier->addAction(tr("Se&rienwertung …"), this, &Hauptfenster::zeigeSerienwertung);
-    QAction *zugangAktion = turnier->addAction(tr("&Zugangsdaten DTV/WDSF …"), this,
-                                               [this] { ZugangsDialog(ZugangsDialog::Reiter::Esv, this).exec(); });
-    // Das Menü selbst bleibt am Arbeitsplatz erreichbar (Videoausgabe ist rein
-    // lesend); gesperrt werden seine übrigen Einträge (nurAnsichtAktionen).
-    for (QAction *a : turnier->actions())
-        // Prüfung: liest nur. Check-in/Startgeld: am Arbeitsplatz zum Kassieren (Buchung geht an den Hauptrechner).
-        // Zugangsdaten: gehören zum Rechner, also auch in der Veranstaltungsauswahl.
-        if (a != m_videoAktion && a != checkinAktion && a != startgeldAktion && a != pruefungAktion && a != zugangAktion && a != ligaAktion && a != serienAktion && !a->isSeparator())
-            m_arbeitsAktionen << a;
-    // Ohne geöffnete Veranstaltung täten sie wortlos nichts: dort ausgrauen.
-    m_offenAktionen << checkinAktion << startgeldAktion << pruefungAktion;
-    m_designerAktionen << kombinationAktion << terminalAktion; // ebenso, und nur am Hauptrechner
-}
-
-void Hauptfenster::setzeChairKennwort()
-{
-    if (zeigtAuswahl() || m_nurAnsicht) // im Netz nur am Hauptrechner
-        return;
-    if (frageNeuesChairKennwort(this, m_veranstaltung)) {
-        m_kontext.geaendert();
-        statusBar()->showMessage(tr("Kennwort der Chairperson gesetzt."), 10000);
-    }
-}
-
-// Jeder Punkt führt in die Vorschau; gedruckt oder gespeichert wird dort.
-void Hauptfenster::baueDruckmenue()
-{
-    QMenu *drucken = menuBar()->addMenu(tr("&Drucken"));
-    drucken->addAction(tr("&Listen drucken …"), QKeySequence::Print, this,
-                       [this] { oeffneDruckDialog(gewaehltesTurnier(), -1); });
-    drucken->addSection(tr("Veranstaltung"));
-    for (Liste liste : listenDerEbene(Ebene::Veranstaltung))
-        drucken->addAction(kernText(listenName(liste)) + QStringLiteral(" …"), this, [this, liste] { druckeListe(liste, -1); });
-    // Designer für Urkunden und Startnummern: auch ohne den Umweg über die Druckdialoge.
-    drucken->addSection(tr("Gestaltung"));
-    QAction *urkundenDesigner =
-        drucken->addAction(tr("&Urkundendesigner …"), this, [this] { m_druck->oeffneDesigner(LayoutArt::Urkunde); });
-    urkundenDesigner->setToolTip(tr("Urkunden-Layouts gestalten"));
-    QAction *nummernDesigner =
-        drucken->addAction(tr("&Startnummerndesigner …"), this, [this] { m_druck->oeffneDesigner(LayoutArt::Startnummer); });
-    nummernDesigner->setToolTip(tr("Startnummern-Layouts gestalten"));
-    // Am Arbeitsplatz „nur Ansicht“ bleibt das Menü Drucken frei; die Designer wären dort wirkungslos.
-    m_designerAktionen << urkundenDesigner << nummernDesigner;
-    m_arbeitsAktionen << drucken->menuAction();
 }
 
 // Hilfe (B17) als letztes Menü, also nach „Netzwerk“. Bleibt auch am
@@ -1451,13 +1341,9 @@ void Hauptfenster::zeigeArbeitsbereich()
     if (!m_zentral || m_zentral->currentWidget() == m_arbeit)
         return;
     m_zentral->setCurrentWidget(m_arbeit);
-    for (QAction *a : m_arbeitsAktionen)
-        a->setEnabled(true);
     m_verband->zeigeWdsfKnopf();
     m_verband->zeigeLizenzhinweis();
-    if (m_videoAktion)
-        m_videoAktion->setEnabled(true);
-    schalteNebenAktionen();
+    schalteMenues(false);
 }
 
 void Hauptfenster::zeigeOnlineStand() { m_ausgaben->zeigeOnlineStand(); }
@@ -1516,13 +1402,9 @@ bool Hauptfenster::zeigeAuswahl()
     if (m_pruefung)
         m_pruefung->close();
     m_zentral->setCurrentWidget(m_auswahl);
-    for (QAction *a : m_arbeitsAktionen)
-        a->setEnabled(false);
     m_verband->zeigeWdsfKnopf();
     m_verband->zeigeLizenzhinweis();
-    if (m_videoAktion)
-        m_videoAktion->setEnabled(false);
-    schalteNebenAktionen();
+    schalteMenues(false);
     aktualisiereTitel();
     m_auswahl->tabelle()->setFocus();
     return true;
@@ -1663,30 +1545,6 @@ void Hauptfenster::zeigeBefund(const Veranstaltungsbefund &b)
     case Pruefstelle::Personalplanung: zeigeSeite(Seitenart::Personalplan); break;
     }
     holeNachVorn(this);
-}
-
-void Hauptfenster::zeigeLigatabelle()
-{
-    if (auto *offen = findChild<LigaFenster *>()) {
-        holeNachVorn(offen);
-        return;
-    }
-    auto *f = new LigaFenster(pfad().isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(pfad()), this);
-    machFrei(f);
-    f->setAttribute(Qt::WA_DeleteOnClose);
-    holeNachVorn(f);
-}
-
-void Hauptfenster::zeigeSerienwertung()
-{
-    if (auto *offen = findChild<SerienFenster *>()) {
-        holeNachVorn(offen);
-        return;
-    }
-    auto *f = new SerienFenster(pfad().isEmpty() ? veranstaltungsordner() : ordner::ordnerVon(pfad()), this);
-    machFrei(f);
-    f->setAttribute(Qt::WA_DeleteOnClose);
-    holeNachVorn(f);
 }
 
 void Hauptfenster::oeffne()
@@ -2000,26 +1858,14 @@ QString Hauptfenster::nurAnsichtText() const
 
 void Hauptfenster::nurAnsichtAktionen()
 {
-    // Am Arbeitsplatz bleiben nur Drucken und der Webseiten-Export (lesen).
     const Netzbetrieb *nb = aktiverNetzbetrieb();
-    const bool nurLesen = m_nurAnsicht || (nb && nb->abgeloest());
-    for (QAction *a : m_arbeitsAktionen)
-        a->setEnabled(!zeigtAuswahl()
-                      && (!nurLesen || a->text() == tr("&Drucken")
-                          || a->text() == tr("Ergebnisse als &Webseiten exportieren …")));
-    if (m_videoAktion)
-        m_videoAktion->setEnabled(!zeigtAuswahl()); // rein lesend, auch „nur Ansicht“
-    schalteNebenAktionen();
+    schalteMenues(m_nurAnsicht || (nb && nb->abgeloest()));
 }
 
-// Menüpunkte außerhalb von m_arbeitsAktionen, die sonst anklickbar wären und nichts täten.
-void Hauptfenster::schalteNebenAktionen()
+void Hauptfenster::schalteMenues(bool nurLesen)
 {
     const bool offen = !zeigtAuswahl();
-    for (QAction *a : m_offenAktionen)
-        a->setEnabled(offen);
-    for (QAction *a : m_designerAktionen)
-        a->setEnabled(offen && !m_nurAnsicht);
+    m_menue->schalte(offen, nurLesen);
     if (!offen)
         turnierFilter()->clear(); // sonst filterte die nächste Veranstaltung nach einer Suche, die niemand mehr sieht
     if (!m_rahmen)

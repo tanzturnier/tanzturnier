@@ -63,6 +63,7 @@ struct Sicherungsergebnis;
 class Ausgaben;
 class Checkinbetrieb;
 class Digianbindung;
+class Hauptmenue;
 class Turnierfensterliste;
 class Seitenleiste;
 struct Veranstaltungsbefund;
@@ -288,8 +289,6 @@ signals:
     void standErsetzt();
 
 private:
-    void zeigeLigatabelle();
-    void zeigeSerienwertung();
     void oeffne();
     bool speichern();
     bool speichernUnter();
@@ -355,9 +354,6 @@ private:
     PersonalplanSeite *m_personalplan = nullptr;
     FlaechenSeite *m_flaechen = nullptr;
     PanelSeite *m_panels = nullptr;
-    QList<QAction *> m_arbeitsAktionen;
-    QList<QAction *> m_offenAktionen;    // brauchen nur eine geöffnete Veranstaltung (Check-in, Startgeld)
-    QList<QAction *> m_designerAktionen; // ändern die Veranstaltung: nicht am Arbeitsplatz „nur Ansicht“
     bool m_ausNetz = false; // bearbeitet() für ein Turnier vom Arbeitsplatz: nur dessen Fenster nachladen
     VeranstaltungSeite *m_veranstaltungSeite = nullptr;
     WertungsrichterSeite *m_wertungsrichter = nullptr;
@@ -372,7 +368,6 @@ private:
     void zeigeStartlisteNeu();
     bool m_wirdGeladen = false; // standGeaendert kommt vom Öffnen, nicht von einer Änderung
     QPointer<VideoSteuerung> m_video;
-    QAction *m_videoAktion = nullptr;
 
     NetzAnbindung *m_netz = nullptr;     // Mehrplatz Stufe 2a
     UpdateAnbindung *m_update = nullptr;
@@ -383,7 +378,7 @@ private:
     QLabel *m_netzHinweis = nullptr;
     QObject *m_ansichtsSperre = nullptr;
     void nurAnsichtAktionen();
-    void schalteNebenAktionen();
+    void schalteMenues(bool nurLesen);
     void merkeDruck(Liste liste, int turnier);
     // Sperrbereiche (2026-12-21): Anfordern bei der ersten Eingabe auf der
     // Seite, Freigeben beim Verlassen der Seite/Veranstaltung.
@@ -399,6 +394,7 @@ private:
     Verbandsaktionen *m_verband = nullptr;
     Druckwege *m_druck = nullptr;
     Ausgaben *m_ausgaben = nullptr;
+    Hauptmenue *m_menue = nullptr;
     Turnierfensterliste *m_turnierfenster = nullptr;
     Digianbindung *m_digis = nullptr;
     Checkinbetrieb *m_checkin = nullptr;
@@ -425,12 +421,7 @@ private:
     void baueNativeStatuszeile(QVBoxLayout *seitenLayout, QVBoxLayout *zentralLayout);
     void baueStatusanzeigen();
     void baueTakte();
-    void baueDateimenue();
     void zeigeSicherungen();
-    void baueProgrammeintraege(QMenu *datei);
-    void baueTurniermenue();
-    void setzeChairKennwort();
-    void baueDruckmenue();
     void baueHilfemenue();
 
 protected:

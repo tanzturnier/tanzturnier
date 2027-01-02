@@ -60,6 +60,8 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     standardmenues.cpp
     turnierfensterliste.h
     turnierfensterliste.cpp
+    hauptmenue.h
+    hauptmenue.cpp
     druckwege.h
     druckwege.cpp
     veranstaltungsdatei.h
