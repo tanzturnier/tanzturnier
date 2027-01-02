@@ -59,6 +59,12 @@ if(BUILD_TESTING)
     target_link_libraries(tst_digi PRIVATE server Qt6::Test Qt6::Network Qt6::WebSockets OpenSSL::Crypto)
     add_test(NAME tst_digi COMMAND tst_digi)
 
+    # Entscheidungen und Gerätedaten des Digi-Diensts ohne Netz.
+    add_executable(tst_digidienst tst_digidienst.cpp)
+    target_link_libraries(tst_digidienst PRIVATE server Qt6::Test Qt6::Network)
+    target_compile_definitions(tst_digidienst PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_digidienst COMMAND tst_digidienst)
+
     # Suche der Digi-App im Netz (Bonjour).
     add_executable(tst_digisuche tst_digisuche.cpp)
     target_link_libraries(tst_digisuche PRIVATE server Qt6::Test Qt6::Network)
