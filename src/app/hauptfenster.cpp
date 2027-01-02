@@ -1146,6 +1146,7 @@ void Hauptfenster::zeigeSeite(Seitenart art, int turnier)
     m_leiste->waehle(art, turnier);
 }
 
+// Logo und Sponsoren der Zeitplan-Displays; Unlesbares bleibt weg.
 void Hauptfenster::ladeAnzeigebilderNeu()
 {
     const Anzeigebilder b = ladeAnzeigebilder(m_veranstaltung);

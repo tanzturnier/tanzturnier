@@ -158,7 +158,6 @@ void Ausgaben::baueOnlinestatus(QStatusBar *zeile)
     zeigeOnlineStand();
 }
 
-// Logo und Sponsoren der Zeitplan-Displays; Unlesbares bleibt weg.
 // Statuszeile: nur, wenn die Übertragung eingeschaltet ist. Fehler halten nichts an.
 void Ausgaben::zeigeOnlineStand()
 {

@@ -94,7 +94,7 @@ void Checkinbetrieb::baue(QWidget *eltern)
         m_f.v,
         [this] {
             m_f.kontext.geaendert();
-    m_f.alleNachziehen(); // wer nach der Auslosung dazukommt, muss im Ablauf erscheinen
+            m_f.alleNachziehen(); // wer nach der Auslosung dazukommt, muss im Ablauf erscheinen
             m_f.kontext.verteile();
         },
         m_f.kontext.vorschau, eltern);
@@ -108,7 +108,7 @@ void Checkinbetrieb::baue(QWidget *eltern)
         m_dialog->setzeSperrpruefung(m_f.kontext.turnierBearbeitetVon);
         m_dialog->setzeEinordnung([this](const Checkinbuchung &b) { // wie das Self-Service-Terminal
             return m_f.betrieb() && !m_f.betrieb()->checkinEinordnen(b) ? Texte::tr("Der Check-in konnte im Netz nicht eingeordnet werden.")
-                                                                                             : QString();
+                                                                         : QString();
         });
     }
     // Startgeld: Arbeitsplatz bucht über das Netz, sonst ins Modell.
