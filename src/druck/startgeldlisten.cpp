@@ -250,17 +250,15 @@ Dokument startgeldquittung(const Veranstaltung &v, int starterId, DruckSprache s
 
 namespace druckintern {
 
-Dokument startgeldabrechnungInhalt(const Veranstaltung &v, bool mitJournal)
-{
-    Dokument d = kopf(v, -1, Liste::StartgeldAbrechnung);
-    const Startgeldabrechnung a = berechneStartgeld(v);
-    const StartgeldSumme &g = a.gesamt;
+namespace {
 
+// Je Turnier Soll, Zahlungen und Offenes mit Summenzeile; `zugeteilt`: Zahlungen, die einem Turnier zugeordnet sind.
+Abschnitt startgeldJeTurnier(const Veranstaltung &v, const Startgeldabrechnung &a, Cent &zugeteilt)
+{
     Abschnitt turniere;
     turniere.ueberschrift = sg("Je Turnier");
     turniere.spalten = {{sg("Turnier"), 5},          {sg("Meldungen"), 1.4, true}, {sg("davon offen"), 1.4, true},
                         {sg("Soll"), 1.6, true},     {sg("bezahlt"), 1.6, true},   {sg("offen"), 1.6, true}};
-    Cent zugeteilt = 0;
     int meldungen = 0, offeneMeldungen = 0;
     for (const StartgeldTurnier &t : a.turniere) {
         turniere.zeilen.append({{kurzTitel(v.turniere[static_cast<std::size_t>(t.turnier)], t.turnier),
@@ -271,16 +269,98 @@ Dokument startgeldabrechnungInhalt(const Veranstaltung &v, bool mitJournal)
         offeneMeldungen += t.offeneMeldungen;
     }
     Zeile summe;
-    summe.zellen << sg("Summe") << QString::number(meldungen) << QString::number(offeneMeldungen) << betrag(g.soll)
-                 << betrag(zugeteilt) << betrag(g.offen);
+    summe.zellen << sg("Summe") << QString::number(meldungen) << QString::number(offeneMeldungen) << betrag(a.gesamt.soll)
+                 << betrag(zugeteilt) << betrag(a.gesamt.offen);
     summe.hervorheben = true;
     turniere.zeilen << summe;
     turniere.hinweise << sg("Meldungen ohne Abmeldungen. „bezahlt“ je Turnier: Zahlungen eines Paares füllen seine "
                             "Meldungen in der Reihenfolge der Turniere, jede bis zu ihrem Soll.");
-    if (g.soll == 0 && v.zahlungen.empty())
+    if (a.gesamt.soll == 0 && v.zahlungen.empty())
         turniere.hinweise << sg("Für diese Veranstaltung ist kein Startgeld festgelegt und nichts gebucht.");
-    d.abschnitte << turniere;
+    return turniere;
+}
 
+// Einnahmen nach Zahlart, je Tag oder je Kasse (R2-KW-4): was an dem Tag bzw. an dem Platz eingenommen wurde.
+template <typename Name>
+Abschnitt kassenTabelle(const QString &ueberschrift, const QString &kopfspalte, const std::map<std::string, StartgeldSumme> &gruppen, Name name)
+{
+    Abschnitt t;
+    t.ueberschrift = ueberschrift;
+    t.spalten = {{kopfspalte, 5},             {sg("bar"), 1.6, true},      {sg("Überweisung"), 1.8, true},
+                 {sg("sonstige"), 1.6, true}, {sg("Summe"), 1.6, true}};
+    for (const auto &[schluessel, x] : gruppen)
+        t.zeilen.append({{name(schluessel), betrag(x.bar), betrag(x.ueberweisung), betrag(x.sonstige), betrag(x.bezahlt)}});
+    return t;
+}
+
+Abschnitt startgeldJeVerein(const std::vector<StartgeldVerein> &vereine)
+{
+    Abschnitt t;
+    t.ueberschrift = sg("Je Verein");
+    t.spalten = {{sg("Verein"), 5},           {sg("Anzahl"), 1.2, true}, {sg("Soll"), 1.6, true},
+                 {sg("bezahlt"), 1.6, true}, {sg("offen"), 1.6, true}};
+    for (const StartgeldVerein &x : vereine)
+        t.zeilen.append({{x.verein.empty() ? sg("ohne Verein") : q(x.verein), QString::number(x.starter), betrag(x.soll),
+                          betrag(x.bezahlt), betrag(x.offen)}});
+    return t;
+}
+
+// Starter mit offenem Betrag bzw. mit Überzahlung.
+Abschnitt starterTabelle(const Veranstaltung &v, const Startgeldabrechnung &a, const QString &ueberschrift, bool ueberzahlt)
+{
+    Abschnitt t;
+    t.ueberschrift = ueberschrift;
+    t.spalten = {{sg("Nr."), 0.8, true}, {sg("Paar"), 6.0}, {sg("Verein"), 4.5}, {sg("Soll"), 1.2, true},
+                 {sg("bezahlt"), 1.2, true}, {ueberzahlt ? sg("überzahlt") : sg("offen"), 1.2, true}};
+    for (const StartgeldStarter &s : a.starter) {
+        const Cent wert = ueberzahlt ? s.ueberzahlt : s.offen;
+        if (wert <= 0)
+            continue;
+        t.zeilen.append({{startnummernVon(s), starterName(v, s.starterId), vereinVon(v, s.starterId),
+                          betrag(s.soll), betrag(s.bezahlt), betrag(wert)}});
+    }
+    return t;
+}
+
+Abschnitt buchungsjournal(const Veranstaltung &v)
+{
+    std::vector<const Zahlung *> l;
+    for (const Zahlung &z : v.zahlungen)
+        l.push_back(&z);
+    // Chronologisch nach dem gespeicherten Zeitpunkt (ISO 8601), sonst Buchungsreihenfolge.
+    std::stable_sort(l.begin(), l.end(), [](const Zahlung *x, const Zahlung *y) {
+        const QDateTime za = QDateTime::fromString(q(x->zeitpunkt), Qt::ISODate);
+        const QDateTime zb = QDateTime::fromString(q(y->zeitpunkt), Qt::ISODate);
+        if (za.isValid() && zb.isValid())
+            return za < zb;
+        return x->zeitpunkt < y->zeitpunkt;
+    });
+    Abschnitt j;
+    j.ueberschrift = sg("Buchungsjournal");
+    j.neueSeite = true;
+    // Kassiert von und Vermerk haben Vorrang; sehr lange Paarnamen kürzt der Druck (wie in den Listen).
+    j.spalten = {{sg("Datum"), 1.9},   {sg("Nr."), 0.8, true},    {sg("Paar"), 3.0},
+                 {sg("Zahlart"), 1.6}, {sg("Betrag"), 1.2, true}, {sg("Kassiert von"), 5.0},
+                 {sg("Vermerk"), 5.0}};
+    for (const Zahlung *z : l) {
+        const StartgeldStarter s = startgeldDesStarters(v, z->starterId);
+        j.zeilen.append({{kurzzeit(z->zeitpunkt), startnummernVon(s), starterName(v, z->starterId),
+                          zahlart(z->art), betrag(z->betrag), kassiertVon(*z), buchungsvermerk(v, *z, nullptr)}});
+    }
+    j.hinweise << sg("Alle Buchungen in zeitlicher Reihenfolge; Rücknahmen als Gegenbuchung mit negativem Betrag. "
+                     "Die Kennung jeder Buchung steht auf der Quittung des Paares.");
+    return j;
+}
+
+} // namespace
+
+Dokument startgeldabrechnungInhalt(const Veranstaltung &v, bool mitJournal)
+{
+    Dokument d = kopf(v, -1, Liste::StartgeldAbrechnung);
+    const Startgeldabrechnung a = berechneStartgeld(v);
+    const StartgeldSumme &g = a.gesamt;
+    Cent zugeteilt = 0;
+    d.abschnitte << startgeldJeTurnier(v, a, zugeteilt);
     d.abschnitte << summenTabelle(sg("Gesamt"),
                                   {{sg("Soll"), g.soll},
                                    {sg("bezahlt, den Turnieren zugeordnet"), zugeteilt},
@@ -297,18 +377,6 @@ Dokument startgeldabrechnungInhalt(const Veranstaltung &v, bool mitJournal)
                                      {sg("sonstige"), g.sonstige},
                                      {sg("Summe"), g.bar + g.ueberweisung + g.sonstige}},
                                   3);
-
-    // Je Tag und je Kasse (R2-KW-4): was an dem Tag bzw. an dem Platz eingenommen wurde.
-    auto kassenTabelle = [](const QString &ueberschrift, const QString &kopfspalte,
-                            const std::map<std::string, StartgeldSumme> &gruppen, auto name) {
-        Abschnitt t;
-        t.ueberschrift = ueberschrift;
-        t.spalten = {{kopfspalte, 5},             {sg("bar"), 1.6, true},      {sg("Überweisung"), 1.8, true},
-                     {sg("sonstige"), 1.6, true}, {sg("Summe"), 1.6, true}};
-        for (const auto &[schluessel, x] : gruppen)
-            t.zeilen.append({{name(schluessel), betrag(x.bar), betrag(x.ueberweisung), betrag(x.sonstige), betrag(x.bezahlt)}});
-        return t;
-    };
     if (!v.zahlungen.empty()) {
         d.abschnitte << kassenTabelle(sg("Einnahmen je Tag"), sg("Datum"), a.jeTag, [](const std::string &tag) {
             const QDate x = QDate::fromString(q(tag), Qt::ISODate);
@@ -317,70 +385,21 @@ Dokument startgeldabrechnungInhalt(const Veranstaltung &v, bool mitJournal)
         d.abschnitte << kassenTabelle(sg("Einnahmen je Kasse"), sg("Kassiert von"), a.jeKasse,
                                       [](const std::string &k) { return q(k); });
     }
-    if (!a.vereine.empty()) {
-        Abschnitt t;
-        t.ueberschrift = sg("Je Verein");
-        t.spalten = {{sg("Verein"), 5},           {sg("Anzahl"), 1.2, true}, {sg("Soll"), 1.6, true},
-                     {sg("bezahlt"), 1.6, true}, {sg("offen"), 1.6, true}};
-        for (const StartgeldVerein &x : a.vereine)
-            t.zeilen.append({{x.verein.empty() ? sg("ohne Verein") : q(x.verein), QString::number(x.starter), betrag(x.soll),
-                              betrag(x.bezahlt), betrag(x.offen)}});
-        d.abschnitte << t;
-    }
+    if (!a.vereine.empty())
+        d.abschnitte << startgeldJeVerein(a.vereine);
 
-    auto starterTabelle = [&](const QString &ueberschrift, bool ueberzahlt) {
-        Abschnitt t;
-        t.ueberschrift = ueberschrift;
-        t.spalten = {{sg("Nr."), 0.8, true}, {sg("Paar"), 6.0}, {sg("Verein"), 4.5}, {sg("Soll"), 1.2, true},
-                     {sg("bezahlt"), 1.2, true}, {ueberzahlt ? sg("überzahlt") : sg("offen"), 1.2, true}};
-        for (const StartgeldStarter &s : a.starter) {
-            const Cent wert = ueberzahlt ? s.ueberzahlt : s.offen;
-            if (wert <= 0)
-                continue;
-            t.zeilen.append({{startnummernVon(s), starterName(v, s.starterId), vereinVon(v, s.starterId),
-                              betrag(s.soll), betrag(s.bezahlt), betrag(wert)}});
-        }
-        return t;
-    };
-    Abschnitt offen = starterTabelle(sg("Offene Beträge"), false);
+    Abschnitt offen = starterTabelle(v, a, sg("Offene Beträge"), false);
     if (offen.zeilen.isEmpty()) {
         offen.spalten.clear();
         offen.kopfzeilen << sg("Keine offenen Beträge.");
     }
     d.abschnitte << offen;
-    if (Abschnitt ueber = starterTabelle(sg("Überzahlungen"), true); !ueber.zeilen.isEmpty()) {
+    if (Abschnitt ueber = starterTabelle(v, a, sg("Überzahlungen"), true); !ueber.zeilen.isEmpty()) {
         ueber.hinweise << sg("Überzahlungen sind keinem Turnier zugeordnet.");
         d.abschnitte << ueber;
     }
-
-    if (mitJournal && !v.zahlungen.empty()) {
-        std::vector<const Zahlung *> l;
-        for (const Zahlung &z : v.zahlungen)
-            l.push_back(&z);
-        // Chronologisch nach dem gespeicherten Zeitpunkt (ISO 8601), sonst Buchungsreihenfolge.
-        std::stable_sort(l.begin(), l.end(), [](const Zahlung *x, const Zahlung *y) {
-            const QDateTime za = QDateTime::fromString(q(x->zeitpunkt), Qt::ISODate);
-            const QDateTime zb = QDateTime::fromString(q(y->zeitpunkt), Qt::ISODate);
-            if (za.isValid() && zb.isValid())
-                return za < zb;
-            return x->zeitpunkt < y->zeitpunkt;
-        });
-        Abschnitt j;
-        j.ueberschrift = sg("Buchungsjournal");
-        j.neueSeite = true;
-        // Kassiert von und Vermerk haben Vorrang; sehr lange Paarnamen kürzt der Druck (wie in den Listen).
-        j.spalten = {{sg("Datum"), 1.9},   {sg("Nr."), 0.8, true},    {sg("Paar"), 3.0},
-                     {sg("Zahlart"), 1.6}, {sg("Betrag"), 1.2, true}, {sg("Kassiert von"), 5.0},
-                     {sg("Vermerk"), 5.0}};
-        for (const Zahlung *z : l) {
-            const StartgeldStarter s = startgeldDesStarters(v, z->starterId);
-            j.zeilen.append({{kurzzeit(z->zeitpunkt), startnummernVon(s), starterName(v, z->starterId),
-                              zahlart(z->art), betrag(z->betrag), kassiertVon(*z), buchungsvermerk(v, *z, nullptr)}});
-        }
-        j.hinweise << sg("Alle Buchungen in zeitlicher Reihenfolge; Rücknahmen als Gegenbuchung mit negativem Betrag. "
-                         "Die Kennung jeder Buchung steht auf der Quittung des Paares.");
-        d.abschnitte << j;
-    }
+    if (mitJournal && !v.zahlungen.empty())
+        d.abschnitte << buchungsjournal(v);
     d.abschnitte.last().hinweise << sg("Abrechnung ohne Unterschrift; maßgeblich sind die gespeicherten Buchungen.");
     return d;
 }
