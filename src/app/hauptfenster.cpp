@@ -63,6 +63,7 @@
 #include "daten/sicherung.h"
 #include "sicherungsdialog.h"
 #include "systemfarben.h"
+#include "turnierfilter.h"
 #include "umbruchzeile.h"
 #include "fenstergroesse.h"
 #include "chairfreigabe.h"
@@ -419,26 +420,6 @@ QString turnierNavigationsTitel(const Turnier &t, int i)
     return result.isEmpty() ? original : result;
 }
 
-// Jedes Turnier hat einen Tag: fehlt er (ältere Importe), zuerst „TT.MM.“ am
-// Titelanfang, sonst der Veranstaltungsbeginn, ohne diesen der heutige Tag.
-void ergaenzeTurniertageAusTiteln(Veranstaltung &v)
-{
-    QDate veranstaltungsdatum = QDate::fromString(QString::fromStdString(v.datumVon), Qt::ISODate);
-    if (!veranstaltungsdatum.isValid())
-        veranstaltungsdatum = QDate::currentDate();
-    const std::string rueckfall = veranstaltungsdatum.toString(Qt::ISODate).toStdString();
-    const QRegularExpression muster(QStringLiteral(R"(^\s*(\d{1,2})\.(\d{1,2})\.)"));
-    for (Turnier &t : v.turniere) {
-        if (!t.datum.empty())
-            continue;
-        const auto match = muster.match(QString::fromStdString(t.titel));
-        const QDate datum = match.hasMatch()
-                                ? QDate(veranstaltungsdatum.year(), match.captured(2).toInt(), match.captured(1).toInt())
-                                : QDate();
-        t.datum = datum.isValid() ? datum.toString(Qt::ISODate).toStdString() : rueckfall;
-    }
-}
-
 QString turnierSuchtext(const Turnier &t, int i)
 {
     return turnierNavigationsTitel(t, i) + QLatin1Char(' ') + anzeigeTitel(t, i) + QLatin1Char(' ')
@@ -500,34 +481,6 @@ void klappe(QTreeWidgetItem *i, bool offen)
 {
     const QSignalBlocker b(i->treeWidget());
     i->setExpanded(offen);
-}
-
-// Tageszeile kurz: „Sa 19.12. · 45“, gefiltert „Sa 19.12. · 3 von 45“.
-QString tagesZeile(const QString &tag, int sichtbar, int gesamt, bool gefiltert)
-{
-    const QDate d = QDate::fromString(tag, Qt::ISODate);
-    QString datum = QCoreApplication::translate("tz::Hauptfenster", "Ohne Datum");
-    if (d.isValid()) {
-        const QLocale gebiet = anzeigeLocale();
-        QString wochentag = gebiet.dayName(d.dayOfWeek(), QLocale::ShortFormat);
-        if (wochentag.endsWith(QLatin1Char('.')))
-            wochentag.chop(1);
-        datum = wochentag + QLatin1Char(' ') + gebiet.toString(d, datumsmuster(QStringLiteral("dd.MM.")));
-    }
-    const QString anzahl = gefiltert ? QCoreApplication::translate("tz::Hauptfenster", "%1 von %2").arg(sichtbar).arg(gesamt)
-                                     : QString::number(gesamt);
-    return datum + QStringLiteral(" · ") + anzahl;
-}
-
-QString gruppenZeile(const QString &schluessel, int sichtbar, int gesamt, bool gefiltert)
-{
-    if (schluessel == QLatin1String("laeuft"))
-        return QCoreApplication::translate("tz::Hauptfenster", "Läuft");
-    if (schluessel == QLatin1String("naechste"))
-        return QCoreApplication::translate("tz::Hauptfenster", "Als Nächstes");
-    if (schluessel == QLatin1String("erledigt"))
-        return QCoreApplication::translate("tz::Hauptfenster", "Erledigt · %1").arg(sichtbar);
-    return tagesZeile(schluessel, sichtbar, gesamt, gefiltert);
 }
 
 } // namespace
@@ -2741,11 +2694,9 @@ void Hauptfenster::fuelleTurnierFilter()
 
     m_flaechenFilter->clear();
     m_flaechenFilter->addItem(tr("Alle Flächen"), -1);
-    QSet<int> bekannt;
-    for (const Flaeche &fl : m_veranstaltung.flaechen) {
-        bekannt.insert(fl.id);
+    const QSet<int> bekannt = flaechenIds(m_veranstaltung);
+    for (const Flaeche &fl : m_veranstaltung.flaechen)
         m_flaechenFilter->addItem(flaechenFilterText(fl), fl.id);
-    }
     bool ohneFlaeche = false;
     for (const Turnier &t : m_veranstaltung.turniere)
         ohneFlaeche = ohneFlaeche || !bekannt.contains(t.flaecheId);
@@ -2756,10 +2707,16 @@ void Hauptfenster::fuelleTurnierFilter()
     m_flaechenFilter->setVisible(m_flaechenFilter->count() > 2);
 }
 
-bool Hauptfenster::turnierFilterAktiv() const
+Turnierfilter Hauptfenster::gewaehlterFilter() const
 {
-    return !m_filter->text().trimmed().isEmpty() || m_tagFilter->currentIndex() > 0
-           || m_flaechenFilter->currentIndex() > 0;
+    Turnierfilter f;
+    f.text = m_filter->text().trimmed();
+    if (m_tagFilter->currentIndex() > 0)
+        f.tag = m_tagFilter->currentData().toString();
+    if (m_flaechenFilter->currentIndex() > 0)
+        f.flaeche = m_flaechenFilter->currentData().toInt();
+    f.bekannteFlaechen = flaechenIds(m_veranstaltung);
+    return f;
 }
 
 void Hauptfenster::hebeTurnierFilterAuf()
@@ -2778,14 +2735,9 @@ void Hauptfenster::hebeTurnierFilterAuf()
 
 void Hauptfenster::filtereTurniere()
 {
-    const QString text = m_filter->text().trimmed();
-    const QString tagWahl = m_tagFilter->currentData().toString();
-    const bool tagGefiltert = m_tagFilter->currentIndex() > 0;
-    const int flaechenWahl = m_flaechenFilter->currentIndex() > 0 ? m_flaechenFilter->currentData().toInt() : -1;
-    QSet<int> bekannteFlaechen;
-    for (const Flaeche &fl : m_veranstaltung.flaechen)
-        bekannteFlaechen.insert(fl.id);
-    const bool gefiltert = turnierFilterAktiv();
+    const Turnierfilter filter = gewaehlterFilter();
+    const QString tagWahl = filter.tag.value_or(QString());
+    const bool gefiltert = filter.aktiv();
     int sichtbar = 0;
     int gesamt = 0;
     for (int i = 0; i < m_turnierNav->topLevelItemCount(); ++i) {
@@ -2794,12 +2746,8 @@ void Hauptfenster::filtereTurniere()
         int gruppenSichtbar = 0;
         for (int j = 0; j < gruppe->childCount(); ++j) {
             QTreeWidgetItem *item = gruppe->child(j);
-            const bool tagPasst = !tagGefiltert || item->data(0, RolleTag).toString() == tagWahl;
-            const int fl = item->data(0, RolleFlaeche).toInt();
-            const bool flaechePasst = flaechenWahl < 0
-                                      || (flaechenWahl == 0 ? !bekannteFlaechen.contains(fl) : fl == flaechenWahl);
-            const bool zeigen = tagPasst && flaechePasst
-                                && (text.isEmpty() || item->data(0, Qt::ToolTipRole).toString().contains(text, Qt::CaseInsensitive));
+            const bool zeigen = filter.passt(item->data(0, RolleTag).toString(), item->data(0, RolleFlaeche).toInt(),
+                                             item->data(0, Qt::ToolTipRole).toString());
             item->setHidden(!zeigen);
             gruppenSichtbar += zeigen ? 1 : 0;
         }
@@ -2808,20 +2756,19 @@ void Hauptfenster::filtereTurniere()
         // Textsuche: Gruppen mit Treffern aufklappen. Sonst wie gewünscht; der
         // gewählte Tag und die Gruppe der gezeigten Seite sind offen.
         const bool auswahlHier = m_gewaehlt && m_gewaehlt->parent() == gruppe && !m_gewaehlt->isHidden();
-        klappe(gruppe, !text.isEmpty() ? gruppenSichtbar > 0
-                                       : gruppeOffen(schluessel) || auswahlHier
-                                             || (tagGefiltert && schluessel == tagWahl && !m_klappwunsch.contains(schluessel)));
+        klappe(gruppe, !filter.text.isEmpty() ? gruppenSichtbar > 0
+                                              : gruppeOffen(schluessel) || auswahlHier
+                                                    || (filter.tag && schluessel == tagWahl && !m_klappwunsch.contains(schluessel)));
         sichtbar += gruppenSichtbar;
         gesamt += gruppe->childCount();
     }
-    m_turnierKopf->setText(!gefiltert ? tr("TURNIERE (%1)").arg(gesamt)
-                                      : tr("TURNIERE (%1 von %2)").arg(sichtbar).arg(gesamt));
-    m_filter->setVisible(gesamt > 1 || !text.isEmpty());
+    m_turnierKopf->setText(turnierlistenKopf(sichtbar, gesamt, gefiltert));
+    m_filter->setVisible(gesamt > 1 || !filter.text.isEmpty());
     QStringList filterText;
     for (const QComboBox *box : {m_tagFilter, m_flaechenFilter})
         if (box->currentIndex() > 0)
             filterText << box->currentText();
-    m_uebersicht->setzeFilter({tagWahl.toStdString(), flaechenWahl}, filterText.join(QStringLiteral(", ")));
+    m_uebersicht->setzeFilter({tagWahl.toStdString(), filter.flaeche}, filterText.join(QStringLiteral(", ")));
     spiegeleNavigation();
 }
 

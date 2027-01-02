@@ -57,6 +57,7 @@ namespace tz {
 class UebersichtSeite;
 class PersonalplanSeite;
 class Pruefungsfenster;
+struct Turnierfilter;
 struct Veranstaltungsbefund;
 struct Teamaenderung;
 class ZeitplanSeite;
@@ -318,7 +319,7 @@ private:
     void passeLeistenbreiteAn(); // Turniernamen der Liste ungekürzt, soweit das Fenster es hergibt
     void fuelleTurnierFilter();   // Auswahl für Tag und Fläche aus der Veranstaltung
     void hebeTurnierFilterAuf();  // Text, Tag und Fläche zurücksetzen
-    bool turnierFilterAktiv() const;
+    Turnierfilter gewaehlterFilter() const;
     QTreeWidgetItem *aktuellesItem() const;
     void navigationsBaumGewaehlt(QTreeWidget *baum);
     void aenderungAusFenster(TurnierFenster *f);
