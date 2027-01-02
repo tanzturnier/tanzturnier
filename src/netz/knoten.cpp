@@ -435,51 +435,9 @@ void Knoten::abgleichen()
     if (m_automat) {
         r = m_automat->rolle();
         if (m_automat->binHauptrechner()) {
-            QList<Auftrag> offen;
-            if (m_verbindung) {
-                offen = m_verbindung->ausgangEntnehmen();
-                verbindungBeenden();
-            }
-            if (!m_dienst)
-                dienstStarten();
-            m_dienst->setzeAmtszeit(m_automat->eigeneAmtszeit());
-            m_dienst->setzeAnnahme(r == Rolle::Hauptrechner);
-            m_sperren.herzschlag(m_ich);
-            // Noch nicht bestätigte eigene Aufträge jetzt selbst einordnen.
-            for (const Auftrag &a : std::as_const(offen)) {
-                const auto e = m_dienst->auftragAusfuehren(a);
-                if (e.art != Anordnung::Angenommen && e.art != Anordnung::Doppelt) {
-                    m_abgelehnt.append({a, e.grund});
-                    emit auftragAbgelehnt(a, e.grund);
-                }
-            }
+            alsHauptrechner(r);
         } else {
-            if (m_dienst)
-                dienstBeenden();
-            if (!m_verbindung)
-                verbindungAnlegen();
-            m_verbindung->setzeHoechsteAmtszeit(m_automat->hoechsteAmtszeit());
-            if (!m_unterbrochen) {
-                QString adr, fp;
-                quint16 port = 0;
-                if (const auto h = m_automat->gefolgterHauptrechner()) {
-                    adr = h->adresse;
-                    port = h->port;
-                    fp = h->fingerabdruck;
-                } else if (!m_manuelleAdresse.isEmpty() && m_verbindung->zielAdresse().isEmpty()) {
-                    adr = m_manuelleAdresse;
-                    port = m_manuellerPort;
-                    fp = m_manuellerFingerabdruck;
-                }
-                // Zwei Adressen (LAN und WLAN) melden sich abwechselnd: Eine stehende
-                // Verbindung zu demselben Rechner bleibt, gewechselt wird erst, wenn er
-                // dort nicht mehr antwortet (Kabel gezogen: TCP merkt das erst spät).
-                const bool steht = m_verbindung->angemeldet() && m_verbindung->ampel() != Ampelfarbe::Rot && !fp.isEmpty() && fp == m_verbindung->zielFingerabdruck();
-                if (!adr.isEmpty() && !steht
-                    && (adr != m_verbindung->zielAdresse() || port != m_verbindung->zielPort()
-                        || fp != m_verbindung->zielFingerabdruck()))
-                    m_verbindung->verbindeMit(adr, port, fp);
-            }
+            alsArbeitsplatz();
         }
     }
     if (r != m_rolle) {
@@ -491,6 +449,62 @@ void Knoten::abgleichen()
         m_ampel = f;
         emit ampelGeaendert(f);
     }
+}
+
+void Knoten::alsHauptrechner(Rolle r)
+{
+    QList<Auftrag> offen;
+    if (m_verbindung) {
+        offen = m_verbindung->ausgangEntnehmen();
+        verbindungBeenden();
+    }
+    if (!m_dienst)
+        dienstStarten();
+    m_dienst->setzeAmtszeit(m_automat->eigeneAmtszeit());
+    m_dienst->setzeAnnahme(r == Rolle::Hauptrechner);
+    m_sperren.herzschlag(m_ich);
+    // Noch nicht bestätigte eigene Aufträge jetzt selbst einordnen.
+    for (const Auftrag &a : std::as_const(offen)) {
+        const auto e = m_dienst->auftragAusfuehren(a);
+        if (e.art != Anordnung::Angenommen && e.art != Anordnung::Doppelt) {
+            m_abgelehnt.append({a, e.grund});
+            emit auftragAbgelehnt(a, e.grund);
+        }
+    }
+}
+
+void Knoten::alsArbeitsplatz()
+{
+    if (m_dienst)
+        dienstBeenden();
+    if (!m_verbindung)
+        verbindungAnlegen();
+    m_verbindung->setzeHoechsteAmtszeit(m_automat->hoechsteAmtszeit());
+    if (!m_unterbrochen)
+        zielWaehlen();
+}
+
+void Knoten::zielWaehlen()
+{
+    QString adr, fp;
+    quint16 port = 0;
+    if (const auto h = m_automat->gefolgterHauptrechner()) {
+        adr = h->adresse;
+        port = h->port;
+        fp = h->fingerabdruck;
+    } else if (!m_manuelleAdresse.isEmpty() && m_verbindung->zielAdresse().isEmpty()) {
+        adr = m_manuelleAdresse;
+        port = m_manuellerPort;
+        fp = m_manuellerFingerabdruck;
+    }
+    // Zwei Adressen (LAN und WLAN) melden sich abwechselnd: Eine stehende
+    // Verbindung zu demselben Rechner bleibt, gewechselt wird erst, wenn er
+    // dort nicht mehr antwortet (Kabel gezogen: TCP merkt das erst spät).
+    const bool steht = m_verbindung->angemeldet() && m_verbindung->ampel() != Ampelfarbe::Rot && !fp.isEmpty() && fp == m_verbindung->zielFingerabdruck();
+    if (!adr.isEmpty() && !steht
+        && (adr != m_verbindung->zielAdresse() || port != m_verbindung->zielPort()
+            || fp != m_verbindung->zielFingerabdruck()))
+        m_verbindung->verbindeMit(adr, port, fp);
 }
 
 } // namespace tz::netz

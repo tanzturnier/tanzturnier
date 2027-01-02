@@ -463,34 +463,7 @@ void HauptrechnerDienst::nachricht(QWebSocket *ws, const QJsonObject &o)
     if (typ == QLatin1String("herzschlag")) {
         senden(ws, puls());
     } else if (typ == QLatin1String("auftrag")) {
-        auto a = Auftrag::ausJson(o.value(QStringLiteral("auftrag")).toObject());
-        AnordnungsErgebnis e;
-        quint64 nr = 0;
-        if (!a || a->urheber != s.rechner) {
-            e = {Anordnung::Ungueltig, 0, anordnungText(Anordnung::Ungueltig)};
-            nr = zahlAus(o.value(QStringLiteral("auftrag")).toObject().value(QStringLiteral("auftragNr")));
-        } else {
-            nr = a->auftragNr;
-            switch (freigabe(a->bereich, s)) {
-            case Freigabe::Erlaubt: e = auftragAusfuehren(*a); break;
-            case Freigabe::Offen: // bleibt im Ausgang, bis die Turnierleitung entschieden hat
-                e = {Anordnung::NimmtNichtAn, 0, anordnungText(Anordnung::NimmtNichtAn)};
-                break;
-            case Freigabe::Verweigert:
-                e = {Anordnung::Gesperrt, 0, QSATZ("Der Hauptrechner lässt diesen Rechner keine Turniere führen")};
-                break;
-            }
-        }
-        QJsonObject r;
-        r[QStringLiteral("typ")] = QStringLiteral("ergebnis");
-        r[QStringLiteral("auftragNr")] = zahl(nr);
-        r[QStringLiteral("art")] = static_cast<int>(e.art);
-        r[QStringLiteral("nummer")] = zahl(e.nummer);
-        r[QStringLiteral("grund")] = e.grund;
-        if (m_speicherpruefung && (e.art == Anordnung::Angenommen || e.art == Anordnung::Doppelt))
-            if (const QString g = m_speicherpruefung(); !g.isEmpty())
-                r[QStringLiteral("ungesichert")] = g;
-        senden(ws, r);
+        auftragEmpfangen(ws, o, s);
     } else if (typ == QLatin1String("nachholen")) {
         abgleichen(ws, {zahlAus(o.value(QStringLiteral("stand"))),
                         zahlAus(o.value(QStringLiteral("standAmtszeit"))),
@@ -510,6 +483,38 @@ void HauptrechnerDienst::nachricht(QWebSocket *ws, const QJsonObject &o)
     } else if (typ == QLatin1String("diagnoseAntwort")) {
         emit diagnoseEmpfangen(zahlAus(o.value(QStringLiteral("nr"))), s.name, diagnoseDaten(o));
     }
+}
+
+void HauptrechnerDienst::auftragEmpfangen(QWebSocket *ws, const QJsonObject &o, const Sitzung &s)
+{
+    auto a = Auftrag::ausJson(o.value(QStringLiteral("auftrag")).toObject());
+    AnordnungsErgebnis e;
+    quint64 nr = 0;
+    if (!a || a->urheber != s.rechner) {
+        e = {Anordnung::Ungueltig, 0, anordnungText(Anordnung::Ungueltig)};
+        nr = zahlAus(o.value(QStringLiteral("auftrag")).toObject().value(QStringLiteral("auftragNr")));
+    } else {
+        nr = a->auftragNr;
+        switch (freigabe(a->bereich, s)) {
+        case Freigabe::Erlaubt: e = auftragAusfuehren(*a); break;
+        case Freigabe::Offen: // bleibt im Ausgang, bis die Turnierleitung entschieden hat
+            e = {Anordnung::NimmtNichtAn, 0, anordnungText(Anordnung::NimmtNichtAn)};
+            break;
+        case Freigabe::Verweigert:
+            e = {Anordnung::Gesperrt, 0, QSATZ("Der Hauptrechner lässt diesen Rechner keine Turniere führen")};
+            break;
+        }
+    }
+    QJsonObject r;
+    r[QStringLiteral("typ")] = QStringLiteral("ergebnis");
+    r[QStringLiteral("auftragNr")] = zahl(nr);
+    r[QStringLiteral("art")] = static_cast<int>(e.art);
+    r[QStringLiteral("nummer")] = zahl(e.nummer);
+    r[QStringLiteral("grund")] = e.grund;
+    if (m_speicherpruefung && (e.art == Anordnung::Angenommen || e.art == Anordnung::Doppelt))
+        if (const QString g = m_speicherpruefung(); !g.isEmpty())
+            r[QStringLiteral("ungesichert")] = g;
+    senden(ws, r);
 }
 
 HauptrechnerDienst::Freigabe HauptrechnerDienst::freigabe(const QString &bereich, const Sitzung &s) const
@@ -836,114 +841,10 @@ void ArbeitsplatzVerbindung::ablehnungBehandeln(const QString &grund)
 void ArbeitsplatzVerbindung::textEmpfangen(const QString &text)
 {
     if (!m_angemeldet) {
-        if (!m_schutz.aktiv() || text.startsWith(QLatin1Char('{'))) {
-            const auto o = ausKlartext(text);
-            if (!o) {
-                schliessen();
-                return;
-            }
-            const QString typ = o->value(QStringLiteral("typ")).toString();
-            if (typ == QLatin1String("abgelehnt")) {
-                ablehnungBehandeln(o->value(QStringLiteral("grund")).toString());
-                return;
-            }
-            if (typ != QLatin1String("herausforderung") || m_schutz.aktiv()) {
-                schliessen();
-                return;
-            }
-            if (o->value(QStringLiteral("veranstaltung")).toString() != m_veranstaltung) {
-                ablehnungBehandeln(QSATZ("andere Veranstaltung"));
-                return;
-            }
-            const quint64 amtszeit = zahlAus(o->value(QStringLiteral("amtszeit")));
-            if (amtszeit < m_hoechsteAmtszeit) {
-                schliessen(); // veralteter Hauptrechner: nicht folgen
-                return;
-            }
-            const QString rechner = o->value(QStringLiteral("rechner")).toString();
-            const QString name = o->value(QStringLiteral("name")).toString().left(64);
-            // Zertifikat prüfen: angehefteter oder angekündigter Fingerabdruck.
-            const QString fp = fingerabdruck(m_ws->sslConfiguration().peerCertificate());
-            const QString angeheftet = m_angeheftet.value(rechner);
-            const QString soll = !angeheftet.isEmpty() ? angeheftet : m_erwartet;
-            if (fp.isEmpty())
-                emit tlsFehler(tlsText("Arbeitsplatz", QSATZ("kein Zertifikat des Hauptrechners verfügbar")));
-            if (fp.isEmpty() || (!soll.isEmpty() && soll != fp)) {
-                if (angeheftet.isEmpty() && !m_angemeldetBei.isEmpty() && rechner != m_angemeldetBei) {
-                    m_andererRechner = true;
-                    emit andererRechnerAntwortet(rechner, name);
-                    schliessen();
-                    return;
-                }
-                emit fingerabdruckAbgelehnt(rechner, soll, fp);
-                ablehnungBehandeln(QStringLiteral("fingerabdruck"));
-                return;
-            }
-            m_fpAktuell = fp;
-            m_amtszeitHR = amtszeit;
-            m_hrRechner = rechner;
-            m_hrName = name;
-            // Erst jetzt, damit die Programmversion vom richtigen Rechner stammt. Bis hierher
-            // muss die Herausforderung in jeder Protokollversion gleich bleiben.
-            if (o->value(QStringLiteral("protokoll")).toInt() != kProtokollVersion) {
-                if (const QString p = o->value(QStringLiteral("programm")).toString().left(32); !p.isEmpty())
-                    emit programmGemeldet(p, false);
-                ablehnungBehandeln(QSATZ("andere Protokollversion"));
-                return;
-            }
-            const QByteArray nonceS = o->value(QStringLiteral("nonce")).toString().toLatin1();
-            const QByteArray nonceC = zufall(16).toHex();
-            const Position p = m_kopie.position();
-            QJsonObject h;
-            h[QStringLiteral("typ")] = QStringLiteral("hallo");
-            h[QStringLiteral("rechner")] = m_ich;
-            h[QStringLiteral("name")] = m_name;
-            h[QStringLiteral("programm")] = m_programm;
-            h[QStringLiteral("veranstaltung")] = m_veranstaltung;
-            h[QStringLiteral("amtszeit")] = zahl(m_hoechsteAmtszeit);
-            h[QStringLiteral("stand")] = zahl(p.nummer);
-            h[QStringLiteral("standAmtszeit")] = zahl(p.amtszeit);
-            h[QStringLiteral("standOrdner")] = p.ordner;
-            h[QStringLiteral("nonce")] = QString::fromLatin1(nonceC);
-            h[QStringLiteral("nachweis")] = QString::fromLatin1(
-                hmac(m_schluessel, halloText(nonceS, nonceC, m_ich, m_veranstaltung, m_fpAktuell)).toHex());
-            m_ws->sendTextMessage(klartext(h));
-            m_schutz = Rahmenschutz(sitzungsschluessel(m_schluessel, nonceS, nonceC, m_fpAktuell));
-            return;
-        }
-        const auto o = m_schutz.entpacken(text);
-        if (!o || o->value(QStringLiteral("typ")).toString() != QLatin1String("willkommen")) {
-            ablehnungBehandeln(QSATZ("Hauptrechner kennt den Kopplungscode nicht"));
-            m_kopplungGescheitert = true;
-            return;
-        }
-        m_angemeldet = true;
-        m_andererRechner = false;
-        m_angemeldetBei = m_hrRechner;
-        m_letzteAntwort = m_letztesLebenszeichen = m_uhr.jetztMs();
-        if (!m_angeheftet.contains(m_hrRechner)) {
-            // Kopplung bestätigt diesen Fingerabdruck (Kanalbindung): anheften.
-            m_angeheftet.insert(m_hrRechner, m_fpAktuell);
-            emit fingerabdruckAngeheftet(m_hrRechner, m_fpAktuell);
-        }
-        m_hoechsteAmtszeit = std::max(m_hoechsteAmtszeit, m_amtszeitHR);
-        if (const QString p = o->value(QStringLiteral("programm")).toString().left(32); !p.isEmpty())
-            emit programmGemeldet(p, true); // vor angemeldetGeaendert
-        for (Eintrag &e : m_ausgang)
-            e.gesendet = false; // neue Sitzung: alles noch einmal (Doppelte erkennt der HR)
-        // Stufe 2b: gehaltene Sperren zuerst erneut anfordern (gleicher Rechner:
-        // wird wieder erteilt, solange sie nicht verfallen oder vergeben ist).
-        QStringList gew = m_gewuenscht.values();
-        std::sort(gew.begin(), gew.end());
-        for (const QString &b : std::as_const(gew)) {
-            QJsonObject s = sperrbereichJson(b);
-            s[QStringLiteral("typ")] = QStringLiteral("sperreAnfordern");
-            senden(s);
-        }
-        geisterFreigeben(); // Stand der Sperren aus der letzten Sitzung
-        emit angemeldetGeaendert(true);
-        ausgangSenden();
-        ampelPruefen();
+        if (!m_schutz.aktiv() || text.startsWith(QLatin1Char('{')))
+            herausgefordert(text);
+        else
+            willkommen(text);
         return;
     }
     const auto o = m_schutz.entpacken(text);
@@ -953,6 +854,132 @@ void ArbeitsplatzVerbindung::textEmpfangen(const QString &text)
     }
     m_letzteAntwort = m_letztesLebenszeichen = m_uhr.jetztMs();
     nachricht(*o);
+    ampelPruefen();
+}
+
+void ArbeitsplatzVerbindung::herausgefordert(const QString &text)
+{
+    const auto o = ausKlartext(text);
+    if (!o) {
+        schliessen();
+        return;
+    }
+    const QString typ = o->value(QStringLiteral("typ")).toString();
+    if (typ == QLatin1String("abgelehnt")) {
+        ablehnungBehandeln(o->value(QStringLiteral("grund")).toString());
+        return;
+    }
+    if (typ != QLatin1String("herausforderung") || m_schutz.aktiv()) {
+        schliessen();
+        return;
+    }
+    if (o->value(QStringLiteral("veranstaltung")).toString() != m_veranstaltung) {
+        ablehnungBehandeln(QSATZ("andere Veranstaltung"));
+        return;
+    }
+    const quint64 amtszeit = zahlAus(o->value(QStringLiteral("amtszeit")));
+    if (amtszeit < m_hoechsteAmtszeit) {
+        schliessen(); // veralteter Hauptrechner: nicht folgen
+        return;
+    }
+    const QString rechner = o->value(QStringLiteral("rechner")).toString();
+    const QString name = o->value(QStringLiteral("name")).toString().left(64);
+    const QString fp = geprueftesZertifikat(rechner, name);
+    if (fp.isEmpty())
+        return;
+    m_fpAktuell = fp;
+    m_amtszeitHR = amtszeit;
+    m_hrRechner = rechner;
+    m_hrName = name;
+    // Erst jetzt, damit die Programmversion vom richtigen Rechner stammt. Bis hierher
+    // muss die Herausforderung in jeder Protokollversion gleich bleiben.
+    if (o->value(QStringLiteral("protokoll")).toInt() != kProtokollVersion) {
+        if (const QString p = o->value(QStringLiteral("programm")).toString().left(32); !p.isEmpty())
+            emit programmGemeldet(p, false);
+        ablehnungBehandeln(QSATZ("andere Protokollversion"));
+        return;
+    }
+    halloSenden(o->value(QStringLiteral("nonce")).toString().toLatin1());
+}
+
+// Fingerabdruck des Hauptrechners; leer, wenn ihm nicht zu trauen ist (dann schon gemeldet und getrennt).
+QString ArbeitsplatzVerbindung::geprueftesZertifikat(const QString &rechner, const QString &name)
+{
+    // Zertifikat prüfen: angehefteter oder angekündigter Fingerabdruck.
+    const QString fp = fingerabdruck(m_ws->sslConfiguration().peerCertificate());
+    const QString angeheftet = m_angeheftet.value(rechner);
+    const QString soll = !angeheftet.isEmpty() ? angeheftet : m_erwartet;
+    if (fp.isEmpty())
+        emit tlsFehler(tlsText("Arbeitsplatz", QSATZ("kein Zertifikat des Hauptrechners verfügbar")));
+    if (fp.isEmpty() || (!soll.isEmpty() && soll != fp)) {
+        if (angeheftet.isEmpty() && !m_angemeldetBei.isEmpty() && rechner != m_angemeldetBei) {
+            m_andererRechner = true;
+            emit andererRechnerAntwortet(rechner, name);
+            schliessen();
+            return {};
+        }
+        emit fingerabdruckAbgelehnt(rechner, soll, fp);
+        ablehnungBehandeln(QStringLiteral("fingerabdruck"));
+        return {};
+    }
+    return fp;
+}
+
+void ArbeitsplatzVerbindung::halloSenden(const QByteArray &nonceS)
+{
+    const QByteArray nonceC = zufall(16).toHex();
+    const Position p = m_kopie.position();
+    QJsonObject h;
+    h[QStringLiteral("typ")] = QStringLiteral("hallo");
+    h[QStringLiteral("rechner")] = m_ich;
+    h[QStringLiteral("name")] = m_name;
+    h[QStringLiteral("programm")] = m_programm;
+    h[QStringLiteral("veranstaltung")] = m_veranstaltung;
+    h[QStringLiteral("amtszeit")] = zahl(m_hoechsteAmtszeit);
+    h[QStringLiteral("stand")] = zahl(p.nummer);
+    h[QStringLiteral("standAmtszeit")] = zahl(p.amtszeit);
+    h[QStringLiteral("standOrdner")] = p.ordner;
+    h[QStringLiteral("nonce")] = QString::fromLatin1(nonceC);
+    h[QStringLiteral("nachweis")] = QString::fromLatin1(
+        hmac(m_schluessel, halloText(nonceS, nonceC, m_ich, m_veranstaltung, m_fpAktuell)).toHex());
+    m_ws->sendTextMessage(klartext(h));
+    m_schutz = Rahmenschutz(sitzungsschluessel(m_schluessel, nonceS, nonceC, m_fpAktuell));
+}
+
+void ArbeitsplatzVerbindung::willkommen(const QString &text)
+{
+    const auto o = m_schutz.entpacken(text);
+    if (!o || o->value(QStringLiteral("typ")).toString() != QLatin1String("willkommen")) {
+        ablehnungBehandeln(QSATZ("Hauptrechner kennt den Kopplungscode nicht"));
+        m_kopplungGescheitert = true;
+        return;
+    }
+    m_angemeldet = true;
+    m_andererRechner = false;
+    m_angemeldetBei = m_hrRechner;
+    m_letzteAntwort = m_letztesLebenszeichen = m_uhr.jetztMs();
+    if (!m_angeheftet.contains(m_hrRechner)) {
+        // Kopplung bestätigt diesen Fingerabdruck (Kanalbindung): anheften.
+        m_angeheftet.insert(m_hrRechner, m_fpAktuell);
+        emit fingerabdruckAngeheftet(m_hrRechner, m_fpAktuell);
+    }
+    m_hoechsteAmtszeit = std::max(m_hoechsteAmtszeit, m_amtszeitHR);
+    if (const QString p = o->value(QStringLiteral("programm")).toString().left(32); !p.isEmpty())
+        emit programmGemeldet(p, true); // vor angemeldetGeaendert
+    for (Eintrag &e : m_ausgang)
+        e.gesendet = false; // neue Sitzung: alles noch einmal (Doppelte erkennt der HR)
+    // Stufe 2b: gehaltene Sperren zuerst erneut anfordern (gleicher Rechner:
+    // wird wieder erteilt, solange sie nicht verfallen oder vergeben ist).
+    QStringList gew = m_gewuenscht.values();
+    std::sort(gew.begin(), gew.end());
+    for (const QString &b : std::as_const(gew)) {
+        QJsonObject s = sperrbereichJson(b);
+        s[QStringLiteral("typ")] = QStringLiteral("sperreAnfordern");
+        senden(s);
+    }
+    geisterFreigeben(); // Stand der Sperren aus der letzten Sitzung
+    emit angemeldetGeaendert(true);
+    ausgangSenden();
     ampelPruefen();
 }
 
@@ -996,24 +1023,7 @@ void ArbeitsplatzVerbindung::nachricht(const QJsonObject &o)
     else if (typ == QLatin1String("diagnoseAntwort"))
         emit diagnoseEmpfangen(zahlAus(o.value(QStringLiteral("nr"))), m_hrName, diagnoseDaten(o));
     if (typ == QLatin1String("puls")) {
-        m_standHR = zahlAus(o.value(QStringLiteral("stand")));
-        m_amtszeitHR = zahlAus(o.value(QStringLiteral("amtszeit")));
-        const bool vorher = m_hrNimmtAn;
-        m_hrNimmtAn = o.value(QStringLiteral("nimmtAn")).toBool();
-        const QJsonArray sp = o.value(QStringLiteral("sperren")).toArray();
-        if (sp != m_sperren) {
-            m_sperren = sp;
-            emit sperrenGeaendert();
-            geisterFreigeben();
-        }
-        HauptrechnerInfo h = hauptrechner();
-        h.rechner = o.value(QStringLiteral("rechner")).toString();
-        h.name = o.value(QStringLiteral("name")).toString();
-        emit puls(h);
-        if (m_hrNimmtAn && !vorher)
-            ausgangSenden();
-        if (m_kopie.position().nummer < m_standHR)
-            sendeNachholen(); // verlorene Einzeländerung nachholen
+        pulsEmpfangen(o);
     } else if (typ == QLatin1String("aenderungen")) {
         for (const QJsonValue &v : o.value(QStringLiteral("liste")).toArray())
             if (auto a = Aenderung::ausJson(v.toObject()))
@@ -1028,33 +1038,9 @@ void ArbeitsplatzVerbindung::nachricht(const QJsonObject &o)
             emit abzugEmpfangen(verwaist);
         }
     } else if (typ == QLatin1String("ergebnis")) {
-        const quint64 nr = zahlAus(o.value(QStringLiteral("auftragNr")));
-        const auto art = static_cast<Anordnung>(o.value(QStringLiteral("art")).toInt());
-        for (qsizetype i = 0; i < m_ausgang.size(); ++i) {
-            if (m_ausgang[i].a.auftragNr != nr)
-                continue;
-            if (art == Anordnung::NimmtNichtAn) {
-                m_ausgang[i].gesendet = false; // bleibt im Ausgang
-                m_hrNimmtAn = false;
-            } else if (art == Anordnung::Angenommen || art == Anordnung::Doppelt) {
-                m_ausgang.removeAt(i);
-                emit auftragErledigt(nr, zahlAus(o.value(QStringLiteral("nummer"))), o.value(QStringLiteral("ungesichert")).toString());
-            } else {
-                const Auftrag a = m_ausgang.takeAt(i).a;
-                const QString grund = o.value(QStringLiteral("grund")).toString();
-                m_abgelehnt.append({a, grund}); // Prüfliste, nichts geht still verloren
-                emit auftragAbgelehnt(a, grund);
-            }
-            break;
-        }
+        ergebnisEmpfangen(o);
     } else if (typ == QLatin1String("sperre")) {
-        const QString b = sperrbereichAus(o);
-        const bool erteilt = o.value(QStringLiteral("erteilt")).toBool();
-        if (!erteilt)
-            m_gewuenscht.remove(b);
-        if (o.value(QStringLiteral("verweigert")).toBool())
-            emit freigabeOffen(b, true);
-        emit sperreBeantwortet(b, erteilt, o.value(QStringLiteral("inhaberName")).toString());
+        sperreEmpfangen(o);
     } else if (typ == QLatin1String("sperreFragt")) {
         emit freigabeOffen(sperrbereichAus(o), false);
     } else if (typ == QLatin1String("sperren")) {
@@ -1062,6 +1048,62 @@ void ArbeitsplatzVerbindung::nachricht(const QJsonObject &o)
         emit sperrenGeaendert();
         geisterFreigeben();
     }
+}
+
+void ArbeitsplatzVerbindung::pulsEmpfangen(const QJsonObject &o)
+{
+    m_standHR = zahlAus(o.value(QStringLiteral("stand")));
+    m_amtszeitHR = zahlAus(o.value(QStringLiteral("amtszeit")));
+    const bool vorher = m_hrNimmtAn;
+    m_hrNimmtAn = o.value(QStringLiteral("nimmtAn")).toBool();
+    const QJsonArray sp = o.value(QStringLiteral("sperren")).toArray();
+    if (sp != m_sperren) {
+        m_sperren = sp;
+        emit sperrenGeaendert();
+        geisterFreigeben();
+    }
+    HauptrechnerInfo h = hauptrechner();
+    h.rechner = o.value(QStringLiteral("rechner")).toString();
+    h.name = o.value(QStringLiteral("name")).toString();
+    emit puls(h);
+    if (m_hrNimmtAn && !vorher)
+        ausgangSenden();
+    if (m_kopie.position().nummer < m_standHR)
+        sendeNachholen(); // verlorene Einzeländerung nachholen
+}
+
+void ArbeitsplatzVerbindung::ergebnisEmpfangen(const QJsonObject &o)
+{
+    const quint64 nr = zahlAus(o.value(QStringLiteral("auftragNr")));
+    const auto art = static_cast<Anordnung>(o.value(QStringLiteral("art")).toInt());
+    for (qsizetype i = 0; i < m_ausgang.size(); ++i) {
+        if (m_ausgang[i].a.auftragNr != nr)
+            continue;
+        if (art == Anordnung::NimmtNichtAn) {
+            m_ausgang[i].gesendet = false; // bleibt im Ausgang
+            m_hrNimmtAn = false;
+        } else if (art == Anordnung::Angenommen || art == Anordnung::Doppelt) {
+            m_ausgang.removeAt(i);
+            emit auftragErledigt(nr, zahlAus(o.value(QStringLiteral("nummer"))), o.value(QStringLiteral("ungesichert")).toString());
+        } else {
+            const Auftrag a = m_ausgang.takeAt(i).a;
+            const QString grund = o.value(QStringLiteral("grund")).toString();
+            m_abgelehnt.append({a, grund}); // Prüfliste, nichts geht still verloren
+            emit auftragAbgelehnt(a, grund);
+        }
+        break;
+    }
+}
+
+void ArbeitsplatzVerbindung::sperreEmpfangen(const QJsonObject &o)
+{
+    const QString b = sperrbereichAus(o);
+    const bool erteilt = o.value(QStringLiteral("erteilt")).toBool();
+    if (!erteilt)
+        m_gewuenscht.remove(b);
+    if (o.value(QStringLiteral("verweigert")).toBool())
+        emit freigabeOffen(b, true);
+    emit sperreBeantwortet(b, erteilt, o.value(QStringLiteral("inhaberName")).toString());
 }
 
 // Geistersperre (2026-12-21): Sperren, die der Hauptrechner diesem Rechner
