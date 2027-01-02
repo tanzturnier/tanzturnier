@@ -157,39 +157,45 @@ void DigiVerbindungen::uebernimm(const QString &geraet, const QJsonObject &o, bo
         m_dienst.digiZurueck(geraet);
 }
 
+// Erste Nachricht einer Verbindung: Das Digi nennt sich und sein Geheimnis.
+void DigiVerbindungen::meldeAn(QWebSocket *s, const QJsonObject &o)
+{
+    const QString geheimnis = o["geraet"].toString();
+    const QString digi = kurz(o, "digi", 8);
+    if (o["art"].toString() != QLatin1String("hallo") || geheimnis.size() < 16 || geheimnis.size() > 128 || digi.isEmpty()) {
+        Flugschreiber::vermerke(kKanal, QStringLiteral("Unverständliche Anmeldung von %1").arg(lesbareAdresse(s->peerAddress())));
+        trenne(s);
+        return;
+    }
+    const QString geraet = digiKennung(digi, geheimnis);
+    if (QWebSocket *alt = m_digis.value(geraet).socket)
+        trenne(alt); // das Digi hat sich neu verbunden, bevor wir den Abbruch bemerkt haben
+    m_sockets[s] = geraet;
+    Stand &st = m_digis[geraet];
+    st.socket = s;
+    st.kontakt = m_uhr();
+    st.gesendet.clear();
+    sende(s, {{"art", "hallo"}, {"version", kDigiSchnittstelle}, {"kennung", m_kennung}, {"rechner", m_rechner},
+              {"veranstaltung", QString::fromStdString(m_dienst.veranstaltung().titel)}});
+    QJsonObject daten = o;
+    daten.remove("geraet"); // das Geheimnis nicht aufheben
+    uebernimm(geraet, daten, true);
+    Flugschreiber::vermerke(kKanal, QStringLiteral("%1: verbunden von %2, %3, App %4, WLAN %5 %6 %, Akku %7 %")
+                                        .arg(anzeige(geraet), lesbareAdresse(s->peerAddress()), kurz(o, "system", 40), kurz(o, "app", 20), kurz(o, "wlan", 40))
+                                        .arg(o["signal"].toInt(-1)).arg(o["akku"].toInt(-1)));
+    sendeStand(m_digis[geraet], geraet);
+    sendePuls(m_digis[geraet], geraet);
+    emit geaendert();
+}
+
 void DigiVerbindungen::empfange(QWebSocket *s, const QString &text)
 {
     const QJsonObject o = QJsonDocument::fromJson(text.toUtf8()).object();
     const QString art = o["art"].toString();
-    QString geraet = m_sockets.value(s);
+    const QString geraet = m_sockets.value(s);
     m_seit[s] = m_uhr();
     if (geraet.isEmpty()) {
-        const QString geheimnis = o["geraet"].toString();
-        const QString digi = kurz(o, "digi", 8);
-        if (art != QLatin1String("hallo") || geheimnis.size() < 16 || geheimnis.size() > 128 || digi.isEmpty()) {
-            Flugschreiber::vermerke(kKanal, QStringLiteral("Unverständliche Anmeldung von %1").arg(lesbareAdresse(s->peerAddress())));
-            trenne(s);
-            return;
-        }
-        geraet = digiKennung(digi, geheimnis);
-        if (QWebSocket *alt = m_digis.value(geraet).socket)
-            trenne(alt); // das Digi hat sich neu verbunden, bevor wir den Abbruch bemerkt haben
-        m_sockets[s] = geraet;
-        Stand &st = m_digis[geraet];
-        st.socket = s;
-        st.kontakt = m_uhr();
-        st.gesendet.clear();
-        sende(s, {{"art", "hallo"}, {"version", kDigiSchnittstelle}, {"kennung", m_kennung}, {"rechner", m_rechner},
-                  {"veranstaltung", QString::fromStdString(m_dienst.veranstaltung().titel)}});
-        QJsonObject daten = o;
-        daten.remove("geraet"); // das Geheimnis nicht aufheben
-        uebernimm(geraet, daten, true);
-        Flugschreiber::vermerke(kKanal, QStringLiteral("%1: verbunden von %2, %3, App %4, WLAN %5 %6 %, Akku %7 %")
-                                            .arg(anzeige(geraet), lesbareAdresse(s->peerAddress()), kurz(o, "system", 40), kurz(o, "app", 20), kurz(o, "wlan", 40))
-                                            .arg(o["signal"].toInt(-1)).arg(o["akku"].toInt(-1)));
-        sendeStand(m_digis[geraet], geraet);
-        sendePuls(m_digis[geraet], geraet);
-        emit geaendert();
+        meldeAn(s, o);
         return;
     }
     m_digis[geraet].kontakt = m_uhr();
