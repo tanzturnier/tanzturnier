@@ -160,7 +160,7 @@ flowchart TB
 | DigiDienst | `src/server/digidienst.*` | Fachlicher Kern: PINs, Scheine, Sitzungen, Freigaben, Entwürfe, Bögen, Bindungen. Kennt weder HTTP noch WebSocket. |
 | Ablage | `src/server/digiablage.cpp` | Schreibt und lädt `<name>.digi`. |
 | DigiProtokoll | `src/server/digiprotokoll.*` | Hängt Ereignisse an `<name>.digiprotokoll` an und prüft die Kette. |
-| Hauptfenster | `src/app/hauptfenster.cpp` | Startet Server und Suche, prüft Abgaben am aktuellen Modell und übernimmt Bögen. |
+| Hauptfenster | `src/app/hauptfenster.cpp`, `src/app/digianbindung.cpp` | Startet Server und Suche; `Digianbindung` prüft Abgaben am aktuellen Modell (`digiabgabe.cpp`) und übernimmt Bögen. |
 | Digiseite, Digi-Übersicht | `src/app/digiseite.*`, `src/app/digiuebersicht.*` | Freigabe, Live-Ansicht, Korrektur; Benennen, Binden und Zuordnen der Geräte. |
 
 ### 5.3 Digi

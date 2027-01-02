@@ -44,6 +44,40 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ${TANZTURNIER_RAHMEN}
     hauptfenster.h
     hauptfenster.cpp
+    hilfefenster.h
+    hilfefenster.cpp
+    ausgaben.h
+    ausgaben.cpp
+    checkinbetrieb.h
+    checkinbetrieb.cpp
+    digianbindung.h
+    digianbindung.cpp
+    netzuebernahme.h
+    netzuebernahme.cpp
+    sicherungsanzeige.h
+    sicherungsanzeige.cpp
+    standardmenues.h
+    standardmenues.cpp
+    turnierfensterliste.h
+    turnierfensterliste.cpp
+    hauptmenue.h
+    hauptmenue.cpp
+    befundsprung.h
+    befundsprung.cpp
+    seitenbereiche.h
+    seitenbereiche.cpp
+    druckwege.h
+    druckwege.cpp
+    veranstaltungsdatei.h
+    veranstaltungsdatei.cpp
+    verbandsaktionen.h
+    verbandsaktionen.cpp
+    fensterzugang.h
+    seitenart.h
+    seitenleiste.h
+    seitenleiste.cpp
+    programmstil.h
+    programmstil.cpp
     sprachmenue.h
     sprachmenue.cpp
     seiten.h
@@ -316,9 +350,10 @@ target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAK
 target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten esv netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
 # Logik hinter Hauptfenster und Ablaufseite, ohne Oberfläche: testbar ohne Fenster.
-add_library(ablauflogik STATIC regelstandabgleich.h regelstandabgleich.cpp seitensperre.h seitensperre.cpp turnierfilter.h turnierfilter.cpp)
+add_library(ablauflogik STATIC digiabgabe.h digiabgabe.cpp esvnachlauf.h esvnachlauf.cpp netzabgleich.h netzabgleich.cpp regelstandabgleich.h regelstandabgleich.cpp seitenleistenstand.h seitenleistenstand.cpp seitensperre.h seitensperre.cpp
+    turnierfilter.h turnierfilter.cpp turniertitel.h turniertitel.cpp webstand.h webstand.cpp)
 target_include_directories(ablauflogik PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
-target_link_libraries(ablauflogik PUBLIC kern daten texte sprache Qt6::Core)
+target_link_libraries(ablauflogik PUBLIC kern daten server texte sprache Qt6::Core)
 # Anteil der Ablaufseite
 target_sources(ablauflogik PRIVATE namenstext.h namenstext.cpp papierstand.h papierstand.cpp zettelpruefung.h zettelpruefung.cpp
     auslosungstext.h auslosungstext.cpp gerichtstext.h gerichtstext.cpp statuszeile.h statuszeile.cpp
@@ -365,7 +400,7 @@ if(BUILD_TESTING)
     target_link_libraries(tst_netzbetrieb PRIVATE netzbetrieb Qt6::Test)
     add_test(NAME tst_netzbetrieb COMMAND tst_netzbetrieb)
     # Logik ohne Oberfläche (ablauflogik); englische Texte liegen in sprache.
-    foreach(t tst_regelstandabgleich tst_seitensperre tst_turnierfilter)
+    foreach(t tst_digiabgabe tst_esvnachlauf tst_netzabgleich tst_regelstandabgleich tst_seitenleistenstand tst_seitensperre tst_turnierfilter tst_turniertitel tst_webstand)
         add_executable(${t} ${t}.cpp)
         target_include_directories(${t} PRIVATE ${PROJECT_SOURCE_DIR}/tests)
         target_link_libraries(${t} PRIVATE ablauflogik Qt6::Test)
@@ -519,6 +554,12 @@ if(BUILD_TESTING)
     target_include_directories(tst_ordner PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(tst_ordner PRIVATE kern daten Qt6::Core Qt6::Test)
     add_test(NAME tst_ordner COMMAND tst_ordner)
+    # Datei der Veranstaltung: entprelltes Speichern, fremde Änderung, Sperre, Speicherfehler.
+    add_executable(tst_veranstaltungsdatei tst_veranstaltungsdatei.cpp veranstaltungsdatei.h veranstaltungsdatei.cpp ordner.h ordner.cpp)
+    target_include_directories(tst_veranstaltungsdatei PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(tst_veranstaltungsdatei PRIVATE kern daten diagnose server sprache systemfarben Qt6::Widgets Qt6::Test)
+    add_test(NAME tst_veranstaltungsdatei COMMAND tst_veranstaltungsdatei)
+    set_tests_properties(tst_veranstaltungsdatei PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Entscheidungsdialog der Turnierleitung (Regel-Engine Schritt 8).
     add_executable(tst_entscheidungsdialog tst_entscheidungsdialog.cpp entscheidungsdialog.h entscheidungsdialog.cpp)
     target_include_directories(tst_entscheidungsdialog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
