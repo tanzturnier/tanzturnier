@@ -54,8 +54,6 @@ class WrAnwesenheitsliste;
 class AjsRundenDialog;
 enum class AjsDialogSeite;
 
-const char *ausfallName(Ausfallart a); // Kernsatz, anzeigen mit kernText
-
 // Eingabe eines Wertungszettels: Zeilen = Paare, Spalten = Tänze.
 // Kreuzrunde: x, 1, + oder Leertaste setzen das Kreuz, -, 0, / oder Entf
 // löschen es. Endrunde: Ziffern tragen den Platz ein (ab 10 Paaren zwei

@@ -55,6 +55,7 @@
 #include "kern/startbuchpunkte.h"
 #include "kern/partnerlosung.h"
 #include "kern/rundenablauf.h"
+#include "kern/rundenvermerk.h"
 #include "kern/solofinale.h"
 #include "kern/stichrunde.h"
 #include "kern/verfahren.h"
@@ -120,12 +121,6 @@
 #include <utility>
 
 namespace tz {
-
-const char *ausfallName(Ausfallart a)
-{
-    static const char *arten[] = {"nicht angetreten", "Aufgabe", "Verletzung", "Disqualifikation"};
-    return arten[static_cast<int>(a)];
-}
 
 namespace {
 // Objektname der Knöpfe in der Spalte „Unterlagen“.
@@ -7504,27 +7499,17 @@ void AblaufSeite::trageAusfallEin(const Rundenausfall &a)
     if (!t || !r)
         return;
     // Ein vorhandener Vermerk (vor allem eine Disqualifikation) verschwindet nie stillschweigend.
-    const auto alt = std::find_if(r->ausfaelle.begin(), r->ausfaelle.end(), [&](const Rundenausfall &x) { return x.startnummer == a.startnummer; });
-    if (alt != r->ausfaelle.end()) {
-        if (alt->abTanz == a.abTanz && alt->art == a.art && alt->entschuldigt == a.entschuldigt && alt->begruendung == a.begruendung)
+    if (const Rundenausfall *alt = vermerkterAusfall(*r, a.startnummer)) {
+        if (gleicherAusfall(*alt, a))
             return;
-        const auto &taenze = effektiveTaenze(*t, *r);
-        const auto text = [&](const Rundenausfall &x) {
-            const auto d = static_cast<std::size_t>(std::max(0, x.abTanz));
-            return (d < taenze.size() ? satz("%1 ab %2", ausfallName(x.art), taenze[d]) : satz("%1 nach der Runde", ausfallName(x.art))) + (x.entschuldigt ? ", " + satz("entschuldigt") : std::string())
-                   + (x.begruendung.empty() ? "" : " (" + x.begruendung + ")");
-        };
         if (!frage(tr("Vermerk ersetzen"), tr("Für Nr. %1 ist schon vermerkt: %2.\n\nDurch „%3“ ersetzen? Das wird im Turnierbericht vermerkt.")
-                                               .arg(a.startnummer).arg(kernText(text(*alt)), kernText(text(a))),
+                                               .arg(a.startnummer).arg(kernText(ausfalltext(*t, *r, *alt)), kernText(ausfalltext(*t, *r, a))),
                    tr("Ersetzen")))
             return;
-        vermerke(*t, jetzt(), "Ausfall", satz("%1, Nr. %2: Vermerk „%3“ ersetzt durch „%4“.", rundenName(*t, t->ablauf.runde), a.startnummer, text(*alt), text(a)));
+        vermerke(*t, jetzt(), "Ausfall", ausfallErsetzt(*t, *r, *alt, a));
     }
     wertungGeaendert();
-    r->ausfaelle.erase(std::remove_if(r->ausfaelle.begin(), r->ausfaelle.end(),
-                                      [&](const Rundenausfall &x) { return x.startnummer == a.startnummer; }),
-                       r->ausfaelle.end());
-    r->ausfaelle.push_back(a);
+    setzeAusfall(*r, a);
     geaendert();
     fuelleWertung();
     if (t->ablauf.schritt > Ablaufschritt::Wertung)
@@ -7549,12 +7534,9 @@ void AblaufSeite::trageSchrittvermerkEin(int startnummer, bool disqualifikation)
     Runde *r = runde();
     if (!t || !r)
         return;
-    setzeSchrittvermerk(*r, startnummer, disqualifikation);
+    const std::string text = vermerkeSchritt(*m_k.v, *t, *r, startnummer, disqualifikation);
     wertungGeaendert();
-    const std::string stelle = mitFundstellen("TSO F I 10", starterbezeichnung(*t, regelnDesTurniers(*m_k.v, *t)).fundstellenErsatz);
-    vermerke(*t, jetzt(), "Kontrollkommission",
-             disqualifikation ? satz("Nr. %1: Disqualifikation wegen Schrittbegrenzung (%2)", startnummer, stelle)
-                              : satz("Nr. %1: Verwarnung wegen Schrittbegrenzung (%2)", startnummer, stelle));
+    vermerke(*t, jetzt(), "Kontrollkommission", text);
     geaendert();
     fuelleWertung();
     aktualisiereStatus();
@@ -7585,10 +7567,9 @@ void AblaufSeite::entferneSchrittvermerkFuer(int startnummer)
     Runde *r = runde();
     if (!t || !r)
         return;
-    entferneSchrittvermerk(*r, startnummer);
+    const std::string text = nimmSchrittvermerkZurueck(*r, startnummer);
     wertungGeaendert();
-    vermerke(*t, jetzt(), "Kontrollkommission",
-             satz("Nr. %1: Vermerk wegen Schrittbegrenzung zurückgenommen", startnummer));
+    vermerke(*t, jetzt(), "Kontrollkommission", text);
     geaendert();
     fuelleWertung();
     aktualisiereStatus();
@@ -7710,9 +7691,7 @@ void AblaufSeite::verwarnungDialog()
     fokusErfassung();
     if (!ja)
         return;
-    const Verwarnung x{wer->currentData().toInt(), grund->text().trimmed().toStdString()};
-    r->verwarnungen.push_back(x);
-    vermerke(*t, jetzt(), "Turnierleitung", satz("Nr. %1: Verwarnung (%2)", x.startnummer, x.grund));
+    vermerke(*t, jetzt(), "Turnierleitung", vermerkeVerwarnung(*r, {wer->currentData().toInt(), grund->text().trimmed().toStdString()}));
     geaendert();
     fuelleWertung();
     aktualisiereStatus();
@@ -7723,11 +7702,7 @@ void AblaufSeite::trageTrickvermerkEin(int ri, int startnummer, bool disqualifik
     Turnier *t = turnier();
     if (!t || (ri != kTrickProbe && ri >= static_cast<int>(t->runden.size())))
         return;
-    disqualifikation = disqualifikation && ri != kTrickProbe;
-    setzeTrickvermerk(*t, ri, startnummer, disqualifikation);
-    vermerke(*t, jetzt(), "Turnierleitung",
-             disqualifikation ? satz("%1, Nr. %2: Disqualifikation wegen Trickbegrenzung (TSO G I 8.3.1)", trickOrt(*t, ri), startnummer)
-                              : satz("%1, Nr. %2: Verwarnung wegen Trickbegrenzung (TSO G I 8.3.1)", trickOrt(*t, ri), startnummer));
+    vermerke(*t, jetzt(), "Turnierleitung", vermerkeTrick(*t, ri, startnummer, disqualifikation));
     trickGeaendert(ri);
 }
 
@@ -7736,8 +7711,7 @@ void AblaufSeite::entferneTrickvermerkFuer(int ri, int startnummer)
     Turnier *t = turnier();
     if (!t)
         return;
-    entferneTrickvermerk(*t, ri, startnummer);
-    vermerke(*t, jetzt(), "Turnierleitung", satz("%1, Nr. %2: Vermerk wegen Trickbegrenzung zurückgenommen", trickOrt(*t, ri), startnummer));
+    vermerke(*t, jetzt(), "Turnierleitung", nimmTrickvermerkZurueck(*t, ri, startnummer));
     trickGeaendert(ri);
 }
 
