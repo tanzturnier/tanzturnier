@@ -129,7 +129,7 @@ Was der Vergleich mit den IDO-Regeln ergab: TAF-A2 passt zur Rundenfolge dort (H
 - Außerhalb von Tests und Probeläufen fragen rund 190 Zeilen in 50 Dateien nach dem Verband. 22 davon fragen „nicht WDSF“ und meinen DTV. Sie sind die gefährlichen, weil TAF dort still DTV-Regeln bekäme, zum Beispiel:
   - `src/kern/auswertung.cpp:875`: Der Abschluss verlangt die Ergebnisdatei der ESV.
   - `src/app/exportdialoge.cpp:791`: Bei fremdem Regelwerk warnt der ESV-Dialog nur. `esv::uploadSperre` und `erzeugeAusfallmeldung` (`src/esv/ergebnis.cpp`) fragen nicht nach dem Verband.
-  - `src/kern/auslosung.cpp:99`, `src/kern/ablauf.cpp:1755`: Losart und Beisitzer nach TSO.
+  - `src/kern/auslosung.cpp:99`, `src/kern/ablaufhinweise.cpp` (`starthinweise`): Losart und Beisitzer nach TSO.
 - Regelwerk und Prüfsumme liegen je Veranstaltung als festes Paar `tso`/`wdsf` (`Regelwerksfassung` in `src/kern/modell.h`, `fassungInsJson` in `src/daten/speicher.cpp`). Sechs Schleifen laufen über genau diese zwei Verbände.
 - Der Vermerk „nach TSO 2027“ steht auf jedem Ausdruck (`src/druck/listen.cpp:249`). „nach TAF-Reglement 2027“ könnte wie eine Genehmigung wirken (I.1).
 
@@ -139,7 +139,7 @@ Stand vor Schritt 1; was daraus wurde, steht in Abschnitt 5.
 
 - Erkannt wird sie erst, wenn auch die Runde danach steht (`istHoffnungsrunde`, `src/kern/rundenablauf.cpp:761`). Solange sie getanzt wird, gelten die direkt Qualifizierten als ausgeschieden, weil sie in keiner späteren Runde stehen (`ausgeschiedenePaare`, `setzeGesamtergebnis`). Ein Teil der Ausgaben hält deshalb zurück (`folgerundeOhneBeste`).
 - `Feldherkunft` nennt eine Quelle, die Runde danach braucht zwei.
-- Nach einer Korrektur der Vorrunde wird das Feld der Folgerunde bei Hoffnungsrunden nicht geprüft (`feldNachKorrekturOffen`, `src/kern/ablauf.cpp:799`).
+- Nach einer Korrektur der Vorrunde wird das Feld der Folgerunde bei Hoffnungsrunden nicht geprüft (`feldNachKorrekturOffen`, `src/kern/ablaufqualifikation.cpp`).
 - Die Sperre für parallele Auswahlphasen (`nichtAusfuehrbar` in `src/kern/engine.cpp`) kann bleiben: Vorrunde, Hoffnungsrunde und Zwischenrunde werden nacheinander getanzt. Nötig ist nur ein Übergang mit dem Feld „übrige“ und danach das Feld „direkt Qualifizierte und Aufsteiger“.
 
 ### 4.3 Wertung und Ablauf
@@ -148,7 +148,7 @@ Stand vor Schritt 1; was daraus wurde, steht in Abschnitt 5.
 - Eine Phase der Regeldatei kennt keine eigenen Tänze. `Runde::taenze` kann sie speichern, `setzeTanzfolge` ändert nur die Reihenfolge. Einige Stellen lesen die Tänze des Turniers statt der Runde, etwa Planrunden (`src/kern/zeitplan.cpp:347`) und HTML-Seite (`src/html/htmlexport.cpp:1152`).
 - Disqualifikation: `letzter`, `letzterDerRunde` und `aufruecken` treffen L.3.5 alle nicht. Es fehlt eine Art, die den letzten Platz der Runde leer lässt.
 - Stichrunde: Es fehlen „Pflicht bei Platz 1“ und der Anlass „Sieger disqualifiziert“.
-- Unter 2 Paaren beginnt kein Turnier (`src/kern/ablauf.cpp`, mehrere Stellen).
+- Unter 2 Paaren beginnt kein Turnier (`src/kern/ablaufhindernis.cpp`, `src/kern/ablaufrunden.cpp`).
 
 ### 4.4 Startbuch
 

@@ -240,7 +240,7 @@ Stand: 2026-12-21. Beschlossen (vorläufig, arc42 ADR-21). Gebaut sind die Schri
   - `const Auswertungsbaustein *findeAuswertung(kennung)` usw.; analog zu `ajsVerfahrenUmgesetzt`.
 - `kern/ablaufdefinition.h`: Datenstrukturen aus Abschnitt 2.2–2.4, ohne Qt.
 - `kern/engine.h`: `ersterSchritt(t, ablauf)`, `naechsterSchritt(t, ri, ablauf) -> {ziele | entscheidung | ende}`, `gesamtergebnis(t, ablauf)`.
-- `ablauf.cpp` (`legeErsteRundeAn`, `legeNaechsteRundeAn`, `weiterHindernis`, `zielFuerSchnitt`) ruft die Engine statt eigener Fallunterscheidung.
+- `ablaufrunden.cpp` (`legeErsteRundeAn`, `legeNaechsteRundeAn`, `zielFuerSchnitt`) und `ablaufhindernis.cpp` (`weiterHindernis`) rufen die Engine statt eigener Fallunterscheidung.
 - Der Kern fragt weiter nie nach Fassung oder Name der Wettbewerbsart. Statische Prüfung wie `keineFassungsvergleicheImKern`, erweitert um Vergleiche mit Artnamen. `istWdsfOpenPaarturnier` (`starts_with("solo")`) entfällt: die Art wählt ihren Ablauf selbst.
 
 ## 3. Datenformat: Beispiele
@@ -537,7 +537,7 @@ Stand: 2026-12-21. Beschlossen (vorläufig, arc42 ADR-21). Gebaut sind die Schri
 |---|---|---|
 | Was wird erfasst? | `Erfassungsschema` der Runde | `ajsdialog.cpp`, `ablaufseite.cpp`, `runden.cpp`, `digidienst.cpp`, `listen.cpp` (Zettel) |
 | Ist die Runde vollständig, wie wird gewertet? | `Auswertungsbaustein::unvollstaendig/werte` | `auswertung.cpp`, `ajs.cpp`, `stichrunde.cpp`, `webserver.cpp` |
-| Wer kommt weiter, welche Runde folgt? | Engine `naechsterSchritt` | `ablauf.cpp`, `rundenablauf.cpp`, `ablaufseite.cpp` |
+| Wer kommt weiter, welche Runde folgt? | Engine `naechsterSchritt` | `ablaufrunden.cpp`, `ablaufqualifikation.cpp`, `ablaufhindernis.cpp`, `rundenablauf.cpp`, `ablaufseite.cpp` |
 | Welche Plätze, wer ist ausgeschieden? | Engine `gesamtergebnis` | `rundenablauf.cpp`, `gesamtergebnis.cpp`, `esv/ergebnis.cpp`, `htmlexport.cpp` |
 | Wie heißt es, welche Spalten? | `Rundenergebnis::aufschluesselung`, `bezeichnungen`, Phasenname | `listen.cpp`, `moderationslisten.cpp`, `htmlexport.cpp`, `leitungsdaten.cpp`, `monitorfolge.cpp` |
 
@@ -547,7 +547,7 @@ Stand: 2026-12-21. Beschlossen (vorläufig, arc42 ADR-21). Gebaut sind die Schri
   - Was wird erfasst: `erfassungsart(r)`, Kennung im Geräteprotokoll `erfassungsartKennung` (`"kreuze"`/`"plaetze"`/`"ajs"`). Nur dort, wo AJS schon vorher behandelt ist oder die Hülle `istKreuzrunde` genau gleich war; sonst Phase (unten), damit AJS-Runden sich wie bisher verhalten.
   - Ist die Runde vollständig, wie wird gewertet: `werteRunde` (öffentliches Ergebnis des Webservers, Stand der Runden im Tablet, Abschlusslage, HTML-Endrundentabelle, Siegerehrung AJS). Wo Tanzplätze, Summe und Regel gebraucht werden, bleibt `werteEndrundeImTurnier` (Darstellung, Schritt 8). `werteStichrunde` rechnet seit Schritt 1 über `skating@1`.
   - Welche Plätze, wer ist ausgeschieden, letzte Runde: `istPlatzierungsrunde`, `istAuswahlrunde`, `indexDerPlatzierungsrunde`, `platzierungsrunde`, `platzierungErreicht`, `platzierungAusgewertet` in `kern/verfahren.h`; heute aus `Rundenart::Endrunde`, mit den Phasen (Schritt 3/5) eine Stelle.
-  - Seit Schritt 5 (Zähler 14 → 7, im Kern 7 → 1): Zielart neuer Runden in `ablauf.cpp`/`ajs.cpp` und geplante Runden der Rundenseite fragen den Phasentyp (`phasentypDerArt`, Zielphase der Engine).
+  - Seit Schritt 5 (Zähler 14 → 7, im Kern 7 → 1): Zielart neuer Runden in `ablaufrunden.cpp`/`ajs.cpp` und geplante Runden der Rundenseite fragen den Phasentyp (`phasentypDerArt`, Zielphase der Engine).
   - Offen (Wert vom Typ `Rundenart` statt Runde, oder andere Frage): ESV-Zuordnung `zuordnung.cpp` (5.3, Phasentyp aus der Regeldatei), Namen je Rundenart (`rundenName(Rundenart)`, `nameFuer`, Kürzel in `stammdaten.cpp`, Schritt 8), Verfahrenswahl der Ablaufseite (5.3), Speichern des AJS-Blocks (`speicher.cpp`, Schritt 6), Schnittregel „Gleichstand am Teiler der Runde davor“ (über `istAuswahlrunde`, bleibt in `einzel-tso-schnitt@1`).
   - Erfassungsfragen, die vorerst über die Phase beantwortet werden, damit AJS-Runden sich nicht ändern (Schritt 3/8 je Erfassungsart lösen, nicht nur über die Phase): Kreuz- oder Platzzettel und Spalten der Wertungstabelle gesamt (`listen.cpp`, `unterlagen.cpp`), Vorschau Zahl oder × (`digiseite.cpp`), Platzfeld und Lift-Zweig (`ablaufseite.cpp`), Endrunden- oder Kreuzansicht (`runden.cpp`), `DigiDienst::istEndrunde`/`kreuzvorgabe` und Art der Freigabe (`digidienst.cpp`).
   - Gefunden, nicht geändert: Der HTML-Zwischenstand nimmt bei AJS-Auswahlrunden die Gesamtpunkte auch für Paare mit Rückzug/DQ (`letzter`), das Gesamtergebnis setzt sie auf 0.
