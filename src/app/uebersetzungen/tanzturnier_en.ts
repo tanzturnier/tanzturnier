@@ -19569,6 +19569,14 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <translation>The entries are not yet final. The final list is available on the day before the competition at the earliest.</translation>
     </message>
     <message>
+        <source>%1: Die hier gewählte Aufstellung bleibt, sie weicht von der ESV ab; bitte unter „Aufstellungen …“ prüfen.</source>
+        <translation>%1: The line-up chosen here is kept, it differs from ESV; please check it under “Line-ups …”.</translation>
+    </message>
+    <message>
+        <source>%1: bei der ESV zu %2 umgemeldet.</source>
+        <translation>%1: entry moved to %2 in ESV.</translation>
+    </message>
+    <message>
         <source>Lade die Veranstaltungen von der ESV …</source>
         <translation>Loading events from the ESV …</translation>
     </message>
@@ -35644,6 +35652,10 @@ Import the WDSF data anyway?</translation>
     <message>
         <source>Nicht vollständig: Die WDSF hat %1 von %2 Einträgen angenommen. Erneutes Senden ist gefahrlos möglich.</source>
         <translation>Incomplete: the WDSF accepted %1 of %2 entries. It is safe to send again.</translation>
+    </message>
+    <message>
+        <source>Bei der WDSF noch offen, in dieser Meldung nicht enthalten: %1. Bitte hier aufnehmen oder bei der WDSF austragen; vorher lässt sich der Wettbewerb dort nicht abschließen.</source>
+        <translation>Still open at the WDSF and not included in this upload: %1. Please add them here or withdraw them at the WDSF; until then the competition cannot be closed there.</translation>
     </message>
     <message>
         <source>… und %1 weitere</source>

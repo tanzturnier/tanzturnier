@@ -263,7 +263,13 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                 normalisiere(t);
             }
         }
-        // Wertungsrichter dieser Runde: wer bei der WDSF gewertet hat.
+        // Wertungsrichter dieser Runde: wer bei der WDSF gewertet hat. Wer hier schon vorher ohne Ersatz ausgefallen ist, steht
+        // dort nur mit Nullen („nicht gewertet“) oder einem Freilos: Die hat das Programm selbst gesendet.
+        const std::vector<int> ausgefallen = ausgefalleneOhneErsatz(t, ri);
+        const auto nurGemeldet = [&](int id, const WdsfWertung &w) {
+            return std::ranges::find(ausgefallen, id) != ausgefallen.end()
+                   && (w.gesetzt || (!w.komponenten.isEmpty() && std::ranges::all_of(w.komponenten, [](double x) { return x == 0; })));
+        };
         QList<int> richterDerRunde;
         QSet<int> unbekannt; // Offiziellen-IDs ohne Person im Programm
         for (auto it = q.jeStarter.begin(); it != q.jeStarter.end(); ++it)
@@ -272,7 +278,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                     const int id = b.richterZuOffiziellem.value(w.wertungsrichter);
                     if (!id)
                         unbekannt.insert(w.wertungsrichter);
-                    else if (!richterDerRunde.contains(id))
+                    else if (!richterDerRunde.contains(id) && !nurGemeldet(id, w))
                         richterDerRunde << id;
                 }
         if (!unbekannt.isEmpty()) {
@@ -378,7 +384,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
             for (const WdsfRunde *wr : std::as_const(q.jeStarter))
                 for (const WdsfTanz &tanz : wr->taenze)
                     for (const WdsfWertung &w : tanz.wertungen)
-                        if (const int id = b.richterZuOffiziellem.value(w.wertungsrichter); id && !w.komponenten.isEmpty())
+                        if (const int id = b.richterZuOffiziellem.value(w.wertungsrichter); spalte(w.wertungsrichter) >= 0 && !w.komponenten.isEmpty())
                             (nullen(w) ? genannt : wertend).insert(id);
             for (int id : std::as_const(genannt))
                 if (!wertend.contains(id))
@@ -410,7 +416,7 @@ bool uebernimmWdsfErgebnisse(Veranstaltung &, Turnier &t, const WdsfWettbewerbsd
                     }
                     for (const WdsfWertung &w : tanz.wertungen) {
                         const int id = b.richterZuOffiziellem.value(w.wertungsrichter);
-                        if (!id || ajsAusgefallen(r.ajs, id))
+                        if (spalte(w.wertungsrichter) < 0 || ajsAusgefallen(r.ajs, id))
                             continue;
                         std::vector<int> werte(ajsSpalten(r.ajs, ti).size(), -1);
                         for (const AjsKomponentenregel &k : r.ajs.regeln.komponenten)

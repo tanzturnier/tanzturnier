@@ -44,6 +44,7 @@ struct WdsfNummernkonflikt {
 struct WdsfNummernpruefung {
     QList<int> reihenfolge; // Stellen im Plan, so geordnet, dass jede Nummer beim Senden frei ist
     QList<WdsfNummernkonflikt> konflikte;
+    QList<WdsfTeilnehmer> nurBeiDerWdsf; // dort noch gemeldet, anwesend oder mit Platz, im Plan aber nicht genannt
 };
 
 // Vergleicht die Startnummern des Plans mit denen bei der WDSF, die eine vergebene Nummer ablehnt (1014). Sind Nummern nur
@@ -64,6 +65,8 @@ struct WdsfUploadergebnis {
     QStringList fehler;     // eine Zeile je abgelehntem Teilnehmer
     QString abbruch;        // Grund, wenn der Lauf vorzeitig endete
     QList<WdsfNummernkonflikt> nummernkonflikte; // nicht leer: Es wurde nichts gesendet
+    // Dort noch gemeldet, anwesend oder mit Platz, aber nicht in dieser Meldung: Die WDSF schließt den Wettbewerb so nicht ab.
+    QList<WdsfTeilnehmer> nurBeiDerWdsf;
     bool nummerVergeben = false; // die WDSF hat eine Startnummer als vergeben abgelehnt (1014)
     bool ganz() const { return fehler.isEmpty() && offen == 0; }
 };

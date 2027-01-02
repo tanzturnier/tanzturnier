@@ -266,6 +266,52 @@ private slots:
         QCOMPARE(meldungVon(v.turniere[kF], 1) ? meldungVon(v.turniere[kF], 1)->ursprungTurnierId : -1, 2);
     }
 
+    // R4-ESV-2: Die Ummeldung bei der ESV ließ eine Abmeldung im Programm und eine Nachmeldung still verschwinden.
+    void ummeldungBehaeltDenStand_data()
+    {
+        QTest::addColumn<int>("stand");
+        QTest::addColumn<bool>("ausEsvAbgemeldet");
+        QTest::addColumn<int>("danach");
+        QTest::newRow("im Programm abgemeldet") << int(Meldestatus::Abgemeldet) << false << int(Meldestatus::Abgemeldet);
+        QTest::newRow("nachgemeldet") << int(Meldestatus::Nachgemeldet) << false << int(Meldestatus::Nachgemeldet);
+        QTest::newRow("bei der ESV abgemeldet") << int(Meldestatus::Abgemeldet) << true << int(Meldestatus::Regulaer);
+    }
+    void ummeldungBehaeltDenStand()
+    {
+        QFETCH(int, stand);
+        QFETCH(bool, ausEsvAbgemeldet);
+        QFETCH(int, danach);
+        Veranstaltung v = kombiniert();
+        aktualisiereAusEsv(v, liste({ausEsv(1, kF), ausEsv(5, kP)}));
+        Meldung *m = meldungVon(v.turniere[kF], 5);
+        QVERIFY(m && m->ursprungTurnierId == 2);
+        m->status = Meldestatus(stand);
+        m->abmeldungAusEsv = ausEsvAbgemeldet;
+        const EsvAbgleichbericht b = aktualisiereAusEsv(v, liste({ausEsv(1, kF), ausEsv(5, kF)}));
+        m = meldungVon(v.turniere[kF], 5);
+        QVERIFY(m);
+        QCOMPARE(m->ursprungTurnierId, 0);
+        QCOMPARE(int(m->status), danach);
+        QVERIFY(!m->abmeldungAusEsv);
+        const QString text = b.hinweise.join(u'\n');
+        QVERIFY2(text.contains(QStringLiteral("umgemeldet")), qPrintable(text));
+        QCOMPARE(text.contains(QStringLiteral("die Abmeldung bleibt")), danach == int(Meldestatus::Abgemeldet));
+    }
+
+    // R4-TQ-3: Hat das führende Turnier begonnen, ändert auch eine Ummeldung bei der ESV nichts mehr daran.
+    void ummeldungNachBeginnAendertNichts()
+    {
+        Veranstaltung v = kombiniert();
+        aktualisiereAusEsv(v, liste({ausEsv(1, kF), ausEsv(5, kP)}));
+        beginneTurnier(v.turniere[kF], kJetzt);
+        const EsvAbgleichbericht b = aktualisiereAusEsv(v, liste({ausEsv(1, kP), ausEsv(5, kF)}));
+        const Meldung *erste = meldungVon(v.turniere[kF], 1), *zweite = meldungVon(v.turniere[kF], 5);
+        QVERIFY(erste && zweite);
+        QCOMPARE(erste->ursprungTurnierId, 0);
+        QCOMPARE(zweite->ursprungTurnierId, 2);
+        QVERIFY(!b.hinweise.isEmpty());
+    }
+
     // K-5: Nach dem Beginn des führenden ist es eine Nachmeldung, mit Zuschlag und Vermerk; die Runde nennt das fehlende Paar.
     void nachBeginnIstEsEineNachmeldung()
     {

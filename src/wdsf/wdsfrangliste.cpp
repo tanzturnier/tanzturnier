@@ -27,9 +27,11 @@ bool wdsfRanglisteZumTurnier(const Turnier &t, WdsfRanglistenFilter &f, QString 
         return nicht(WdsfVeranstaltungslader::tr("Zu Turnierart „%1“ und Startgruppe „%2“ gibt es keine Weltrangliste.")
                          .arg(QString::fromStdString(t.turnierart), QString::fromStdString(t.startgruppe)));
     f = {};
-    f.altersgruppe = QString::fromStdString(t.startgruppe);
+    // Die Professional Division hat eigene Ranglisten; „PD“ ist dort die Division, nicht Teil der Altersgruppe.
+    const bool pd = t.startgruppe.starts_with("PD ");
+    f.altersgruppe = QString::fromStdString(pd ? t.startgruppe.substr(3) : t.startgruppe);
     f.disziplin = d;
-    f.division = QStringLiteral("General");
+    f.division = pd ? QStringLiteral("Professional") : QStringLiteral("General");
     // Maßgeblich ist die Rangliste vom Ersten des Turniermonats.
     const QDate tag = QDate::fromString(QString::fromStdString(t.datum).left(10), Qt::ISODate);
     const QDate heute = QDate::currentDate();

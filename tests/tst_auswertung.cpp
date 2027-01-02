@@ -965,6 +965,32 @@ private slots:
         }
     }
 
+    // D 11.10: Gleiche Nummer ist derselbe Mensch, auch wenn der Name anders geschrieben ist. Befund R4-BC-3.
+    void gleicheNummerAndererName()
+    {
+        const auto tanzt = [](const char *wrDtv, const char *wrWdsf, const char *paarDtv, const char *paarWdsf) {
+            Veranstaltung v = mitGericht("2027", "Einzel", "OT", 5);
+            v.wertungsrichter[0].name = "Hans-Peter Muster";
+            v.wertungsrichter[0].verbandsId = wrDtv;
+            v.wertungsrichter[0].wdsfId = wrWdsf;
+            v.starter[0].partner = {"Hans Peter", "Muster", paarDtv, paarWdsf};
+            return hinweise(v).find("Wertungsrichter A tanzt") != std::string::npos;
+        };
+        QVERIFY(tanzt("DE100000050", "", "DE100000050", ""));
+        QVERIFY(tanzt("", "10000050", "", "10000050"));
+        QVERIFY(!tanzt("DE100000050", "", "DE100000051", ""));
+        QVERIFY(!tanzt("", "", "", "")); // keine Nummer ist keine gleiche Nummer
+        QVERIFY(!tanzt("DE100000050", "", "", "10000050"));
+        // Zwei Wertungsrichter gleichen Namens: Genannt wird nur, wer die Nummer des Aktiven trägt.
+        Veranstaltung v = mitGericht("2027", "Einzel", "OT", 5);
+        v.wertungsrichter[0].name = v.wertungsrichter[1].name = "Hans-Peter Muster";
+        v.wertungsrichter[0].verbandsId = "DE100000050";
+        v.wertungsrichter[1].verbandsId = "DE100000051";
+        v.starter[0].partner = {"Hans Peter", "Muster", "DE100000050", ""};
+        QVERIFY(hinweise(v).find("Wertungsrichter A tanzt") != std::string::npos);
+        QVERIFY(hinweise(v).find("Wertungsrichter B tanzt") == std::string::npos);
+    }
+
     // Erkennt die Mehrheit Lift, ist die Disqualifikation Pflicht (F I 6.7.2): Bleibt sie aus, steht das in der Abschlussliste
     // und nach „Trotzdem abschließen“ im Turnierbericht. Befund BC3-2.
     void liftMehrheitOhneDisqualifikation()
