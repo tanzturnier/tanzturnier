@@ -14,16 +14,37 @@
 
 #include "daten/speicher.h"
 #include "kern/ablauf.h"
+#include "kern/ablaufplan.h"
+#include "kern/abschluss.h"
 #include "kern/ajs.h"
+#include "kern/ajsabweichung.h"
 #include "kern/auswertung.h"
+#include "kern/checkin.h"
+#include "kern/digivergleich.h"
+#include "kern/doppelstart.h"
+#include "kern/eingabemaske.h"
 #include "kern/engine.h"
+#include "kern/formation.h"
 #include "kern/kombiniert.h"
+#include "kern/ligatabelle.h"
+#include "kern/personalplan.h"
+#include "kern/phasenstand.h"
+#include "kern/planoptimierung.h"
 #include "kern/planregeln.h"
+#include "kern/platzabweichung.h"
+#include "kern/programm.h"
 #include "kern/rundenablauf.h"
+#include "kern/serienwertung.h"
 #include "kern/skating.h"
 #include "kern/solofinale.h"
 #include "kern/stammdaten.h"
+#include "kern/startbuchpunkte.h"
+#include "kern/startgeld.h"
+#include "kern/startnummern.h"
 #include "kern/stichrunde.h"
+#include "kern/testmodus.h"
+#include "kern/uebersicht.h"
+#include "kern/veranstaltungspruefung.h"
 #include "kern/verfahren.h"
 #include "kern/zeitplan.h"
 
@@ -1000,6 +1021,756 @@ void zeitplan(Aus &o, Zufall &z)
     fuehrePlanAus(o, z, v);
 }
 
+// --- Abschluss ---------------------------------------------------------------------
+
+void abschluss(Aus &o, Zufall &z)
+{
+    const auto ja = [&z] { return z.prozent(50); };
+    Abschlusslage l;
+    l.regeln = z.prozent(85) ? &zufallsregelwerk(z) : nullptr;
+    for (int i = z.bis(4); i > 0; --i) {
+        Rundenstand r;
+        r.bezeichnung = ja() ? "Runde" : "";
+        r.endrunde = ja();
+        r.wertungenVollstaendig = ja();
+        if (ja())
+            r.pruefhinweise = {"Platz doppelt", "Platz fehlt"};
+        r.naechsteRundeFestgelegt = ja();
+        r.qualifizierteBekanntgegeben = ja();
+        r.ausgeschiedeneAusgehaengt = ja();
+        l.runden.push_back(r);
+    }
+    for (bool *b : {&l.turnierleiterBenannt, &l.beisitzerBenannt, &l.beisitzerIstTurnierleiter, &l.chairpersonBenannt, &l.wertungsgerichtFest, &l.turnierberichtErstellt,
+                    &l.entscheidungenBegruendet, &l.ergebnislisteErstellt, &l.aufstiegBerechnet, &l.ersterOrdnung, &l.papierhaft, &l.unterschriftenTurnierleitung, &l.esvNoetig,
+                    &l.esvErstellt, &l.esvAngenommen, &l.wdsfUploadVeraltet, &l.wertungszettelZurEinsendung, &l.breitensport, &l.datensicherung})
+        *b = ja();
+    for (int *n : {&l.stichrundenOffen, &l.stichrundenWeiterGeteilt, &l.ausfaelleUnvollstaendig, &l.disqualifikationenOhneBegruendung, &l.berichtspflichtigeVorfaelleOhneVermerk})
+        *n = z.bis(3);
+    if (ja())
+        l.wertungsgerichtFehler = {"zu wenige"};
+    if (ja())
+        l.wertungsgerichtHinweise = {"Ausfall vermerkt"};
+    if (ja())
+        l.partnermeldungen = "Meldungen im Partnerturnier";
+    if (ja())
+        l.liftOhneDisqualifikation = {3, 7};
+    if (ja())
+        l.feldAbweichend = {"Zwischenrunde", "Endrunde"};
+    if (ja())
+        l.feldEntscheidet = {"Vorrunde"};
+    if (ja())
+        l.esvPartnerOffen = {{2, "Partner"}, {3, "Zweiter"}};
+    for (const Abschlusspunkt &p : offeneAbschlusspunkte(l))
+        o << "  offen " << static_cast<int>(p.aktion) << p.fehler << p.korrigierbar << p.turnierId << " " << p.text << "\n";
+    saetze(o, "erledigt", erledigteAbschlusspunkte(l));
+}
+
+// --- Ganze Veranstaltung -----------------------------------------------------------
+
+// Zwei Tage mit mehreren Turnieren, Zeitplan, Zahlungen, Lizenzen und Verfügbarkeiten.
+Veranstaltung zufallsveranstaltung(Zufall &z)
+{
+    Veranstaltung v = zufallsstamm(z);
+    const std::vector<std::string> lizenzen{"WR-C", "WR-A-Std", "WR-A-Lat", "WR-S-Std", "WR-S-Lat", "WR-F", "WR-JMC-A", "TL", "B"};
+    const auto verfuegbar = [&z] {
+        std::vector<Verfuegbarkeit> l;
+        if (z.prozent(35))
+            l.push_back({"2027-03-06", z.prozent(25), z.prozent(70) ? uhrzeit(z) : "", z.prozent(70) ? uhrzeit(z) : ""});
+        return l;
+    };
+    const auto lizenziere = [&](auto &p) {
+        p.verfuegbar = verfuegbar();
+        if (z.prozent(20))
+            return;
+        p.verbandsId = "DE10000000" + std::to_string(p.id);
+        p.esvLizenzen.abgerufen = "2027-03-01";
+        p.esvLizenzen.jahr = z.prozent(85) ? 2027 : 2026;
+        p.esvLizenzen.unbekannt = z.prozent(6);
+        for (int i = z.bis(4); i > 0; --i)
+            p.esvLizenzen.lizenzen.push_back(z.aus(lizenzen));
+    };
+    for (Wertungsrichter &w : v.wertungsrichter)
+        lizenziere(w);
+    for (Funktionaer &f : v.funktionaere)
+        lizenziere(f);
+    for (Starter &s : v.starter) {
+        if (z.prozent(6))
+            s.art = z.prozent(50) ? StarterArt::Einzel : StarterArt::Team;
+        if (z.prozent(3))
+            s.partner.vorname = "Paul1";
+        if (z.prozent(4))
+            s.gesperrt = true;
+        for (const char *art : {"Standard", "Latein"})
+            if (z.prozent(60)) {
+                Startbuchstand b;
+                b.turnierart = art;
+                b.startgruppe = z.prozent(70) ? "Hauptgruppe" : z.prozent(50) ? "Jugend" : "Senioren I";
+                b.startklasse = z.prozent(90) ? std::string(1, "DCBAS"[z.bis(5)]) : "";
+                b.punkte = z.bis(200);
+                b.platzierungen = z.bis(8);
+                s.startbuch.push_back(b);
+            }
+    }
+    const int n = 2 + z.bis(3);
+    for (int i = 1; i <= n; ++i) {
+        v.turniere.push_back(z.prozent(75) || i == 1 ? zufallsmeldung(z, v, i) : zufallspartner(z, v, i));
+        Turnier &t = v.turniere.back();
+        t.startgeld = z.prozent(70) ? 1000 * (1 + z.bis(4)) : 0;
+        t.nachmeldezuschlag = z.prozent(40) ? 500 : 0;
+        if (z.prozent(10))
+            t.datum = z.prozent(50) ? "" : "2027-03-09";
+        for (Meldung &m : t.meldungen)
+            if (z.prozent(10))
+                m.anwesenheit = Anwesenheit::Offen;
+        if (startbuchregel(v, t)) {
+            t.startklasse = eins(z, regelnDesTurniers(v, t).wettbewerbsart(t.wettbewerbsart)->startklassen);
+            for (const Meldung &m : t.meldungen)
+                if (Starter &s = v.starter[static_cast<std::size_t>(m.starterId - 1)]; z.prozent(75)) {
+                    Startbuchstand b;
+                    b.turnierart = z.prozent(90) ? t.wettbewerbsart : t.turnierart;
+                    b.startgruppe = t.startgruppe;
+                    b.startklasse = t.startklasse;
+                    b.punkte = z.bis(1000);
+                    b.platzierungen = z.bis(8);
+                    s.startbuch.push_back(b);
+                }
+        }
+        if (z.prozent(70))
+            planeTurnierEin(v, i, z.prozent(85) ? "2027-03-06" : "2027-03-07", 1 + z.bis(2));
+    }
+    for (Zeitplantag &tag : v.zeitplan.tage)
+        tag.beginn = z.prozent(90) ? uhrzeit(z) : "";
+    for (int i = z.bis(5); i > 0; --i)
+        aenderePlan(z, v);
+    for (int i = 0; i < 25; ++i) {
+        Zahlung x;
+        x.kennung = "z" + std::to_string(i);
+        x.starterId = 1 + z.bis(40);
+        x.betrag = 500 * (1 + z.bis(10));
+        x.art = static_cast<Zahlart>(z.bis(3));
+        x.zeitpunkt = (z.prozent(70) ? "2027-03-06T" : "2027-03-07T") + uhrzeit(z) + ":00";
+        x.rechner = z.prozent(50) ? "Kasse 1" : "Kasse 2";
+        if (i > 3 && z.prozent(15)) {
+            x = ruecknahmeVon(v.zahlungen.front(), x.kennung, x.zeitpunkt, x.rechner, "");
+        }
+        bucheZahlung(v, x);
+    }
+    return v;
+}
+
+void zeigeUebersicht(Aus &o, const Veranstaltung &v, const Uebersichtsfilter &f, const std::string &jetzt)
+{
+    const Uebersicht u = berechneUebersicht(v, f, jetzt);
+    o << " übersicht " << f.tag << "/" << f.flaecheId << " " << jetzt << ": " << liste(u.turniere) << " | " << liste(u.laufende) << " | " << liste(u.naechste) << " | "
+      << liste(u.ohneTurnierende) << " " << u.erledigt << " " << u.laufen << " " << u.offen << " " << u.ausgefallen << " " << u.unfertig << " starts " << u.starts << "/" << u.starter
+      << "/" << u.vereine << "/" << u.nachmeldungen << "/" << u.wertungsrichter << " da " << u.eingecheckt.fertig << "/" << u.eingecheckt.gesamt << "/" << u.eingecheckt.fehlen
+      << " geld " << u.startgeldSoll << "/" << u.startgeldOffen << " plan " << u.zeitplanBekannt << " " << u.verspaetung << "/" << u.verspaetungFlaeche << "/"
+      << u.verspaetungAusZeitplan << "/" << u.faelligesTurnier << "\n";
+    for (const Angabe *a : {&u.mitUhrzeit, &u.mitFlaeche, &u.mitMeldungen, &u.mitWertungsgericht, &u.mitTurnierleiter})
+        o << "  angabe " << a->fertig << "/" << a->gesamt << " " << liste(a->fehlt) << "\n";
+    for (const auto &[verein, n] : u.startsJeVerein)
+        o << "  verein " << verein << " " << n << "\n";
+    for (const auto *l : {&u.jeFlaeche, &u.jeTag})
+        for (const Standgruppe &g : *l)
+            o << "  gruppe " << g.flaecheId << " " << g.tag << " " << g.erledigt << g.laufen << g.offen << g.ausgefallen << g.ohneTurnierende << "\n";
+}
+
+void zeigePersonal(Aus &o, Zufall &z, const Veranstaltung &v, const std::string &jetzt)
+{
+    for (const Einsatzzeit &e : einsatzzeiten(v, jetzt)) {
+        o << "  einsatz T" << e.turnierId << " " << e.geschaetzt << e.ohneZeit;
+        for (const auto *l : {&e.runden, &e.mitEhrung})
+            for (const auto &b : *l)
+                o << " " << b.tag << " " << b.von << "-" << b.bis << "@" << b.flaecheId;
+        o << "\n";
+    }
+    const Personalplan p(v, {}, jetzt);
+    for (const Turnier &t : v.turniere) {
+        const Lizenzbedarf b = lizenzbedarf(v, t);
+        o << "  bedarf T" << t.id << " " << static_cast<int>(b.bereich) << " " << b.stufe << b.standard << b.latein << b.nominierung << b.meisterschaft << " " << b.text << " soll "
+          << besetzungssoll(v, t) << " " << leitungslizenz(t) << "\n";
+        const Personalplan::Besetzung s = p.besetzung(t);
+        o << "  besetzung " << s.soll << "/" << s.ist << s.ohneLeitung << " " << s.nein << "/" << s.klaeren << "\n";
+        const Planrolle rolle = z.prozent(60) ? Planrolle::Wertungsrichter : z.aus(kLeitungsrollen);
+        for (const Eignung &e : p.kandidaten(t, rolle, z.prozent(30) ? 1 + z.bis(12) : 0)) {
+            o << "   kandidat " << static_cast<int>(rolle) << " " << e.personId << " " << e.anwesend << e.einsaetze;
+            for (const Eignungsbefund &x : e.befunde)
+                o << " | " << static_cast<int>(x.art) << static_cast<int>(x.stufe) << static_cast<int>(x.grund) << x.andererTurnierId << " " << x.text;
+            o << "\n";
+        }
+    }
+    for (const Ersatzzeile &e : planeSammelersatz(v, "2027-03-06", 1 + z.bis(12), 1 + z.bis(12), {}, {}, jetzt)) {
+        o << "  ersatz T" << e.turnierId << " " << static_cast<int>(e.stand) << "\n";
+        saetze(o, "bedenken", e.bedenken);
+    }
+}
+
+void zeigeOptimierung(Aus &o, const Veranstaltung &v)
+{
+    const Planoptimierung p = optimiereZeitplan(v, "2027-03-06");
+    o << " optimiert " << p.besser << " " << p.grund << "\n";
+    for (const Flaechenvergleich &f : p.flaechen)
+        o << "  Fläche " << f.flaecheId << " " << f.endeVorher << " " << f.endeNachher << " " << f.leerlaufVorher << "/" << f.leerlaufNachher << "\n";
+    for (const Zeitverschiebung &x : p.feste)
+        o << "  fest #" << x.positionId << " " << x.soll << " " << x.spaeterVorher << "/" << x.spaeterNachher << "\n";
+    for (const Wartezeit &x : p.warten)
+        o << "  warten #" << x.positionId << " " << x.uhrzeit << " " << x.minuten << "\n";
+    for (const Zeitplantag &tag : p.plan.tage) {
+        o << "  neu " << tag.tag << "@" << tag.flaecheId;
+        for (const Zeitplanposition &x : tag.positionen)
+            o << " " << x.id;
+        o << "\n";
+    }
+}
+
+void zeigeAbweichungen(Aus &o, const Veranstaltung &v, const Turnier &t)
+{
+    const Platzabweichungen p = platzabweichungen(v, t, {50, 100, 150});
+    o << "  platzabweichungen " << liste(p.runden) << " " << liste(p.offen) << p.nachLtv << p.herkunftFehlt << "\n";
+    for (const Platzabweichungsrichter &r : p.richter) {
+        o << "   WR " << r.wertungsrichterId << " " << r.herkunft << " " << r.auffaellig << "/" << r.groesste << "/" << r.eigenePaare << "/" << r.eigeneDifferenz << ":";
+        for (const Platzabweichungspaar &x : r.paare) {
+            o << " " << x.startnummer << x.herkunft << x.eigeneHerkunft << text(x.platz) << "," << x.vergleichbar << x.eigene << "/" << x.andere << "/" << x.differenz << "/" << x.stufe;
+            for (const Platzabweichungswert &w : x.werte)
+                o << ";" << w.runde << w.tanz << w.platz << w.lift << w.vergleich2 << w.vergleichbar;
+        }
+        o << "\n";
+    }
+    const AjsAbweichungen a = ajsAbweichungen(v, t);
+    o << "  ajsabweichungen " << liste(a.runden) << " " << liste(a.offen) << a.nationFehlt << "\n";
+    for (const AjsAbweichungsrichter &r : a.richter) {
+        o << "   WR " << r.wertungsrichterId << " " << r.nation << " " << liste(r.gruppen) << " " << r.niveau << "/" << r.auffaellig << "/" << r.groesste << "/" << r.eigenePaare << "/"
+          << r.eigeneDifferenz << "/" << r.wertungen << "/" << r.gestrichen << ":";
+        for (const AjsAbweichungspaar &x : r.paare) {
+            o << " " << x.startnummer << x.nation << x.eigeneNation << text(x.platz) << "," << x.vergleichbar << x.eigene << "/" << x.andere << "/" << x.differenz << "/" << x.bereinigt << "/"
+              << x.stufe;
+            for (const AjsAbweichungstanz &d : x.taenze)
+                for (const AjsAbweichungswert &w : d.werte)
+                    o << ";" << w.wert << w.vergleich2 << w.gewicht << w.vergleichbar << w.gestrichen;
+        }
+        o << "\n";
+    }
+}
+
+void zeigeTurnierstand(Aus &o, const Veranstaltung &v, const Turnier &t)
+{
+    const Regelwerk &rw = regelnDesTurniers(v, t);
+    const Wertungsstand s = wertungsStand(t);
+    o << " T" << t.id << " " << t.wettbewerbsart << "/" << t.turnierform << "/" << t.startgruppe << "/" << t.startklasse << "/" << t.turnierart << " wertung " << static_cast<int>(s.art) << " "
+      << s.fertig << "/" << s.gesamt << " " << offeneBegegnung(t, t.runden.empty() ? Runde{} : t.runden.back()) << "\n";
+    zeigeAbweichungen(o, v, t);
+    for (const Platzziffer &p : platzziffern(t, rw))
+        o << "  platzziffer " << p.startnummer << " " << p.zehntel << " " << p.grund << " " << static_cast<int>(p.art) << "\n";
+    for (const Runde &r : t.runden) {
+        o << "  musik " << musikangabe(t, r, rw) << "\n";
+        for (int d = 0; d < static_cast<int>(effektiveTaenze(t, r).size()); ++d)
+            if (erfassungsart(r) == Erfassungsart::Plaetze) {
+                const Tanzrechnung x = rechneTanz(t, r, d);
+                o << "  rechnung";
+                for (const auto &zeile : x.spalten)
+                    for (const Majoritaetszelle &c : zeile)
+                        o << " " << c.anzahl << "/" << c.summe << c.mitSumme << c.entschieden;
+                for (const double p : x.plaetze)
+                    o << " " << zahl(p);
+                o << "\n";
+            }
+    }
+    const Startbuchergebnis e = startbuchergebnis(v, t);
+    o << "  startbuch " << e.grund << " " << e.teilnehmer << "/" << e.jeGeschlagenes << "/" << e.hoechstens << " " << e.naechsteKlasse << "\n";
+    for (const Startbuchzeile &x : e.zeilen)
+        o << "   " << x.startnummer << " " << text(x.platz) << " " << x.geschlagen << "/" << x.mindestpunkte << "/" << x.punkte << x.platzierung << " " << x.punkteVorher << "/"
+          << x.platzierungenVorher << " " << static_cast<int>(x.aufstieg) << x.direktaufstieg << " " << x.hinweis << "\n";
+    saetze(o, "doppelstart", doppelstarthinweiseImTurnier(v, t));
+}
+
+void veranstaltung(Aus &o, Zufall &z)
+{
+    Veranstaltung v = zufallsveranstaltung(z);
+    zeigePlan(o, v);
+    const Veranstaltungspruefung p = pruefeVeranstaltung(v);
+    o << " geprüft " << p.turniere << "/" << p.begonnen << "/" << p.ausgefallen << "\n";
+    for (const Veranstaltungsbefund &b : p.befunde)
+        o << "  befund T" << b.turnierId << " " << static_cast<int>(b.bereich) << static_cast<int>(b.schwere) << static_cast<int>(b.stelle) << " " << b.id << " " << b.wer << ": " << b.text
+          << "\n";
+    for (const Bereichsumfang &b : p.umfang)
+        o << "  umfang " << b.geprueft << " " << b.nichtGeprueft << " " << b.fehler << "/" << b.hinweise << "\n";
+    const std::string jetzt = "2027-03-06T" + uhrzeit(z) + ":00";
+    zeigePersonal(o, z, v, z.prozent(50) ? jetzt : "");
+    zeigeOptimierung(o, v);
+    for (Turnier &t : v.turniere) {
+        if (z.prozent(65))
+            spiele(z, t, regelnDesTurniers(v, t));
+        if (t.runden.size() > 0 && z.prozent(30)) {
+            t.ablauf.zustand = Ablaufzustand::Abgeschlossen;
+            t.ablauf.ende = jetzt;
+        }
+        if (z.prozent(6))
+            t.ablauf.zustand = Ablaufzustand::Ausgefallen;
+    }
+    if (z.prozent(80))
+        veroeffentlicheZeitplan(v, "2027-03-01T10:00:00");
+    fuehrePlanAus(o, z, v);
+    zeigeUebersicht(o, v, {}, jetzt);
+    zeigeUebersicht(o, v, {"2027-03-06", z.bis(3)}, "");
+    for (const Turnier &t : v.turniere)
+        zeigeTurnierstand(o, v, t);
+    for (const bool englisch : {false, true}) {
+        const Programm x = berechneProgramm(v, "2027-03-06", jetzt, englisch, z.bis(2));
+        o << " programm " << x.tag << x.prognose << "\n";
+        for (const Programmflaeche &f : x.flaechen)
+            for (const Programmpunkt &q : f.punkte)
+                o << "  " << f.name << f.verspaetungBekannt << f.verspaetung << " #" << q.positionId << " " << q.text << " " << static_cast<int>(q.stand) << q.geschaetzt << " " << q.geplant << " "
+                  << q.start << " " << q.ende << "\n";
+    }
+    const Startgeldabrechnung a = berechneStartgeld(v);
+    const auto summe = [&o](const std::string &was, const StartgeldSumme &s) {
+        o << "  geld " << was << " " << s.soll << "/" << s.bezahlt << "/" << s.offen << "/" << s.ueberzahlt << " " << s.bar << "/" << s.ueberweisung << "/" << s.sonstige << " "
+          << s.starterMitOffen << "\n";
+    };
+    summe("gesamt", a.gesamt);
+    for (const auto &[tag, s] : a.jeTag)
+        summe(tag, s);
+    for (const auto &[kasse, s] : a.jeKasse)
+        summe(kasse, s);
+    for (const StartgeldStarter &s : a.starter)
+        o << "  starter " << s.starterId << " " << s.soll << "/" << s.bezahlt << "/" << s.offen << "/" << s.ueberzahlt << "/" << s.buchungen << " " << s.meldungen.size() << "\n";
+    for (const StartgeldVerein &s : a.vereine)
+        o << "  verein " << s.verein << " " << s.starter << " " << s.soll << "/" << s.bezahlt << "/" << s.offen << "\n";
+    for (const StartgeldTurnier &s : a.turniere)
+        o << "  turnier " << s.turnier << " " << s.soll << "/" << s.bezahlt << "/" << s.offen << " " << s.meldungen << "/" << s.offeneMeldungen << "\n";
+    for (const char *suche : {"Paul1", "paula 12", "7", "tsc", "WR A"})
+        for (const Checkintreffer &x : sucheZumCheckin(v, {z.prozent(50) ? "2027-03-06" : "", -1}, suche))
+            o << "  treffer " << suche << " " << x.starterId << " " << liste(x.startnummern) << x.perCode << x.wertungsrichterId << x.aehnlich << " " << x.hinweis << "\n";
+}
+
+// --- Startnummern ------------------------------------------------------------------
+
+void startnummern(Aus &o, Zufall &z)
+{
+    Veranstaltung v = zufallsstamm(z);
+    v.startnummernModus = static_cast<StartnummernModus>(z.bis(3));
+    v.startnummernWdsfZuerst = z.prozent(50);
+    v.startnummernDreistellig = z.prozent(30);
+    v.startnummernUebrigeAb = z.prozent(50) ? 200 : 1;
+    for (Starter &s : v.starter)
+        if (z.prozent(15))
+            s.art = z.prozent(50) ? StarterArt::Einzel : StarterArt::Team;
+    const int n = 1 + z.bis(4);
+    for (int i = 1; i <= n; ++i) {
+        v.turniere.push_back(zufallsmeldung(z, v, i));
+        Turnier &t = v.turniere.back();
+        if (z.prozent(20))
+            spiele(z, t, regelnDesTurniers(v, t));
+        for (Meldung &m : t.meldungen)
+            if (z.prozent(85))
+                m.anwesenheit = Anwesenheit::Offen;
+    }
+    const auto zeigeNummern = [&] {
+        for (const Turnier &t : v.turniere) {
+            o << "  T" << t.id;
+            for (const Meldung &m : t.meldungen)
+                o << " " << m.starterId << ":" << m.startnummer;
+            o << " konflikt " << nummernkonfliktHinweis(v, t) << " wdsf " << wdsfNummernHinweis(v, t) << "\n";
+        }
+    };
+    zeigeNummern();
+    for (Turnier &t : v.turniere) {
+        const int id = 1 + z.bis(120);
+        o << "  nächste " << id << " " << naechsteStartnummer(v, t, id) << " " << freieWdsfNummer(v, t, id) << "\n";
+        o << "  gemeldet " << melde(v, t, id).startnummer << "\n";
+        const int alt = z.aus(t.meldungen).starterId, neu = 1 + z.bis(60);
+        o << "  setze " << alt << " auf " << neu << ": " << setzeStartnummer(v, t, alt, neu) << "\n";
+        std::map<int, int> ziele;
+        for (int i = 0; i < 3; ++i)
+            ziele[z.aus(t.meldungen).starterId] = z.aus(t.meldungen).startnummer;
+        const std::set<int> gesetzt = setzeStartnummern(v, t, ziele);
+        o << "  tausch " << liste(std::vector<int>(gesetzt.begin(), gesetzt.end())) << "\n";
+    }
+    zeigeNummern();
+    const Nummernvergabe e = vergebeStartnummern(v);
+    o << "  vergabe " << e.fehler << "\n";
+    for (const Nummernkreisergebnis &k : e.kreise)
+        o << "   kreis " << k.tag << " " << k.turnier << " " << static_cast<int>(k.art) << " " << k.wdsf.anzahl << "/" << k.wdsf.von << "-" << k.wdsf.bis << " " << k.uebrige.anzahl << "/"
+          << k.uebrige.von << "-" << k.uebrige.bis << " " << k.behalten << "\n";
+    zeigeNummern();
+    o << "  abdruck " << abdruck(v) << "\n";
+}
+
+// --- Ligatabelle und Serienwertung ---------------------------------------------------
+
+void liga(Aus &o, Zufall &z)
+{
+    Ligazusammenstellung l;
+    l.titel = "Liga";
+    l.regeln = ligaregelnJmc("2027-03-06").value_or(Ligaregeln{});
+    const int formationen = 2 + z.bis(6), turniere = 1 + z.bis(5), richter = 3 + 2 * z.bis(3);
+    for (int k = 0; k < turniere; ++k) {
+        Ligaturnier t;
+        t.titel = "Ligaturnier " + std::to_string(k + 1);
+        t.datum = "2027-0" + std::to_string(1 + z.bis(6)) + "-10";
+        t.turnierNummer = std::to_string(100 + k);
+        t.regelwerk = "TSO 2027";
+        t.datei = z.prozent(85) ? "datei" + std::to_string(k) : "";
+        t.gestartet = formationen;
+        const std::vector<int> plaetze = z.folge(formationen);
+        for (int i = 0; i < formationen; ++i) {
+            if (z.prozent(5))
+                continue;
+            Ligateilnehmer x;
+            x.startnummer = i + 1;
+            x.name = "Formation " + std::to_string(i + 1);
+            x.verein = "Verein " + std::to_string(i % 3);
+            x.teamId = z.prozent(70) ? "T" + std::to_string(i + 1) : "";
+            x.status = z.prozent(88) ? Ligastatus::Ertanzt : static_cast<Ligastatus>(z.bis(5));
+            x.zehntel = 10 * (z.prozent(70) ? plaetze[static_cast<std::size_t>(i)] : 1 + i / 2) + (z.prozent(10) ? 5 : 0);
+            x.wertung = z.prozent(85) ? static_cast<Ligawertung>(1 + z.bis(3)) : Ligawertung::Keine;
+            x.platzierungsrunde = z.prozent(5);
+            if (x.wertung != Ligawertung::Keine)
+                for (int w = 0; w < richter; ++w)
+                    x.wertungen.push_back(z.prozent(60) ? 1 + i / 2 : 1 + z.bis(formationen));
+            t.teilnehmer.push_back(x);
+        }
+        o << "  hinzu " << fuegeLigaturnierHinzu(l, t) << "\n";
+    }
+    if (z.prozent(20))
+        o << "  zuordnung " << setzeLigazuordnung(l, 0, 0, z.bis(4) - 1) << "\n";
+    if (z.prozent(15) && !l.formationen.empty())
+        l.formationen.front().ausserWertung = true;
+    const Ligatabelle e = werteLiga(l);
+    o << "  tabelle " << e.vollstaendig << "\n";
+    for (const Ligazeile &x : e.zeilen) {
+        o << "   " << x.formationId << " " << x.summe << " " << text(x.platz) << " regel " << x.regel << x.offen << " " << x.begruendung << " |";
+        for (const Ligazelle &c : x.zellen)
+            o << " " << ligazellenText(c) << static_cast<int>(c.status) << c.nichtGemeldet;
+        o << "\n";
+    }
+    for (const Ligagleichstand &g : e.gleichstaende) {
+        o << "   " << g.titel << "\n";
+        saetze(o, "schritt", g.schritte);
+    }
+    saetze(o, "hinweis", e.hinweise);
+
+    Serienzusammenstellung s;
+    s.regeln = serienregelnAm("2027-03-06").value_or(Serienregeln{});
+    s.startgruppe = s.regeln.startgruppen.empty() ? "" : s.regeln.startgruppen.front();
+    s.qualifikationen = 2 + z.bis(5);
+    for (int k = 0; k < turniere + 1; ++k) {
+        Serienturnier t;
+        t.titel = "Cup " + std::to_string(k + 1);
+        t.datum = "2027-0" + std::to_string(1 + z.bis(6)) + "-1" + std::to_string(k);
+        t.startgruppe = s.startgruppe;
+        t.turnierNummer = std::to_string(200 + k);
+        t.regelwerk = "TSO 2027";
+        t.datei = "cup" + std::to_string(k);
+        t.abschluss = k == turniere && z.prozent(60);
+        const std::vector<int> plaetze = z.folge(8);
+        for (int i = 0; i < 8; ++i) {
+            if (z.prozent(25))
+                continue;
+            Serienteilnehmer x;
+            x.startnummer = i + 1;
+            x.name = "Paar " + std::to_string(i + 1);
+            x.verein = "Verein";
+            x.starterId = z.prozent(70) ? "S" + std::to_string(i + 1) : "";
+            x.status = z.prozent(92) ? Serienstatus::Platziert : Serienstatus::Disqualifiziert;
+            x.platz = x.status == Serienstatus::Platziert ? plaetze[static_cast<std::size_t>(i)] * (z.prozent(10) ? 4 : 1) : 0;
+            t.teilnehmer.push_back(x);
+        }
+        o << "  cup " << fuegeSerienturnierHinzu(s, t) << "\n";
+    }
+    const Serienwertung w = werteSerie(s);
+    o << "  serie " << w.gewertet << w.endgueltig << "\n";
+    for (const Serienzeile &x : w.zeilen) {
+        o << "   " << x.paarId << " " << x.summe << " " << text(x.platz) << " |";
+        for (const Serienzelle &c : x.zellen)
+            o << " " << serienzellenText(c) << c.punkte << c.gestrichen;
+        o << "\n";
+    }
+    saetze(o, "hinweis", w.hinweise);
+}
+
+// --- Testwertungen, Check-in und Auslesen für die Ligatabelle ------------------------
+
+void testmodus(Aus &o, Zufall &z)
+{
+    Veranstaltung v = zufallsstamm(z);
+    v.turniere = {zufallsmeldung(z, v, 1), zufallsmeldung(z, v, 2)};
+    for (int i = z.prozent(60) ? 40 : 0; i > 0 && !ligaregelnImTurnier(v, v.turniere.front()); --i)
+        v.turniere.front() = zufallsmeldung(z, v, 1);
+    o << v.turniere.front().wettbewerbsart << "\n";
+    for (int i = 0; i < 12; ++i) {
+        Checkinbuchung b;
+        b.kennung = "b" + std::to_string(i);
+        b.zeitpunkt = "2027-03-06T" + uhrzeit(z) + ":00";
+        if (z.prozent(20)) {
+            b.wertungsrichterId = 1 + z.bis(13);
+            b.tag = "2027-03-06";
+            b.wrVorher = static_cast<WrAnwesenheit>(z.bis(2));
+            b.wrNeu = static_cast<WrAnwesenheit>(z.bis(3));
+        } else {
+            const Turnier &x = z.aus(v.turniere);
+            const Meldung &m = z.aus(x.meldungen);
+            b.starterId = z.prozent(80) ? m.starterId : 1 + z.bis(125);
+            b.eintraege = {{x.id, z.prozent(80) ? m.anwesenheit : Anwesenheit::Offen, static_cast<Anwesenheit>(z.bis(4)), z.prozent(20), Sonderstart::Keine, z.prozent(8)}};
+        }
+        o << "  checkin " << b.starterId << "/" << b.wertungsrichterId << ": " << bucheCheckin(v, b) << "\n";
+    }
+    for (const int id : {3, 17, 120})
+        for (const Checkintreffer &x : sucheZumCheckin(v, {"2027-03-06", z.bis(3) - 1}, checkincodeStarter(v, id)))
+            o << "  code " << x.starterId << " " << liste(x.startnummern) << x.perCode << x.wertungsrichterId << " " << x.hinweis << "\n";
+    Turnier &t = v.turniere.front(); // erst jetzt: bucheCheckin ersetzt die Veranstaltung
+    const Regelwerk &rw = regelnDesTurniers(v, t);
+    spiele(z, t, rw);
+    for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri) {
+        if (z.prozent(70))
+            for (auto &tanz : t.runden[static_cast<std::size_t>(ri)].wertungen)
+                for (auto &zeile : tanz)
+                    std::fill(zeile.begin(), zeile.end(), 0);
+        const int gefuellt = fuelleRundeZufaellig(t, ri, static_cast<unsigned>(1 + z.bis(1000)));
+        o << "  gefüllt " << ri << " " << gefuellt << " ziel " << ajsTestziel(t, ri, rw) << testrundeHatSchnitt(t, ri, rw) << " " << abdruck(v) << " "
+          << schnappschussText(schnappschussAusRegelwerk(t, ri, rw)) << "\n";
+    }
+    o << "  liga " << ligaregelnImTurnier(v, t).has_value() << " " << ligaturnierHindernis(v, t) << "\n";
+    if (!ligaregelnImTurnier(v, t) || !ligaturnierHindernis(v, t).empty())
+        return;
+    for (const Ligateilnehmer &x : leseLigaturnier(v, t, "datei").teilnehmer)
+        o << "   " << x.startnummer << " " << x.name << " " << static_cast<int>(x.status) << " " << x.zehntel << " " << static_cast<int>(x.wertung) << x.platzierungsrunde << " "
+          << liste(x.wertungen) << "\n";
+}
+
+// --- Abgleich der digitalen Wertung --------------------------------------------------
+
+DigiAbgabe zufallsabgabe(Zufall &z, const Turnier &t, const Runde &r, int ri, int wr, int tanz)
+{
+    DigiAbgabe b;
+    b.runde = ri;
+    b.wertungsrichterId = wr;
+    b.tanz = tanz;
+    b.uebernommen = z.prozent(92);
+    b.startnummern = r.startnummern;
+    if (z.prozent(8) && !b.startnummern.empty())
+        b.startnummern.pop_back();
+    if (z.prozent(5))
+        b.startnummern.push_back(99);
+    b.taenze = effektiveTaenze(t, r);
+    if (z.prozent(4))
+        b.taenze.push_back("Zugabe");
+    const auto &gericht = effektiveWertungsrichter(t, r);
+    const auto wi = static_cast<std::size_t>(std::find(gericht.begin(), gericht.end(), wr) - gericht.begin());
+    const int treu = z.prozent(70) ? 100 : 80;
+    const auto wert = [&](int gueltig) { return z.prozent(treu) ? gueltig : z.bis(3); };
+    if (tanz >= 0) { // absolute Wertung: ein Bogen je Tanz
+        b.werte.emplace_back();
+        b.werte2.resize(4);
+        for (const int nr : b.startnummern) {
+            const AjsEintrag *x = ajsWertung(r.ajs, tanz, nr, wr);
+            const AjsEintrag e = x ? *x : AjsEintrag{};
+            b.werte[0].push_back(wert(e.wert1));
+            b.werte2[0].push_back(wert(e.wert2));
+            b.werte2[1].push_back(e.wert3);
+            b.werte2[2].push_back(e.wert4);
+            b.werte2[3].push_back(e.wert5);
+        }
+        return b;
+    }
+    for (std::size_t d = 0; d < b.taenze.size(); ++d) {
+        b.werte.emplace_back();
+        b.lifts.emplace_back();
+        for (std::size_t s = 0; s < b.startnummern.size(); ++s) {
+            const bool da = d < r.wertungen.size() && s < r.wertungen[d].size() && wi < r.wertungen[d][s].size();
+            b.werte.back().push_back(wert(da ? static_cast<int>(r.wertungen[d][s][wi]) : 0));
+            if (z.prozent(2))
+                b.lifts.back().push_back(b.startnummern[s]);
+        }
+    }
+    return b;
+}
+
+void digi(Aus &o, Zufall &z)
+{
+    Veranstaltung v = zufallsstamm(z);
+    v.turniere = {zufallsmeldung(z, v, 1)};
+    Turnier &t = v.turniere.front();
+    spiele(z, t, regelnDesTurniers(v, t));
+    DigiVergleichsdaten d;
+    d.protokollOk = z.prozent(85);
+    long long ms = 1000, nr = 1;
+    for (int ri = 0; ri < static_cast<int>(t.runden.size()); ++ri) {
+        Runde &r = t.runden[static_cast<std::size_t>(ri)];
+        if (z.prozent(90))
+            r.eingabe = Eingabeweg::Digital;
+        std::vector<int> richter = effektiveWertungsrichter(t, r);
+        if (z.prozent(10))
+            richter.push_back(12);
+        for (const int wr : richter) {
+            if (z.prozent(10))
+                continue;
+            const int tanz = istAjsRunde(r) ? z.bis(2) : -1;
+            for (int i = z.prozent(75) ? 1 : 2; i > 0; --i) {
+                DigiAbgabe b = zufallsabgabe(z, t, r, ri, wr, tanz);
+                b.ms = ms += z.bis(1000);
+                b.nr = z.prozent(90) ? nr++ : 0;
+                d.abgaben.push_back(b);
+                if (i == 1 && !z.prozent(25))
+                    break;
+                DigiEreignis e;
+                e.art = z.prozent(60) ? DigiEreignis::Art::Entsperrt : DigiEreignis::Art::Handaenderung;
+                e.runde = ri;
+                e.wertungsrichterId = wr;
+                e.tanz = tanz;
+                e.ms = ms += z.bis(1000);
+                e.nr = z.prozent(90) ? nr++ : 0;
+                e.wer = "Turnierleitung";
+                e.grund = "vertippt";
+                e.beimLaden = z.prozent(20);
+                if (e.art == DigiEreignis::Art::Handaenderung && !r.startnummern.empty())
+                    e.zellen = {{0, z.aus(r.startnummern), {z.bis(2)}, {z.bis(2)}}, {0, r.startnummern.front(), {1}, {0}}};
+                d.ereignisse.push_back(e);
+            }
+        }
+    }
+    const auto zelle = [&o](const DigiZelle &c) { o << " [" << c.tanz << " " << c.startnummer << " " << c.alt.wert << c.alt.lift << ">" << c.neu.wert << c.neu.lift << "]"; };
+    for (const DigiRundenvergleich &r : vergleicheDigital(t, d)) {
+        o << " runde " << r.runde << " " << r.verglichen() << "/" << r.abweichungen() << "\n";
+        for (const DigiBogenstand &b : r.boegen) {
+            o << "  bogen " << b.wertungsrichterId << "/" << b.tanz << " " << static_cast<int>(b.stand) << " " << liste(b.nurAufBogen) << " " << liste(b.nurInRunde);
+            for (const DigiAbweichung &a : b.abweichungen) {
+                zelle(a.zelle);
+                o << a.ms << a.wer << a.grund << a.beimLaden << a.nachEntsperren;
+            }
+            o << "\n";
+        }
+        for (const DigiKorrektur &k : r.korrekturen) {
+            o << "  korrektur " << k.wertungsrichterId << "/" << k.tanz << " " << k.entsperrt << "/" << k.erneut << " " << k.wer << " " << k.grund << k.punkteGeaendert;
+            for (const DigiZelle &c : k.zellen)
+                zelle(c);
+            o << "\n";
+        }
+        for (const DigiEreignis &e : r.zurueckgenommen)
+            o << "  zurück " << e.wertungsrichterId << " " << e.ms << "\n";
+    }
+}
+
+// --- Abläufe der Regeldateien --------------------------------------------------------
+
+void stoerePhase(Zufall &z, Phase &p, const std::string &fremd)
+{
+    switch (z.bis(14)) {
+    case 0: p.wertung = z.prozent(50) ? "" : "unbekannt"; break;
+    case 1: p.wiederholbar = !p.wiederholbar; break;
+    case 2: p.hoechstens = z.bis(4); break;
+    case 3: p.auswahl.reset(); break;
+    case 4: p.weiter.clear(); break;
+    case 5:
+        if (!p.weiter.empty())
+            p.weiter.pop_back();
+        break;
+    case 6:
+        if (!p.weiter.empty() && !p.weiter.front().ziele.empty())
+            p.weiter.front().ziele.front().ziel = z.prozent(50) ? fremd : "nirgends";
+        break;
+    case 7:
+        if (!p.weiter.empty())
+            p.weiter.front().wenn.starter.ab = z.bis(20);
+        break;
+    case 8: p.typ = static_cast<Phasentyp>(z.bis(3)); break;
+    case 9: p.plaetzeAb = z.bis(5); break;
+    case 10: p.anschliessendAn = z.prozent(50) ? fremd : "nirgends"; break;
+    case 11: p.hoffnungsrunde = fremd; break;
+    case 12: p.startfolge = Bausteinbezug{z.prozent(50) ? kFolgeJeRunde : "gibtsnicht@1", {}, {}, false, "", "", "", {}}; break;
+    default: p.mindestStarter = z.bis(9);
+    }
+}
+
+void stoereAblauf(Zufall &z, Regelwerk &rw)
+{
+    Ablaufdefinition &a = z.aus(rw.ablaeufe.ablaeufe);
+    if (a.phasen.empty())
+        return;
+    const std::string fremd = z.aus(a.phasen).id;
+    switch (z.bis(8)) {
+    case 0: a.phasen.pop_back(); break;
+    case 1: a.phasen.push_back(a.phasen.front()); break;
+    case 2: a.start.clear(); break;
+    case 3: a.planung.reset(); break;
+    case 4:
+        if (!rw.ablaeufe.beispiele.empty()) {
+            Beispielrechnung &b = z.aus(rw.ablaeufe.beispiele);
+            switch (z.bis(6)) {
+            case 0: b.ablauf = "unbekannt"; break;
+            case 1: b.starter.push_back(b.starter.empty() ? 1 : b.starter.front()); break;
+            case 2: b.wertungsrichter += 1; break;
+            case 3: b.erwarteteFolge.push_back("nirgends"); break;
+            case 4:
+                if (!b.runden.empty() && !b.runden.front().wertungen.empty())
+                    b.runden.front().wertungen.pop_back();
+                break;
+            default:
+                if (!b.erwartetePlaetze.empty())
+                    b.erwartetePlaetze.front().platz += 1;
+            }
+        }
+        break;
+    default: stoerePhase(z, z.aus(a.phasen), fremd);
+    }
+}
+
+void zeigeAblaufplan(Aus &o, const Ablaufplan &p)
+{
+    o << " plan " << p.art << " " << p.ablauf << " " << liste(p.turnierformen) << " " << liste(p.startgruppen) << p.implizit << " " << p.kopf << " " << p.fehler << " " << p.ebenen << " "
+      << zahl(p.breite) << "x" << zahl(p.hoehe) << "\n";
+    for (const Planknoten &k : p.knoten)
+        o << "  knoten " << k.id << " " << static_cast<int>(k.art) << static_cast<int>(k.typ) << " " << k.titel << " " << liste(k.zeilen) << " " << k.wertung << " " << liste(k.bausteine) << " "
+          << k.wiederholung << " " << k.durch << " " << liste(k.optionen) << k.begruendungPflicht << k.offen << " " << k.ebene << "/" << k.spalte << " " << zahl(k.x) << "," << zahl(k.y) << " "
+          << zahl(k.breite) << "x" << zahl(k.hoehe) << "\n";
+    for (const Plankante &k : p.kanten) {
+        o << "  kante " << k.von << ">" << k.nach << " " << liste(k.beschriftung) << " " << k.feld << k.entscheidung << k.planung << k.ruecklauf << " " << liste(k.spur) << " "
+          << zahl(k.beschriftungsmitte.x) << "," << zahl(k.beschriftungsmitte.y) << " " << zahl(k.beschriftungsbreite);
+        for (const Planpunkt &x : k.weg)
+            o << " " << zahl(x.x) << "," << zahl(x.y);
+        o << "\n";
+    }
+    saetze(o, "gesperrt", p.sperrgruende);
+    saetze(o, "zusatz", p.zusatz);
+    for (const Legendeneintrag &l : p.legende)
+        o << "  legende " << l.art << " " << l.text << "\n";
+}
+
+void ablaeufe(Aus &o, Zufall &z)
+{
+    Regelwerk rw = zufallsregelwerk(z);
+    const std::vector<Ablaufvariante> varianten = ablaufvarianten(rw);
+    for (const Ablaufvariante &x : varianten)
+        o << " variante " << x.art << " " << x.ablauf << " " << liste(x.turnierformen) << " " << liste(x.startgruppen) << x.cup << "\n";
+    for (const Ablaufuebersicht &u : ablaufuebersicht(rw)) {
+        o << " übersicht " << u.variante.art << " " << u.variante.ablauf << u.gesperrt << " " << u.ajsAb << " " << liste(u.ajsStartgruppen) << " " << u.ajsSolotaenze << "\n";
+        for (const Uebersichtsrunde &r : u.runden) {
+            o << "  " << r.id << " " << r.name << static_cast<int>(r.typ) << r.wiederholbar;
+            for (const Wertungsangebot &w : r.wertungen)
+                o << " " << w.name << "/" << w.erfassung << "/" << w.auswertung;
+            for (const Uebersichtsfolge &f : r.danach)
+                o << " > " << liste(f.wertungen) << " " << liste(f.ziele) << " " << f.durch;
+            o << "\n";
+        }
+    }
+    for (int i = z.bis(3); i > 0; --i)
+        stoereAblauf(z, rw);
+    for (const Ablaufmeldung &m : pruefeAblaufdaten(rw))
+        o << " meldung " << m.pfad << ": " << m.text << "\n";
+    for (const Ablaufdefinition &a : rw.ablaeufe.ablaeufe) {
+        saetze(o, "nicht startbar", a.sperrgruende);
+        saetze(o, "nicht ausführbar", nichtAusfuehrbar(rw.ablaeufe, a, rw));
+    }
+    for (const Ablaufmeldung &m : fuehreBeispieleAus(rw))
+        o << " beispiel " << m.pfad << ": " << m.text << "\n";
+    Planoptionen p;
+    p.englisch = z.prozent(30);
+    for (int i = 0; i < 3 && !varianten.empty(); ++i) {
+        const Ablaufvariante &x = z.aus(varianten);
+        zeigeAblaufplan(o, ablaufplanDerArt(rw, x.art, x.ablauf, p));
+    }
+}
+
 // --- Referenz ----------------------------------------------------------------------
 
 struct Bereich {
@@ -1012,6 +1783,9 @@ const Bereich kBereiche[] = {
     {"gesamtergebnis", gesamtergebnis, 250}, {"skating", skating, 200},         {"endrundenausfaelle", endrundenausfaelle, 250},
     {"schnitte", schnitte, 250},             {"absolute-wertung", absoluteWertung, 120}, {"turniere", turniere, 90},
     {"stichrunden", stichrunden, 200}, {"kombination", kombination, 120},       {"zeitplan", zeitplan, 50},
+    {"abschluss", abschluss, 80},            {"veranstaltung", veranstaltung, 8},        {"startnummern", startnummern, 80},
+    {"liga", liga, 80},                  {"digi", digi, 40},                          {"ablaeufe", ablaeufe, 6},
+    {"testmodus", testmodus, 60},
 };
 
 std::string fall(const Bereich &b, int nr)

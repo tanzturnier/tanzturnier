@@ -1,0 +1,1663 @@
+== abschluss 0
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 0110 Keine Runde getanzt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO C 16.3.2)
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO C 16.3.2)
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen (TSO F I 6.5.6.1)
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO F I 6.5.6.3, C 16.3.2)
+  offen 0010 2 Disqualifikation(en) ohne Begründung (TSO C 19.2)
+  offen 2010 Turnierbericht fehlt (TSO C 16.3.2)
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO C 16.3.2)
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen (TSO D 7.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 4010 Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO C 16.6.1)
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+== abschluss 1
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Keine Runde getanzt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung (TSO )
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen (TSO D 7.2)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Chairperson benannt
+  erledigt: Turnierbericht erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 2
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0110 Keine Runde getanzt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 2 Disqualifikation(en) ohne Begründung
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  offen 4010 Wertungszettel zur Einsendung nicht vorbereitet
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter benannt
+  erledigt: Chairperson benannt
+  erledigt: Turnierbericht erstellt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+  erledigt: Datensicherung läuft
+== abschluss 3
+  offen 6010 Chairperson nicht benannt
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Runde 2: Qualifizierte nicht schriftlich bekanntgegeben
+  offen 0010 Runde 3: Wertungen unvollständig
+  offen 0110 Runde 3: Platz doppelt
+  offen 0110 Runde 3: Platz fehlt
+  offen 0010 Runde 3: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) offen
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 4010 Wertungszettel zur Einsendung nicht vorbereitet
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Turnierbericht erstellt
+  erledigt: ESV-Ergebnis von der ESV angenommen
+  erledigt: Datensicherung läuft
+== abschluss 4
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 0110 Keine Runde getanzt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO )
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO )
+  offen 0010 2 Stichrunde(n) offen (TSO )
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung (TSO )
+  offen 2010 Turnierbericht fehlt (TSO )
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen (TSO D 7.2)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Ergebnisliste erstellt
+  erledigt: Datensicherung läuft
+== abschluss 5
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 0110 Keine Runde getanzt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen (TSO F I 6.5.5.1)
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO F I 6.5.5.3, C 16.2)
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung (TSO C 19.2)
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 2010 Turnierbericht fehlt (TSO C 16.2)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Beisitzer benannt
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+== abschluss 6
+  offen 0110 Keine Runde getanzt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 1 Stichrunde(n) offen
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 2010 Turnierbericht fehlt
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Supervisor benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+== abschluss 7
+  offen 6010 Supervisor nicht benannt
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0110 Runde 1: Platz doppelt
+  offen 0110 Runde 1: Platz fehlt
+  offen 0110 Runde 2: Platz doppelt
+  offen 0110 Runde 2: Platz fehlt
+  offen 0010 Runde 2: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Entscheidungen des Supervisors ohne Begründung im Turnierbericht
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Chairperson benannt
+  erledigt: Turnierbericht erstellt
+  erledigt: Unterlagen vom Supervisor unterschrieben
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 8
+  offen 6010 Chairperson nicht benannt
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0010 Runde 2: Wertungen unvollständig
+  offen 0110 Runde 2: Platz doppelt
+  offen 0110 Runde 2: Platz fehlt
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen
+  erledigt: Beisitzer benannt
+  erledigt: Turnierbericht erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 9
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Teilnehmer der nächsten Runde nicht festgelegt (TSO D 4.5)
+  offen 0110 Runde 2: Platz doppelt
+  offen 0110 Runde 2: Platz fehlt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden (TSO C 16.2)
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO C 16.2)
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen (TSO F I 6.5.5.1)
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung (TSO C 19.2)
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter benannt
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: ESV-Ergebnisdatei erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 10
+  offen 6010 Chairperson nicht benannt
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 2010 Turnierbericht fehlt
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Beisitzer benannt
+== abschluss 11
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO )
+  offen 0110 Runde 2: Platz doppelt
+  offen 0110 Runde 2: Platz fehlt
+  offen 0010 Runde 2: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO )
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden (TSO )
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO )
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) offen (TSO )
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
+  offen 2010 Turnierbericht fehlt (TSO )
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen (TSO D 7.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 12
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO )
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO )
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO )
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 2010 Turnierbericht fehlt (TSO )
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO )
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+== abschluss 13
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden (TSO C 16.2)
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO C 16.2)
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen (TSO F I 6.5.5.1)
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO F I 6.5.5.3, C 16.2)
+  offen 7010 ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Beisitzer benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 14
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Keine Runde getanzt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Beisitzer benannt
+  erledigt: Chairperson benannt
+  erledigt: Turnierbericht erstellt
+  erledigt: ESV-Ergebnisdatei erstellt
+== abschluss 15
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0110 Runde 1: Platz doppelt
+  offen 0110 Runde 1: Platz fehlt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) offen (TSO F I 6.5.5.1)
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO F I 6.5.5.3, C 16.2)
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung (TSO C 19.2)
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO C 16.2)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 16
+  offen 6010 Chairperson nicht benannt
+  offen 0110 Keine Runde getanzt
+  offen 0010 1 Stichrunde(n) offen
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+== abschluss 17
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO C 16.1)
+  offen 0010 Runde 2: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO C 16.1)
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden (TSO C 16.2)
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO C 16.2)
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) offen (TSO F I 6.5.5.1)
+  offen 0010 2 Disqualifikation(en) ohne Begründung (TSO C 19.2)
+  offen 2010 Turnierbericht fehlt (TSO C 16.2)
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO C 16.2)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.2)
+  offen 7010 ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 4010 Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO C 16.3.1)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Beisitzer benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Datensicherung läuft
+== abschluss 18
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Runde 2: Wertungen unvollständig
+  offen 0110 Runde 2: Platz doppelt
+  offen 0110 Runde 2: Platz fehlt
+  offen 0010 Runde 2: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 1 Stichrunde(n) offen
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 4010 Wertungszettel zur Einsendung nicht vorbereitet
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: Datensicherung läuft
+== abschluss 19
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0010 Runde 2: Wertungen unvollständig
+  offen 0110 Runde 2: Platz doppelt
+  offen 0110 Runde 2: Platz fehlt
+  offen 0010 Runde 2: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO C 16.2.2)
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO C 16.2.2)
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) offen (TSO F I 6.5.6.1)
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO F I 6.5.6.3, C 16.3.2)
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 2 Disqualifikation(en) ohne Begründung (TSO C 19.2)
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 2010 Turnierbericht fehlt (TSO C 16.3.2)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.3.2)
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen (TSO D 7.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter benannt
+  erledigt: Beisitzer benannt
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 20
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 2 Disqualifikation(en) ohne Begründung
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+== abschluss 21
+  offen 6010 Chairperson nicht benannt
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0110 Keine Runde getanzt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 2010 Turnierbericht fehlt
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Ergebnisliste erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 22
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 0110 Keine Runde getanzt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden (TSO C 16.2)
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO C 16.2)
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO F I 6.5.5.3, C 16.2)
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 2010 Turnierbericht fehlt (TSO C 16.2)
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO C 16.2)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 4010 Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO C 16.3.1)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Ergebnisliste erstellt
+  erledigt: Datensicherung läuft
+== abschluss 23
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0110 Runde 1: Platz doppelt
+  offen 0110 Runde 1: Platz fehlt
+  offen 0010 Runde 1: Teilnehmer der nächsten Runde nicht festgelegt
+  offen 0010 Runde 1: Qualifizierte nicht schriftlich bekanntgegeben
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 2 Stichrunde(n) offen
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 2010 Turnierbericht fehlt
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  offen 4010 Wertungszettel zur Einsendung nicht vorbereitet
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Datensicherung läuft
+== abschluss 24
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO C 16.2.2)
+  offen 0010 Runde 2: Wertungen unvollständig
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden (TSO C 16.3.2)
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO C 16.3.2)
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO F I 6.5.6.3, C 16.3.2)
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.3.2)
+  offen 7010 ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Turnierbericht erstellt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 25
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO )
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO )
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 2010 Turnierbericht fehlt (TSO )
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  erledigt: Turnierleiter benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 26
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Qualifizierte nicht schriftlich bekanntgegeben (TSO , D 4.5.4)
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden (TSO )
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO )
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung (TSO )
+  offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Turnierbericht erstellt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 27
+  offen 6010 Supervisor nicht benannt
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 1 Stichrunde(n) offen
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 2010 Turnierbericht fehlt
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Entscheidungen des Supervisors ohne Begründung im Turnierbericht
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Ergebnisliste erstellt
+  erledigt: ESV-Ergebnis von der ESV angenommen
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 28
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO )
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) offen (TSO )
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 2 Disqualifikation(en) ohne Begründung (TSO )
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 7010 ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 29
+  offen 6010 Chairperson nicht benannt
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 2010 Turnierbericht fehlt
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: ESV-Ergebnis von der ESV angenommen
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 30
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) offen
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 2 Disqualifikation(en) ohne Begründung
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+== abschluss 31
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 2010 Turnierbericht fehlt
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  offen 4010 Wertungszettel zur Einsendung nicht vorbereitet
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Chairperson benannt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+== abschluss 32
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO C 16.2.2)
+  offen 0010 1 Disqualifikation(en) ohne Begründung (TSO C 19.2)
+  offen 2010 Turnierbericht fehlt (TSO C 16.3.2)
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 33
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0110 Keine Runde getanzt
+  offen 0010 2 Stichrunde(n) offen (TSO F I 6.5.5.1)
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung (TSO C 19.2)
+  offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
+  offen 2010 Turnierbericht fehlt (TSO C 16.2)
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO C 16.2)
+  offen 7010 ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 34
+  offen 6010 Chairperson nicht benannt
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Keine Runde getanzt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) offen
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 2 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 2010 Turnierbericht fehlt
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Ergebnisliste erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 35
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Teilnehmer der nächsten Runde nicht festgelegt (TSO D 4.5)
+  offen 0110 Runde 2: Platz doppelt
+  offen 0110 Runde 2: Platz fehlt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 2 Disqualifikation(en) ohne Begründung (TSO )
+  offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO )
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Alle Runden vollständig gewertet
+  erledigt: Turnierbericht erstellt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 36
+  offen 6010 Supervisor nicht benannt
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 2010 Turnierbericht fehlt
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Beisitzer benannt
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 37
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) offen
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 2010 Turnierbericht fehlt
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter benannt
+  erledigt: Chairperson benannt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+  erledigt: ESV-Ergebnis von der ESV angenommen
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 38
+  offen 6010 Chairperson nicht benannt
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 2 Stichrunde(n) offen
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 2010 Turnierbericht fehlt
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 4010 Wertungszettel zur Einsendung nicht vorbereitet
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: ESV-Ergebnisdatei erstellt
+== abschluss 39
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0010 Runde: Teilnehmer der nächsten Runde nicht festgelegt (TSO D 4.5)
+  offen 0010 Runde: Qualifizierte nicht schriftlich bekanntgegeben (TSO C 16.2.1, D 4.5.4)
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO C 16.2.2)
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 2 Stichrunde(n) offen (TSO F I 6.5.6.1)
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
+  offen 2010 Turnierbericht fehlt (TSO C 16.3.2)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.3.2)
+  offen 7010 ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 40
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0110 Runde 1: Platz doppelt
+  offen 0110 Runde 1: Platz fehlt
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 2 Disqualifikation(en) ohne Begründung
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Entscheidungen des Supervisors ohne Begründung im Turnierbericht
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Supervisor benannt
+  erledigt: Beisitzer benannt
+  erledigt: Chairperson benannt
+  erledigt: Turnierbericht erstellt
+  erledigt: Unterlagen vom Supervisor unterschrieben
+== abschluss 41
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Teilnehmer der nächsten Runde nicht festgelegt (TSO D 4.5)
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO C 16.2.2)
+  offen 0010 1 Stichrunde(n) offen (TSO F I 6.5.6.1)
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung (TSO C 19.2)
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 2010 Turnierbericht fehlt (TSO C 16.3.2)
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO C 16.3.2)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.3.2)
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen (TSO D 7.2)
+  offen 7010 ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)
+  erledigt: Ergebnisliste erstellt
+  erledigt: Datensicherung läuft
+== abschluss 42
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0110 Runde 1: Platz doppelt
+  offen 0110 Runde 1: Platz fehlt
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 1 Stichrunde(n) offen
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 2010 Turnierbericht fehlt
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 4010 Wertungszettel zur Einsendung nicht vorbereitet
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter benannt
+  erledigt: Beisitzer benannt
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Datensicherung läuft
+== abschluss 43
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0110 Runde 1: Platz doppelt
+  offen 0110 Runde 1: Platz fehlt
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO )
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung (TSO )
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: Datensicherung läuft
+== abschluss 44
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO C 16.1)
+  offen 0010 1 Stichrunde(n) offen (TSO F I 6.5.5.1)
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO C 16.2)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.2)
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: ESV-Ergebnisdatei erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 45
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Keine Runde getanzt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 2 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 2010 Turnierbericht fehlt
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 4010 Wertungszettel zur Einsendung nicht vorbereitet
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+  erledigt: Datensicherung läuft
+== abschluss 46
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 2010 Turnierbericht fehlt
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 4010 Wertungszettel zur Einsendung nicht vorbereitet
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Beisitzer benannt
+  erledigt: Chairperson benannt
+== abschluss 47
+  offen 0110 Keine Runde getanzt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 2010 Turnierbericht fehlt
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 48
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0010 Runde 1: Teilnehmer der nächsten Runde nicht festgelegt
+  offen 0010 Runde 2: Wertungen unvollständig
+  offen 0010 Runde 2: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  offen 4010 Wertungszettel zur Einsendung nicht vorbereitet
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: Datensicherung läuft
+== abschluss 49
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Runde 1: Platz doppelt
+  offen 0110 Runde 1: Platz fehlt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Beisitzer benannt
+  erledigt: Chairperson benannt
+  erledigt: Alle Runden vollständig gewertet
+  erledigt: Turnierbericht erstellt
+  erledigt: ESV-Ergebnis von der ESV angenommen
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 50
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Runde 2: Wertungen unvollständig
+  offen 0010 Runde 2: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 2 Disqualifikation(en) ohne Begründung
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 2010 Turnierbericht fehlt
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  offen 4010 Wertungszettel zur Einsendung nicht vorbereitet
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: ESV-Ergebnis von der ESV angenommen
+  erledigt: Datensicherung läuft
+== abschluss 51
+  offen 6010 Supervisor nicht benannt
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0010 Runde 1: Qualifizierte nicht schriftlich bekanntgegeben
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Qualifizierte nicht schriftlich bekanntgegeben
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 2010 Turnierbericht fehlt
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  erledigt: Beisitzer benannt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 52
+  offen 6010 Chairperson nicht benannt
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierbericht erstellt
+  erledigt: ESV-Ergebnisdatei erstellt
+== abschluss 53
+  offen 6010 Supervisor nicht benannt
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0010 Runde: Teilnehmer der nächsten Runde nicht festgelegt
+  offen 0010 Runde: Qualifizierte nicht schriftlich bekanntgegeben
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) offen
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 2010 Turnierbericht fehlt
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Entscheidungen des Supervisors ohne Begründung im Turnierbericht
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 54
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Teilnehmer der nächsten Runde nicht festgelegt (TSO D 4.5)
+  offen 0010 Runde: Qualifizierte nicht schriftlich bekanntgegeben (TSO C 17.3, D 4.5.4)
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO C 16.1)
+  offen 0110 Runde 2: Platz doppelt
+  offen 0110 Runde 2: Platz fehlt
+  offen 0010 Runde 2: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO C 16.1)
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen (TSO F I 6.5.5.1)
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO F I 6.5.5.3, C 16.2)
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO C 16.2)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierbericht erstellt
+== abschluss 55
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 0110 Keine Runde getanzt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen (TSO F I 6.5.5.1)
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung (TSO C 19.2)
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.2)
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen (TSO D 7.2)
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: ESV-Ergebnis von der ESV angenommen
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 56
+  offen 6010 Chairperson nicht benannt
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 2 Disqualifikation(en) ohne Begründung
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 2010 Turnierbericht fehlt
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 4010 Wertungszettel zur Einsendung nicht vorbereitet
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+== abschluss 57
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO )
+  offen 0010 Runde 3: Wertungen unvollständig
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden (TSO )
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO )
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 2 Disqualifikation(en) ohne Begründung (TSO )
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 4010 Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO )
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+== abschluss 58
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Runde 1: Platz doppelt
+  offen 0110 Runde 1: Platz fehlt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) offen
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Alle Runden vollständig gewertet
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: ESV-Ergebnis von der ESV angenommen
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 59
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Runde 2: Qualifizierte nicht schriftlich bekanntgegeben
+  offen 0110 Runde 3: Platz doppelt
+  offen 0110 Runde 3: Platz fehlt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Alle Runden vollständig gewertet
+  erledigt: Turnierbericht erstellt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+  erledigt: Datensicherung läuft
+== abschluss 60
+  offen 6010 Supervisor nicht benannt
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Runde: Qualifizierte nicht schriftlich bekanntgegeben
+  offen 0010 Runde 2: Wertungen unvollständig
+  offen 0110 Runde 2: Platz doppelt
+  offen 0110 Runde 2: Platz fehlt
+  offen 0010 Runde 3: Wertungen unvollständig
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Entscheidungen des Supervisors ohne Begründung im Turnierbericht
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 61
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Runde 2: Platz doppelt
+  offen 0110 Runde 2: Platz fehlt
+  offen 0010 Runde 3: Wertungen unvollständig
+  offen 0010 1 Stichrunde(n) offen (TSO F I 6.5.6.1)
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO F I 6.5.6.3, C 16.3.2)
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO C 16.3.2)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.3.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 4010 Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO C 16.6.1)
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+== abschluss 62
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0110 Runde 1: Platz doppelt
+  offen 0110 Runde 1: Platz fehlt
+  offen 0110 Runde 2: Platz doppelt
+  offen 0110 Runde 2: Platz fehlt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 2 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 2010 Turnierbericht fehlt
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 63
+  offen 6010 Supervisor nicht benannt
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0110 Keine Runde getanzt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 3010 Unterschrift des Supervisors unter den Turnierunterlagen fehlt
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: Datensicherung läuft
+== abschluss 64
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO C 16.1)
+  offen 0010 Runde 2: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO C 16.1)
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO C 16.1)
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) offen (TSO F I 6.5.5.1)
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO C 16.2)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.2)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierbericht erstellt
+  erledigt: ESV-Ergebnis von der ESV angenommen
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 65
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde 2: Wertungen unvollständig
+  offen 0110 Runde 2: Platz doppelt
+  offen 0110 Runde 2: Platz fehlt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO C 16.2)
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO C 16.2)
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen (TSO F I 6.5.5.1)
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO F I 6.5.5.3, C 16.2)
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 2 Disqualifikation(en) ohne Begründung (TSO C 19.2)
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO C 16.2)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.2)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Turnierbericht erstellt
+  erledigt: Datensicherung läuft
+== abschluss 66
+  offen 0110 Keine Runde getanzt
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 2010 Turnierbericht fehlt
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 67
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0010 Runde 2: Wertungen unvollständig
+  offen 0010 Runde 2: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 2010 Turnierbericht fehlt
+  offen 4010 Wertungszettel zur Einsendung nicht vorbereitet
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: ESV-Ergebnisdatei erstellt
+== abschluss 68
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden (TSO )
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO )
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung (TSO )
+  offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
+  offen 2010 Turnierbericht fehlt (TSO )
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Chairperson benannt
+  erledigt: Alle Runden vollständig gewertet
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 69
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) offen
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  erledigt: Beisitzer benannt
+  erledigt: Chairperson benannt
+  erledigt: Turnierbericht erstellt
+  erledigt: ESV-Ergebnis von der ESV angenommen
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 70
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 2010 Turnierbericht fehlt
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 71
+  offen 6010 Chairperson nicht benannt
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 7010 ESV-Ergebnisdatei nicht erstellt
+  offen 4010 Wertungszettel zur Einsendung nicht vorbereitet
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Alle Runden vollständig gewertet
+  erledigt: Ergebnisliste erstellt
+  erledigt: Turnierbericht erstellt
+  erledigt: Datensicherung läuft
+== abschluss 72
+  offen 5100 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0010 Runde: Qualifizierte nicht schriftlich bekanntgegeben
+  offen 0010 Runde 2: Wertungen unvollständig
+  offen 0110 Runde 2: Platz doppelt
+  offen 0110 Runde 2: Platz fehlt
+  offen 0010 Runde 2: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 2010 Turnierbericht fehlt
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Supervisor benannt
+  erledigt: Chairperson benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: Unterlagen vom Supervisor unterschrieben
+  erledigt: ESV-Ergebnisdatei erstellt
+== abschluss 73
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0110 Runde 1: Platz doppelt
+  offen 0110 Runde 1: Platz fehlt
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO )
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO )
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO )
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 2010 Turnierbericht fehlt (TSO )
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 4010 Wertungszettel zur Einsendung binnen drei Tagen nicht vorbereitet (TSO )
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Unterlagen von Turnierleiter und Beisitzer unterschrieben
+== abschluss 74
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Teilnehmer der nächsten Runde nicht festgelegt (TSO D 4.5)
+  offen 0010 Runde: Qualifizierte nicht schriftlich bekanntgegeben (TSO C 16.2.1, D 4.5.4)
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO F I 6.5.6.3, C 16.3.2)
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO C 16.3.2)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.3.2)
+  offen 7010 ESV-Ergebnisdatei nicht erstellt (TSO D 7.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Turnierbericht erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 75
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Keine Runde getanzt
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 2 Stichrunde(n) offen
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 2 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO )
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Chairperson benannt
+  erledigt: Turnierbericht erstellt
+  erledigt: ESV-Ergebnisdatei erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 76
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0010 Runde 1: Wertungen unvollständig
+  offen 0010 1 Disqualifikation(en) ohne Begründung (TSO C 19.2)
+  offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
+  offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
+  offen 2010 Turnierbericht fehlt (TSO C 16.2)
+  offen 0010 2 Vorkommnis(se) nicht im Turnierbericht (TSO C 16.2)
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  erledigt: Chairperson benannt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 77
+  offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
+  offen 6010 Beisitzer nicht benannt (TSO D 2.1, D 4.4)
+  offen 0010 Runde 1: Teilnehmer der nächsten Runde nicht festgelegt (TSO D 4.5)
+  offen 0110 Runde 2: Platz doppelt
+  offen 0110 Runde 2: Platz fehlt
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO )
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „Vorrunde“ gehen und dort entscheiden (TSO )
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden (TSO )
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Stichrunde(n) offen (TSO )
+  offen 0010 2 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO , )
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 2010 Turnierbericht fehlt (TSO )
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  erledigt: Chairperson benannt
+  erledigt: Alle Runden vollständig gewertet
+  erledigt: Ergebnisliste erstellt
+  erledigt: ESV-Ergebnisdatei erstellt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+  erledigt: Datensicherung läuft
+== abschluss 78
+  offen 0110 Letzte Runde ist keine Endrunde (TSO F I 6.5.1.1)
+  offen 0010 Runde: Wertungen unvollständig
+  offen 0110 Runde: Platz doppelt
+  offen 0110 Runde: Platz fehlt
+  offen 0010 Runde: Qualifizierte nicht schriftlich bekanntgegeben (TSO C 17.3, D 4.5.4)
+  offen 0010 Runde: Ergebnis der Ausgeschiedenen nicht ausgehängt (TSO C 16.1)
+  offen 0010 1 Stichrunde(n) auch nach Skating geteilt – Entscheidung der Turnierleitung dokumentieren (TSO F I 6.5.5.3, C 16.2)
+  offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
+  offen 2010 Turnierbericht fehlt (TSO C 16.2)
+  offen 0010 1 Vorkommnis(se) nicht im Turnierbericht (TSO C 16.2)
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt, TSO D 7.2)
+  offen 0010 Ergebnis nicht vollständig oder vor einer Änderung zur WDSF hochgeladen
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Turnierleiter benannt
+  erledigt: Turnierleiter ist zugleich Beisitzer (TSO D 4.4)
+  erledigt: Chairperson benannt
+  erledigt: Wertungszettel zur Einsendung bereitgelegt
+== abschluss 79
+  offen 6010 Chairperson nicht benannt
+  offen 5110 Wertungsgericht: zu wenige
+  offen 0110 Letzte Runde ist keine Endrunde
+  offen 0110 Runde 1: Platz doppelt
+  offen 0110 Runde 1: Platz fehlt
+  offen 0010 Runde 1: Ergebnis der Ausgeschiedenen nicht ausgehängt
+  offen 0010 Zwischenrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Endrunde: Das Starterfeld passt nach einer Korrektur nicht mehr zum Ergebnis der Runde davor. Mit „Zurück“ bis „“ gehen und dort entscheiden
+  offen 0010 Meldungen im Partnerturnier
+  offen 0010 1 Ausfall-Vermerk(e) unvollständig
+  offen 0010 2 Disqualifikation(en) ohne Begründung
+  offen 0010 Nr. 3: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 0010 Nr. 7: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
+  offen 2010 Turnierbericht fehlt
+  offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht
+  offen 3010 Unterschriften von Turnierleiter und Beisitzer unter den Turnierunterlagen fehlen
+  offen 7012 ESV-Ergebnisdatei für „Partner“ nicht erstellt (gemeinsam getanzt)
+  offen 7013 ESV-Ergebnisdatei für „Zweiter“ nicht erstellt (gemeinsam getanzt)
+  offen 0010 Datensicherung des Turniers fehlt (Betrieb, keine TSO-Vorgabe)
+  erledigt: Beisitzer benannt
+  erledigt: Ergebnisliste erstellt
+  erledigt: ESV-Ergebnis von der ESV angenommen

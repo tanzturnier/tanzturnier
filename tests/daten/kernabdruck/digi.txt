@@ -1,0 +1,628 @@
+== digi 0
+ runde 0 8/26
+  bogen 10/-1 1  6 [0 3 00>50]2316Turnierleitungvertippt01 [0 4 20>30]2316Turnierleitungvertippt01 [0 5 00>40]2316Turnierleitungvertippt01 [2 3 00>30]2316Turnierleitungvertippt01 [2 4 00>10]2316Turnierleitungvertippt01 [4 1 00>60]2316Turnierleitungvertippt01 [4 4 00>50]2316Turnierleitungvertippt01 [5 2 10>20]2316Turnierleitungvertippt01 [5 5 00>30]2316Turnierleitungvertippt01 [6 4 00>20]2316Turnierleitungvertippt01 [6 5 20>40]2316Turnierleitungvertippt01 [9 2 00>60]2316Turnierleitungvertippt01 [9 5 10>30]2316Turnierleitungvertippt01
+  bogen 12/-1 0  
+  bogen 1/-1 3  
+  bogen 11/-1 1   [2 1 41>40]5482Turnierleitungvertippt01
+  bogen 2/-1 1   [6 1 31>30]000
+  bogen 4/-1 1 99  [3 4 51>50]8029Turnierleitungvertippt01 [7 4 61>60]8029Turnierleitungvertippt01
+  bogen 7/-1 1   [2 1 41>40]000
+  bogen 9/-1 1  6 [0 1 10>40]000 [1 3 00>60]000 [2 1 20>40]000 [2 5 00>30]000 [4 5 10>20]000 [5 2 00>40]000 [8 1 20>10]000
+  bogen 3/-1 1   [9 6 61>60]000
+  korrektur 10/-1 2316/0 Turnierleitung vertippt0
+  korrektur 11/-1 5482/0 Turnierleitung vertippt0
+  korrektur 2/-1 6294/7120 Turnierleitung vertippt0 [6 1 30>31]
+  korrektur 4/-1 8029/0 Turnierleitung vertippt0
+  korrektur 9/-1 10676/10694 Turnierleitung vertippt0 [0 1 40>10] [1 3 60>00] [1 4 20>40] [2 1 10>20] [2 5 30>00] [4 3 00>50] [4 5 20>10] [5 2 40>00] [6 2 10>60] [7 4 00>30] [8 1 10>20] [8 3 20>50] [9 1 00>30]
+  korrektur 3/-1 11968/12930 Turnierleitung vertippt0 [3 1 41>40] [9 6 60>61]
+== digi 1
+ runde 0 0/0
+  bogen 7/-1 2  
+  bogen 2/-1 6  
+  bogen 10/-1 2  
+  bogen 6/-1 6  
+  bogen 5/-1 6  
+  bogen 1/-1 6  
+  bogen 8/-1 6  
+  bogen 12/-1 10  
+  korrektur 2/-1 1749/1866 Turnierleitung vertippt0 [3 4 30>31]
+  korrektur 6/-1 3615/3916 Turnierleitung vertippt0 [0 2 31>30]
+  korrektur 6/-1 3926/0 Turnierleitung vertippt0
+  korrektur 5/-1 4968/5683 Turnierleitung vertippt0 [0 1 11>10] [0 2 00>20] [2 2 00>30] [2 3 10>20] [4 3 10>40]
+  zurück 2 2027
+== digi 2
+ runde 0 6/7
+  bogen 10/-1 1   [0 4 01>00]000 [1 13 01>00]000
+  bogen 6/-1 0  
+  bogen 5/-1 0  
+  bogen 3/-1 0  
+  bogen 12/-1 7  
+  bogen 1/-1 6  
+  bogen 8/-1 1  28 [0 5 11>10]000 [0 23 11>10]000 [1 16 11>10]000 [2 19 11>10]000
+  bogen 4/-1 1   [2 10 11>10]000
+  korrektur 12/-1 4425/5138 Turnierleitung vertippt0
+  korrektur 8/-1 6395/6816 Turnierleitung vertippt0
+  zurück 6 2365
+  zurück 8 7260
+  zurück 4 8706
+ runde 1 5/16
+  bogen 10/-1 3  
+  bogen 6/-1 7  
+  bogen 5/-1 1   [0 4 00>10]000 [0 8 20>10]000 [0 15 20>10]000 [0 16 10>00]000 [0 17 01>00]000 [1 1 10>00]000 [1 5 20>00]000 [1 17 10>00]000 [2 7 20>10]000 [2 15 10>00]000
+  bogen 3/-1 0  
+  bogen 12/-1 6  
+  bogen 1/-1 1   [0 16 01>00]000 [0 20 01>00]000
+  bogen 8/-1 1   [1 7 11>10]000 [2 9 11>10]000 [2 20 01>00]000
+  bogen 4/-1 1   [2 11 01>00]000
+  korrektur 6/-1 9785/10126 Turnierleitung vertippt0
+  zurück 5 11132
+  zurück 3 12124
+  zurück 12 13772
+  zurück 8 15555
+== digi 3
+ runde 0 8/34
+  bogen 6/-1 0  
+  bogen 12/-1 1   [1 1 11>10]000 [3 7 11>10]000
+  bogen 2/-1 0  
+  bogen 4/-1 1   [0 6 20>10]000 [0 10 00>10]000 [2 3 20>10]000 [2 5 00>10]000 [2 9 00>10]000 [2 13 10>00]000 [3 3 00>10]000 [3 6 20>10]000 [3 12 20>10]000 [3 13 20>00]000
+  bogen 9/-1 1   [0 12 20>10]000 [1 5 20>10]000 [1 6 00>10]000 [1 13 20>00]000 [3 4 20>10]000 [3 5 00>10]000
+  bogen 10/-1 1   [0 2 00>10]6123Turnierleitungvertippt01 [0 6 20>10]6123Turnierleitungvertippt01 [0 7 00>10]6123Turnierleitungvertippt01 [0 8 11>10]6123Turnierleitungvertippt01 [0 13 10>00]6123Turnierleitungvertippt01 [1 10 00>10]6123Turnierleitungvertippt01 [3 6 00>10]6123Turnierleitungvertippt01 [4 4 11>10]6123Turnierleitungvertippt01 [4 6 20>10]6123Turnierleitungvertippt01 [4 10 00>10]6123Turnierleitungvertippt01 [4 11 20>10]6123Turnierleitungvertippt01
+  bogen 5/-1 1   [1 1 11>10]000 [2 9 11>10]000 [3 3 11>10]000
+  bogen 7/-1 6  
+  bogen 1/-1 1   [3 1 11>10]7102Turnierleitungvertippt01 [3 4 11>10]7102Turnierleitungvertippt01
+  korrektur 2/-1 3747/0 Turnierleitung vertippt0
+  korrektur 10/-1 6123/0 Turnierleitung vertippt0
+  korrektur 1/-1 7102/0 Turnierleitung vertippt0
+  zurück 6 2316
+ runde 1 9/31
+  bogen 6/-1 1   [0 1 00>10]000 [0 9 00>10]000 [0 12 00>10]000 [1 2 00>10]000 [1 12 20>10]000 [2 9 20>10]000
+  bogen 12/-1 1   [3 7 11>10]000
+  bogen 2/-1 1   [0 6 01>00]000 [1 2 01>00]000
+  bogen 4/-1 1   [2 1 01>00]000 [4 3 11>10]000
+  bogen 9/-1 1   [0 2 10>00]000 [1 7 20>00]000 [1 9 01>10]000 [2 9 10>00]000 [3 4 20>10]000 [3 6 00>10]000 [3 12 20>10]000 [4 6 20>00]000
+  bogen 10/-1 1   [0 1 20>10]000 [1 4 20>10]000 [1 5 00>10]000 [2 11 00>10]000 [3 1 20>00]000 [3 7 20>00]000 [3 11 21>00]000 [4 2 00>10]000 [4 8 10>00]000
+  bogen 5/-1 1   [2 7 01>00]000
+  bogen 7/-1 1   [1 7 01>00]000 [4 5 01>00]000
+  bogen 1/-1 0  
+  korrektur 2/-1 9293/9677 Turnierleitung vertippt0 [0 6 00>01] [1 2 00>01]
+  korrektur 5/-1 14458/14756 Turnierleitung vertippt0 [0 2 01>00] [2 7 00>01] [4 2 11>10]
+  zurück 10 12417
+ runde 2 9/23
+  bogen 6/-1 1   [3 2 41>40]000
+  bogen 12/-1 1   [0 10 20>40]000 [1 3 20>50]000 [2 5 10>20]000 [3 3 10>30]000
+  bogen 2/-1 0  
+  bogen 4/-1 1   [0 4 10>20]000 [0 5 00>60]000 [2 4 20>10]000 [3 2 11>10]000 [3 4 31>30]000 [4 10 20>40]000
+  bogen 9/-1 1   [0 5 00>30]000 [2 4 20>40]000 [3 5 00>20]000
+  bogen 10/-1 1   [2 5 00>60]000 [3 6 20>50]000
+  bogen 5/-1 0  
+  bogen 7/-1 1   [0 3 20>10]000 [1 2 10>60]000 [1 5 20>30]000 [1 6 51>50]000 [2 5 20>60]000 [2 6 10>50]000 [4 6 10>30]000
+  bogen 1/-1 0  
+  korrektur 7/-1 19271/20070 Turnierleitung vertippt0 [0 3 11>20] [0 4 20>60] [0 10 20>40] [1 2 20>10] [1 5 30>20] [1 6 50>51] [2 3 20>40] [2 4 21>20] [2 5 60>20] [2 6 50>10] [3 2 20>40] [3 6 00>10] [4 6 30>10] [4 10 20>60]
+  zurück 9 17380
+== digi 4
+ runde 0 2/0
+  bogen 11/0 3  
+  bogen 4/0 0  
+  bogen 12/0 0  
+  bogen 11/1 7  
+  korrektur 4/0 3398/0 Turnierleitung vertippt0
+  korrektur 12/0 3972/0 Turnierleitung vertippt0
+  zurück 11 2480
+== digi 5
+ runde 0 0/0
+  bogen 12/-1 6  
+  bogen 8/-1 6  
+  bogen 2/-1 6  
+  bogen 6/-1 6  
+  bogen 4/-1 6  
+  zurück 8 2498
+== digi 6
+ runde 0 3/3
+  bogen 4/0 1   [0 2 00>9900]000 [0 4 9500>9500]000 [0 7 9800>9800]000
+  bogen 4/1 3  
+  bogen 4/2 3  
+  bogen 4/3 3  
+  bogen 6/0 3  
+  bogen 6/1 0  
+  bogen 6/2 3  
+  bogen 6/3 3  
+  bogen 10/0 0  
+  bogen 10/1 3  
+  bogen 10/2 3  
+  bogen 10/3 3  
+  bogen 3/0 3  
+  bogen 3/1 4 99 
+  bogen 3/2 3  
+  bogen 3/3 3  
+  bogen 5/0 6  
+  bogen 5/1 3  
+  bogen 5/2 3  
+  bogen 5/3 3  
+  korrektur 6/1 2742/3533 Turnierleitung vertippt0 [1 7 -10>9700]
+  zurück 10 4998
+== digi 7
+== digi 8
+ runde 0 1/5
+  bogen 12/-1 3  
+  bogen 5/-1 3  
+  bogen 9/-1 1   [3 10 11>10]1827Turnierleitungvertippt01 [3 12 01>00]1827Turnierleitungvertippt01 [3 21 11>10]1827Turnierleitungvertippt01 [4 2 11>10]1827Turnierleitungvertippt01 [4 9 11>10]1827Turnierleitungvertippt01
+  korrektur 9/-1 1827/0 Turnierleitung vertippt0
+== digi 9
+ runde 0 5/8
+  bogen 1/-1 3  
+  bogen 6/-1 1   [0 10 01>00]000
+  bogen 5/-1 1   [0 9 10>00]000
+  bogen 11/-1 0  
+  bogen 3/-1 7  
+  bogen 12/-1 6  
+  bogen 10/-1 1   [0 4 00>10]000 [0 10 10>00]000 [0 11 20>00]000
+  bogen 9/-1 1   [0 2 00>10]000 [0 4 10>00]000 [0 9 11>10]000
+  korrektur 3/-1 4724/0 Turnierleitung vertippt0
+  zurück 5 2488
+  zurück 10 6706
+ runde 1 6/5
+  bogen 1/-1 0  
+  bogen 6/-1 0  
+  bogen 5/-1 4 99 
+  bogen 11/-1 1   [0 4 10>20]000
+  bogen 3/-1 1   [0 4 10>40]000 [0 6 00>50]000
+  bogen 12/-1 1 99  [0 4 20>40]000
+  bogen 10/-1 1   [0 1 11>10]000
+  bogen 9/-1 4  7
+  korrektur 3/-1 12340/12706 Turnierleitung vertippt0 [0 4 40>10] [0 6 50>00] [0 7 00>30]
+== digi 10
+ runde 0 9/4
+  bogen 2/-1 1   [0 3 10>30]1847Turnierleitungvertippt01
+  bogen 3/-1 0  
+  bogen 1/-1 1   [0 1 00>30]2616Turnierleitungvertippt01 [0 3 00>40]2616Turnierleitungvertippt01
+  bogen 7/-1 0  
+  bogen 8/-1 0  
+  bogen 11/-1 0  
+  bogen 9/-1 1  4 [0 3 21>20]000
+  bogen 10/-1 0  
+  bogen 12/-1 0  
+  korrektur 2/-1 1847/0 Turnierleitung vertippt0
+  korrektur 1/-1 2616/0 Turnierleitung vertippt0
+  korrektur 10/-1 7063/8052 Turnierleitung vertippt0
+  korrektur 12/-1 8744/0 Turnierleitung vertippt0
+  zurück 11 4810
+== digi 11
+ runde 0 4/3
+  bogen 8/-1 6  
+  bogen 10/-1 1   [0 12 01>00]000
+  bogen 9/-1 1   [0 11 01>00]000
+  bogen 5/-1 0  
+  bogen 1/-1 1   [0 12 01>00]000
+  zurück 10 1885
+  zurück 9 2346
+ runde 1 4/6
+  bogen 8/-1 1  13 [0 11 00>01]4681Turnierleitungvertippt01
+  bogen 10/-1 1   [0 4 11>10]000 [0 11 00>01]000
+  bogen 9/-1 1   [0 2 00>10]000 [0 4 20>10]000 [0 11 00>01]000
+  bogen 5/-1 3  
+  bogen 1/-1 0  
+  korrektur 8/-1 4681/0 Turnierleitung vertippt0
+  korrektur 9/-1 5755/6740 Turnierleitung vertippt0 [0 2 10>00] [0 4 10>20] [0 6 20>10] [0 11 10>00] [0 12 20>00]
+ runde 2 4/5
+  bogen 8/-1 0  
+  bogen 10/-1 6  
+  bogen 9/-1 0  
+  bogen 5/-1 1   [0 1 00>10]000 [0 9 00>100]000 [0 12 20>110]000
+  bogen 1/-1 1   [0 3 10>30]000 [0 13 10>120]000
+  korrektur 5/-1 10463/11200 Turnierleitung vertippt0 [0 1 10>00] [0 9 100>00] [0 12 110>20]
+  zurück 9 8948
+== digi 12
+ runde 0 5/8
+  bogen 5/-1 1   [0 20 01>00]000
+  bogen 9/-1 0  
+  bogen 3/-1 1   [0 3 20>10]000 [0 7 20>10]000 [0 8 20>10]000 [0 12 20>10]000 [0 24 20>00]000 [0 27 20>00]000
+  bogen 2/-1 1   [0 8 11>10]000
+  bogen 7/-1 0  
+  zurück 2 3373
+ runde 1 5/8
+  bogen 5/-1 1   [0 9 11>10]000
+  bogen 9/-1 1   [0 3 00>10]000 [0 12 20>00]000
+  bogen 3/-1 1   [0 12 01>00]000
+  bogen 2/-1 1   [0 5 01>00]9209Turnierleitungvertippt01
+  bogen 7/-1 1   [0 2 20>00]000 [0 9 01>00]000 [0 12 01>00]000
+  korrektur 9/-1 6834/7325 Turnierleitung vertippt0 [0 3 10>00] [0 12 00>20]
+  korrektur 2/-1 9209/0 Turnierleitung vertippt0
+  zurück 5 6019
+ runde 2 0/0
+  bogen 5/0 3  
+  bogen 9/0 4  14
+  bogen 3/0 3  
+  bogen 2/0 3  
+  bogen 7/0 4 99 
+  bogen 2/1 7  
+  bogen 3/1 7  
+  bogen 5/1 7  
+  korrektur 5/1 11114/0 Turnierleitung vertippt0
+  korrektur 3/1 12353/12834 Turnierleitung vertippt0
+== digi 13
+ runde 0 6/2
+  bogen 9/-1 0  
+  bogen 3/-1 1   [0 8 20>80]4652Turnierleitungvertippt01
+  bogen 8/-1 0  
+  bogen 2/-1 0  
+  bogen 11/-1 0  
+  bogen 10/-1 4  8
+  bogen 6/-1 1   [0 7 10>20]000
+  korrektur 9/-1 2141/2444 Turnierleitung vertippt0 [0 7 61>60]
+  korrektur 3/-1 3813/4587 Turnierleitung vertippt0 [0 8 80>20]
+  korrektur 3/-1 4652/0 Turnierleitung vertippt0
+  korrektur 2/-1 6449/0 Turnierleitung vertippt0
+  korrektur 10/-1 8181/0 Turnierleitung vertippt0
+== digi 14
+ runde 0 2/1
+  bogen 7/-1 0  
+  bogen 10/-1 4 99 
+  bogen 4/-1 1   [4 2 20>10]2941Turnierleitungvertippt01
+  korrektur 4/-1 2941/0 Turnierleitung vertippt0
+== digi 15
+ runde 0 0/0
+  bogen 7/-1 6  
+  bogen 5/-1 6  
+  bogen 8/-1 6  
+  bogen 12/-1 6  
+  bogen 6/-1 11  
+ runde 1 4/0
+  bogen 7/-1 0  
+  bogen 5/-1 0  
+  bogen 8/-1 0  
+  bogen 12/-1 0  
+  bogen 6/-1 3  
+  zurück 8 4671
+== digi 16
+ runde 0 3/1
+  bogen 8/-1 0  
+  bogen 6/-1 0  
+  bogen 4/-1 1   [0 4 01>00]000
+  korrektur 8/-1 2391/0 Turnierleitung vertippt0
+  zurück 6 3410
+  zurück 4 5786
+ runde 1 0/0
+  bogen 8/-1 6  
+  bogen 6/-1 6  
+  bogen 4/-1 6  
+== digi 17
+ runde 0 4/6
+  bogen 8/-1 1   [0 3 21>20]000 [0 5 30>31]000
+  bogen 9/-1 3  
+  bogen 1/-1 1   [0 5 30>31]1490Turnierleitungvertippt01
+  bogen 3/-1 1  6 [0 4 11>10]000 [0 5 30>31]000
+  bogen 6/-1 1  6 [0 5 40>41]000
+  korrektur 1/-1 1490/0 Turnierleitung vertippt0
+  korrektur 3/-1 3189/3539 Turnierleitung vertippt0 [0 4 10>11]
+== digi 18
+ runde 0 4/5
+  bogen 7/-1 6  
+  bogen 3/-1 0  
+  bogen 8/-1 1   [2 4 51>50]000
+  bogen 1/-1 1  5 [1 2 10>30]000 [1 3 10>20]000 [1 4 00>40]000
+  bogen 6/-1 3  
+  bogen 2/-1 1   [2 3 21>20]000
+  bogen 9/-1 7  
+  zurück 7 1582
+  zurück 3 3158
+  zurück 9 6416
+== digi 19
+ runde 0 5/2
+  bogen 2/-1 3  
+  bogen 1/-1 0  
+  bogen 8/-1 3  
+  bogen 11/-1 0  
+  bogen 7/-1 4  4
+  bogen 9/-1 1   [0 4 10>20]000
+  bogen 6/-1 1   [0 4 00>20]000
+  bogen 12/-1 3  
+  bogen 4/-1 0  
+  korrektur 1/-1 2653/3240 Turnierleitung vertippt0
+  korrektur 1/-1 4033/0 Turnierleitung vertippt0
+  korrektur 4/-1 8374/8544 Turnierleitung vertippt0
+== digi 20
+ runde 0 6/2
+  bogen 7/-1 6  
+  bogen 2/-1 1   [0 1 10>30]000
+  bogen 11/-1 0  
+  bogen 9/-1 0  
+  bogen 3/-1 4 99 
+  bogen 8/-1 0  
+  bogen 1/-1 1  4 [0 1 11>10]000
+  bogen 5/-1 3  
+  bogen 12/-1 0  
+  korrektur 7/-1 1690/2485 Turnierleitung vertippt0 [0 1 10>00]
+  korrektur 2/-1 3449/4376 Turnierleitung vertippt0 [0 1 30>10]
+  korrektur 8/-1 7331/8214 Turnierleitung vertippt0
+  korrektur 1/-1 8866/9037 Turnierleitung vertippt0 [0 1 10>11]
+== digi 21
+ runde 0 3/2
+  bogen 11/-1 0  
+  bogen 6/-1 3  
+  bogen 8/-1 1   [0 2 11>10]000 [2 4 11>10]000
+  bogen 12/-1 0  
+  bogen 1/-1 6  
+  korrektur 8/-1 2703/2735 Turnierleitung vertippt0 [0 2 10>11] [2 4 10>11]
+  korrektur 12/-1 3593/0 Turnierleitung vertippt0
+== digi 22
+ runde 0 9/53
+  bogen 7/-1 1   [1 15 01>00]000
+  bogen 4/-1 1   [1 4 11>10]000 [4 1 11>10]000
+  bogen 9/-1 1   [0 2 20>10]000 [0 8 00>10]000 [0 11 20>10]000 [1 2 20>10]000 [1 3 20>10]000 [1 9 20>10]000 [1 10 11>10]000 [1 15 11>10]000 [2 1 20>10]000 [2 10 20>10]000 [2 13 20>00]000 [2 15 10>00]000 [3 9 10>00]000 [3 12 10>00]000 [3 13 20>00]000 [3 15 10>00]000 [4 8 00>10]000 [4 10 00>10]000 [4 13 20>00]000 [4 14 20>00]000
+  bogen 12/-1 0  
+  bogen 2/-1 1   [0 15 11>10]6727Turnierleitungvertippt01
+  bogen 3/-1 1   [0 7 00>10]000 [0 15 00>10]000 [1 5 20>10]000 [3 4 00>10]000 [3 9 10>00]000 [4 8 20>10]000 [4 15 10>00]000
+  bogen 1/-1 1   [1 12 01>00]7761Turnierleitungvertippt01 [2 12 01>00]7761Turnierleitungvertippt01
+  bogen 6/-1 1   [0 6 20>00]000 [0 7 20>10]000 [0 8 11>10]000 [0 11 20>10]000 [1 2 20>10]000 [2 6 00>10]000 [3 3 00>10]000 [3 9 20>00]000 [3 11 10>00]000 [4 11 20>00]000
+  bogen 10/-1 1   [0 4 20>00]000 [0 7 10>00]000 [0 14 10>00]000 [1 4 11>10]000 [1 6 00>10]000 [1 7 20>00]000 [1 10 11>10]000 [2 15 10>00]000 [3 11 20>00]000 [4 4 10>00]000
+  korrektur 2/-1 6727/0 Turnierleitung vertippt0
+  korrektur 1/-1 7761/0 Turnierleitung vertippt0
+  korrektur 10/-1 11357/11723 Turnierleitung vertippt0 [0 4 00>20] [0 7 00>10] [0 14 00>10] [0 15 01>00] [1 4 10>11] [1 6 10>00] [1 7 00>20] [1 10 10>11] [2 15 00>10] [3 11 00>20] [4 4 00>10]
+  zurück 7 2405
+  zurück 9 4439
+  zurück 12 4943
+  zurück 6 8783
+== digi 23
+ runde 0 7/3
+  bogen 10/-1 0  
+  bogen 12/-1 1   [0 1 00>30]000
+  bogen 9/-1 1   [0 3 31>30]5621Turnierleitungvertippt01
+  bogen 1/-1 0  
+  bogen 5/-1 1   [0 1 21>20]000
+  bogen 8/-1 0  
+  bogen 7/-1 0  
+  korrektur 10/-1 2936/0 Turnierleitung vertippt0
+  korrektur 9/-1 5621/0 Turnierleitung vertippt0
+  korrektur 1/-1 6101/6352 Turnierleitung vertippt0
+  zurück 10 1440
+  zurück 12 4446
+  zurück 7 7820
+== digi 24
+ runde 0 4/0
+  bogen 7/-1 0  
+  bogen 4/-1 0  
+  bogen 11/-1 4 99 
+  bogen 6/-1 0  
+  bogen 8/-1 3  
+  bogen 10/-1 0  
+  bogen 2/-1 4  5
+  korrektur 7/-1 2597/2600 Turnierleitung vertippt0
+  korrektur 2/-1 7419/0 Turnierleitung vertippt0
+  zurück 11 3643
+  zurück 10 5913
+== digi 25
+ runde 0 0/0
+  bogen 1/-1 6  
+  bogen 10/-1 6  
+  bogen 5/-1 2  
+  bogen 7/-1 6  
+  bogen 6/-1 6  
+== digi 26
+ runde 0 5/2
+  bogen 11/-1 3  
+  bogen 8/-1 0  
+  bogen 2/-1 0  
+  bogen 6/-1 1   [0 1 31>30]3829Turnierleitungvertippt01
+  bogen 1/-1 1  4 [0 3 20>40]000
+  bogen 5/-1 3  
+  bogen 3/-1 0  
+  korrektur 6/-1 3829/0 Turnierleitung vertippt0
+== digi 27
+ runde 0 5/11
+  bogen 4/-1 9  
+  bogen 9/-1 9  
+  bogen 7/-1 1   [0 4 00>01]000 [0 8 01>00]000
+  bogen 12/-1 1   [0 4 20>01]4228Turnierleitungvertippt01 [1 4 20>00]4228Turnierleitungvertippt01 [1 5 20>00]4228Turnierleitungvertippt01 [1 8 01>00]4228Turnierleitungvertippt01 [3 6 20>00]4228Turnierleitungvertippt01
+  bogen 3/-1 1 99  [0 4 00>01]000
+  bogen 6/-1 3  
+  bogen 2/-1 1   [0 4 00>01]000
+  bogen 8/-1 9  
+  bogen 5/-1 1   [0 4 00>01]000 [3 2 01>00]000
+  korrektur 12/-1 4228/0 Turnierleitung vertippt0
+  zurück 2 5316
+  zurück 8 6889
+  zurück 5 8293
+ runde 1 0/0
+  bogen 4/-1 2  
+  bogen 9/-1 6  
+  bogen 7/-1 6  
+  bogen 12/-1 6  
+  bogen 3/-1 6  
+  bogen 6/-1 6  
+  bogen 2/-1 6  
+  bogen 8/-1 6  
+  bogen 5/-1 7  
+  korrektur 12/-1 11538/0 Turnierleitung vertippt0
+  korrektur 5/-1 13703/14126 Turnierleitung vertippt0
+  zurück 7 10105
+ runde 2 7/10
+  bogen 4/-1 1   [0 3 21>20]000 [4 6 61>60]000
+  bogen 9/-1 0  
+  bogen 7/-1 3  
+  bogen 12/-1 1   [0 2 11>10]000
+  bogen 3/-1 0  
+  bogen 6/-1 1   [2 6 51>50]000
+  bogen 2/-1 4  6
+  bogen 8/-1 1   [1 2 00>20]000 [2 3 10>20]000 [3 5 10>50]000 [3 6 20>60]000 [4 1 20>10]000 [4 3 10>30]000
+  bogen 5/-1 0  
+  korrektur 3/-1 16635/0 Turnierleitung vertippt0
+== digi 28
+ runde 0 3/1
+  bogen 1/0 3  
+  bogen 7/0 0  
+  bogen 10/0 3  
+  bogen 11/0 1   [0 1 9250>9250]000
+  bogen 6/0 0  
+  bogen 1/1 7  
+  bogen 10/1 7  
+  korrektur 7/0 3181/0 Turnierleitung vertippt0
+  zurück 7 1797
+== digi 29
+ runde 0 7/34
+  bogen 4/-1 0  
+  bogen 2/-1 1   [1 14 01>00]3016Turnierleitungvertippt01
+  bogen 7/-1 1   [0 1 00>10]000 [0 16 10>00]000 [1 3 11>10]000 [1 10 00>10]000 [1 12 20>10]000 [2 5 00>10]000 [2 15 01>00]000 [2 16 20>00]000 [3 12 01>10]000 [3 13 20>00]000 [4 2 00>10]000 [4 10 20>10]000 [4 11 20>10]000
+  bogen 12/-1 0  
+  bogen 11/-1 1   [0 3 20>10]000 [0 4 20>10]000 [0 11 20>10]000 [0 12 00>10]000 [1 5 20>10]000 [1 6 00>10]000 [2 4 20>10]000 [2 7 20>10]000 [2 16 01>00]000 [3 6 20>10]000 [3 15 10>00]000 [4 5 11>10]000 [4 16 10>00]000
+  bogen 8/-1 1   [2 2 11>10]000
+  bogen 6/-1 1   [0 3 00>10]6753Turnierleitungvertippt01 [1 6 00>10]6753Turnierleitungvertippt01 [1 13 20>00]6753Turnierleitungvertippt01 [2 4 00>10]6753Turnierleitungvertippt01 [3 9 20>10]6753Turnierleitungvertippt01 [4 13 20>00]6753Turnierleitungvertippt01
+  korrektur 2/-1 3016/0 Turnierleitung vertippt0
+  korrektur 7/-1 3790/4507 Turnierleitung vertippt0 [0 1 10>00] [0 16 00>10] [1 3 10>11] [1 8 11>10] [1 10 10>00] [1 12 10>20] [2 5 10>00] [2 15 00>01] [2 16 00>20] [3 12 10>01] [3 13 00>20] [3 14 01>00] [4 2 10>00] [4 10 10>20] [4 11 10>20]
+  korrektur 8/-1 5652/6264 Turnierleitung vertippt0 [2 2 10>11] [4 14 01>00]
+  korrektur 6/-1 6753/0 Turnierleitung vertippt0
+== digi 30
+ runde 0 2/0
+  bogen 2/-1 3  
+  bogen 11/-1 3  
+  bogen 6/-1 0  
+  bogen 4/-1 0  
+  bogen 8/-1 4 99 
+  korrektur 6/-1 1550/0 Turnierleitung vertippt0
+  korrektur 4/-1 3019/0 Turnierleitung vertippt0
+== digi 31
+ runde 0 7/41
+  bogen 11/-1 1   [0 4 10>11]000 [0 22 11>10]000 [1 15 11>10]000 [4 24 01>00]000
+  bogen 5/-1 6  
+  bogen 9/-1 1   [0 15 11>10]000 [0 18 11>10]000 [0 21 10>00]000 [1 13 00>10]000 [1 18 00>10]000 [2 14 10>00]000 [2 16 20>10]000 [2 18 11>10]000 [2 19 10>00]000 [3 3 00>10]000 [3 12 00>10]000 [3 22 20>10]000 [3 24 20>10]000 [4 11 20>00]000 [4 12 00>10]000 [4 24 20>00]000
+  bogen 7/-1 1   [0 4 00>01]000 [2 15 11>10]000
+  bogen 4/-1 1   [2 20 11>10]000
+  bogen 6/-1 1   [0 4 10>11]6954Turnierleitungvertippt01 [0 18 01>00]6954Turnierleitungvertippt01 [3 7 11>10]6954Turnierleitungvertippt01
+  bogen 12/-1 1   [0 4 20>11]000 [0 11 11>10]000 [0 15 00>10]000 [1 3 10>00]000 [2 5 11>10]000 [2 8 20>10]000 [2 10 20>10]000 [2 13 11>00]000 [2 16 00>10]000 [3 1 20>10]000 [4 10 20>10]000 [4 16 00>10]000
+  bogen 8/-1 1   [0 2 11>10]000 [1 24 01>00]000 [4 21 01>00]000
+  bogen 1/-1 3  
+  korrektur 5/-1 2669/3419 Turnierleitung vertippt0 [0 22 00>01] [0 24 10>11] [1 14 10>11] [4 13 10>11]
+  korrektur 9/-1 4287/4929 Turnierleitung vertippt0 [0 4 10>11] [0 7 20>10] [0 11 20>10] [0 15 10>11] [0 18 10>11] [0 21 00>10] [0 24 10>00] [1 13 10>00] [1 18 10>00] [1 19 00>10] [1 22 01>00] [1 23 20>00] [2 1 01>10] [2 5 11>10] [2 14 00>10] [2 16 10>20] [2 18 10>11] [2 19 00>10] [3 2 20>10] [3 7 00>10] [3 8 20>00] [3 12 10>00] [3 13 00>10] [3 19 20>00] [3 21 10>00] [3 22 00>20] [3 24 10>20] [4 2 01>10] [4 4 20>10] [4 5 00>10] [4 8 10>00] [4 11 00>20] [4 12 10>00] [4 15 00>10] [4 18 00>10] [4 21 10>00] [4 24 00>20]
+  korrektur 6/-1 6954/0 Turnierleitung vertippt0
+== digi 32
+ runde 0 6/3
+  bogen 8/-1 0  
+  bogen 7/-1 0  
+  bogen 9/-1 4  9
+  bogen 3/-1 0  
+  bogen 6/-1 0  
+  bogen 1/-1 6  
+  bogen 5/-1 0  
+  bogen 11/-1 1   [0 5 20>10]8468Turnierleitungvertippt01 [0 6 10>00]8468Turnierleitungvertippt01 [0 9 10>00]8468Turnierleitungvertippt01
+  bogen 4/-1 6  
+  korrektur 8/-1 2243/0 Turnierleitung vertippt0
+  korrektur 9/-1 3463/0 Turnierleitung vertippt0
+  korrektur 5/-1 6508/7331 Turnierleitung vertippt0
+  korrektur 11/-1 8468/0 Turnierleitung vertippt0
+ runde 1 6/4
+  bogen 8/-1 1  9 [0 5 20>40]000
+  bogen 7/-1 4  9
+  bogen 9/-1 0  
+  bogen 3/-1 1 99  [0 6 31>30]000
+  bogen 6/-1 4 99 
+  bogen 1/-1 1   [0 5 01>30]000
+  bogen 5/-1 0  
+  bogen 11/-1 4  9
+  bogen 4/-1 1   [0 2 11>10]000
+  korrektur 9/-1 12209/12230 Turnierleitung vertippt0
+  korrektur 5/-1 15191/15634 Turnierleitung vertippt0 [0 4 10>20] [0 9 10>40]
+  korrektur 5/-1 16008/0 Turnierleitung vertippt0
+  korrektur 11/-1 17547/0 Turnierleitung vertippt0
+  zurück 8 9899
+  zurück 4 18562
+== digi 33
+ runde 0 5/3
+  bogen 6/-1 0  
+  bogen 1/-1 1   [0 1 10>00]000 [0 2 10>00]000
+  bogen 2/-1 0  
+  bogen 3/-1 1   [0 9 11>10]000
+  bogen 8/-1 3  
+  bogen 7/-1 0  
+  korrektur 6/-1 1989/2445 Turnierleitung vertippt0
+  zurück 1 3345
+  zurück 7 6528
+== digi 34
+ runde 0 7/27
+  bogen 6/-1 1   [0 5 31>30]2190Turnierleitungvertippt01 [1 2 00>20]2190Turnierleitungvertippt01 [1 7 10>50]2190Turnierleitungvertippt01 [2 2 10>20]2190Turnierleitungvertippt01 [3 1 20>10]2190Turnierleitungvertippt01 [3 2 10>20]2190Turnierleitungvertippt01 [3 3 10>30]2190Turnierleitungvertippt01 [3 4 41>40]2190Turnierleitungvertippt01 [3 5 20>60]2190Turnierleitungvertippt01 [4 3 31>30]2190Turnierleitungvertippt01 [4 5 00>60]2190Turnierleitungvertippt01 [4 7 20>50]2190Turnierleitungvertippt01
+  bogen 2/-1 0  
+  bogen 5/-1 1  7 [0 1 00>20]000 [0 2 20>10]000 [2 2 10>20]000 [2 3 10>30]000 [2 5 00>60]000 [3 2 20>40]000 [3 4 21>20]000
+  bogen 8/-1 1   [4 2 21>20]000
+  bogen 1/-1 3  
+  bogen 9/-1 4  7
+  bogen 7/-1 1   [1 4 20>50]000 [2 2 10>40]000 [3 3 20>40]000
+  bogen 11/-1 1   [0 2 10>20]000 [2 3 00>20]000 [3 3 20>30]000 [3 5 20>60]000
+  bogen 10/-1 0  
+  korrektur 6/-1 2190/0 Turnierleitung vertippt0
+  korrektur 2/-1 3187/4050 Turnierleitung vertippt0
+  korrektur 10/-1 7306/0 Turnierleitung vertippt0
+== digi 35
+ runde 0 4/6
+  bogen 11/-1 0  
+  bogen 1/-1 1   [1 2 11>10]000
+  bogen 7/-1 1   [0 2 10>30]000 [0 3 21>20]000 [2 3 10>20]000 [4 2 00>30]000
+  bogen 4/-1 1   [0 3 20>21]000
+  bogen 8/-1 3  
+  bogen 12/-1 10  
+  korrektur 12/-1 4172/0 Turnierleitung vertippt0
+== digi 36
+ runde 0 7/6
+  bogen 4/-1 0  
+  bogen 10/-1 1   [0 4 10>40]2585Turnierleitungvertippt01
+  bogen 2/-1 3  
+  bogen 12/-1 0  
+  bogen 5/-1 1  6 [0 4 10>40]000
+  bogen 7/-1 0  
+  bogen 11/-1 1   [0 5 31>30]000
+  bogen 6/-1 4 99 
+  bogen 9/-1 1   [0 2 10>20]8230Turnierleitungvertippt01 [0 3 20>30]8230Turnierleitungvertippt01 [0 6 20>60]8230Turnierleitungvertippt01
+  korrektur 10/-1 2585/0 Turnierleitung vertippt0
+  korrektur 7/-1 5201/0 Turnierleitung vertippt0
+  korrektur 11/-1 6334/7236 Turnierleitung vertippt0 [0 5 00>31]
+  korrektur 9/-1 8230/0 Turnierleitung vertippt0
+== digi 37
+ runde 0 2/2
+  bogen 10/-1 1   [0 8 20>00]000
+  bogen 6/-1 1  9 [0 4 10>11]000
+  korrektur 6/-1 3548/3823 Turnierleitung vertippt0
+  zurück 10 2098
+ runde 1 1/0
+  bogen 10/-1 0  
+  bogen 6/-1 3  
+== digi 38
+ runde 0 0/0
+  bogen 8/-1 8  
+  bogen 3/-1 9  
+  bogen 11/-1 9  
+  bogen 12/-1 8  
+  bogen 9/-1 9  
+  korrektur 8/-1 1566/0 Turnierleitung vertippt0
+  korrektur 11/-1 2730/3234 Turnierleitung vertippt0 [0 7 20>00] [0 8 20>00] [1 3 20>00] [2 7 20>01] [3 1 00>01] [4 1 10>00]
+  korrektur 12/-1 4114/0 Turnierleitung vertippt0
+ runde 1 2/1
+  bogen 8/-1 0  
+  bogen 3/-1 6  
+  bogen 11/-1 6  
+  bogen 12/-1 3  
+  bogen 9/-1 1  8 [0 7 01>00]000
+  korrektur 8/-1 5323/5998 Turnierleitung vertippt0
+  korrektur 3/-1 6413/7317 Turnierleitung vertippt0 [0 4 00>10] [3 1 00>10] [3 7 01>00]
+ runde 2 4/6
+  bogen 8/-1 3  
+  bogen 3/-1 1   [0 3 00>40]000 [0 4 10>60]000 [2 5 00>40]000 [2 6 20>60]000 [3 2 00>30]000 [3 3 10>60]000
+  bogen 11/-1 0  
+  bogen 12/-1 0  
+  bogen 9/-1 0  
+  korrektur 3/-1 9065/9676 Turnierleitung vertippt0 [0 3 40>00] [0 4 60>10] [2 5 40>00] [2 6 61>20] [3 2 30>00] [3 3 60>10]
+  zurück 12 10520
+== digi 39
+ runde 0 4/8
+  bogen 6/-1 0  
+  bogen 10/-1 0  
+  bogen 4/-1 1   [4 1 01>00]000
+  bogen 2/-1 1   [1 1 00>10]000 [1 4 20>10]000 [2 3 00>10]000 [2 5 00>10]000 [3 1 01>00]000 [3 6 20>10]000 [4 1 20>10]000
+  bogen 8/-1 3  
+  bogen 12/-1 10  
+  korrektur 6/-1 2417/0 Turnierleitung vertippt0
+ runde 1 4/5
+  bogen 6/-1 1  6 [0 2 10>30]000 [0 5 20>50]000 [1 4 20>50]000
+  bogen 10/-1 1   [4 2 21>20]5737Turnierleitungvertippt01
+  bogen 4/-1 1   [1 1 11>10]000
+  bogen 2/-1 3  
+  bogen 8/-1 0  
+  korrektur 10/-1 5737/0 Turnierleitung vertippt0
+  korrektur 4/-1 6682/7594 Turnierleitung vertippt0 [1 1 10>11] [3 5 61>60]
+  korrektur 8/-1 9052/0 Turnierleitung vertippt0

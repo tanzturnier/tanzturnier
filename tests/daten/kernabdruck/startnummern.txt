@@ -1,0 +1,1816 @@
+== startnummern 0
+  T1 6:1 10:2 9:3 27:4 38:5 24:6 32:7 34:8 31:9 29:10 30:11 37:12 22:13 25:14 39:15 21:16 36:17 16:18 3:19 17:20 33:21 1:22 13:23 28:24 35:25 18:26 40:27 15:28 konflikt  wdsf 
+  nächste 42 100 100
+  gemeldet 100
+  setze 15 auf 22: 0
+  tausch 
+  T1 6:1 10:2 9:3 27:4 38:5 24:6 32:7 34:8 31:9 29:10 30:11 37:12 22:13 25:14 39:15 21:16 36:17 16:18 3:19 17:20 33:21 1:22 13:23 28:24 35:25 18:26 40:27 15:28 42:100 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 0/0-0 29/0-0 29
+  T1 6:1 10:2 9:3 27:4 38:5 24:6 32:7 34:8 31:9 29:10 30:11 37:12 22:13 25:14 39:15 21:16 36:17 16:18 3:19 17:20 33:21 1:22 13:23 28:24 35:25 18:26 40:27 15:28 42:100 konflikt  wdsf 
+  abdruck b66a28db5b7a
+== startnummern 1
+  T1 8:1 10:2 6:3 24:4 konflikt  wdsf 
+  nächste 53 5 10
+  gemeldet 5
+  setze 8 auf 34: 1
+  tausch 
+  T1 8:34 10:2 6:3 24:4 53:5 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 0/0-0 5/1-5 0
+  T1 8:2 10:3 6:1 24:4 53:5 konflikt  wdsf 
+  abdruck e9945854ab1d
+== startnummern 2
+  T1 9:1 24:2 33:3 16:4 5:5 39:6 15:7 23:8 6:9 10:10 25:11 konflikt  wdsf 
+  nächste 56 12 12
+  gemeldet 12
+  setze 15 auf 55: 1
+  tausch 
+  T1 9:1 24:2 33:3 16:4 5:5 39:6 15:55 23:8 6:9 10:10 25:11 56:12 konflikt  wdsf 
+  vergabe 
+   kreis  -1 0 0/0-0 10/0-0 10
+   kreis  -1 1 0/0-0 2/0-0 2
+  T1 9:1 24:2 33:3 16:4 5:5 39:6 15:55 23:8 6:9 10:10 25:11 56:12 konflikt  wdsf 
+  abdruck fa467f162469
+== startnummern 3
+  T1 7:1 12:2 11:3 konflikt Startnummern passen am Turniertag nicht zusammen: Paul11 / Paula11 hat die Nummern 3, 17 · Paul12 / Paula12 hat die Nummern 2, 5 · Nr. 1 tragen Paul1 / Paula1; Paul7 / Paula7; Paul20 / Paula20; Paul39 / Paula39 · Nr. 3 tragen Paul2 / Paula2; Paul8 / Paula8; Paul11 / Paula11. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 20:1 19:2 8:3 10:4 konflikt Startnummern passen am Turniertag nicht zusammen: Paul10 / Paula10 hat die Nummern 4, 8 · Paul19 / Paula19 hat die Nummern 2, 14 · Paul20 / Paula20 hat die Nummern 1, 12 · Nr. 1 tragen Paul1 / Paula1; Paul7 / Paula7; Paul20 / Paula20; Paul39 / Paula39 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 1:1 35:2 5:3 14:4 12:5 4:6 27:7 10:8 36:9 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 6, 7 · Paul5 / Paula5 hat die Nummern 3, 13 · Paul10 / Paula10 hat die Nummern 4, 8 · Paul12 / Paula12 hat die Nummern 2, 5 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 39:1 6:2 2:3 29:4 26:5 14:6 4:7 10:8 21:9 9:10 25:11 20:12 5:13 19:14 28:15 23:16 11:17 13:18 17:19 35:20 40:21 32:22 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 6, 7 · Paul5 / Paula5 hat die Nummern 3, 13 · Paul10 / Paula10 hat die Nummern 4, 8 · Paul11 / Paula11 hat die Nummern 3, 17 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 43 23 23
+  gemeldet 23
+  setze 43 auf 18: 0
+  tausch 
+  nächste 57 24 24
+  gemeldet 24
+  setze 20 auf 44: 1
+  tausch 
+  nächste 27 7 45
+  gemeldet 7
+  setze 27 auf 12: 1
+  tausch 
+  nächste 94 45 45
+  gemeldet 45
+  setze 17 auf 60: 1
+  tausch 
+  T1 7:1 12:2 11:3 43:23 konflikt Startnummern passen am Turniertag nicht zusammen: Paul11 / Paula11 hat die Nummern 3, 17 · Paul12 / Paula12 hat die Nummern 2, 5 · Nr. 1 tragen Paul1 / Paula1; Paul7 / Paula7; Paul39 / Paula39 · Nr. 3 tragen Paul2 / Paula2; Paul8 / Paula8; Paul11 / Paula11. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 20:44 19:2 8:3 10:4 57:24 konflikt Startnummern passen am Turniertag nicht zusammen: Paul10 / Paula10 hat die Nummern 4, 8 · Paul19 / Paula19 hat die Nummern 2, 14 · Nr. 2 tragen Paul6 / Paula6; Paul19 / Paula19; Paul35 / Paula35 · Nr. 3 tragen Paul2 / Paula2; Paul8 / Paula8; Paul11 / Paula11 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 1:1 35:2 5:3 14:4 12:5 4:6 27:12 10:8 36:9 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 6, 7 · Paul5 / Paula5 hat die Nummern 3, 13 · Paul10 / Paula10 hat die Nummern 4, 8 · Paul12 / Paula12 hat die Nummern 2, 5 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 39:1 6:2 2:3 29:4 26:5 14:6 4:7 10:8 21:9 9:10 25:11 20:44 5:13 19:14 28:15 23:16 11:17 13:18 17:60 35:20 40:21 32:22 94:45 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 6, 7 · Paul5 / Paula5 hat die Nummern 3, 13 · Paul10 / Paula10 hat die Nummern 4, 8 · Paul11 / Paula11 hat die Nummern 3, 17 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Nr. 1 tragen Paul1 / Paula1 und Paul7 / Paula7. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 7:1 12:2 11:3 43:23 konflikt Startnummern passen am Turniertag nicht zusammen: Paul11 / Paula11 hat die Nummern 3, 17 · Paul12 / Paula12 hat die Nummern 2, 5 · Nr. 1 tragen Paul1 / Paula1; Paul7 / Paula7; Paul39 / Paula39 · Nr. 3 tragen Paul2 / Paula2; Paul8 / Paula8; Paul11 / Paula11. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 20:44 19:2 8:3 10:4 57:24 konflikt Startnummern passen am Turniertag nicht zusammen: Paul10 / Paula10 hat die Nummern 4, 8 · Paul19 / Paula19 hat die Nummern 2, 14 · Nr. 2 tragen Paul6 / Paula6; Paul19 / Paula19; Paul35 / Paula35 · Nr. 3 tragen Paul2 / Paula2; Paul8 / Paula8; Paul11 / Paula11 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 1:1 35:2 5:3 14:4 12:5 4:6 27:12 10:8 36:9 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 6, 7 · Paul5 / Paula5 hat die Nummern 3, 13 · Paul10 / Paula10 hat die Nummern 4, 8 · Paul12 / Paula12 hat die Nummern 2, 5 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 39:1 6:2 2:3 29:4 26:5 14:6 4:7 10:8 21:9 9:10 25:11 20:44 5:13 19:14 28:15 23:16 11:17 13:18 17:60 35:20 40:21 32:22 94:45 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 6, 7 · Paul5 / Paula5 hat die Nummern 3, 13 · Paul10 / Paula10 hat die Nummern 4, 8 · Paul11 / Paula11 hat die Nummern 3, 17 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  abdruck 8cff338ebc58
+== startnummern 4
+  T1 10:1 3:2 31:3 1:4 38:5 16:6 34:7 15:8 12:9 7:10 28:11 26:12 4:13 29:14 14:15 2:16 20:17 13:18 24:19 konflikt  wdsf 
+  T2 9:1 31:2 6:3 20:4 konflikt  wdsf 
+  T3 25:1 14:2 konflikt  wdsf 
+  T4 12:1 38:2 16:3 33:4 32:5 konflikt  wdsf 
+  nächste 4 13 20
+  gemeldet 13
+  setze 1 auf 57: 1
+  tausch 
+  nächste 71 5 10
+  gemeldet 5
+  setze 31 auf 30: 1
+  tausch 
+  nächste 61 3 10
+  gemeldet 3
+  setze 25 auf 34: 1
+  tausch 
+  nächste 84 6 10
+  gemeldet 6
+  setze 38 auf 36: 1
+  tausch 
+  T1 10:1 3:2 31:3 1:57 38:5 16:6 34:7 15:8 12:9 7:10 28:11 26:12 4:13 29:14 14:15 2:16 20:17 13:18 24:19 konflikt  wdsf 
+  T2 9:1 31:30 6:3 20:4 71:5 konflikt  wdsf 
+  T3 25:34 14:2 61:3 konflikt  wdsf 
+  T4 12:1 38:36 16:3 33:4 32:5 84:6 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 0/0-0 19/1-19 3
+   kreis  1 0 0/0-0 5/1-5 0
+   kreis  2 0 0/0-0 3/1-3 0
+   kreis  3 0 0/0-0 6/1-6 0
+  T1 10:8 3:3 31:18 1:1 38:19 16:6 34:7 15:12 12:9 7:5 28:17 26:16 4:4 29:14 14:11 2:2 20:13 13:10 24:15 konflikt  wdsf 
+  T2 9:2 31:4 6:1 20:3 71:5 konflikt  wdsf 
+  T3 25:2 14:1 61:3 konflikt  wdsf 
+  T4 12:1 38:5 16:2 33:4 32:3 84:6 konflikt  wdsf 
+  abdruck 6c3b5e25bf5e
+== startnummern 5
+  T1 30:1 14:2 31:3 23:4 15:5 40:6 26:7 3:8 27:9 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul23 / Paula23 hat die Nummern 4, 8 · Paul26 / Paula26 hat die Nummern 2, 7 · Nr. 1 tragen Paul13 / Paula13; Paul30 / Paula30 · Nr. 4 tragen Paul6 / Paula6; Paul19 / Paula19; Paul23 / Paula23 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 13:1 39:2 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul39 / Paula39 hat die Nummern 2, 12 · Nr. 1 tragen Paul13 / Paula13; Paul30 / Paula30 · Nr. 2 tragen Paul12 / Paula12; Paul26 / Paula26; Paul39 / Paula39. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 38:1 12:2 28:3 6:4 34:5 11:6 26:7 23:8 32:9 25:10 20:11 39:12 10:13 18:14 19:15 2:16 24:17 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul19 / Paula19 hat die Nummern 4, 15 · Paul23 / Paula23 hat die Nummern 4, 8 · Paul26 / Paula26 hat die Nummern 2, 7 · Paul39 / Paula39 hat die Nummern 2, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 18.
+  T4 38:1 26:2 4:3 19:4 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul19 / Paula19 hat die Nummern 4, 15 · Paul26 / Paula26 hat die Nummern 2, 7 · Nr. 2 tragen Paul12 / Paula12; Paul26 / Paula26; Paul39 / Paula39 · Nr. 3 tragen Paul4 / Paula4; Paul28 / Paula28 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4. Nächste freie Nummer: 18.
+  nächste 74 18 18
+  gemeldet 18
+  setze 14 auf 5: 0
+  tausch 
+  nächste 116 19 19
+  gemeldet 19
+  setze 13 auf 47: 1
+  tausch 
+  nächste 101 48 48
+  gemeldet 48
+  setze 34 auf 30: 1
+  tausch 
+  nächste 9 49 49
+  gemeldet 49
+  setze 9 auf 16: 0
+  tausch 
+  T1 30:1 14:2 31:3 23:4 15:5 40:6 26:7 3:8 27:9 74:18 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul23 / Paula23 hat die Nummern 4, 8 · Paul26 / Paula26 hat die Nummern 2, 7 · Nr. 4 tragen Paul6 / Paula6; Paul19 / Paula19; Paul23 / Paula23 · Nr. 6 tragen Paul11 / Paula11; Paul40 / Paula40 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 13:47 39:2 116:19 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul39 / Paula39 hat die Nummern 2, 12 · Nr. 2 tragen Paul12 / Paula12; Paul26 / Paula26; Paul39 / Paula39. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 38:1 12:2 28:3 6:4 34:30 11:6 26:7 23:8 32:9 25:10 20:11 39:12 10:13 18:14 19:15 2:16 24:17 101:48 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul19 / Paula19 hat die Nummern 4, 15 · Paul23 / Paula23 hat die Nummern 4, 8 · Paul26 / Paula26 hat die Nummern 2, 7 · Paul39 / Paula39 hat die Nummern 2, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 6, 7, 8, 9. Nächste freie Nummer: 50.
+  T4 38:1 26:2 4:3 19:4 9:49 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul19 / Paula19 hat die Nummern 4, 15 · Paul26 / Paula26 hat die Nummern 2, 7 · Nr. 2 tragen Paul12 / Paula12; Paul26 / Paula26; Paul39 / Paula39 · Nr. 3 tragen Paul4 / Paula4; Paul28 / Paula28 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4. Nächste freie Nummer: 50.
+  vergabe 
+   kreis  -1 0 18/11-34 8/19-35 2
+   kreis  -1 1 1/19-19 3/10-12 0
+  T1 30:28 14:11 31:12 23:23 15:20 40:32 26:25 3:10 27:26 74:33 konflikt  wdsf 
+  T2 13:19 39:31 116:35 konflikt  wdsf 
+  T3 38:19 12:18 28:27 6:13 34:30 11:17 26:25 23:23 32:29 25:10 20:22 39:31 10:16 18:14 19:21 2:11 24:24 101:34 konflikt  wdsf 
+  T4 38:19 26:25 4:12 19:21 9:15 konflikt  wdsf 
+  abdruck 8123032e81d3
+== startnummern 6
+  T1 16:1 33:2 13:3 18:4 36:5 17:6 konflikt  wdsf 
+  T2 2:1 38:2 konflikt  wdsf 
+  nächste 47 100 100
+  gemeldet 100
+  setze 36 auf 47: 1
+  tausch 
+  nächste 78 100 100
+  gemeldet 100
+  setze 78 auf 59: 1
+  tausch 
+  T1 16:1 33:2 13:3 18:4 36:47 17:6 47:100 konflikt  wdsf 
+  T2 2:1 38:2 78:59 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 0/0-0 7/100-103 3
+   kreis  1 0 0/0-0 3/100-102 0
+  T1 16:100 33:2 13:3 18:102 36:47 17:101 47:103 konflikt  wdsf 
+  T2 2:100 38:101 78:102 konflikt  wdsf 
+  abdruck 9d500920f6df
+== startnummern 7
+  T1 28:1 5:2 12:3 7:4 18:5 36:6 20:7 konflikt  wdsf 
+  T2 36:1 20:2 31:3 19:4 2:5 11:6 18:7 12:8 38:9 34:10 1:11 3:12 konflikt  wdsf 
+  nächste 36 6 10
+  gemeldet 6
+  setze 20 auf 34: 1
+  tausch 
+  nächste 11 6 13
+  gemeldet 6
+  setze 36 auf 30: 1
+  tausch 
+  T1 28:1 5:2 12:3 7:4 18:5 36:6 20:34 konflikt  wdsf 
+  T2 36:30 20:2 31:3 19:4 2:5 11:6 18:7 12:8 38:9 34:10 1:11 3:12 konflikt  wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 7/1-7 0
+   kreis 2027-03-07 -1 0 0/0-0 10/1-9 1
+   kreis 2027-03-07 -1 1 0/0-0 2/10-11 0
+  T1 28:6 5:1 12:3 7:2 18:4 36:7 20:5 konflikt  wdsf 
+  T2 36:30 20:7 31:11 19:6 2:2 11:10 18:5 12:4 38:9 34:8 1:1 3:3 konflikt  wdsf 
+  abdruck 470e465a3c7a
+== startnummern 8
+  T1 26:1 12:2 3:3 29:4 28:5 33:6 24:7 5:8 25:9 39:10 7:11 konflikt  wdsf 
+  T2 7:1 12:2 konflikt Startnummern passen am Turniertag nicht zusammen: Paul7 / Paula7 hat die Nummern 1, 7 · Nr. 1 tragen Paul7 / Paula7; Paul8 / Paula8; Paul27 / Paula27 · Nr. 2 tragen Paul12 / Paula12; Paul27 / Paula27; Paul28 / Paula28. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 27:1 28:2 29:3 5:4 37:5 10:6 7:7 23:8 2:9 25:10 36:11 19:12 24:13 6:14 3:15 17:16 22:17 40:18 26:19 14:20 35:21 11:22 21:23 39:24 konflikt Startnummern passen am Turniertag nicht zusammen: Paul7 / Paula7 hat die Nummern 1, 7 · Paul14 / Paula14 hat die Nummern 4, 20 · Paul25 / Paula25 hat die Nummern 3, 10 · Paul27 / Paula27 hat die Nummern 1, 2 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 8:1 27:2 25:3 14:4 konflikt Startnummern passen am Turniertag nicht zusammen: Paul14 / Paula14 hat die Nummern 4, 20 · Paul25 / Paula25 hat die Nummern 3, 10 · Paul27 / Paula27 hat die Nummern 1, 2 · Nr. 1 tragen Paul7 / Paula7; Paul8 / Paula8; Paul27 / Paula27 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 84 12 12
+  gemeldet 12
+  setze 7 auf 53: 1
+  tausch 
+  nächste 66 25 25
+  gemeldet 25
+  setze 12 auf 51: 1
+  tausch 
+  nächste 75 52 52
+  gemeldet 52
+  setze 10 auf 7: 0
+  tausch 
+  nächste 9 53 53
+  gemeldet 53
+  setze 25 auf 37: 1
+  tausch 
+  T1 26:1 12:2 3:3 29:4 28:5 33:6 24:7 5:8 25:9 39:10 7:53 84:12 konflikt  wdsf 
+  T2 7:1 12:51 66:25 konflikt Startnummern passen am Turniertag nicht zusammen: Paul7 / Paula7 hat die Nummern 1, 7 · Nr. 1 tragen Paul7 / Paula7; Paul8 / Paula8; Paul27 / Paula27. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 27:1 28:2 29:3 5:4 37:5 10:6 7:7 23:8 2:9 25:37 36:11 19:12 24:13 6:14 3:15 17:16 22:17 40:18 26:19 14:20 35:21 11:22 21:23 39:24 75:52 konflikt Startnummern passen am Turniertag nicht zusammen: Paul7 / Paula7 hat die Nummern 1, 7 · Paul14 / Paula14 hat die Nummern 4, 20 · Paul27 / Paula27 hat die Nummern 1, 2 · Nr. 1 tragen Paul7 / Paula7; Paul8 / Paula8; Paul27 / Paula27 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 8:1 27:2 25:37 14:4 9:53 konflikt Startnummern passen am Turniertag nicht zusammen: Paul14 / Paula14 hat die Nummern 4, 20 · Paul27 / Paula27 hat die Nummern 1, 2 · Nr. 1 tragen Paul7 / Paula7; Paul8 / Paula8; Paul27 / Paula27 · Nr. 2 tragen Paul27 / Paula27; Paul28 / Paula28 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Paul27 / Paula27 hat die Nummern 1, 2. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 26:1 12:2 3:3 29:4 28:5 33:6 24:7 5:8 25:9 39:10 7:53 84:12 konflikt  wdsf 
+  T2 7:1 12:51 66:25 konflikt Startnummern passen am Turniertag nicht zusammen: Paul7 / Paula7 hat die Nummern 1, 7 · Nr. 1 tragen Paul7 / Paula7; Paul8 / Paula8; Paul27 / Paula27. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 27:1 28:2 29:3 5:4 37:5 10:6 7:7 23:8 2:9 25:37 36:11 19:12 24:13 6:14 3:15 17:16 22:17 40:18 26:19 14:20 35:21 11:22 21:23 39:24 75:52 konflikt Startnummern passen am Turniertag nicht zusammen: Paul7 / Paula7 hat die Nummern 1, 7 · Paul14 / Paula14 hat die Nummern 4, 20 · Paul27 / Paula27 hat die Nummern 1, 2 · Nr. 1 tragen Paul7 / Paula7; Paul8 / Paula8; Paul27 / Paula27 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 8:1 27:2 25:37 14:4 9:53 konflikt Startnummern passen am Turniertag nicht zusammen: Paul14 / Paula14 hat die Nummern 4, 20 · Paul27 / Paula27 hat die Nummern 1, 2 · Nr. 1 tragen Paul7 / Paula7; Paul8 / Paula8; Paul27 / Paula27 · Nr. 2 tragen Paul27 / Paula27; Paul28 / Paula28 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  abdruck b7bcf5a51d44
+== startnummern 9
+  T1 1:1 25:2 2:3 39:4 14:5 33:6 8:7 40:8 22:9 11:10 35:11 19:12 konflikt  wdsf 
+  T2 26:1 17:2 38:3 18:4 24:5 25:6 7:7 6:8 19:9 29:10 9:11 13:12 23:13 konflikt  wdsf 
+  T3 19:1 15:2 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2. Nächste freie Nummer: 10.
+  nächste 108 13 13
+  gemeldet 13
+  setze 39 auf 1: 0
+  tausch 
+  nächste 49 14 14
+  gemeldet 14
+  setze 9 auf 7: 0
+  tausch 
+  nächste 72 10 10
+  gemeldet 10
+  setze 15 auf 50: 1
+  tausch 
+  T1 1:1 25:2 2:3 39:4 14:5 33:6 8:7 40:8 22:9 11:10 35:11 19:12 108:13 konflikt  wdsf 
+  T2 26:1 17:2 38:3 18:4 24:5 25:6 7:7 6:8 19:9 29:10 9:11 13:12 23:13 49:14 konflikt  wdsf 
+  T3 19:1 15:50 72:10 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1. Nächste freie Nummer: 51.
+  vergabe 
+   kreis  0 0 0/0-0 13/0-0 13
+   kreis  1 0 0/0-0 14/1-14 0
+   kreis  2 0 3/10-12 0/0-0 0
+  T1 1:1 25:2 2:3 39:4 14:5 33:6 8:7 40:8 22:9 11:10 35:11 19:12 108:13 konflikt  wdsf 
+  T2 26:11 17:5 38:13 18:6 24:9 25:10 7:2 6:1 19:7 29:12 9:3 13:4 23:8 49:14 konflikt  wdsf 
+  T3 19:11 15:10 72:12 konflikt  wdsf 
+  abdruck 3741e2d225d7
+== startnummern 10
+  T1 16:1 26:2 17:3 1:4 30:5 7:6 21:7 27:8 5:9 8:10 35:11 10:12 konflikt  wdsf 
+  T2 40:1 28:2 18:3 konflikt  wdsf 
+  T3 27:1 29:2 4:3 26:4 37:5 2:6 28:7 31:8 12:9 23:10 16:11 9:12 35:13 24:14 34:15 40:16 5:17 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8. Nächste freie Nummer: 18.
+  nächste 109 13 13
+  gemeldet 13
+  setze 5 auf 39: 1
+  tausch 
+  nächste 17 4 10
+  gemeldet 4
+  setze 18 auf 60: 1
+  tausch 17,18
+  nächste 1 18 18
+  gemeldet 18
+  setze 27 auf 55: 1
+  tausch 
+  T1 16:1 26:2 17:3 1:4 30:5 7:6 21:7 27:8 5:39 8:10 35:11 10:12 109:13 konflikt  wdsf 
+  T2 40:1 28:2 18:4 17:60 konflikt  wdsf 
+  T3 27:55 29:2 4:3 26:4 37:5 2:6 28:7 31:8 12:9 23:10 16:11 9:12 35:13 24:14 34:15 40:16 5:17 1:18 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 2, 3, 4, 5, 6, 7, 8. Nächste freie Nummer: 56.
+  vergabe 
+   kreis  0 0 0/0-0 13/1-13 0
+   kreis  1 0 0/0-0 4/1-3 1
+   kreis  2 0 17/12-25 1/15-15 6
+  T1 16:6 26:9 17:7 1:1 30:11 7:3 21:8 27:10 5:2 8:4 35:12 10:5 109:13 konflikt  wdsf 
+  T2 40:3 28:2 18:4 17:1 konflikt  wdsf 
+  T3 27:20 29:21 4:13 26:19 37:25 2:6 28:7 31:22 12:15 23:10 16:11 9:14 35:24 24:18 34:23 40:16 5:17 1:12 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 6, 7. Nächste freie Nummer: 26.
+  abdruck bd07923c8949
+== startnummern 11
+  T1 38:1 10:2 9:3 13:4 3:5 11:6 14:7 39:8 8:9 30:10 19:11 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul9 / Paula9 hat die Nummern 3, 6 · Paul10 / Paula10 hat die Nummern 1, 2 · Paul14 / Paula14 hat die Nummern 7, 17 · Paul19 / Paula19 hat die Nummern 11, 19 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 26.
+  T2 32:1 1:2 15:3 25:4 17:5 9:6 28:7 18:8 23:9 21:10 27:11 34:12 36:13 37:14 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 2, 7 · Paul9 / Paula9 hat die Nummern 3, 6 · Paul17 / Paula17 hat die Nummern 5, 20 · Paul18 / Paula18 hat die Nummern 5, 8 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 31:1 20:2 39:3 4:4 18:5 6:6 1:7 21:8 24:9 27:10 34:11 38:12 22:13 12:14 23:15 28:16 14:17 2:18 19:19 17:20 7:21 5:22 26:23 29:24 37:25 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 2, 7 · Paul2 / Paula2 hat die Nummern 4, 18 · Paul7 / Paula7 hat die Nummern 2, 21 · Paul14 / Paula14 hat die Nummern 7, 17 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 10:1 7:2 34:3 2:4 39:5 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul2 / Paula2 hat die Nummern 4, 18 · Paul7 / Paula7 hat die Nummern 2, 21 · Paul10 / Paula10 hat die Nummern 1, 2 · Paul34 / Paula34 hat die Nummern 3, 11, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5. Nächste freie Nummer: 25.
+  nächste 113 25 25
+  gemeldet 25
+  setze 39 auf 53: 1
+  tausch 
+  nächste 87 15 15
+  gemeldet 15
+  setze 27 auf 47: 1
+  tausch 
+  nächste 66 54 54
+  gemeldet 54
+  setze 5 auf 19: 0
+  tausch 
+  nächste 116 54 54
+  gemeldet 54
+  setze 34 auf 19: 0
+  tausch 
+  T1 38:1 10:2 9:3 13:4 3:5 11:6 14:7 39:53 8:9 30:10 19:11 113:25 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul9 / Paula9 hat die Nummern 3, 6 · Paul10 / Paula10 hat die Nummern 1, 2 · Paul14 / Paula14 hat die Nummern 7, 17 · Paul19 / Paula19 hat die Nummern 11, 19 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 9. Nächste freie Nummer: 55.
+  T2 32:1 1:2 15:3 25:4 17:5 9:6 28:7 18:8 23:9 21:10 27:47 34:12 36:13 37:14 87:15 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 2, 7 · Paul9 / Paula9 hat die Nummern 3, 6 · Paul17 / Paula17 hat die Nummern 5, 20 · Paul18 / Paula18 hat die Nummern 5, 8 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 31:1 20:2 39:53 4:4 18:5 6:6 1:7 21:8 24:9 27:47 34:11 38:12 22:13 12:14 23:15 28:16 14:17 2:18 19:19 17:20 7:21 5:22 26:23 29:24 37:25 66:54 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 2, 7 · Paul2 / Paula2 hat die Nummern 4, 18 · Paul7 / Paula7 hat die Nummern 2, 21 · Paul14 / Paula14 hat die Nummern 7, 17 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 10:1 7:2 34:3 2:4 39:53 116:54 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul2 / Paula2 hat die Nummern 4, 18 · Paul7 / Paula7 hat die Nummern 2, 21 · Paul10 / Paula10 hat die Nummern 1, 2 · Paul34 / Paula34 hat die Nummern 3, 11, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4. Nächste freie Nummer: 55.
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Paul34 / Paula34 hat die Nummern 3, 12. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 38:1 10:2 9:3 13:4 3:5 11:6 14:7 39:53 8:9 30:10 19:11 113:25 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul9 / Paula9 hat die Nummern 3, 6 · Paul10 / Paula10 hat die Nummern 1, 2 · Paul14 / Paula14 hat die Nummern 7, 17 · Paul19 / Paula19 hat die Nummern 11, 19 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 9. Nächste freie Nummer: 55.
+  T2 32:1 1:2 15:3 25:4 17:5 9:6 28:7 18:8 23:9 21:10 27:47 34:12 36:13 37:14 87:15 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 2, 7 · Paul9 / Paula9 hat die Nummern 3, 6 · Paul17 / Paula17 hat die Nummern 5, 20 · Paul18 / Paula18 hat die Nummern 5, 8 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 31:1 20:2 39:53 4:4 18:5 6:6 1:7 21:8 24:9 27:47 34:11 38:12 22:13 12:14 23:15 28:16 14:17 2:18 19:19 17:20 7:21 5:22 26:23 29:24 37:25 66:54 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 2, 7 · Paul2 / Paula2 hat die Nummern 4, 18 · Paul7 / Paula7 hat die Nummern 2, 21 · Paul14 / Paula14 hat die Nummern 7, 17 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 10:1 7:2 34:3 2:4 39:53 116:54 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul2 / Paula2 hat die Nummern 4, 18 · Paul7 / Paula7 hat die Nummern 2, 21 · Paul10 / Paula10 hat die Nummern 1, 2 · Paul34 / Paula34 hat die Nummern 3, 11, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4. Nächste freie Nummer: 55.
+  abdruck d819e5205cd5
+== startnummern 12
+  T1 25:1 22:2 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Nr. 1 tragen Paul1 / Paula1; Paul18 / Paula18; Paul25 / Paula25; Paul31 / Paula31 · Nr. 2 tragen Paul12 / Paula12; Paul15 / Paula15; Paul22 / Paula22; Paul31 / Paula31. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 31:1 12:2 3:3 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul31 / Paula31 hat die Nummern 1, 2 · Nr. 1 tragen Paul1 / Paula1; Paul18 / Paula18; Paul25 / Paula25; Paul31 / Paula31 · Nr. 2 tragen Paul12 / Paula12; Paul15 / Paula15; Paul22 / Paula22; Paul31 / Paula31 · Nr. 3 tragen Paul2 / Paula2; Paul3 / Paula3. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 18:1 31:2 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul31 / Paula31 hat die Nummern 1, 2 · Nr. 1 tragen Paul1 / Paula1; Paul18 / Paula18; Paul25 / Paula25; Paul31 / Paula31 · Nr. 2 tragen Paul12 / Paula12; Paul15 / Paula15; Paul22 / Paula22; Paul31 / Paula31. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 1:1 15:2 2:3 11:4 8:5 23:6 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Nr. 1 tragen Paul1 / Paula1; Paul18 / Paula18; Paul25 / Paula25; Paul31 / Paula31 · Nr. 2 tragen Paul12 / Paula12; Paul15 / Paula15; Paul22 / Paula22; Paul31 / Paula31 · Nr. 3 tragen Paul2 / Paula2; Paul3 / Paula3. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 108 100 100
+  gemeldet 100
+  setze 25 auf 23: 1
+  tausch 
+  nächste 110 100 100
+  gemeldet 100
+  setze 12 auf 10: 1
+  tausch 
+  nächste 53 100 100
+  gemeldet 100
+  setze 53 auf 17: 1
+  tausch 
+  nächste 88 101 101
+  gemeldet 101
+  setze 11 auf 49: 1
+  tausch 
+  T1 25:23 22:2 108:100 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Nr. 2 tragen Paul15 / Paula15; Paul22 / Paula22; Paul31 / Paula31. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 31:1 12:10 3:3 110:100 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul31 / Paula31 hat die Nummern 1, 2 · Nr. 1 tragen Paul1 / Paula1; Paul18 / Paula18; Paul31 / Paula31 · Nr. 3 tragen Paul2 / Paula2; Paul3 / Paula3. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 18:1 31:2 53:17 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul31 / Paula31 hat die Nummern 1, 2 · Nr. 1 tragen Paul1 / Paula1; Paul18 / Paula18; Paul31 / Paula31 · Nr. 2 tragen Paul15 / Paula15; Paul22 / Paula22; Paul31 / Paula31. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 1:1 15:2 2:3 11:49 8:5 23:6 88:101 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Nr. 1 tragen Paul1 / Paula1; Paul18 / Paula18; Paul31 / Paula31 · Nr. 2 tragen Paul15 / Paula15; Paul22 / Paula22; Paul31 / Paula31 · Nr. 3 tragen Paul2 / Paula2; Paul3 / Paula3. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe 
+   kreis  -1 0 0/0-0 14/100-112 1
+   kreis  -1 1 0/0-0 1/100-100 0
+   kreis  -1 2 0/0-0 1/100-100 0
+  T1 25:109 22:108 108:100 konflikt  wdsf 
+  T2 31:110 12:105 3:102 110:112 konflikt  wdsf 
+  T3 18:107 31:110 53:100 konflikt  wdsf 
+  T4 1:100 15:106 2:101 11:104 8:103 23:6 88:111 konflikt  wdsf 
+  abdruck f7cf437922b3
+== startnummern 13
+  T1 1:1 3:2 2:3 4:4 11:5 32:6 10:7 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 1, 21, 29 · Paul2 / Paula2 hat die Nummern 3, 19 · Paul3 hat die Nummern 2, 17, 18 · Paul10 / Paula10 hat die Nummern 7, 22 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7. Nächste freie Nummer: 30.
+  T2 19:1 27:2 29:3 4:4 20:5 22:6 39:7 24:8 5:9 37:10 17:11 12:12 11:13 40:14 26:15 28:16 3:17 32:18 18:19 15:20 1:21 10:22 13:23 36:24 9:25 7:26 16:27 35:28 14:29 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 1, 21, 29 · Paul3 hat die Nummern 2, 17, 18 · Paul5 / Paula5 hat die Nummern 9, 17 · Paul7 hat die Nummern 3, 26 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 9:1 22:2 17:3 16:4 14:5 31:6 29:7 19:8 38:9 26:10 24:11 37:12 40:13 32:14 35:15 12:16 5:17 3:18 2:19 25:20 15:21 21:22 30:23 11:24 20:25 18:26 27:27 28:28 1:29 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 1, 21, 29 · Paul2 / Paula2 hat die Nummern 3, 19 · Paul3 hat die Nummern 2, 17, 18 · Paul5 / Paula5 hat die Nummern 9, 17 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 15:1 17:2 7:3 12:4 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul7 hat die Nummern 3, 26 · Paul12 / Paula12 hat die Nummern 4, 12, 16 · Paul15 / Paula15 hat die Nummern 1, 20, 21 · Paul17 / Paula17 hat die Nummern 2, 3, 11 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 28 30 30
+  gemeldet 30
+  setze 3 auf 42: 1
+  tausch 
+  nächste 107 43 43
+  gemeldet 43
+  setze 16 auf 18: 0
+  tausch 
+  nächste 74 44 44
+  gemeldet 44
+  setze 9 auf 6: 0
+  tausch 
+  nächste 114 45 45
+  gemeldet 45
+  setze 15 auf 15: 0
+  tausch 
+  T1 1:1 3:42 2:3 4:4 11:5 32:6 10:7 28:30 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 1, 21, 29 · Paul2 / Paula2 hat die Nummern 3, 19 · Paul10 / Paula10 hat die Nummern 7, 22 · Paul11 / Paula11 hat die Nummern 5, 13, 24 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 3, 4, 5, 6, 7. Nächste freie Nummer: 46.
+  T2 19:1 27:2 29:3 4:4 20:5 22:6 39:7 24:8 5:9 37:10 17:11 12:12 11:13 40:14 26:15 28:16 3:42 32:18 18:19 15:20 1:21 10:22 13:23 36:24 9:25 7:26 16:27 35:28 14:29 107:43 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 1, 21, 29 · Paul5 / Paula5 hat die Nummern 9, 17 · Paul7 hat die Nummern 3, 26 · Paul9 / Paula9 hat die Nummern 1, 25 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 9:1 22:2 17:3 16:4 14:5 31:6 29:7 19:8 38:9 26:10 24:11 37:12 40:13 32:14 35:15 12:16 5:17 3:42 2:19 25:20 15:21 21:22 30:23 11:24 20:25 18:26 27:27 28:28 1:29 74:44 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 1, 21, 29 · Paul2 / Paula2 hat die Nummern 3, 19 · Paul5 / Paula5 hat die Nummern 9, 17 · Paul9 / Paula9 hat die Nummern 1, 25 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 15:1 17:2 7:3 12:4 114:45 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul7 hat die Nummern 3, 26 · Paul12 / Paula12 hat die Nummern 4, 12, 16 · Paul15 / Paula15 hat die Nummern 1, 20, 21 · Paul17 / Paula17 hat die Nummern 2, 3, 11 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Paul24 / Paula24 hat die Nummern 8, 11; Paul32 / Paula32 hat die Nummern 14, 18; Paul37 / Paula37 hat die Nummern 10, 12. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 1:1 3:42 2:3 4:4 11:5 32:6 10:7 28:30 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 1, 21, 29 · Paul2 / Paula2 hat die Nummern 3, 19 · Paul10 / Paula10 hat die Nummern 7, 22 · Paul11 / Paula11 hat die Nummern 5, 13, 24 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 3, 4, 5, 6, 7. Nächste freie Nummer: 46.
+  T2 19:1 27:2 29:3 4:4 20:5 22:6 39:7 24:8 5:9 37:10 17:11 12:12 11:13 40:14 26:15 28:16 3:42 32:18 18:19 15:20 1:21 10:22 13:23 36:24 9:25 7:26 16:27 35:28 14:29 107:43 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 1, 21, 29 · Paul5 / Paula5 hat die Nummern 9, 17 · Paul7 hat die Nummern 3, 26 · Paul9 / Paula9 hat die Nummern 1, 25 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 9:1 22:2 17:3 16:4 14:5 31:6 29:7 19:8 38:9 26:10 24:11 37:12 40:13 32:14 35:15 12:16 5:17 3:42 2:19 25:20 15:21 21:22 30:23 11:24 20:25 18:26 27:27 28:28 1:29 74:44 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 1, 21, 29 · Paul2 / Paula2 hat die Nummern 3, 19 · Paul5 / Paula5 hat die Nummern 9, 17 · Paul9 / Paula9 hat die Nummern 1, 25 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 15:1 17:2 7:3 12:4 114:45 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul7 hat die Nummern 3, 26 · Paul12 / Paula12 hat die Nummern 4, 12, 16 · Paul15 / Paula15 hat die Nummern 1, 20, 21 · Paul17 / Paula17 hat die Nummern 2, 3, 11 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  abdruck 1bd76b00fc72
+== startnummern 14
+  T1 40:1 4:2 18:3 7:4 29:5 1:6 19:7 31:8 12:9 konflikt  wdsf 
+  nächste 26 10 10
+  gemeldet 10
+  setze 1 auf 38: 1
+  tausch 
+  T1 40:1 4:2 18:3 7:4 29:5 1:38 19:7 31:8 12:9 26:10 konflikt  wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 8/1-8 1
+   kreis 2027-03-06 -1 1 0/0-0 2/9-10 0
+  T1 40:8 4:1 18:3 7:10 29:5 1:9 19:7 31:6 12:2 26:4 konflikt  wdsf 
+  abdruck 6c8dc48aacb9
+== startnummern 15
+  T1 24:1 16:2 3:3 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul3 / Paula3 hat die Nummern 3, 15 · Paul16 / Paula16 hat die Nummern 2, 6, 18 · Paul24 / Paula24 hat die Nummern 1, 8 · Nr. 1 tragen Paul18 / Paula18; Paul24 / Paula24; Paul25 / Paula25; Paul30 / Paula30 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 30:1 4:2 5:3 34:4 1:5 16:6 39:7 15:8 37:9 10:10 36:11 12:12 35:13 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul4 / Paula4 hat die Nummern 2, 19 · Paul5 / Paula5 hat die Nummern 3, 13 · Paul10 / Paula10 hat die Nummern 4, 5, 10 · Paul12 / Paula12 hat die Nummern 8, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 25:1 32:2 21:3 29:4 10:5 8:6 11:7 12:8 35:9 30:10 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul8 hat die Nummern 6, 9 · Paul10 / Paula10 hat die Nummern 4, 5, 10 · Paul11 / Paula11 hat die Nummern 5, 7 · Paul12 / Paula12 hat die Nummern 8, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 18:1 26:2 31:3 10:4 11:5 39:6 33:7 24:8 8:9 28:10 21:11 37:12 5:13 36:14 3:15 15:16 30:17 16:18 4:19 27:20 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul3 / Paula3 hat die Nummern 3, 15 · Paul4 / Paula4 hat die Nummern 2, 19 · Paul5 / Paula5 hat die Nummern 3, 13 · Paul8 hat die Nummern 6, 9 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 40 10 10
+  gemeldet 10
+  setze 24 auf 35: 1
+  tausch 
+  nächste 68 36 36
+  gemeldet 36
+  setze 15 auf 30: 1
+  tausch 
+  nächste 67 37 37
+  gemeldet 37
+  setze 12 auf 37: 0
+  tausch 
+  nächste 35 38 38
+  gemeldet 38
+  setze 36 auf 26: 1
+  tausch 
+  T1 24:35 16:2 3:3 40:10 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul3 / Paula3 hat die Nummern 3, 15 · Paul16 / Paula16 hat die Nummern 2, 6, 18 · Nr. 2 tragen Paul4 / Paula4; Paul16 / Paula16; Paul32 / Paula32 · Nr. 3 tragen Paul3 / Paula3; Paul5 / Paula5; Paul31 / Paula31. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 30:1 4:2 5:3 34:4 1:5 16:6 39:7 15:30 37:9 10:10 36:26 12:12 35:13 68:36 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul4 / Paula4 hat die Nummern 2, 19 · Paul5 / Paula5 hat die Nummern 3, 13 · Paul10 / Paula10 hat die Nummern 4, 5, 10 · Paul12 / Paula12 hat die Nummern 8, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 25:1 32:2 21:3 29:4 10:5 8:6 11:7 12:8 35:9 30:10 67:37 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul8 hat die Nummern 6, 9 · Paul10 / Paula10 hat die Nummern 4, 5, 10 · Paul11 / Paula11 hat die Nummern 5, 7 · Paul12 / Paula12 hat die Nummern 8, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 18:1 26:2 31:3 10:4 11:5 39:6 33:7 24:35 8:9 28:10 21:11 37:12 5:13 36:26 3:15 15:30 30:17 16:18 4:19 27:20 35:38 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul3 / Paula3 hat die Nummern 3, 15 · Paul4 / Paula4 hat die Nummern 2, 19 · Paul5 / Paula5 hat die Nummern 3, 13 · Paul8 hat die Nummern 6, 9 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe 
+   kreis  -1 0 0/0-0 24/1-24 2
+   kreis  -1 1 0/0-0 3/1-3 0
+   kreis  -1 2 0/0-0 3/24-26 0
+  T1 24:12 16:10 3:2 40:3 konflikt  wdsf 
+  T2 30:17 4:3 5:4 34:2 1:1 16:10 39:22 15:7 37:21 10:5 36:26 12:8 35:9 68:24 konflikt  wdsf 
+  T3 25:13 32:19 21:24 29:16 10:5 8:1 11:6 12:8 35:9 30:17 67:23 konflikt  wdsf 
+  T4 18:11 26:25 31:18 10:5 11:6 39:22 33:20 24:12 8:1 28:15 21:24 37:21 5:4 36:26 3:2 15:7 30:17 16:10 4:3 27:14 35:9 konflikt  wdsf 
+  abdruck 08aca2fd941d
+== startnummern 16
+  T1 21:1 3:2 31:3 17:4 konflikt  wdsf 
+  nächste 2 5 10
+  gemeldet 5
+  setze 3 auf 54: 1
+  tausch 
+  T1 21:1 3:54 31:3 17:4 2:5 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 0/0-0 5/1-5 0
+  T1 21:4 3:2 31:5 17:3 2:1 konflikt  wdsf 
+  abdruck 1d81bba1fb76
+== startnummern 17
+  T1 22:1 25:2 16:3 37:4 34:5 36:6 6:7 28:8 23:9 20:10 15:11 konflikt Startnummern passen am Turniertag nicht zusammen: Paul16 / Paula16 hat die Nummern 3, 6 · Paul20 / Paula20 hat die Nummern 3, 10 · Paul37 / Paula37 hat die Nummern 4, 11 · Nr. 1 tragen Paul12 / Paula12; Paul22 / Paula22 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 12:1 2:2 20:3 39:4 24:5 16:6 26:7 10:8 23:9 27:10 37:11 21:12 11:13 17:14 19:15 konflikt Startnummern passen am Turniertag nicht zusammen: Paul16 / Paula16 hat die Nummern 3, 6 · Paul20 / Paula20 hat die Nummern 3, 10 · Paul37 / Paula37 hat die Nummern 4, 11 · Nr. 1 tragen Paul12 / Paula12; Paul22 / Paula22 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 25 2 16
+  gemeldet 2
+  setze 34 auf 38: 1
+  tausch 
+  nächste 120 16 16
+  gemeldet 16
+  setze 10 auf 52: 1
+  tausch 
+  T1 22:1 25:2 16:3 37:4 34:38 36:6 6:7 28:8 23:9 20:10 15:11 konflikt Startnummern passen am Turniertag nicht zusammen: Paul16 / Paula16 hat die Nummern 3, 6 · Paul20 / Paula20 hat die Nummern 3, 10 · Paul37 / Paula37 hat die Nummern 4, 11 · Nr. 1 tragen Paul12 / Paula12; Paul22 / Paula22 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 12:1 2:2 20:3 39:4 24:5 16:6 26:7 10:52 23:9 27:10 37:11 21:12 11:13 17:14 19:15 120:16 konflikt Startnummern passen am Turniertag nicht zusammen: Paul16 / Paula16 hat die Nummern 3, 6 · Paul20 / Paula20 hat die Nummern 3, 10 · Paul37 / Paula37 hat die Nummern 4, 11 · Nr. 1 tragen Paul12 / Paula12; Paul22 / Paula22 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 22/1-21 6
+   kreis 2027-03-06 -1 2 0/0-0 1/1-1 0
+  T1 22:13 25:16 16:6 37:11 34:1 36:20 6:2 28:19 23:9 20:10 15:7 konflikt  wdsf 
+  T2 12:5 2:1 20:10 39:4 24:15 16:6 26:17 10:52 23:9 27:18 37:11 21:12 11:3 17:14 19:8 120:21 konflikt  wdsf 
+  abdruck acf2e1ab85a1
+== startnummern 18
+  T1 10:1 13:2 2:3 18:4 25:5 12:6 26:7 6:8 9:9 31:10 36:11 4:12 14:13 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul26 hat die Nummern 6, 7 · Paul31 / Paula31 hat die Nummern 3, 10 · Nr. 1 tragen Paul10 / Paula10; Paul23 / Paula23 · Nr. 2 tragen Paul13 / Paula13; Paul22 / Paula22 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 23:1 22:2 31:3 27:4 32:5 26:6 1:7 6:8 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul26 hat die Nummern 6, 7 · Paul31 / Paula31 hat die Nummern 3, 10 · Nr. 1 tragen Paul10 / Paula10; Paul23 / Paula23 · Nr. 2 tragen Paul13 / Paula13; Paul22 / Paula22 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 64 14 14
+  gemeldet 14
+  setze 36 auf 60: 1
+  tausch 
+  nächste 65 9 10
+  gemeldet 9
+  setze 22 auf 52: 1
+  tausch 
+  T1 10:1 13:2 2:3 18:4 25:5 12:6 26:7 6:8 9:9 31:10 36:60 4:12 14:13 64:14 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul26 hat die Nummern 6, 7 · Paul31 / Paula31 hat die Nummern 3, 10 · Nr. 1 tragen Paul10 / Paula10; Paul23 / Paula23 · Nr. 3 tragen Paul2 / Paula2; Paul31 / Paula31 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 23:1 22:52 31:3 27:4 32:5 26:6 1:7 6:8 65:9 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul26 hat die Nummern 6, 7 · Paul31 / Paula31 hat die Nummern 3, 10 · Nr. 1 tragen Paul10 / Paula10; Paul23 / Paula23 · Nr. 3 tragen Paul2 / Paula2; Paul31 / Paula31 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe 
+   kreis  -1 0 0/0-0 16/1-16 5
+   kreis  -1 1 0/0-0 3/1-17 1
+   kreis  -1 2 0/0-0 1/2-2 0
+  T1 10:4 13:5 2:3 18:7 25:12 12:6 26:17 6:8 9:2 31:10 36:15 4:1 14:13 64:16 konflikt  wdsf 
+  T2 23:11 22:9 31:10 27:4 32:14 26:17 1:1 6:8 65:2 konflikt  wdsf 
+  abdruck 23ca48a989cd
+== startnummern 19
+  T1 8:1 40:2 32:3 31:4 35:5 16:6 konflikt Startnummern passen am Turniertag nicht zusammen: Paul8 / Paula8 hat die Nummern 1, 6 · Paul16 / Paula16 hat die Nummern 6, 14 · Paul31 / Paula31 hat die Nummern 4, 7 · Paul32 / Paula32 hat die Nummern 3, 15 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 11:1 27:2 33:3 15:4 22:5 8:6 31:7 5:8 3:9 10:10 9:11 20:12 28:13 16:14 32:15 1:16 30:17 38:18 21:19 14:20 12:21 7:22 36:23 24:24 2:25 34:26 26:27 40:28 25:29 39:30 konflikt Startnummern passen am Turniertag nicht zusammen: Paul8 / Paula8 hat die Nummern 1, 6 · Paul16 / Paula16 hat die Nummern 6, 14 · Paul25 / Paula25 hat die Nummern 2, 29 · Paul26 / Paula26 hat die Nummern 1, 27 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 26:1 25:2 18:3 36:4 29:5 35:6 40:7 konflikt Startnummern passen am Turniertag nicht zusammen: Paul25 / Paula25 hat die Nummern 2, 29 · Paul26 / Paula26 hat die Nummern 1, 27 · Paul35 / Paula35 hat die Nummern 5, 6 · Paul36 / Paula36 hat die Nummern 4, 23 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 42 31 31
+  gemeldet 31
+  setze 42 auf 18: 1
+  tausch 
+  nächste 41 31 31
+  gemeldet 31
+  setze 26 auf 32: 1
+  tausch 
+  nächste 75 33 33
+  gemeldet 33
+  setze 25 auf 7: 0
+  tausch 
+  T1 8:1 40:2 32:3 31:4 35:5 16:6 42:18 konflikt Startnummern passen am Turniertag nicht zusammen: Paul8 / Paula8 hat die Nummern 1, 6 · Paul16 / Paula16 hat die Nummern 6, 14 · Paul31 / Paula31 hat die Nummern 4, 7 · Paul32 / Paula32 hat die Nummern 3, 15 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 11:1 27:2 33:3 15:4 22:5 8:6 31:7 5:8 3:9 10:10 9:11 20:12 28:13 16:14 32:15 1:16 30:17 38:18 21:19 14:20 12:21 7:22 36:23 24:24 2:25 34:26 26:32 40:28 25:29 39:30 41:31 konflikt Startnummern passen am Turniertag nicht zusammen: Paul8 / Paula8 hat die Nummern 1, 6 · Paul16 / Paula16 hat die Nummern 6, 14 · Paul25 / Paula25 hat die Nummern 2, 29 · Paul31 / Paula31 hat die Nummern 4, 7 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 26:32 25:2 18:3 36:4 29:5 35:6 40:7 75:33 konflikt Startnummern passen am Turniertag nicht zusammen: Paul25 / Paula25 hat die Nummern 2, 29 · Paul35 / Paula35 hat die Nummern 5, 6 · Paul36 / Paula36 hat die Nummern 4, 23 · Paul40 / Paula40 hat die Nummern 2, 7, 28 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Nr. 6 tragen Paul16 / Paula16 und Paul35 / Paula35. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 8:1 40:2 32:3 31:4 35:5 16:6 42:18 konflikt Startnummern passen am Turniertag nicht zusammen: Paul8 / Paula8 hat die Nummern 1, 6 · Paul16 / Paula16 hat die Nummern 6, 14 · Paul31 / Paula31 hat die Nummern 4, 7 · Paul32 / Paula32 hat die Nummern 3, 15 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 11:1 27:2 33:3 15:4 22:5 8:6 31:7 5:8 3:9 10:10 9:11 20:12 28:13 16:14 32:15 1:16 30:17 38:18 21:19 14:20 12:21 7:22 36:23 24:24 2:25 34:26 26:32 40:28 25:29 39:30 41:31 konflikt Startnummern passen am Turniertag nicht zusammen: Paul8 / Paula8 hat die Nummern 1, 6 · Paul16 / Paula16 hat die Nummern 6, 14 · Paul25 / Paula25 hat die Nummern 2, 29 · Paul31 / Paula31 hat die Nummern 4, 7 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 26:32 25:2 18:3 36:4 29:5 35:6 40:7 75:33 konflikt Startnummern passen am Turniertag nicht zusammen: Paul25 / Paula25 hat die Nummern 2, 29 · Paul35 / Paula35 hat die Nummern 5, 6 · Paul36 / Paula36 hat die Nummern 4, 23 · Paul40 / Paula40 hat die Nummern 2, 7, 28 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  abdruck 1cfa534d31d5
+== startnummern 20
+  T1 9:1 24:2 15:3 36:4 30:5 23:6 7:7 39:8 33:9 21:10 34:11 35:12 konflikt  wdsf 
+  T2 21:1 5:2 2:3 15:4 1:5 18:6 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6. Nächste freie Nummer: 10.
+  nächste 111 13 13
+  gemeldet 13
+  setze 7 auf 8: 0
+  tausch 
+  nächste 73 10 10
+  gemeldet 10
+  setze 2 auf 48: 1
+  tausch 
+  T1 9:1 24:2 15:3 36:4 30:5 23:6 7:7 39:8 33:9 21:10 34:11 35:12 111:13 konflikt  wdsf 
+  T2 21:1 5:2 2:48 15:4 1:5 18:6 73:10 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 4, 5, 6. Nächste freie Nummer: 49.
+  vergabe 
+   kreis  0 0 0/0-0 13/0-0 13
+   kreis  1 0 7/10-15 0/0-0 1
+  T1 9:1 24:2 15:3 36:4 30:5 23:6 7:7 39:8 33:9 21:10 34:11 35:12 111:13 konflikt  wdsf 
+  T2 21:14 5:2 2:11 15:12 1:10 18:13 73:15 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 2. Nächste freie Nummer: 16.
+  abdruck 6371ba50f196
+== startnummern 21
+  T1 37:1 23:2 33:3 7:4 20:5 30:6 36:7 15:8 18:9 5:10 24:11 22:12 12:13 29:14 4:15 17:16 35:17 27:18 38:19 25:20 28:21 40:22 14:23 11:24 6:25 21:26 1:27 2:28 32:29 26:30 konflikt Startnummern passen am Turniertag nicht zusammen: Paul17 / Paula17 hat die Nummern 7, 16 · Paul25 / Paula25 hat die Nummern 4, 20 · Paul33 / Paula33 hat die Nummern 3, 5 · Nr. 1 tragen Paul19 / Paula19; Paul37 / Paula37 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 24:1 1:2 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2. Nächste freie Nummer: 10.
+  T3 19:1 23:2 31:3 25:4 33:5 9:6 17:7 13:8 konflikt Startnummern passen am Turniertag nicht zusammen: Paul17 / Paula17 hat die Nummern 7, 16 · Paul25 / Paula25 hat die Nummern 4, 20 · Paul33 / Paula33 hat die Nummern 3, 5 · Nr. 1 tragen Paul19 / Paula19; Paul37 / Paula37 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8. Nächste freie Nummer: 31.
+  nächste 86 31 31
+  gemeldet 31
+  setze 18 auf 7: 0
+  tausch 
+  nächste 119 10 10
+  gemeldet 10
+  setze 24 auf 54: 1
+  tausch 
+  nächste 117 32 32
+  gemeldet 32
+  setze 117 auf 56: 1
+  tausch 
+  T1 37:1 23:2 33:3 7:4 20:5 30:6 36:7 15:8 18:9 5:10 24:11 22:12 12:13 29:14 4:15 17:16 35:17 27:18 38:19 25:20 28:21 40:22 14:23 11:24 6:25 21:26 1:27 2:28 32:29 26:30 86:31 konflikt Startnummern passen am Turniertag nicht zusammen: Paul17 / Paula17 hat die Nummern 7, 16 · Paul25 / Paula25 hat die Nummern 4, 20 · Paul33 / Paula33 hat die Nummern 3, 5 · Nr. 1 tragen Paul19 / Paula19; Paul37 / Paula37 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 24:54 1:2 119:10 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 2. Nächste freie Nummer: 55.
+  T3 19:1 23:2 31:3 25:4 33:5 9:6 17:7 13:8 117:56 konflikt Startnummern passen am Turniertag nicht zusammen: Paul17 / Paula17 hat die Nummern 7, 16 · Paul25 / Paula25 hat die Nummern 4, 20 · Paul33 / Paula33 hat die Nummern 3, 5 · Nr. 1 tragen Paul19 / Paula19; Paul37 / Paula37 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8. Nächste freie Nummer: 57.
+  vergabe 
+   kreis 2027-03-06 -1 0 8/16-38 25/10-37 6
+   kreis 2027-03-06 -1 1 1/10-10 0/0-0 0
+   kreis 2027-03-06 -1 2 0/0-0 2/1-2 0
+   kreis 2027-03-07 -1 0 3/10-12 0/0-0 0
+  T1 37:35 23:26 33:32 7:15 20:5 30:6 36:34 15:20 18:2 5:13 24:27 22:25 12:17 29:30 4:12 17:22 35:33 27:29 38:19 25:4 28:21 40:36 14:18 11:1 6:14 21:24 1:10 2:11 32:31 26:28 86:37 konflikt  wdsf 
+  T2 24:11 1:10 119:12 konflikt  wdsf 
+  T3 19:23 23:26 31:3 25:4 33:32 9:16 17:22 13:10 117:38 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 3, 4. Nächste freie Nummer: 39.
+  abdruck 02ce0d27cd9c
+== startnummern 22
+  T1 5:1 29:2 34:3 11:4 31:5 2:6 18:7 36:8 1:9 9:10 20:11 10:12 22:13 konflikt  wdsf 
+  T2 2:1 16:2 31:3 25:4 13:5 27:6 35:7 21:8 17:9 40:10 15:11 6:12 1:13 5:14 10:15 3:16 8:17 14:18 32:19 23:20 29:21 26:22 22:23 konflikt  wdsf 
+  T3 38:1 33:2 12:3 40:4 13:5 31:6 25:7 2:8 20:9 22:10 28:11 konflikt  wdsf 
+  nächste 44 100 100
+  gemeldet 100
+  setze 44 auf 44: 1
+  tausch 
+  nächste 45 100 100
+  gemeldet 100
+  setze 40 auf 5: 0
+  tausch 
+  nächste 15 100 100
+  gemeldet 100
+  setze 38 auf 21: 1
+  tausch 
+  T1 5:1 29:2 34:3 11:4 31:5 2:6 18:7 36:8 1:9 9:10 20:11 10:12 22:13 44:44 konflikt  wdsf 
+  T2 2:1 16:2 31:3 25:4 13:5 27:6 35:7 21:8 17:9 40:10 15:11 6:12 1:13 5:14 10:15 3:16 8:17 14:18 32:19 23:20 29:21 26:22 22:23 45:100 konflikt  wdsf 
+  T3 38:21 33:2 12:3 40:4 13:5 31:6 25:7 2:8 20:9 22:10 28:11 15:100 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 0/0-0 14/100-112 1
+   kreis  1 0 0/0-0 24/100-118 5
+   kreis  2 0 0/0-0 12/100-110 1
+  T1 5:102 29:2 34:110 11:105 31:109 2:101 18:106 36:111 1:100 9:103 20:107 10:104 22:108 44:112 konflikt  wdsf 
+  T2 2:101 16:108 31:115 25:111 13:106 27:113 35:116 21:8 17:109 40:117 15:107 6:104 1:100 5:103 10:15 3:102 8:105 14:18 32:19 23:110 29:114 26:112 22:23 45:118 konflikt  wdsf 
+  T3 38:109 33:108 12:101 40:110 13:102 31:107 25:105 2:100 20:9 22:104 28:106 15:103 konflikt  wdsf 
+  abdruck 6e16e212761c
+== startnummern 23
+  T1 38:1 30:2 23:3 39:4 13:5 14:6 9:7 31:8 8:9 25:10 28:11 35:12 27:13 29:14 konflikt Startnummern passen am Turniertag nicht zusammen: Paul13 / Paula13 hat die Nummern 1, 5 · Paul14 / Paula14 hat die Nummern 3, 6 · Paul23 / Paula23 hat die Nummern 3, 7 · Paul29 / Paula29 hat die Nummern 4, 14 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 13:1 5:2 konflikt Startnummern passen am Turniertag nicht zusammen: Paul5 / Paula5 hat die Nummern 2, 8 · Paul13 / Paula13 hat die Nummern 1, 5 · Nr. 1 tragen Paul13 / Paula13; Paul20 / Paula20; Paul26 / Paula26; Paul38 / Paula38 · Nr. 2 tragen Paul5 / Paula5; Paul16 / Paula16; Paul35 / Paula35. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 20:1 16:2 14:3 konflikt Startnummern passen am Turniertag nicht zusammen: Paul14 / Paula14 hat die Nummern 3, 6 · Nr. 1 tragen Paul13 / Paula13; Paul20 / Paula20; Paul26 / Paula26; Paul38 / Paula38 · Nr. 2 tragen Paul5 / Paula5; Paul16 / Paula16; Paul35 / Paula35 · Nr. 3 tragen Paul3 / Paula3; Paul14 / Paula14; Paul23 / Paula23. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3. Nächste freie Nummer: 15.
+  T4 26:1 35:2 3:3 29:4 13:5 36:6 23:7 5:8 konflikt Startnummern passen am Turniertag nicht zusammen: Paul5 / Paula5 hat die Nummern 2, 8 · Paul13 / Paula13 hat die Nummern 1, 5 · Paul23 / Paula23 hat die Nummern 3, 7 · Paul29 / Paula29 hat die Nummern 4, 14 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 77 200 15
+  gemeldet 200
+  setze 35 auf 44: 1
+  tausch 
+  nächste 64 201 45
+  gemeldet 201
+  setze 5 auf 43: 1
+  tausch 
+  nächste 19 45 45
+  gemeldet 45
+  setze 16 auf 56: 1
+  tausch 
+  nächste 96 202 57
+  gemeldet 202
+  setze 35 auf 10: 0
+  tausch 
+  T1 38:1 30:2 23:3 39:4 13:5 14:6 9:7 31:8 8:9 25:10 28:11 35:44 27:13 29:14 77:200 konflikt Startnummern passen am Turniertag nicht zusammen: Paul13 / Paula13 hat die Nummern 1, 5 · Paul14 / Paula14 hat die Nummern 3, 6 · Paul23 / Paula23 hat die Nummern 3, 7 · Paul29 / Paula29 hat die Nummern 4, 14 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 13:1 5:43 64:201 konflikt Startnummern passen am Turniertag nicht zusammen: Paul13 / Paula13 hat die Nummern 1, 5 · Nr. 1 tragen Paul13 / Paula13; Paul20 / Paula20; Paul26 / Paula26; Paul38 / Paula38. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 20:1 16:56 14:3 19:45 konflikt Startnummern passen am Turniertag nicht zusammen: Paul14 / Paula14 hat die Nummern 3, 6 · Nr. 1 tragen Paul13 / Paula13; Paul20 / Paula20; Paul26 / Paula26; Paul38 / Paula38 · Nr. 3 tragen Paul3 / Paula3; Paul14 / Paula14; Paul23 / Paula23. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 3. Nächste freie Nummer: 57.
+  T4 26:1 35:44 3:3 29:4 13:5 36:6 23:7 5:43 96:202 konflikt Startnummern passen am Turniertag nicht zusammen: Paul13 / Paula13 hat die Nummern 1, 5 · Paul23 / Paula23 hat die Nummern 3, 7 · Paul29 / Paula29 hat die Nummern 4, 14 · Nr. 1 tragen Paul13 / Paula13; Paul20 / Paula20; Paul26 / Paula26; Paul38 / Paula38 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Nr. 3 tragen Paul3 / Paula3 und Paul14 / Paula14; Nr. 1 tragen Paul20 / Paula20 und Paul26 / Paula26; Nr. 1 tragen Paul20 / Paula20 und Paul38 / Paula38. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 38:1 30:2 23:3 39:4 13:5 14:6 9:7 31:8 8:9 25:10 28:11 35:44 27:13 29:14 77:200 konflikt Startnummern passen am Turniertag nicht zusammen: Paul13 / Paula13 hat die Nummern 1, 5 · Paul14 / Paula14 hat die Nummern 3, 6 · Paul23 / Paula23 hat die Nummern 3, 7 · Paul29 / Paula29 hat die Nummern 4, 14 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 13:1 5:43 64:201 konflikt Startnummern passen am Turniertag nicht zusammen: Paul13 / Paula13 hat die Nummern 1, 5 · Nr. 1 tragen Paul13 / Paula13; Paul20 / Paula20; Paul26 / Paula26; Paul38 / Paula38. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 20:1 16:56 14:3 19:45 konflikt Startnummern passen am Turniertag nicht zusammen: Paul14 / Paula14 hat die Nummern 3, 6 · Nr. 1 tragen Paul13 / Paula13; Paul20 / Paula20; Paul26 / Paula26; Paul38 / Paula38 · Nr. 3 tragen Paul3 / Paula3; Paul14 / Paula14; Paul23 / Paula23. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 3. Nächste freie Nummer: 57.
+  T4 26:1 35:44 3:3 29:4 13:5 36:6 23:7 5:43 96:202 konflikt Startnummern passen am Turniertag nicht zusammen: Paul13 / Paula13 hat die Nummern 1, 5 · Paul23 / Paula23 hat die Nummern 3, 7 · Paul29 / Paula29 hat die Nummern 4, 14 · Nr. 1 tragen Paul13 / Paula13; Paul20 / Paula20; Paul26 / Paula26; Paul38 / Paula38 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  abdruck 2d5792240fae
+== startnummern 24
+  T1 17:1 20:2 8:3 35:4 21:5 26:6 18:7 25:8 3:9 33:10 9:11 38:12 7:13 konflikt  wdsf 
+  nächste 16 14 14
+  gemeldet 14
+  setze 20 auf 11: 0
+  tausch 
+  T1 17:1 20:2 8:3 35:4 21:5 26:6 18:7 25:8 3:9 33:10 9:11 38:12 7:13 16:14 konflikt  wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 13/1-13 1
+   kreis 2027-03-06 -1 1 0/0-0 1/14-14 0
+  T1 17:7 20:8 8:3 35:4 21:9 26:11 18:14 25:10 3:1 33:12 9:5 38:13 7:2 16:6 konflikt  wdsf 
+  abdruck 220d5315ccef
+== startnummern 25
+  T1 20:1 14:2 8:3 31:4 35:5 32:6 37:7 25:8 11:9 36:10 konflikt  wdsf 
+  T2 8:1 2:2 15:3 12:4 26:5 13:6 31:7 20:8 28:9 1:10 24:11 16:12 30:13 9:14 25:15 38:16 4:17 3:18 konflikt  wdsf 
+  nächste 93 11 11
+  gemeldet 11
+  setze 36 auf 21: 1
+  tausch 
+  nächste 100 19 19
+  gemeldet 19
+  setze 30 auf 7: 0
+  tausch 
+  T1 20:1 14:2 8:3 31:4 35:5 32:6 37:7 25:8 11:9 36:21 93:11 konflikt  wdsf 
+  T2 8:1 2:2 15:3 12:4 26:5 13:6 31:7 20:8 28:9 1:10 24:11 16:12 30:13 9:14 25:15 38:16 4:17 3:18 100:19 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 0/0-0 11/1-11 1
+   kreis  1 0 0/0-0 19/1-19 3
+  T1 20:5 14:3 8:1 31:4 35:8 32:7 37:10 25:6 11:2 36:9 93:11 konflikt  wdsf 
+  T2 8:6 2:2 15:10 12:8 26:5 13:9 31:17 20:12 28:16 1:1 24:14 16:11 30:13 9:7 25:15 38:18 4:4 3:3 100:19 konflikt  wdsf 
+  abdruck c333847fbbb4
+== startnummern 26
+  T1 19:1 37:2 32:3 12:4 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4. Nächste freie Nummer: 100.
+  nächste 118 100 100
+  gemeldet 100
+  setze 19 auf 22: 1
+  tausch 
+  T1 19:22 37:2 32:3 12:4 118:100 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 2, 3, 4. Nächste freie Nummer: 101.
+  vergabe 
+   kreis 2027-03-06 -1 0 4/100-103 0/0-0 0
+   kreis 2027-03-06 -1 1 1/104-104 0/0-0 0
+  T1 19:104 37:102 32:101 12:100 118:103 konflikt  wdsf 
+  abdruck 9d1958c93d1e
+== startnummern 27
+  T1 25:1 10:2 30:3 19:4 29:5 31:6 7:7 1:8 15:9 konflikt  wdsf 
+  nächste 101 10 10
+  gemeldet 10
+  setze 15 auf 42: 1
+  tausch 
+  T1 25:1 10:2 30:3 19:4 29:5 31:6 7:7 1:8 15:42 101:10 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 0/0-0 10/1-10 2
+  T1 25:5 10:2 30:9 19:4 29:7 31:6 7:1 1:8 15:3 101:10 konflikt  wdsf 
+  abdruck 41a251755f1e
+== startnummern 28
+  T1 15:1 22:2 32:3 25:4 12:5 29:6 10:7 2:8 30:9 4:10 35:11 26:12 18:13 11:14 konflikt  wdsf 
+  T2 16:1 7:2 29:3 19:4 4:5 9:6 konflikt Startnummern passen am Turniertag nicht zusammen: Paul9 / Paula9 hat die Nummern 6, 9 · Paul19 / Paula19 hat die Nummern 3, 4 · Nr. 1 tragen Paul16 / Paula16; Paul35 / Paula35; Paul37 / Paula37 · Nr. 2 tragen Paul7 / Paula7; Paul11 / Paula11; Paul31 / Paula31 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 35:1 11:2 36:3 3:4 13:5 14:6 6:7 37:8 9:9 10:10 33:11 konflikt Startnummern passen am Turniertag nicht zusammen: Paul3 / Paula3 hat die Nummern 4, 5 · Paul9 / Paula9 hat die Nummern 6, 9 · Paul36 / Paula36 hat die Nummern 3, 4 · Paul37 / Paula37 hat die Nummern 1, 8 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 37:1 31:2 19:3 36:4 3:5 1:6 20:7 2:8 konflikt Startnummern passen am Turniertag nicht zusammen: Paul3 / Paula3 hat die Nummern 4, 5 · Paul19 / Paula19 hat die Nummern 3, 4 · Paul36 / Paula36 hat die Nummern 3, 4 · Paul37 / Paula37 hat die Nummern 1, 8 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8. Nächste freie Nummer: 12.
+  nächste 106 15 15
+  gemeldet 15
+  setze 10 auf 53: 1
+  tausch 
+  nächste 114 12 12
+  gemeldet 12
+  setze 7 auf 20: 1
+  tausch 
+  nächste 52 12 12
+  gemeldet 12
+  setze 52 auf 10: 0
+  tausch 
+  nächste 52 12 13
+  gemeldet 12
+  setze 36 auf 44: 1
+  tausch 
+  T1 15:1 22:2 32:3 25:4 12:5 29:6 10:53 2:8 30:9 4:10 35:11 26:12 18:13 11:14 106:15 konflikt  wdsf 
+  T2 16:1 7:20 29:3 19:4 4:5 9:6 114:12 konflikt Startnummern passen am Turniertag nicht zusammen: Paul9 / Paula9 hat die Nummern 6, 9 · Paul19 / Paula19 hat die Nummern 3, 4 · Nr. 1 tragen Paul16 / Paula16; Paul35 / Paula35; Paul37 / Paula37 · Nr. 4 tragen Paul3 / Paula3; Paul19 / Paula19 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 35:1 11:2 36:44 3:4 13:5 14:6 6:7 37:8 9:9 10:10 33:11 52:12 konflikt Startnummern passen am Turniertag nicht zusammen: Paul3 / Paula3 hat die Nummern 4, 5 · Paul9 / Paula9 hat die Nummern 6, 9 · Paul37 / Paula37 hat die Nummern 1, 8 · Nr. 1 tragen Paul16 / Paula16; Paul35 / Paula35; Paul37 / Paula37 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 37:1 31:2 19:3 36:44 3:5 1:6 20:7 2:8 52:12 konflikt Startnummern passen am Turniertag nicht zusammen: Paul3 / Paula3 hat die Nummern 4, 5 · Paul19 / Paula19 hat die Nummern 3, 4 · Paul37 / Paula37 hat die Nummern 1, 8 · Nr. 1 tragen Paul16 / Paula16; Paul35 / Paula35; Paul37 / Paula37 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 5, 6, 7, 8. Nächste freie Nummer: 45.
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Nr. 5 tragen Paul3 / Paula3 und Paul4 / Paula4; Nr. 5 tragen Paul3 / Paula3 und Paul13 / Paula13. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 15:1 22:2 32:3 25:4 12:5 29:6 10:53 2:8 30:9 4:10 35:11 26:12 18:13 11:14 106:15 konflikt  wdsf 
+  T2 16:1 7:20 29:3 19:4 4:5 9:6 114:12 konflikt Startnummern passen am Turniertag nicht zusammen: Paul9 / Paula9 hat die Nummern 6, 9 · Paul19 / Paula19 hat die Nummern 3, 4 · Nr. 1 tragen Paul16 / Paula16; Paul35 / Paula35; Paul37 / Paula37 · Nr. 4 tragen Paul3 / Paula3; Paul19 / Paula19 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 35:1 11:2 36:44 3:4 13:5 14:6 6:7 37:8 9:9 10:10 33:11 52:12 konflikt Startnummern passen am Turniertag nicht zusammen: Paul3 / Paula3 hat die Nummern 4, 5 · Paul9 / Paula9 hat die Nummern 6, 9 · Paul37 / Paula37 hat die Nummern 1, 8 · Nr. 1 tragen Paul16 / Paula16; Paul35 / Paula35; Paul37 / Paula37 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 37:1 31:2 19:3 36:44 3:5 1:6 20:7 2:8 52:12 konflikt Startnummern passen am Turniertag nicht zusammen: Paul3 / Paula3 hat die Nummern 4, 5 · Paul19 / Paula19 hat die Nummern 3, 4 · Paul37 / Paula37 hat die Nummern 1, 8 · Nr. 1 tragen Paul16 / Paula16; Paul35 / Paula35; Paul37 / Paula37 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 5, 6, 7, 8. Nächste freie Nummer: 45.
+  abdruck 414633936538
+== startnummern 29
+  T1 16:1 4:2 14:3 21:4 9:5 6:6 36:7 28:8 33:9 17:10 39:11 37:12 29:13 38:14 12:15 26:16 2:17 32:18 22:19 11:20 23:21 27:22 8:23 15:24 35:25 5:26 31:27 1:28 10:29 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul5 / Paula5 hat die Nummern 5, 26 · Paul6 / Paula6 hat die Nummern 4, 6, 9 · Paul12 / Paula12 hat die Nummern 1, 15 · Paul14 / Paula14 hat die Nummern 3, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 12:1 4:2 36:3 13:4 7:5 17:6 35:7 29:8 6:9 27:10 38:11 14:12 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul6 / Paula6 hat die Nummern 4, 6, 9 · Paul12 / Paula12 hat die Nummern 1, 15 · Paul13 / Paula13 hat die Nummern 1, 4 · Paul14 / Paula14 hat die Nummern 3, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 13:1 30:2 32:3 6:4 5:5 40:6 18:7 3:8 33:9 29:10 22:11 39:12 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul5 / Paula5 hat die Nummern 5, 26 · Paul6 / Paula6 hat die Nummern 4, 6, 9 · Paul13 / Paula13 hat die Nummern 1, 4 · Paul22 / Paula22 hat die Nummern 11, 19 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 87 30 30
+  gemeldet 30
+  setze 9 auf 49: 1
+  tausch 
+  nächste 69 50 50
+  gemeldet 50
+  setze 36 auf 28: 0
+  tausch 
+  nächste 39 12 51
+  gemeldet 12
+  setze 33 auf 46: 1
+  tausch 
+  T1 16:1 4:2 14:3 21:4 9:49 6:6 36:7 28:8 33:46 17:10 39:11 37:12 29:13 38:14 12:15 26:16 2:17 32:18 22:19 11:20 23:21 27:22 8:23 15:24 35:25 5:26 31:27 1:28 10:29 87:30 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul5 / Paula5 hat die Nummern 5, 26 · Paul6 / Paula6 hat die Nummern 4, 6, 9 · Paul12 / Paula12 hat die Nummern 1, 15 · Paul14 / Paula14 hat die Nummern 3, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 12:1 4:2 36:3 13:4 7:5 17:6 35:7 29:8 6:9 27:10 38:11 14:12 69:50 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul6 / Paula6 hat die Nummern 4, 6, 9 · Paul12 / Paula12 hat die Nummern 1, 15 · Paul13 / Paula13 hat die Nummern 1, 4 · Paul14 / Paula14 hat die Nummern 3, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 13:1 30:2 32:3 6:4 5:5 40:6 18:7 3:8 33:46 29:10 22:11 39:12 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul5 / Paula5 hat die Nummern 5, 26 · Paul6 / Paula6 hat die Nummern 4, 6, 9 · Paul13 / Paula13 hat die Nummern 1, 4 · Paul22 / Paula22 hat die Nummern 11, 19 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Nr. 1 tragen Paul12 / Paula12 und Paul13 / Paula13. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 16:1 4:2 14:3 21:4 9:49 6:6 36:7 28:8 33:46 17:10 39:11 37:12 29:13 38:14 12:15 26:16 2:17 32:18 22:19 11:20 23:21 27:22 8:23 15:24 35:25 5:26 31:27 1:28 10:29 87:30 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul5 / Paula5 hat die Nummern 5, 26 · Paul6 / Paula6 hat die Nummern 4, 6, 9 · Paul12 / Paula12 hat die Nummern 1, 15 · Paul14 / Paula14 hat die Nummern 3, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 12:1 4:2 36:3 13:4 7:5 17:6 35:7 29:8 6:9 27:10 38:11 14:12 69:50 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul6 / Paula6 hat die Nummern 4, 6, 9 · Paul12 / Paula12 hat die Nummern 1, 15 · Paul13 / Paula13 hat die Nummern 1, 4 · Paul14 / Paula14 hat die Nummern 3, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 13:1 30:2 32:3 6:4 5:5 40:6 18:7 3:8 33:46 29:10 22:11 39:12 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul5 / Paula5 hat die Nummern 5, 26 · Paul6 / Paula6 hat die Nummern 4, 6, 9 · Paul13 / Paula13 hat die Nummern 1, 4 · Paul22 / Paula22 hat die Nummern 11, 19 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  abdruck 4dca76bceb0f
+== startnummern 30
+  T1 24:1 29:2 konflikt  wdsf 
+  T2 8:1 13:2 20:3 25:4 konflikt  wdsf 
+  nächste 14 3 10
+  gemeldet 3
+  setze 24 auf 10: 1
+  tausch 
+  nächste 81 5 10
+  gemeldet 5
+  setze 13 auf 15: 1
+  tausch 
+  T1 24:10 29:2 14:3 konflikt  wdsf 
+  T2 8:1 13:15 20:3 25:4 81:5 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 0/0-0 3/1-3 0
+   kreis  1 0 0/0-0 5/1-5 0
+  T1 24:2 29:3 14:1 konflikt  wdsf 
+  T2 8:1 13:2 20:3 25:4 81:5 konflikt  wdsf 
+  abdruck e6bf720a6d8d
+== startnummern 31
+  T1 10:1 33:2 2:3 20:4 6:5 8:6 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul10 / Paula10 hat die Nummern 1, 7 · Nr. 1 tragen Paul7 / Paula7; Paul10 / Paula10; Paul40 / Paula40 · Nr. 2 tragen Paul33 / Paula33; Paul37 / Paula37; Paul40 / Paula40 · Nr. 3 tragen Paul2 / Paula2; Paul34 / Paula34 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 7:1 40:2 34:3 9:4 32:5 5:6 10:7 19:8 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul10 / Paula10 hat die Nummern 1, 7 · Paul40 / Paula40 hat die Nummern 1, 2 · Nr. 1 tragen Paul7 / Paula7; Paul10 / Paula10; Paul40 / Paula40 · Nr. 2 tragen Paul33 / Paula33; Paul37 / Paula37; Paul40 / Paula40 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 40:1 37:2 2:3 17:4 16:5 24:6 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul40 / Paula40 hat die Nummern 1, 2 · Nr. 1 tragen Paul7 / Paula7; Paul10 / Paula10; Paul40 / Paula40 · Nr. 2 tragen Paul33 / Paula33; Paul37 / Paula37; Paul40 / Paula40 · Nr. 3 tragen Paul2 / Paula2; Paul34 / Paula34 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 18 9 10
+  gemeldet 9
+  setze 33 auf 27: 1
+  tausch 
+  nächste 6 28 28
+  gemeldet 28
+  setze 7 auf 4: 0
+  tausch 
+  nächste 109 29 29
+  gemeldet 29
+  setze 17 auf 36: 1
+  tausch 
+  T1 10:1 33:27 2:3 20:4 6:5 8:6 18:9 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul6 / Paula6 hat die Nummern 5, 28 · Paul10 / Paula10 hat die Nummern 1, 7 · Nr. 1 tragen Paul7 / Paula7; Paul10 / Paula10; Paul40 / Paula40 · Nr. 3 tragen Paul2 / Paula2; Paul34 / Paula34 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 7:1 40:2 34:3 9:4 32:5 5:6 10:7 19:8 6:28 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul6 / Paula6 hat die Nummern 5, 28 · Paul10 / Paula10 hat die Nummern 1, 7 · Paul40 / Paula40 hat die Nummern 1, 2 · Nr. 1 tragen Paul7 / Paula7; Paul10 / Paula10; Paul40 / Paula40 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 40:1 37:2 2:3 17:36 16:5 24:6 109:29 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul40 / Paula40 hat die Nummern 1, 2 · Nr. 1 tragen Paul7 / Paula7; Paul10 / Paula10; Paul40 / Paula40 · Nr. 2 tragen Paul37 / Paula37; Paul40 / Paula40 · Nr. 3 tragen Paul2 / Paula2; Paul34 / Paula34 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe 
+   kreis  -1 0 0/0-0 17/1-17 2
+   kreis  -1 2 0/0-0 2/1-1 1
+  T1 10:8 33:27 2:1 20:13 6:3 8:5 18:11 konflikt  wdsf 
+  T2 7:4 40:16 34:15 9:7 32:1 5:6 10:8 19:12 6:3 konflikt  wdsf 
+  T3 40:16 37:2 2:1 17:10 16:9 24:14 109:17 konflikt  wdsf 
+  abdruck b22d768aedd9
+== startnummern 32
+  T1 20:1 23:2 16:3 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul20 / Paula20; Paul35 / Paula35 · Nr. 2 tragen Paul23 / Paula23; Paul34 / Paula34. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 35:1 34:2 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul20 / Paula20; Paul35 / Paula35 · Nr. 2 tragen Paul23 / Paula23; Paul34 / Paula34. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2. Nächste freie Nummer: 100.
+  T3 36:1 6:2 19:3 17:4 21:5 12:6 27:7 26:8 29:9 9:10 22:11 4:12 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul28 / Paula28; Paul36 / Paula36 · Nr. 2 tragen Paul6 / Paula6; Paul35 / Paula35 · Nr. 3 tragen Paul19 / Paula19; Paul24 / Paula24 · Nr. 4 tragen Paul11 / Paula11; Paul17 / Paula17 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 28:1 35:2 24:3 11:4 33:5 38:6 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul28 / Paula28; Paul36 / Paula36 · Nr. 2 tragen Paul6 / Paula6; Paul35 / Paula35 · Nr. 3 tragen Paul19 / Paula19; Paul24 / Paula24 · Nr. 4 tragen Paul11 / Paula11; Paul17 / Paula17 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 48 100 100
+  gemeldet 100
+  setze 16 auf 45: 1
+  tausch 
+  nächste 40 101 101
+  gemeldet 101
+  setze 40 auf 47: 1
+  tausch 
+  nächste 116 100 100
+  gemeldet 100
+  setze 12 auf 60: 1
+  tausch 
+  nächste 92 100 100
+  gemeldet 100
+  setze 11 auf 20: 1
+  tausch 
+  T1 20:1 23:2 16:45 48:100 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul20 / Paula20; Paul35 / Paula35 · Nr. 2 tragen Paul23 / Paula23; Paul34 / Paula34. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 35:1 34:2 40:47 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul20 / Paula20; Paul35 / Paula35 · Nr. 2 tragen Paul23 / Paula23; Paul34 / Paula34. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2. Nächste freie Nummer: 101.
+  T3 36:1 6:2 19:3 17:4 21:5 12:60 27:7 26:8 29:9 9:10 22:11 4:12 116:100 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul28 / Paula28; Paul36 / Paula36 · Nr. 2 tragen Paul6 / Paula6; Paul35 / Paula35 · Nr. 3 tragen Paul19 / Paula19; Paul24 / Paula24 · Nr. 5 tragen Paul21 / Paula21; Paul33 / Paula33. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 28:1 35:2 24:3 11:20 33:5 38:6 92:100 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul28 / Paula28; Paul36 / Paula36 · Nr. 2 tragen Paul6 / Paula6; Paul35 / Paula35 · Nr. 3 tragen Paul19 / Paula19; Paul24 / Paula24 · Nr. 5 tragen Paul21 / Paula21; Paul33 / Paula33. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 3/101-103 4/0-0 4
+   kreis 2027-03-07 -1 0 0/0-0 19/101-111 8
+   kreis 2027-03-07 -1 1 0/0-0 1/100-100 0
+  T1 20:1 23:2 16:45 48:100 konflikt  wdsf 
+  T2 35:102 34:101 40:103 konflikt  wdsf 
+  T3 36:111 6:102 19:105 17:104 21:106 12:103 27:109 26:108 29:110 9:10 22:107 4:101 116:100 konflikt  wdsf 
+  T4 28:1 35:2 24:3 11:20 33:5 38:6 92:100 konflikt  wdsf 
+  abdruck 11565c6a9109
+== startnummern 33
+  T1 34:1 38:2 10:3 8:4 konflikt  wdsf 
+  T2 21:1 14:2 19:3 12:4 8:5 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul21 / Paula21; Paul22 / Paula22; Paul34 / Paula34 · Nr. 2 tragen Paul4 / Paula4; Paul14 / Paula14; Paul25 / Paula25 · Nr. 4 tragen Paul12 / Paula12; Paul17 / Paula17 · Nr. 5 tragen Paul8 / Paula8; Paul38 / Paula38. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 34:1 25:2 11:3 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul21 / Paula21; Paul22 / Paula22; Paul34 / Paula34 · Nr. 2 tragen Paul4 / Paula4; Paul14 / Paula14; Paul25 / Paula25. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 22:1 4:2 27:3 17:4 38:5 23:6 13:7 9:8 7:9 26:10 40:11 1:12 3:13 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul21 / Paula21; Paul22 / Paula22; Paul34 / Paula34 · Nr. 2 tragen Paul4 / Paula4; Paul14 / Paula14; Paul25 / Paula25 · Nr. 4 tragen Paul12 / Paula12; Paul17 / Paula17 · Nr. 5 tragen Paul8 / Paula8; Paul38 / Paula38. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 65 100 100
+  gemeldet 100
+  setze 38 auf 30: 1
+  tausch 
+  nächste 68 100 100
+  gemeldet 100
+  setze 8 auf 33: 1
+  tausch 
+  nächste 108 100 100
+  gemeldet 100
+  setze 108 auf 26: 1
+  tausch 
+  nächste 12 101 101
+  gemeldet 101
+  setze 38 auf 60: 1
+  tausch 
+  T1 34:1 38:30 10:3 8:4 65:100 konflikt  wdsf 
+  T2 21:1 14:2 19:3 12:4 8:33 68:100 konflikt Startnummern passen am Turniertag nicht zusammen: Paul12 / Paula12 hat die Nummern 4, 101 · Nr. 1 tragen Paul21 / Paula21; Paul22 / Paula22; Paul34 / Paula34 · Nr. 2 tragen Paul4 / Paula4; Paul14 / Paula14; Paul25 / Paula25 · Nr. 4 tragen Paul12 / Paula12; Paul17 / Paula17. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 34:1 25:2 11:3 108:26 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul21 / Paula21; Paul22 / Paula22; Paul34 / Paula34 · Nr. 2 tragen Paul4 / Paula4; Paul14 / Paula14; Paul25 / Paula25. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 22:1 4:2 27:3 17:4 38:60 23:6 13:7 9:8 7:9 26:10 40:11 1:12 3:13 12:101 konflikt Startnummern passen am Turniertag nicht zusammen: Paul12 / Paula12 hat die Nummern 4, 101 · Nr. 1 tragen Paul21 / Paula21; Paul22 / Paula22; Paul34 / Paula34 · Nr. 2 tragen Paul4 / Paula4; Paul14 / Paula14; Paul25 / Paula25 · Nr. 4 tragen Paul12 / Paula12; Paul17 / Paula17. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe 
+   kreis 2027-03-07 -1 0 0/0-0 5/100-103 1
+   kreis 2027-03-06 -1 0 0/0-0 18/100-116 1
+   kreis 2027-03-06 -1 1 0/0-0 3/103-106 0
+   kreis 2027-03-06 -1 2 0/0-0 2/108-109 0
+  T1 34:101 38:102 10:100 8:4 65:103 konflikt  wdsf 
+  T2 21:110 14:108 19:109 12:106 8:103 68:116 konflikt  wdsf 
+  T3 34:114 25:112 11:105 108:106 konflikt  wdsf 
+  T4 22:111 4:101 27:105 17:109 38:115 23:103 13:107 9:104 7:102 26:113 40:11 1:100 3:108 12:106 konflikt  wdsf 
+  abdruck 2e37e4e04c1c
+== startnummern 34
+  T1 37:1 31:2 32:3 26:4 20:5 5:6 2:7 17:8 19:9 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 hat die Nummern 4, 7 · Paul17 / Paula17 hat die Nummern 1, 8 · Nr. 1 tragen Paul17 / Paula17; Paul37 / Paula37 · Nr. 2 tragen Paul15 / Paula15; Paul31 / Paula31 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 17:1 15:2 22:3 2:4 28:5 7:6 27:7 21:8 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 hat die Nummern 4, 7 · Paul17 / Paula17 hat die Nummern 1, 8 · Nr. 1 tragen Paul17 / Paula17; Paul37 / Paula37 · Nr. 2 tragen Paul15 / Paula15; Paul31 / Paula31 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 30:1 27:2 33:3 29:4 38:5 24:6 36:7 26:8 10:9 32:10 40:11 19:12 20:13 2:14 6:15 28:16 23:17 15:18 31:19 21:20 11:21 8:22 1:23 14:24 35:25 34:26 25:27 5:28 16:29 18:30 konflikt Startnummern passen am Turniertag nicht zusammen: Paul1 / Paula1 hat die Nummern 23, 24 · Paul14 / Paula14 hat die Nummern 24, 25 · Paul15 / Paula15 hat die Nummern 6, 18 · Paul16 / Paula16 hat die Nummern 14, 29 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 38:1 34:2 12:3 30:4 22:5 15:6 35:7 7:8 36:9 40:10 19:11 9:12 29:13 16:14 23:15 39:16 3:17 37:18 25:19 20:20 33:21 21:22 27:23 1:24 14:25 konflikt Startnummern passen am Turniertag nicht zusammen: Paul1 / Paula1 hat die Nummern 23, 24 · Paul14 / Paula14 hat die Nummern 24, 25 · Paul15 / Paula15 hat die Nummern 6, 18 · Paul16 / Paula16 hat die Nummern 14, 29 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 100.
+  nächste 37 1 100
+  gemeldet 1
+  setze 19 auf 23: 1
+  tausch 
+  nächste 107 100 100
+  gemeldet 100
+  setze 107 auf 4: 0
+  tausch 
+  nächste 49 200 100
+  gemeldet 200
+  setze 34 auf 57: 1
+  tausch 
+  nächste 120 100 100
+  gemeldet 100
+  setze 15 auf 14: 0
+  tausch 
+  T1 37:1 31:2 32:3 26:4 20:5 5:6 2:7 17:8 19:23 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 hat die Nummern 4, 7 · Paul17 / Paula17 hat die Nummern 1, 8 · Nr. 1 tragen Paul17 / Paula17; Paul37 / Paula37 · Nr. 2 tragen Paul15 / Paula15; Paul31 / Paula31 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 17:1 15:2 22:3 2:4 28:5 7:6 27:7 21:8 107:100 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 hat die Nummern 4, 7 · Paul17 / Paula17 hat die Nummern 1, 8 · Nr. 1 tragen Paul17 / Paula17; Paul37 / Paula37 · Nr. 2 tragen Paul15 / Paula15; Paul31 / Paula31 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 30:1 27:2 33:3 29:4 38:5 24:6 36:7 26:8 10:9 32:10 40:11 19:12 20:13 2:14 6:15 28:16 23:17 15:18 31:19 21:20 11:21 8:22 1:23 14:24 35:25 34:57 25:27 5:28 16:29 18:30 49:200 konflikt Startnummern passen am Turniertag nicht zusammen: Paul1 / Paula1 hat die Nummern 23, 24 · Paul14 / Paula14 hat die Nummern 24, 25 · Paul15 / Paula15 hat die Nummern 6, 18 · Paul16 / Paula16 hat die Nummern 14, 29 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 38:1 34:57 12:3 30:4 22:5 15:6 35:7 7:8 36:9 40:10 19:11 9:12 29:13 16:14 23:15 39:16 3:17 37:18 25:19 20:20 33:21 21:22 27:23 1:24 14:25 120:100 konflikt Startnummern passen am Turniertag nicht zusammen: Paul1 / Paula1 hat die Nummern 23, 24 · Paul14 / Paula14 hat die Nummern 24, 25 · Paul15 / Paula15 hat die Nummern 6, 18 · Paul16 / Paula16 hat die Nummern 14, 29 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 3, 4, 5, 6, 7, 8, 9. Nächste freie Nummer: 101.
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 14/100-112 1
+   kreis 2027-03-06 -1 1 0/0-0 1/113-113 0
+   kreis 2027-03-06 -1 2 0/0-0 1/101-101 0
+   kreis 2027-03-07 -1 0 22/100-117 11/200-208 6
+   kreis 2027-03-07 -1 1 2/118-119 1/209-209 0
+   kreis 2027-03-07 -1 2 2/120-121 1/210-210 0
+  T1 37:111 31:110 32:3 26:107 20:101 5:100 2:113 17:103 19:104 konflikt  wdsf 
+  T2 17:103 15:102 22:106 2:113 28:109 7:101 27:108 21:105 107:112 konflikt  wdsf 
+  T3 30:111 27:109 33:3 29:110 38:116 24:205 36:114 26:8 10:203 32:208 40:10 19:105 20:121 2:209 6:201 28:206 23:107 15:104 31:207 21:106 11:21 8:202 1:100 14:120 35:113 34:112 25:108 5:200 16:14 18:204 49:210 konflikt  wdsf 
+  T4 38:116 34:112 12:118 30:111 22:5 15:104 35:113 7:102 36:114 40:10 19:105 9:103 29:110 16:14 23:107 39:119 3:101 37:115 25:108 20:121 33:3 21:106 27:109 1:100 14:120 120:117 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 3, 5. Nächste freie Nummer: 122.
+  abdruck 217e4bbebf1b
+== startnummern 35
+  T1 18:1 4:2 33:3 5:4 40:5 11:6 13:7 6:8 24:9 7:10 26:11 16:12 8:13 22:14 9:15 15:16 25:17 konflikt  wdsf 
+  nächste 78 100 100
+  gemeldet 100
+  setze 6 auf 45: 1
+  tausch 
+  T1 18:1 4:2 33:3 5:4 40:5 11:6 13:7 6:45 24:9 7:10 26:11 16:12 8:13 22:14 9:15 15:16 25:17 78:100 konflikt  wdsf 
+  vergabe 
+   kreis  -1 0 0/0-0 17/0-0 17
+   kreis  -1 2 0/0-0 1/0-0 1
+  T1 18:1 4:2 33:3 5:4 40:5 11:6 13:7 6:45 24:9 7:10 26:11 16:12 8:13 22:14 9:15 15:16 25:17 78:100 konflikt  wdsf 
+  abdruck 737add609a99
+== startnummern 36
+  T1 6:1 23:2 29:3 3:4 33:5 14:6 13:7 konflikt Startnummern passen am Turniertag nicht zusammen: Paul23 / Paula23 hat die Nummern 2, 5 · Paul29 / Paula29 hat die Nummern 3, 4 · Nr. 1 tragen Paul6; Paul26 · Nr. 2 tragen Paul11 / Paula11; Paul18 / Paula18; Paul23 / Paula23 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7. Nächste freie Nummer: 100.
+  T2 32:1 11:2 10:3 8:4 23:5 konflikt Startnummern passen am Turniertag nicht zusammen: Paul8 hat die Nummern 3, 4 · Paul23 / Paula23 hat die Nummern 2, 5 · Nr. 2 tragen Paul11 / Paula11; Paul18 / Paula18; Paul23 / Paula23 · Nr. 5 tragen Paul23 / Paula23; Paul33 / Paula33. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 26:1 18:2 8:3 29:4 konflikt Startnummern passen am Turniertag nicht zusammen: Paul8 hat die Nummern 3, 4 · Paul29 / Paula29 hat die Nummern 3, 4 · Nr. 1 tragen Paul6; Paul26 · Nr. 2 tragen Paul11 / Paula11; Paul18 / Paula18; Paul23 / Paula23 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 22 100 100
+  gemeldet 100
+  setze 22 auf 17: 1
+  tausch 
+  nächste 119 100 100
+  gemeldet 100
+  setze 8 auf 50: 1
+  tausch 
+  nächste 99 101 101
+  gemeldet 101
+  setze 99 auf 4: 0
+  tausch 
+  T1 6:1 23:2 29:3 3:4 33:5 14:6 13:7 22:17 konflikt Startnummern passen am Turniertag nicht zusammen: Paul23 / Paula23 hat die Nummern 2, 5 · Paul29 / Paula29 hat die Nummern 3, 4 · Nr. 1 tragen Paul6; Paul26 · Nr. 2 tragen Paul11 / Paula11; Paul18 / Paula18; Paul23 / Paula23 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7. Nächste freie Nummer: 100.
+  T2 32:1 11:2 10:3 8:50 23:5 119:100 konflikt Startnummern passen am Turniertag nicht zusammen: Paul23 / Paula23 hat die Nummern 2, 5 · Nr. 2 tragen Paul11 / Paula11; Paul18 / Paula18; Paul23 / Paula23 · Nr. 5 tragen Paul23 / Paula23; Paul33 / Paula33. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 26:1 18:2 8:50 29:4 99:101 konflikt Startnummern passen am Turniertag nicht zusammen: Paul29 / Paula29 hat die Nummern 3, 4 · Nr. 1 tragen Paul6; Paul26 · Nr. 2 tragen Paul11 / Paula11; Paul18 / Paula18; Paul23 / Paula23 · Nr. 4 tragen Paul3 / Paula3; Paul29 / Paula29. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 7/100-107 5/102-108 4
+   kreis 2027-03-06 -1 1 1/101-101 2/0-0 2
+   kreis 2027-03-06 -1 2 0/0-0 1/0-0 1
+  T1 6:101 23:106 29:4 3:100 33:107 14:104 13:103 22:105 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 4. Nächste freie Nummer: 109.
+  T2 32:1 11:102 10:3 8:50 23:106 119:108 konflikt  wdsf 
+  T3 26:1 18:2 8:50 29:4 99:101 konflikt  wdsf 
+  abdruck d2444cb6a1e3
+== startnummern 37
+  T1 32:1 3:2 4:3 2:4 12:5 7:6 21:7 27:8 40:9 22:10 26:11 28:12 17:13 37:14 13:15 19:16 5:17 29:18 15:19 31:20 36:21 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 / Paula2 hat die Nummern 1, 4 · Paul4 / Paula4 hat die Nummern 3, 6 · Paul5 / Paula5 hat die Nummern 3, 17 · Paul22 / Paula22 hat die Nummern 4, 10 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 14:1 1:2 5:3 25:4 28:5 29:6 15:7 12:8 40:9 31:10 7:11 32:12 6:13 konflikt  wdsf 
+  T3 2:1 26:2 5:3 22:4 10:5 4:6 33:7 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 / Paula2 hat die Nummern 1, 4 · Paul4 / Paula4 hat die Nummern 3, 6 · Paul5 / Paula5 hat die Nummern 3, 17 · Paul22 / Paula22 hat die Nummern 4, 10 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 81 22 22
+  gemeldet 22
+  setze 7 auf 32: 1
+  tausch 
+  nächste 112 14 14
+  gemeldet 14
+  setze 32 auf 24: 1
+  tausch 
+  nächste 31 20 23
+  gemeldet 20
+  setze 33 auf 40: 1
+  tausch 
+  T1 32:1 3:2 4:3 2:4 12:5 7:32 21:7 27:8 40:9 22:10 26:11 28:12 17:13 37:14 13:15 19:16 5:17 29:18 15:19 31:20 36:21 81:22 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 / Paula2 hat die Nummern 1, 4 · Paul4 / Paula4 hat die Nummern 3, 6 · Paul5 / Paula5 hat die Nummern 3, 17 · Paul22 / Paula22 hat die Nummern 4, 10 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 14:1 1:2 5:3 25:4 28:5 29:6 15:7 12:8 40:9 31:10 7:11 32:24 6:13 112:14 konflikt  wdsf 
+  T3 2:1 26:2 5:3 22:4 10:5 4:6 33:40 31:20 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 / Paula2 hat die Nummern 1, 4 · Paul4 / Paula4 hat die Nummern 3, 6 · Paul5 / Paula5 hat die Nummern 3, 17 · Paul22 / Paula22 hat die Nummern 4, 10 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 20/1-21 0
+   kreis 2027-03-06 -1 1 0/0-0 2/0-0 2
+   kreis 2027-03-06 -1 2 0/0-0 2/7-22 0
+   kreis 2027-03-07 -1 0 0/0-0 11/1-12 1
+   kreis 2027-03-07 -1 1 0/0-0 1/13-13 0
+   kreis 2027-03-07 -1 2 0/0-0 2/14-14 1
+  T1 32:17 3:3 4:4 2:1 12:8 7:6 21:12 27:14 40:20 22:13 26:2 28:15 17:11 37:19 13:9 19:7 5:5 29:16 15:10 31:22 36:18 81:21 konflikt  wdsf 
+  T2 14:14 1:1 5:2 25:5 28:6 29:7 15:4 12:8 40:11 31:10 7:3 32:9 6:13 112:12 konflikt  wdsf 
+  T3 2:1 26:2 5:5 22:13 10:7 4:4 33:40 31:22 konflikt  wdsf 
+  abdruck 2bfdde0253a0
+== startnummern 38
+  T1 2:1 6:2 17:3 30:4 21:5 28:6 9:7 19:8 10:9 4:10 31:11 35:12 3:13 konflikt  wdsf 
+  T2 22:1 23:2 2:3 6:4 32:5 21:6 17:7 4:8 38:9 3:10 14:11 20:12 25:13 10:14 15:15 11:16 34:17 konflikt  wdsf 
+  T3 5:1 36:2 konflikt  wdsf 
+  nächste 85 14 14
+  gemeldet 14
+  setze 6 auf 55: 1
+  tausch 
+  nächste 4 8 18
+  gemeldet 8
+  setze 15 auf 2: 0
+  tausch 
+  nächste 49 3 10
+  gemeldet 3
+  setze 49 auf 10: 1
+  tausch 
+  T1 2:1 6:55 17:3 30:4 21:5 28:6 9:7 19:8 10:9 4:10 31:11 35:12 3:13 85:14 konflikt  wdsf 
+  T2 22:1 23:2 2:3 6:4 32:5 21:6 17:7 4:8 38:9 3:10 14:11 20:12 25:13 10:14 15:15 11:16 34:17 konflikt  wdsf 
+  T3 5:1 36:2 49:10 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 0/0-0 14/1-14 0
+   kreis  1 0 0/0-0 17/1-17 2
+   kreis  2 0 0/0-0 3/1-3 0
+  T1 2:1 6:4 17:7 30:11 21:9 28:10 9:5 19:8 10:6 4:3 31:12 35:13 3:2 85:14 konflikt  wdsf 
+  T2 22:13 23:14 2:1 6:4 32:5 21:12 17:7 4:3 38:17 3:2 14:9 20:11 25:15 10:6 15:10 11:8 34:16 konflikt  wdsf 
+  T3 5:1 36:2 49:3 konflikt  wdsf 
+  abdruck 099b04246356
+== startnummern 39
+  T1 36:1 25:2 5:3 1:4 35:5 14:6 17:7 37:8 33:9 15:10 21:11 30:12 22:13 16:14 6:15 12:16 24:17 7:18 20:19 26:20 34:21 38:22 konflikt  wdsf 
+  T2 40:1 39:2 7:3 konflikt  wdsf 
+  T3 36:1 9:2 23:3 32:4 8:5 5:6 22:7 20:8 15:9 17:10 6:11 2:12 konflikt  wdsf 
+  T4 3:1 16:2 15:3 29:4 27:5 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5. Nächste freie Nummer: 100.
+  nächste 29 100 100
+  gemeldet 100
+  setze 30 auf 25: 1
+  tausch 
+  nächste 93 100 100
+  gemeldet 100
+  setze 39 auf 40: 1
+  tausch 
+  nächste 78 100 100
+  gemeldet 100
+  setze 9 auf 1: 0
+  tausch 
+  nächste 46 100 100
+  gemeldet 100
+  setze 46 auf 14: 1
+  tausch 
+  T1 36:1 25:2 5:3 1:4 35:5 14:6 17:7 37:8 33:9 15:10 21:11 30:25 22:13 16:14 6:15 12:16 24:17 7:18 20:19 26:20 34:21 38:22 29:100 konflikt  wdsf 
+  T2 40:1 39:40 7:3 93:100 konflikt  wdsf 
+  T3 36:1 9:2 23:3 32:4 8:5 5:6 22:7 20:8 15:9 17:10 6:11 2:12 78:100 konflikt  wdsf 
+  T4 3:1 16:2 15:3 29:4 27:5 46:14 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5. Nächste freie Nummer: 100.
+  vergabe 
+   kreis  0 0 0/0-0 23/100-118 4
+   kreis  1 0 0/0-0 4/100-103 0
+   kreis  2 0 0/0-0 13/100-111 1
+   kreis  3 0 6/0-0 0/0-0 6
+  T1 36:116 25:110 5:101 1:100 35:115 14:6 17:105 37:117 33:114 15:10 21:107 30:113 22:108 16:104 6:15 12:103 24:109 7:102 20:106 26:111 34:21 38:118 29:112 konflikt  wdsf 
+  T2 40:102 39:101 7:100 93:103 konflikt  wdsf 
+  T3 36:110 9:103 23:108 32:109 8:102 5:6 22:107 20:106 15:104 17:105 6:101 2:100 78:111 konflikt  wdsf 
+  T4 3:1 16:2 15:3 29:4 27:5 46:14 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5. Nächste freie Nummer: 100.
+  abdruck d6c99db8a1c4
+== startnummern 40
+  T1 33:1 18:2 34:3 39:4 15:5 35:6 22:7 32:8 4:9 9:10 konflikt  wdsf 
+  nächste 58 11 11
+  gemeldet 11
+  setze 58 auf 27: 1
+  tausch 
+  T1 33:1 18:2 34:3 39:4 15:5 35:6 22:7 32:8 4:9 9:10 58:27 konflikt  wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 9/0-0 9
+   kreis 2027-03-06 -1 1 0/0-0 1/0-0 1
+   kreis 2027-03-06 -1 2 0/0-0 1/0-0 1
+  T1 33:1 18:2 34:3 39:4 15:5 35:6 22:7 32:8 4:9 9:10 58:27 konflikt  wdsf 
+  abdruck 540ced34e0c1
+== startnummern 41
+  T1 15:1 20:2 4:3 32:4 9:5 25:6 12:7 31:8 13:9 21:10 6:11 37:12 27:13 10:14 7:15 8:16 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 1, 3 · Paul6 / Paula6 hat die Nummern 9, 11 · Paul7 / Paula7 hat die Nummern 2, 15 · Paul10 / Paula10 hat die Nummern 5, 14 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 13:1 16:2 21:3 17:4 10:5 19:6 28:7 konflikt Startnummern passen am Turniertag nicht zusammen: Paul10 / Paula10 hat die Nummern 5, 14 · Paul13 / Paula13 hat die Nummern 1, 9 · Paul19 / Paula19 hat die Nummern 5, 6 · Paul21 / Paula21 hat die Nummern 3, 10 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 4:1 7:2 12:3 22:4 19:5 25:6 1:7 26:8 6:9 21:10 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 1, 3 · Paul6 / Paula6 hat die Nummern 9, 11 · Paul7 / Paula7 hat die Nummern 2, 15 · Paul12 / Paula12 hat die Nummern 3, 7 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 42 17 17
+  gemeldet 17
+  setze 42 auf 9: 0
+  tausch 
+  nächste 115 18 18
+  gemeldet 18
+  setze 16 auf 9: 0
+  tausch 
+  nächste 87 19 19
+  gemeldet 19
+  setze 22 auf 1: 0
+  tausch 
+  T1 15:1 20:2 4:3 32:4 9:5 25:6 12:7 31:8 13:9 21:10 6:11 37:12 27:13 10:14 7:15 8:16 42:17 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 1, 3 · Paul6 / Paula6 hat die Nummern 9, 11 · Paul7 / Paula7 hat die Nummern 2, 15 · Paul10 / Paula10 hat die Nummern 5, 14 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 13:1 16:2 21:3 17:4 10:5 19:6 28:7 115:18 konflikt Startnummern passen am Turniertag nicht zusammen: Paul10 / Paula10 hat die Nummern 5, 14 · Paul13 / Paula13 hat die Nummern 1, 9 · Paul19 / Paula19 hat die Nummern 5, 6 · Paul21 / Paula21 hat die Nummern 3, 10 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 4:1 7:2 12:3 22:4 19:5 25:6 1:7 26:8 6:9 21:10 87:19 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 1, 3 · Paul6 / Paula6 hat die Nummern 9, 11 · Paul7 / Paula7 hat die Nummern 2, 15 · Paul12 / Paula12 hat die Nummern 3, 7 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 23/1-23 3
+   kreis 2027-03-06 -1 2 0/0-0 3/1-12 0
+  T1 15:9 20:14 4:2 32:19 9:5 25:6 12:8 31:18 13:1 21:10 6:11 37:20 27:12 10:7 7:3 8:4 42:21 konflikt  wdsf 
+  T2 13:1 16:12 21:10 17:2 10:7 19:13 28:17 115:23 konflikt  wdsf 
+  T3 4:2 7:3 12:8 22:15 19:13 25:6 1:1 26:16 6:11 21:10 87:22 konflikt  wdsf 
+  abdruck 5f97aa8784aa
+== startnummern 42
+  T1 25:1 10:2 36:3 18:4 2:5 28:6 21:7 32:8 11:9 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 10.
+  T2 40:1 12:2 5:3 20:4 2:5 21:6 18:7 26:8 25:9 32:10 34:11 15:12 31:13 19:14 30:15 konflikt  wdsf 
+  nächste 42 10 10
+  gemeldet 10
+  setze 11 auf 17: 1
+  tausch 
+  nächste 50 16 16
+  gemeldet 16
+  setze 12 auf 58: 1
+  tausch 
+  T1 25:1 10:2 36:3 18:4 2:5 28:6 21:7 32:8 11:17 42:10 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8. Nächste freie Nummer: 18.
+  T2 40:1 12:58 5:3 20:4 2:5 21:6 18:7 26:8 25:9 32:10 34:11 15:12 31:13 19:14 30:15 50:16 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 10/10-18 0/0-0 1
+   kreis  1 0 0/0-0 16/2-16 2
+  T1 25:14 10:10 36:17 18:12 2:5 28:15 21:13 32:16 11:11 42:18 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 5. Nächste freie Nummer: 19.
+  T2 40:1 12:4 5:3 20:8 2:2 21:9 18:7 26:11 25:10 32:14 34:15 15:5 31:13 19:6 30:12 50:16 konflikt  wdsf 
+  abdruck 5ce2bcb0625d
+== startnummern 43
+  T1 18:1 8:2 31:3 36:4 4:5 22:6 9:7 10:8 38:9 28:10 konflikt Startnummern passen am Turniertag nicht zusammen: Paul28 / Paula28 hat die Nummern 1, 7, 8, 10 · Paul31 / Paula31 hat die Nummern 3, 5, 6 · Paul36 / Paula36 hat die Nummern 1, 2, 4 · Paul38 / Paula38 hat die Nummern 9, 14 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 40:1 13:2 17:3 5:4 31:5 3:6 15:7 28:8 35:9 26:10 konflikt Startnummern passen am Turniertag nicht zusammen: Paul3 / Paula3 hat die Nummern 3, 6 · Paul13 / Paula13 hat die Nummern 2, 11 · Paul28 / Paula28 hat die Nummern 1, 7, 8, 10 · Paul31 / Paula31 hat die Nummern 3, 5, 6 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 28:1 36:2 35:3 34:4 4:5 11:6 32:7 konflikt Startnummern passen am Turniertag nicht zusammen: Paul28 / Paula28 hat die Nummern 1, 7, 8, 10 · Paul34 / Paula34 hat die Nummern 4, 13 · Paul35 / Paula35 hat die Nummern 3, 9 · Paul36 / Paula36 hat die Nummern 1, 2, 4 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7. Nächste freie Nummer: 15.
+  T4 36:1 30:2 3:3 1:4 4:5 31:6 28:7 12:8 33:9 24:10 13:11 20:12 34:13 38:14 konflikt Startnummern passen am Turniertag nicht zusammen: Paul3 / Paula3 hat die Nummern 3, 6 · Paul13 / Paula13 hat die Nummern 2, 11 · Paul28 / Paula28 hat die Nummern 1, 7, 8, 10 · Paul31 / Paula31 hat die Nummern 3, 5, 6 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 63 200 15
+  gemeldet 200
+  setze 63 auf 25: 1
+  tausch 
+  nächste 47 200 26
+  gemeldet 200
+  setze 17 auf 26: 1
+  tausch 
+  nächste 54 26 26
+  gemeldet 26
+  setze 35 auf 37: 1
+  tausch 
+  nächste 90 201 38
+  gemeldet 201
+  setze 4 auf 5: 0
+  tausch 
+  T1 18:1 8:2 31:3 36:4 4:5 22:6 9:7 10:8 38:9 28:10 63:25 konflikt Startnummern passen am Turniertag nicht zusammen: Paul28 / Paula28 hat die Nummern 1, 7, 8, 10 · Paul31 / Paula31 hat die Nummern 3, 5, 6 · Paul36 / Paula36 hat die Nummern 1, 2, 4 · Paul38 / Paula38 hat die Nummern 9, 14 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 40:1 13:2 17:26 5:4 31:5 3:6 15:7 28:8 35:37 26:10 47:200 konflikt Startnummern passen am Turniertag nicht zusammen: Paul3 / Paula3 hat die Nummern 3, 6 · Paul13 / Paula13 hat die Nummern 2, 11 · Paul28 / Paula28 hat die Nummern 1, 7, 8, 10 · Paul31 / Paula31 hat die Nummern 3, 5, 6 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 28:1 36:2 35:37 34:4 4:5 11:6 32:7 54:26 konflikt Startnummern passen am Turniertag nicht zusammen: Paul28 / Paula28 hat die Nummern 1, 7, 8, 10 · Paul34 / Paula34 hat die Nummern 4, 13 · Paul36 / Paula36 hat die Nummern 1, 2, 4 · Nr. 1 tragen Paul18 / Paula18; Paul28 / Paula28; Paul36 / Paula36 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 4, 5, 6, 7. Nächste freie Nummer: 38.
+  T4 36:1 30:2 3:3 1:4 4:5 31:6 28:7 12:8 33:9 24:10 13:11 20:12 34:13 38:14 90:201 konflikt Startnummern passen am Turniertag nicht zusammen: Paul3 / Paula3 hat die Nummern 3, 6 · Paul13 / Paula13 hat die Nummern 2, 11 · Paul28 / Paula28 hat die Nummern 1, 7, 8, 10 · Paul31 / Paula31 hat die Nummern 3, 5, 6 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Nr. 7 tragen Paul9 / Paula9 und Paul32 / Paula32; Nr. 4 tragen Paul1 und Paul34 / Paula34; Nr. 2 tragen Paul30 / Paula30 und Paul36 / Paula36. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 18:1 8:2 31:3 36:4 4:5 22:6 9:7 10:8 38:9 28:10 63:25 konflikt Startnummern passen am Turniertag nicht zusammen: Paul28 / Paula28 hat die Nummern 1, 7, 8, 10 · Paul31 / Paula31 hat die Nummern 3, 5, 6 · Paul36 / Paula36 hat die Nummern 1, 2, 4 · Paul38 / Paula38 hat die Nummern 9, 14 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 40:1 13:2 17:26 5:4 31:5 3:6 15:7 28:8 35:37 26:10 47:200 konflikt Startnummern passen am Turniertag nicht zusammen: Paul3 / Paula3 hat die Nummern 3, 6 · Paul13 / Paula13 hat die Nummern 2, 11 · Paul28 / Paula28 hat die Nummern 1, 7, 8, 10 · Paul31 / Paula31 hat die Nummern 3, 5, 6 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 28:1 36:2 35:37 34:4 4:5 11:6 32:7 54:26 konflikt Startnummern passen am Turniertag nicht zusammen: Paul28 / Paula28 hat die Nummern 1, 7, 8, 10 · Paul34 / Paula34 hat die Nummern 4, 13 · Paul36 / Paula36 hat die Nummern 1, 2, 4 · Nr. 1 tragen Paul18 / Paula18; Paul28 / Paula28; Paul36 / Paula36 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 4, 5, 6, 7. Nächste freie Nummer: 38.
+  T4 36:1 30:2 3:3 1:4 4:5 31:6 28:7 12:8 33:9 24:10 13:11 20:12 34:13 38:14 90:201 konflikt Startnummern passen am Turniertag nicht zusammen: Paul3 / Paula3 hat die Nummern 3, 6 · Paul13 / Paula13 hat die Nummern 2, 11 · Paul28 / Paula28 hat die Nummern 1, 7, 8, 10 · Paul31 / Paula31 hat die Nummern 3, 5, 6 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  abdruck ec67f46261bd
+== startnummern 44
+  T1 12:1 10:2 13:3 11:4 36:5 4:6 31:7 23:8 15:9 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul4 / Paula4 hat die Nummern 6, 9 · Paul11 / Paula11 hat die Nummern 4, 13 · Paul15 / Paula15 hat die Nummern 1, 9 · Paul23 / Paula23 hat die Nummern 8, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 15:1 8:2 6:3 16:4 37:5 35:6 19:7 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul15 / Paula15 hat die Nummern 1, 9 · Paul19 / Paula19 hat die Nummern 5, 7 · Nr. 1 tragen Paul12 / Paula12; Paul15 / Paula15 · Nr. 2 tragen Paul8 / Paula8; Paul10 / Paula10 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 15:1 9:2 33:3 32:4 40:5 7:6 38:7 34:8 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul7 / Paula7 hat die Nummern 6, 10 · Paul15 / Paula15 hat die Nummern 1, 9 · Paul38 / Paula38 hat die Nummern 7, 11 · Paul40 / Paula40 hat die Nummern 5, 8 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 14:1 8:2 17:3 25:4 19:5 1:6 31:7 40:8 4:9 7:10 38:11 23:12 11:13 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul4 / Paula4 hat die Nummern 6, 9 · Paul7 / Paula7 hat die Nummern 6, 10 · Paul11 / Paula11 hat die Nummern 4, 13 · Paul19 / Paula19 hat die Nummern 5, 7 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 100.
+  nächste 103 100 100
+  gemeldet 100
+  setze 13 auf 3: 0
+  tausch 
+  nächste 80 101 101
+  gemeldet 101
+  setze 8 auf 12: 0
+  tausch 
+  nächste 10 102 102
+  gemeldet 102
+  setze 15 auf 21: 1
+  tausch 
+  nächste 63 103 103
+  gemeldet 103
+  setze 17 auf 27: 1
+  tausch 
+  T1 12:1 10:2 13:3 11:4 36:5 4:6 31:7 23:8 15:21 103:100 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul4 / Paula4 hat die Nummern 6, 9 · Paul10 / Paula10 hat die Nummern 2, 102 · Paul11 / Paula11 hat die Nummern 4, 13 · Paul23 / Paula23 hat die Nummern 8, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 15:21 8:2 6:3 16:4 37:5 35:6 19:7 80:101 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul19 / Paula19 hat die Nummern 5, 7 · Nr. 2 tragen Paul8 / Paula8; Paul10 / Paula10 · Nr. 3 tragen Paul6 / Paula6; Paul13 / Paula13; Paul33 / Paula33 · Nr. 4 tragen Paul11 / Paula11; Paul16 / Paula16; Paul25 / Paula25 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 15:21 9:2 33:3 32:4 40:5 7:6 38:7 34:8 10:102 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul7 / Paula7 hat die Nummern 6, 10 · Paul10 / Paula10 hat die Nummern 2, 102 · Paul38 / Paula38 hat die Nummern 7, 11 · Paul40 / Paula40 hat die Nummern 5, 8 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 14:1 8:2 17:27 25:4 19:5 1:6 31:7 40:8 4:9 7:10 38:11 23:12 11:13 63:103 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul4 / Paula4 hat die Nummern 6, 9 · Paul7 / Paula7 hat die Nummern 6, 10 · Paul11 / Paula11 hat die Nummern 4, 13 · Paul19 / Paula19 hat die Nummern 5, 7 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 4, 5, 6, 7, 8, 9. Nächste freie Nummer: 104.
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Paul38 / Paula38 hat die Nummern 7, 11. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 12:1 10:2 13:3 11:4 36:5 4:6 31:7 23:8 15:21 103:100 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul4 / Paula4 hat die Nummern 6, 9 · Paul10 / Paula10 hat die Nummern 2, 102 · Paul11 / Paula11 hat die Nummern 4, 13 · Paul23 / Paula23 hat die Nummern 8, 12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 15:21 8:2 6:3 16:4 37:5 35:6 19:7 80:101 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul19 / Paula19 hat die Nummern 5, 7 · Nr. 2 tragen Paul8 / Paula8; Paul10 / Paula10 · Nr. 3 tragen Paul6 / Paula6; Paul13 / Paula13; Paul33 / Paula33 · Nr. 4 tragen Paul11 / Paula11; Paul16 / Paula16; Paul25 / Paula25 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 15:21 9:2 33:3 32:4 40:5 7:6 38:7 34:8 10:102 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul7 / Paula7 hat die Nummern 6, 10 · Paul10 / Paula10 hat die Nummern 2, 102 · Paul38 / Paula38 hat die Nummern 7, 11 · Paul40 / Paula40 hat die Nummern 5, 8 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 14:1 8:2 17:27 25:4 19:5 1:6 31:7 40:8 4:9 7:10 38:11 23:12 11:13 63:103 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul4 / Paula4 hat die Nummern 6, 9 · Paul7 / Paula7 hat die Nummern 6, 10 · Paul11 / Paula11 hat die Nummern 4, 13 · Paul19 / Paula19 hat die Nummern 5, 7 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 4, 5, 6, 7, 8, 9. Nächste freie Nummer: 104.
+  abdruck 8d3f3ebcef25
+== startnummern 45
+  T1 15:1 34:2 31:3 21:4 6:5 37:6 17:7 4:8 24:9 27:10 30:11 konflikt  wdsf 
+  nächste 63 12 12
+  gemeldet 12
+  setze 37 auf 56: 1
+  tausch 
+  T1 15:1 34:2 31:3 21:4 6:5 37:56 17:7 4:8 24:9 27:10 30:11 63:12 konflikt  wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 11/2-10 3
+   kreis 2027-03-06 -1 1 0/0-0 1/11-11 0
+  T1 15:1 34:10 31:9 21:4 6:3 37:56 17:5 4:2 24:6 27:7 30:8 63:11 konflikt  wdsf 
+  abdruck a15b45e95fbd
+== startnummern 46
+  T1 5:1 7:2 34:3 27:4 30:5 25:6 14:7 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7. Nächste freie Nummer: 100.
+  T2 21:1 13:2 2:3 22:4 38:5 14:6 20:7 26:8 31:9 9:10 10:11 34:12 24:13 4:14 18:15 16:16 konflikt  wdsf 
+  T3 8:1 27:2 7:3 40:4 24:5 16:6 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6. Nächste freie Nummer: 100.
+  nächste 111 100 100
+  gemeldet 100
+  setze 111 auf 9: 1
+  tausch 
+  nächste 77 100 100
+  gemeldet 100
+  setze 9 auf 13: 0
+  tausch 
+  nächste 42 100 100
+  gemeldet 100
+  setze 42 auf 25: 1
+  tausch 
+  T1 5:1 7:2 34:3 27:4 30:5 25:6 14:7 111:9 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 9. Nächste freie Nummer: 100.
+  T2 21:1 13:2 2:3 22:4 38:5 14:6 20:7 26:8 31:9 9:10 10:11 34:12 24:13 4:14 18:15 16:16 77:100 konflikt  wdsf 
+  T3 8:1 27:2 7:3 40:4 24:5 16:6 42:25 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6. Nächste freie Nummer: 100.
+  vergabe 
+   kreis  0 0 8/100-105 0/0-0 2
+   kreis  1 0 0/0-0 17/0-0 17
+   kreis  2 0 7/100-106 0/0-0 0
+  T1 5:100 7:2 34:104 27:4 30:103 25:102 14:101 111:105 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 2, 4. Nächste freie Nummer: 106.
+  T2 21:1 13:2 2:3 22:4 38:5 14:6 20:7 26:8 31:9 9:10 10:11 34:12 24:13 4:14 18:15 16:16 77:100 konflikt  wdsf 
+  T3 8:101 27:104 7:100 40:105 24:103 16:102 42:106 konflikt  wdsf 
+  abdruck 8fa7824cb8b3
+== startnummern 47
+  T1 18:1 6:2 39:3 26:4 36:5 21:6 25:7 4:8 konflikt  wdsf 
+  nächste 16 9 10
+  gemeldet 9
+  setze 18 auf 48: 1
+  tausch 
+  T1 18:48 6:2 39:3 26:4 36:5 21:6 25:7 4:8 16:9 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 0/0-0 9/1-8 2
+  T1 18:48 6:2 39:8 26:4 36:7 21:5 25:6 4:1 16:3 konflikt  wdsf 
+  abdruck 98ec94080f2f
+== startnummern 48
+  T1 39:1 28:2 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul29 / Paula29; Paul39 / Paula39 · Nr. 2 tragen Paul28 / Paula28; Paul35 / Paula35. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 29:1 35:2 25:3 40:4 37:5 1:6 30:7 18:8 16:9 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul29 / Paula29; Paul39 / Paula39 · Nr. 2 tragen Paul28 / Paula28; Paul35 / Paula35. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 100.
+  nächste 65 100 100
+  gemeldet 100
+  setze 39 auf 33: 1
+  tausch 
+  nächste 71 101 101
+  gemeldet 101
+  setze 35 auf 4: 0
+  tausch 
+  T1 39:33 28:2 65:100 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 2 tragen Paul28 / Paula28; Paul35 / Paula35. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 29:1 35:2 25:3 40:4 37:5 1:6 30:7 18:8 16:9 71:101 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 2 tragen Paul28 / Paula28; Paul35 / Paula35. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 102.
+  vergabe 
+   kreis 2027-03-06 -1 0 9/100-110 3/103-109 1
+   kreis 2027-03-06 -1 2 1/103-103 0/0-0 0
+  T1 39:107 28:103 65:109 konflikt  wdsf 
+  T2 29:104 35:105 25:102 40:108 37:106 1:6 30:103 18:101 16:100 71:110 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 6. Nächste freie Nummer: 111.
+  abdruck cf39f4a90613
+== startnummern 49
+  T1 40:1 17:2 konflikt Startnummern passen am Turniertag nicht zusammen: Paul17 hat die Nummern 2, 5 · Nr. 1 tragen Paul24 / Paula24; Paul25 / Paula25; Paul40 / Paula40 · Nr. 2 tragen Paul17; Paul26. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 24:1 26:2 32:3 konflikt Startnummern passen am Turniertag nicht zusammen: Paul26 hat die Nummern 2, 9 · Paul32 / Paula32 hat die Nummern 3, 7 · Nr. 1 tragen Paul24 / Paula24; Paul25 / Paula25; Paul40 / Paula40 · Nr. 2 tragen Paul17; Paul26 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 25:1 22:2 27:3 36:4 17:5 15:6 32:7 12:8 26:9 2:10 konflikt Startnummern passen am Turniertag nicht zusammen: Paul17 hat die Nummern 2, 5 · Paul26 hat die Nummern 2, 9 · Paul32 / Paula32 hat die Nummern 3, 7 · Nr. 1 tragen Paul24 / Paula24; Paul25 / Paula25; Paul40 / Paula40 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 11.
+  nächste 18 10 10
+  gemeldet 10
+  setze 40 auf 28: 1
+  tausch 
+  nächste 78 29 29
+  gemeldet 29
+  setze 24 auf 26: 1
+  tausch 
+  nächste 60 30 30
+  gemeldet 30
+  setze 26 auf 32: 1
+  tausch 
+  T1 40:28 17:2 18:10 konflikt Startnummern passen am Turniertag nicht zusammen: Paul17 hat die Nummern 2, 5. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 24:26 26:32 32:3 78:29 konflikt Startnummern passen am Turniertag nicht zusammen: Paul32 / Paula32 hat die Nummern 3, 7 · Nr. 3 tragen Paul27 / Paula27; Paul32 / Paula32. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 25:1 22:2 27:3 36:4 17:5 15:6 32:7 12:8 26:32 2:10 60:30 konflikt Startnummern passen am Turniertag nicht zusammen: Paul17 hat die Nummern 2, 5 · Paul32 / Paula32 hat die Nummern 3, 7 · Nr. 3 tragen Paul27 / Paula27; Paul32 / Paula32. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8. Nächste freie Nummer: 33.
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Nr. 3 tragen Paul27 / Paula27 und Paul32 / Paula32. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 40:28 17:2 18:10 konflikt Startnummern passen am Turniertag nicht zusammen: Paul17 hat die Nummern 2, 5. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 24:26 26:32 32:3 78:29 konflikt Startnummern passen am Turniertag nicht zusammen: Paul32 / Paula32 hat die Nummern 3, 7 · Nr. 3 tragen Paul27 / Paula27; Paul32 / Paula32. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 25:1 22:2 27:3 36:4 17:5 15:6 32:7 12:8 26:32 2:10 60:30 konflikt Startnummern passen am Turniertag nicht zusammen: Paul17 hat die Nummern 2, 5 · Paul32 / Paula32 hat die Nummern 3, 7 · Nr. 3 tragen Paul27 / Paula27; Paul32 / Paula32. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8. Nächste freie Nummer: 33.
+  abdruck 0d8a5d0eebb4
+== startnummern 50
+  T1 21:1 2:2 5:3 23:4 26:5 18:6 31:7 8:8 39:9 22:10 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 / Paula2 hat die Nummern 2, 8 · Paul5 / Paula5 hat die Nummern 3, 10 · Paul8 / Paula8 hat die Nummern 1, 8 · Paul18 hat die Nummern 2, 6 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 30.
+  T2 36:1 18:2 konflikt Startnummern passen am Turniertag nicht zusammen: Paul18 hat die Nummern 2, 6 · Paul36 / Paula36 hat die Nummern 1, 23 · Nr. 1 tragen Paul8 / Paula8; Paul16 / Paula16; Paul21 / Paula21; Paul36 / Paula36. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 16:1 13:2 konflikt Startnummern passen am Turniertag nicht zusammen: Paul16 / Paula16 hat die Nummern 1, 28 · Nr. 1 tragen Paul8 / Paula8; Paul16 / Paula16; Paul21 / Paula21; Paul36 / Paula36 · Nr. 2 tragen Paul2 / Paula2; Paul13 / Paula13; Paul37 / Paula37. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 8:1 37:2 22:3 27:4 11:5 12:6 31:7 2:8 10:9 5:10 3:11 26:12 1:13 30:14 6:15 34:16 39:17 38:18 25:19 35:20 33:21 40:22 36:23 28:24 19:25 20:26 17:27 16:28 23:29 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 / Paula2 hat die Nummern 2, 8 · Paul5 / Paula5 hat die Nummern 3, 10 · Paul8 / Paula8 hat die Nummern 1, 8 · Paul16 / Paula16 hat die Nummern 1, 28 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 61 30 30
+  gemeldet 30
+  setze 18 auf 49: 1
+  tausch 
+  nächste 4 50 50
+  gemeldet 50
+  setze 36 auf 50: 0
+  tausch 
+  nächste 90 13 13
+  gemeldet 13
+  setze 16 auf 4: 0
+  tausch 
+  nächste 113 51 51
+  gemeldet 51
+  setze 16 auf 56: 1
+  tausch 
+  T1 21:1 2:2 5:3 23:4 26:5 18:49 31:7 8:8 39:9 22:10 61:30 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 / Paula2 hat die Nummern 2, 8 · Paul5 / Paula5 hat die Nummern 3, 10 · Paul8 / Paula8 hat die Nummern 1, 8 · Paul22 / Paula22 hat die Nummern 3, 10 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 7, 8, 9. Nächste freie Nummer: 57.
+  T2 36:1 18:49 4:50 konflikt Startnummern passen am Turniertag nicht zusammen: Paul36 / Paula36 hat die Nummern 1, 23 · Nr. 1 tragen Paul8 / Paula8; Paul21 / Paula21; Paul36 / Paula36. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 16:56 13:2 90:13 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 2 tragen Paul2 / Paula2; Paul13 / Paula13; Paul37 / Paula37. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 8:1 37:2 22:3 27:4 11:5 12:6 31:7 2:8 10:9 5:10 3:11 26:12 1:13 30:14 6:15 34:16 39:17 38:18 25:19 35:20 33:21 40:22 36:23 28:24 19:25 20:26 17:27 16:56 23:29 113:51 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 / Paula2 hat die Nummern 2, 8 · Paul5 / Paula5 hat die Nummern 3, 10 · Paul8 / Paula8 hat die Nummern 1, 8 · Paul22 / Paula22 hat die Nummern 3, 10 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 9/11-36 23/10-37 9
+   kreis 2027-03-06 -1 1 1/10-10 1/14-14 0
+   kreis 2027-03-06 -1 2 1/0-0 1/10-10 1
+  T1 21:1 2:11 5:15 23:29 26:12 18:10 31:7 8:17 39:35 22:28 61:36 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 7. Nächste freie Nummer: 57.
+  T2 36:33 18:10 4:14 konflikt  wdsf 
+  T3 16:56 13:23 90:10 konflikt  wdsf 
+  T4 8:17 37:2 22:28 27:14 11:18 12:21 31:7 2:11 10:9 5:15 3:13 26:12 1:10 30:30 6:16 34:32 39:35 38:34 25:19 35:20 33:31 40:22 36:33 28:24 19:26 20:27 17:25 16:56 23:29 113:37 konflikt  wdsf 
+  abdruck 7e3f6d9c34d5
+== startnummern 51
+  T1 32:1 26:2 6:3 8:4 5:5 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul5 / Paula5 hat die Nummern 5, 8 · Paul6 hat die Nummern 3, 18 · Paul26 / Paula26 hat die Nummern 2, 6, 8 · Paul32 / Paula32 hat die Nummern 1, 6 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 35:1 39:2 34:3 29:4 38:5 32:6 22:7 1:8 7:9 30:10 11:11 15:12 3:13 21:14 17:15 2:16 25:17 6:18 28:19 40:20 23:21 31:22 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 8, 13 · Paul3 / Paula3 hat die Nummern 6, 13 · Paul6 hat die Nummern 3, 18 · Paul7 / Paula7 hat die Nummern 4, 9 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 36:1 22:2 6:3 7:4 24:5 26:6 30:7 5:8 39:9 11:10 23:11 21:12 20:13 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul5 / Paula5 hat die Nummern 5, 8 · Paul6 hat die Nummern 3, 18 · Paul7 / Paula7 hat die Nummern 4, 9 · Paul11 / Paula11 hat die Nummern 10, 11 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 20:1 29:2 23:3 19:4 18:5 3:6 34:7 26:8 4:9 25:10 15:11 14:12 1:13 9:14 33:15 24:16 40:17 22:18 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 8, 13 · Paul3 / Paula3 hat die Nummern 6, 13 · Paul15 / Paula15 hat die Nummern 11, 12 · Paul20 / Paula20 hat die Nummern 1, 13 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 116 100 100
+  gemeldet 100
+  setze 6 auf 22: 0
+  tausch 
+  nächste 79 101 101
+  gemeldet 101
+  setze 31 auf 44: 1
+  tausch 
+  nächste 100 100 100
+  gemeldet 100
+  setze 36 auf 40: 1
+  tausch 
+  nächste 102 102 102
+  gemeldet 102
+  setze 24 auf 54: 1
+  tausch 
+  T1 32:1 26:2 6:3 8:4 5:5 116:100 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul5 / Paula5 hat die Nummern 5, 8 · Paul6 hat die Nummern 3, 18 · Paul26 / Paula26 hat die Nummern 2, 6, 8 · Paul32 / Paula32 hat die Nummern 1, 6 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 35:1 39:2 34:3 29:4 38:5 32:6 22:7 1:8 7:9 30:10 11:11 15:12 3:13 21:14 17:15 2:16 25:17 6:18 28:19 40:20 23:21 31:44 79:101 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 8, 13 · Paul3 / Paula3 hat die Nummern 6, 13 · Paul6 hat die Nummern 3, 18 · Paul7 / Paula7 hat die Nummern 4, 9 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 36:40 22:2 6:3 7:4 24:54 26:6 30:7 5:8 39:9 11:10 23:11 21:12 20:13 100:100 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul5 / Paula5 hat die Nummern 5, 8 · Paul6 hat die Nummern 3, 18 · Paul7 / Paula7 hat die Nummern 4, 9 · Paul11 / Paula11 hat die Nummern 10, 11 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 20:1 29:2 23:3 19:4 18:5 3:6 34:7 26:8 4:9 25:10 15:11 14:12 1:13 9:14 33:15 24:54 40:17 22:18 102:102 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 8, 13 · Paul3 / Paula3 hat die Nummern 6, 13 · Paul15 / Paula15 hat die Nummern 11, 12 · Paul20 / Paula20 hat die Nummern 1, 13 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Paul7 / Paula7 hat die Nummern 4, 9; Paul11 / Paula11 hat die Nummern 10, 11; Paul20 / Paula20 hat die Nummern 1, 13; Paul21 / Paula21 hat die Nummern 12, 14; Paul22 / Paula22 hat die Nummern 2, 18; …. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 32:1 26:2 6:3 8:4 5:5 116:100 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul5 / Paula5 hat die Nummern 5, 8 · Paul6 hat die Nummern 3, 18 · Paul26 / Paula26 hat die Nummern 2, 6, 8 · Paul32 / Paula32 hat die Nummern 1, 6 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 35:1 39:2 34:3 29:4 38:5 32:6 22:7 1:8 7:9 30:10 11:11 15:12 3:13 21:14 17:15 2:16 25:17 6:18 28:19 40:20 23:21 31:44 79:101 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 8, 13 · Paul3 / Paula3 hat die Nummern 6, 13 · Paul6 hat die Nummern 3, 18 · Paul7 / Paula7 hat die Nummern 4, 9 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 36:40 22:2 6:3 7:4 24:54 26:6 30:7 5:8 39:9 11:10 23:11 21:12 20:13 100:100 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul5 / Paula5 hat die Nummern 5, 8 · Paul6 hat die Nummern 3, 18 · Paul7 / Paula7 hat die Nummern 4, 9 · Paul11 / Paula11 hat die Nummern 10, 11 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 20:1 29:2 23:3 19:4 18:5 3:6 34:7 26:8 4:9 25:10 15:11 14:12 1:13 9:14 33:15 24:54 40:17 22:18 102:102 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 8, 13 · Paul3 / Paula3 hat die Nummern 6, 13 · Paul15 / Paula15 hat die Nummern 11, 12 · Paul20 / Paula20 hat die Nummern 1, 13 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  abdruck bd3d04a3f9f1
+== startnummern 52
+  T1 28:1 3:2 39:3 32:4 11:5 16:6 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul16 / Paula16 hat die Nummern 2, 6 · Nr. 3 tragen Paul38 / Paula38; Paul39 / Paula39 · Nr. 4 tragen Paul12 / Paula12; Paul32 / Paula32 · Nr. 5 tragen Paul11 / Paula11; Paul13 / Paula13 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6. Nächste freie Nummer: 100.
+  T2 29:1 16:2 38:3 12:4 13:5 20:6 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul16 / Paula16 hat die Nummern 2, 6 · Nr. 3 tragen Paul38 / Paula38; Paul39 / Paula39 · Nr. 4 tragen Paul12 / Paula12; Paul32 / Paula32 · Nr. 5 tragen Paul11 / Paula11; Paul13 / Paula13 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 53 100 100
+  gemeldet 100
+  setze 39 auf 54: 1
+  tausch 
+  nächste 27 101 101
+  gemeldet 101
+  setze 38 auf 26: 1
+  tausch 
+  T1 28:1 3:2 39:54 32:4 11:5 16:6 53:100 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul16 / Paula16 hat die Nummern 2, 6 · Nr. 4 tragen Paul12 / Paula12; Paul32 / Paula32 · Nr. 5 tragen Paul11 / Paula11; Paul13 / Paula13 · Nr. 6 tragen Paul16 / Paula16; Paul20 / Paula20. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 4, 5, 6. Nächste freie Nummer: 102.
+  T2 29:1 16:2 38:26 12:4 13:5 20:6 27:101 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul16 / Paula16 hat die Nummern 2, 6 · Nr. 4 tragen Paul12 / Paula12; Paul32 / Paula32 · Nr. 5 tragen Paul11 / Paula11; Paul13 / Paula13 · Nr. 6 tragen Paul16 / Paula16; Paul20 / Paula20. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Nr. 4 tragen Paul12 / Paula12 und Paul32 / Paula32. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 28:1 3:2 39:54 32:4 11:5 16:6 53:100 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul16 / Paula16 hat die Nummern 2, 6 · Nr. 4 tragen Paul12 / Paula12; Paul32 / Paula32 · Nr. 5 tragen Paul11 / Paula11; Paul13 / Paula13 · Nr. 6 tragen Paul16 / Paula16; Paul20 / Paula20. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 4, 5, 6. Nächste freie Nummer: 102.
+  T2 29:1 16:2 38:26 12:4 13:5 20:6 27:101 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul16 / Paula16 hat die Nummern 2, 6 · Nr. 4 tragen Paul12 / Paula12; Paul32 / Paula32 · Nr. 5 tragen Paul11 / Paula11; Paul13 / Paula13 · Nr. 6 tragen Paul16 / Paula16; Paul20 / Paula20. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  abdruck 970d5799e067
+== startnummern 53
+  T1 25:1 34:2 22:3 35:4 29:5 konflikt  wdsf 
+  nächste 48 6 10
+  gemeldet 6
+  setze 22 auf 24: 1
+  tausch 
+  T1 25:1 34:2 22:24 35:4 29:5 48:6 konflikt  wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 6/2-4 3
+  T1 25:1 34:2 22:24 35:3 29:5 48:4 konflikt  wdsf 
+  abdruck fe384e2054a9
+== startnummern 54
+  T1 33:1 16:2 38:3 31:4 20:5 26:6 6:7 22:8 25:9 15:10 7:11 3:12 37:13 konflikt Startnummern passen am Turniertag nicht zusammen: Paul6 / Paula6 hat die Nummern 7, 12 · Paul7 hat die Nummern 2, 7, 11 · Paul26 / Paula26 hat die Nummern 5, 6 · Nr. 2 tragen Paul16 / Paula16; Paul34 / Paula34 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 9:1 34:2 30:3 24:4 26:5 2:6 7:7 konflikt Startnummern passen am Turniertag nicht zusammen: Paul7 hat die Nummern 2, 7, 11 · Paul9 / Paula9 hat die Nummern 1, 11 · Paul26 / Paula26 hat die Nummern 5, 6 · Paul30 / Paula30 hat die Nummern 3, 5 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 27:1 7:2 35:3 13:4 30:5 28:6 12:7 21:8 34:9 32:10 9:11 6:12 konflikt Startnummern passen am Turniertag nicht zusammen: Paul6 / Paula6 hat die Nummern 7, 12 · Paul7 hat die Nummern 2, 7, 11 · Paul9 / Paula9 hat die Nummern 1, 11 · Paul30 / Paula30 hat die Nummern 3, 5 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 21 14 14
+  gemeldet 14
+  setze 20 auf 56: 1
+  tausch 
+  nächste 114 57 57
+  gemeldet 57
+  setze 30 auf 22: 1
+  tausch 
+  nächste 45 58 58
+  gemeldet 58
+  setze 34 auf 53: 1
+  tausch 
+  T1 33:1 16:2 38:3 31:4 20:56 26:6 6:7 22:8 25:9 15:10 7:11 3:12 37:13 21:14 konflikt Startnummern passen am Turniertag nicht zusammen: Paul6 / Paula6 hat die Nummern 7, 12 · Paul7 hat die Nummern 2, 7, 11 · Paul21 / Paula21 hat die Nummern 8, 14 · Paul26 / Paula26 hat die Nummern 5, 6 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 9:1 34:53 30:22 24:4 26:5 2:6 7:7 114:57 konflikt Startnummern passen am Turniertag nicht zusammen: Paul7 hat die Nummern 2, 7, 11 · Paul9 / Paula9 hat die Nummern 1, 11 · Paul26 / Paula26 hat die Nummern 5, 6 · Nr. 4 tragen Paul13 / Paula13; Paul24 / Paula24; Paul31 / Paula31 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 27:1 7:2 35:3 13:4 30:22 28:6 12:7 21:8 34:53 32:10 9:11 6:12 45:58 konflikt Startnummern passen am Turniertag nicht zusammen: Paul6 / Paula6 hat die Nummern 7, 12 · Paul7 hat die Nummern 2, 7, 11 · Paul9 / Paula9 hat die Nummern 1, 11 · Paul21 / Paula21 hat die Nummern 8, 14 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Paul9 / Paula9 hat die Nummern 1, 11. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 33:1 16:2 38:3 31:4 20:56 26:6 6:7 22:8 25:9 15:10 7:11 3:12 37:13 21:14 konflikt Startnummern passen am Turniertag nicht zusammen: Paul6 / Paula6 hat die Nummern 7, 12 · Paul7 hat die Nummern 2, 7, 11 · Paul21 / Paula21 hat die Nummern 8, 14 · Paul26 / Paula26 hat die Nummern 5, 6 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 9:1 34:53 30:22 24:4 26:5 2:6 7:7 114:57 konflikt Startnummern passen am Turniertag nicht zusammen: Paul7 hat die Nummern 2, 7, 11 · Paul9 / Paula9 hat die Nummern 1, 11 · Paul26 / Paula26 hat die Nummern 5, 6 · Nr. 4 tragen Paul13 / Paula13; Paul24 / Paula24; Paul31 / Paula31 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 27:1 7:2 35:3 13:4 30:22 28:6 12:7 21:8 34:53 32:10 9:11 6:12 45:58 konflikt Startnummern passen am Turniertag nicht zusammen: Paul6 / Paula6 hat die Nummern 7, 12 · Paul7 hat die Nummern 2, 7, 11 · Paul9 / Paula9 hat die Nummern 1, 11 · Paul21 / Paula21 hat die Nummern 8, 14 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  abdruck 9e899dc69e9e
+== startnummern 55
+  T1 26:1 11:2 19:3 13:4 23:5 35:6 3:7 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7. Nächste freie Nummer: 10.
+  T2 38:1 36:2 24:3 6:4 11:5 konflikt  wdsf 
+  T3 33:1 27:2 16:3 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3. Nächste freie Nummer: 10.
+  T4 28:1 38:2 18:3 31:4 2:5 konflikt  wdsf 
+  nächste 5 10 10
+  gemeldet 10
+  setze 11 auf 17: 1
+  tausch 
+  nächste 43 6 10
+  gemeldet 6
+  setze 24 auf 33: 1
+  tausch 
+  nächste 61 10 10
+  gemeldet 10
+  setze 33 auf 28: 1
+  tausch 
+  nächste 7 6 10
+  gemeldet 6
+  setze 28 auf 26: 1
+  tausch 
+  T1 26:1 11:17 19:3 13:4 23:5 35:6 3:7 5:10 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 3, 4, 5, 6, 7. Nächste freie Nummer: 18.
+  T2 38:1 36:2 24:33 6:4 11:5 43:6 konflikt  wdsf 
+  T3 33:28 27:2 16:3 61:10 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 2, 3. Nächste freie Nummer: 29.
+  T4 28:26 38:2 18:3 31:4 2:5 7:6 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 8/10-17 0/0-0 0
+   kreis  1 0 0/0-0 6/0-0 6
+   kreis  2 0 4/10-12 0/0-0 1
+   kreis  3 0 0/0-0 6/1-6 0
+  T1 26:16 11:12 19:14 13:13 23:15 35:17 3:10 5:11 konflikt  wdsf 
+  T2 38:1 36:2 24:33 6:4 11:5 43:6 konflikt  wdsf 
+  T3 33:11 27:10 16:3 61:12 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 3. Nächste freie Nummer: 13.
+  T4 28:4 38:6 18:3 31:5 2:1 7:2 konflikt  wdsf 
+  abdruck dbc2cf083be7
+== startnummern 56
+  T1 37:1 6:2 22:3 25:4 7:5 11:6 5:7 konflikt Startnummern passen am Turniertag nicht zusammen: Paul5 / Paula5 hat die Nummern 2, 7 · Paul22 / Paula22 hat die Nummern 3, 4 · Nr. 2 tragen Paul5 / Paula5; Paul6 / Paula6; Paul21 / Paula21 · Nr. 3 tragen Paul22 / Paula22; Paul39 / Paula39 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 20:1 21:2 konflikt Startnummern passen am Turniertag nicht zusammen: Paul21 / Paula21 hat die Nummern 2, 7 · Nr. 1 tragen Paul8 / Paula8; Paul20 / Paula20; Paul36 / Paula36 · Nr. 2 tragen Paul5 / Paula5; Paul6 / Paula6; Paul21 / Paula21. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2. Nächste freie Nummer: 100.
+  T3 8:1 28:2 39:3 22:4 3:5 19:6 21:7 26:8 10:9 33:10 24:11 29:12 konflikt Startnummern passen am Turniertag nicht zusammen: Paul21 / Paula21 hat die Nummern 2, 7 · Paul22 / Paula22 hat die Nummern 3, 4 · Nr. 1 tragen Paul8 / Paula8; Paul20 / Paula20; Paul36 / Paula36 · Nr. 3 tragen Paul22 / Paula22; Paul39 / Paula39 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 36:1 5:2 15:3 34:4 konflikt Startnummern passen am Turniertag nicht zusammen: Paul5 / Paula5 hat die Nummern 2, 7 · Nr. 1 tragen Paul8 / Paula8; Paul20 / Paula20; Paul36 / Paula36 · Nr. 2 tragen Paul5 / Paula5; Paul6 / Paula6; Paul21 / Paula21 · Nr. 4 tragen Paul22 / Paula22; Paul25 / Paula25; Paul34 / Paula34. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4. Nächste freie Nummer: 100.
+  nächste 88 100 100
+  gemeldet 100
+  setze 22 auf 20: 1
+  tausch 
+  nächste 115 101 101
+  gemeldet 101
+  setze 21 auf 1: 0
+  tausch 
+  nächste 31 102 102
+  gemeldet 102
+  setze 21 auf 53: 1
+  tausch 
+  nächste 25 103 103
+  gemeldet 103
+  setze 15 auf 25: 1
+  tausch 
+  T1 37:1 6:2 22:20 25:4 7:5 11:6 5:7 88:100 konflikt Startnummern passen am Turniertag nicht zusammen: Paul5 / Paula5 hat die Nummern 2, 7 · Paul25 / Paula25 hat die Nummern 4, 103 · Nr. 2 tragen Paul5 / Paula5; Paul6 / Paula6 · Nr. 4 tragen Paul25 / Paula25; Paul34 / Paula34 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 20:1 21:53 115:101 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul8 / Paula8; Paul20 / Paula20; Paul36 / Paula36. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1. Nächste freie Nummer: 104.
+  T3 8:1 28:2 39:3 22:20 3:5 19:6 21:53 26:8 10:9 33:10 24:11 29:12 31:102 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul8 / Paula8; Paul20 / Paula20; Paul36 / Paula36 · Nr. 5 tragen Paul3 / Paula3; Paul7 / Paula7 · Nr. 6 tragen Paul11 / Paula11; Paul19 / Paula19. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 36:1 5:2 15:25 34:4 25:103 konflikt Startnummern passen am Turniertag nicht zusammen: Paul5 / Paula5 hat die Nummern 2, 7 · Paul25 / Paula25 hat die Nummern 4, 103 · Nr. 1 tragen Paul8 / Paula8; Paul20 / Paula20; Paul36 / Paula36 · Nr. 2 tragen Paul5 / Paula5; Paul6 / Paula6 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 4. Nächste freie Nummer: 104.
+  vergabe 
+   kreis 2027-03-06 -1 0 7/105-116 13/100-115 3
+   kreis 2027-03-06 -1 1 0/0-0 1/101-101 0
+   kreis 2027-03-06 -1 2 1/100-100 3/102-104 0
+  T1 37:104 6:101 22:106 25:108 7:102 11:103 5:2 88:115 konflikt  wdsf 
+  T2 20:105 21:53 115:116 konflikt  wdsf 
+  T3 8:1 28:103 39:114 22:106 3:100 19:104 21:53 26:102 10:101 33:111 24:107 29:109 31:110 konflikt  wdsf 
+  T4 36:113 5:2 15:100 34:112 25:108 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 2. Nächste freie Nummer: 117.
+  abdruck db52096e03fd
+== startnummern 57
+  T1 22:1 20:2 27:3 36:4 18:5 33:6 1:7 17:8 16:9 12:10 40:11 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul16 / Paula16 hat die Nummern 2, 9 · Paul33 / Paula33 hat die Nummern 1, 6 · Paul40 / Paula40 hat die Nummern 3, 11 · Nr. 1 tragen Paul5 / Paula5; Paul22 / Paula22; Paul33 / Paula33 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 14.
+  T2 5:1 13:2 34:3 29:4 24:5 37:6 32:7 11:8 14:9 2:10 30:11 7:12 38:13 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul11 / Paula11 hat die Nummern 7, 8 · Paul14 / Paula14 hat die Nummern 5, 9 · Nr. 1 tragen Paul5 / Paula5; Paul22 / Paula22; Paul33 / Paula33 · Nr. 3 tragen Paul27 / Paula27; Paul34 / Paula34; Paul40 / Paula40 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 14.
+  T3 33:1 16:2 40:3 25:4 14:5 8:6 11:7 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul11 / Paula11 hat die Nummern 7, 8 · Paul14 / Paula14 hat die Nummern 5, 9 · Paul16 / Paula16 hat die Nummern 2, 9 · Paul33 / Paula33 hat die Nummern 1, 6 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 70 14 14
+  gemeldet 14
+  setze 16 auf 25: 1
+  tausch 
+  nächste 19 26 26
+  gemeldet 26
+  setze 7 auf 44: 1
+  tausch 
+  nächste 63 200 27
+  gemeldet 200
+  setze 14 auf 13: 0
+  tausch 
+  T1 22:1 20:2 27:3 36:4 18:5 33:6 1:7 17:8 16:25 12:10 40:11 70:14 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul33 / Paula33 hat die Nummern 1, 6 · Paul40 / Paula40 hat die Nummern 3, 11 · Nr. 1 tragen Paul5 / Paula5; Paul22 / Paula22; Paul33 / Paula33 · Nr. 3 tragen Paul27 / Paula27; Paul34 / Paula34; Paul40 / Paula40 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8. Nächste freie Nummer: 27.
+  T2 5:1 13:2 34:3 29:4 24:5 37:6 32:7 11:8 14:9 2:10 30:11 7:44 38:13 19:26 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul11 / Paula11 hat die Nummern 7, 8 · Paul14 / Paula14 hat die Nummern 5, 9 · Nr. 1 tragen Paul5 / Paula5; Paul22 / Paula22; Paul33 / Paula33 · Nr. 3 tragen Paul27 / Paula27; Paul34 / Paula34; Paul40 / Paula40 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 45.
+  T3 33:1 16:25 40:3 25:4 14:5 8:6 11:7 63:200 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul11 / Paula11 hat die Nummern 7, 8 · Paul14 / Paula14 hat die Nummern 5, 9 · Paul33 / Paula33 hat die Nummern 1, 6 · Paul40 / Paula40 hat die Nummern 3, 11 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Nr. 7 tragen Paul1 / Paula1 und Paul11 / Paula11; Nr. 11 tragen Paul30 / Paula30 und Paul40 / Paula40. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 22:1 20:2 27:3 36:4 18:5 33:6 1:7 17:8 16:25 12:10 40:11 70:14 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul33 / Paula33 hat die Nummern 1, 6 · Paul40 / Paula40 hat die Nummern 3, 11 · Nr. 1 tragen Paul5 / Paula5; Paul22 / Paula22; Paul33 / Paula33 · Nr. 3 tragen Paul27 / Paula27; Paul34 / Paula34; Paul40 / Paula40 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8. Nächste freie Nummer: 27.
+  T2 5:1 13:2 34:3 29:4 24:5 37:6 32:7 11:8 14:9 2:10 30:11 7:44 38:13 19:26 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul11 / Paula11 hat die Nummern 7, 8 · Paul14 / Paula14 hat die Nummern 5, 9 · Nr. 1 tragen Paul5 / Paula5; Paul22 / Paula22; Paul33 / Paula33 · Nr. 3 tragen Paul27 / Paula27; Paul34 / Paula34; Paul40 / Paula40 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 45.
+  T3 33:1 16:25 40:3 25:4 14:5 8:6 11:7 63:200 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul11 / Paula11 hat die Nummern 7, 8 · Paul14 / Paula14 hat die Nummern 5, 9 · Paul33 / Paula33 hat die Nummern 1, 6 · Paul40 / Paula40 hat die Nummern 3, 11 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  abdruck 7485d5d6d8cc
+== startnummern 58
+  T1 20:1 12:2 23:3 39:4 35:5 7:6 5:7 28:8 2:9 37:10 19:11 38:12 konflikt Startnummern passen am Turniertag nicht zusammen: Paul12 / Paula12 hat die Nummern 2, 6 · Paul20 / Paula20 hat die Nummern 1, 14 · Paul23 / Paula23 hat die Nummern 3, 5 · Paul28 / Paula28 hat die Nummern 8, 16 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 21.
+  T2 33:1 31:2 10:3 13:4 23:5 12:6 14:7 27:8 21:9 4:10 26:11 40:12 18:13 20:14 3:15 28:16 6:17 32:18 11:19 36:20 konflikt Startnummern passen am Turniertag nicht zusammen: Paul12 / Paula12 hat die Nummern 2, 6 · Paul20 / Paula20 hat die Nummern 1, 14 · Paul23 / Paula23 hat die Nummern 3, 5 · Paul28 / Paula28 hat die Nummern 8, 16 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 21.
+  nächste 40 21 21
+  gemeldet 21
+  setze 35 auf 31: 1
+  tausch 
+  nächste 15 32 32
+  gemeldet 32
+  setze 33 auf 11: 0
+  tausch 
+  T1 20:1 12:2 23:3 39:4 35:31 7:6 5:7 28:8 2:9 37:10 19:11 38:12 40:21 konflikt Startnummern passen am Turniertag nicht zusammen: Paul12 / Paula12 hat die Nummern 2, 6 · Paul20 / Paula20 hat die Nummern 1, 14 · Paul23 / Paula23 hat die Nummern 3, 5 · Paul28 / Paula28 hat die Nummern 8, 16 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 6, 7, 8, 9. Nächste freie Nummer: 33.
+  T2 33:1 31:2 10:3 13:4 23:5 12:6 14:7 27:8 21:9 4:10 26:11 40:12 18:13 20:14 3:15 28:16 6:17 32:18 11:19 36:20 15:32 konflikt Startnummern passen am Turniertag nicht zusammen: Paul12 / Paula12 hat die Nummern 2, 6 · Paul20 / Paula20 hat die Nummern 1, 14 · Paul23 / Paula23 hat die Nummern 3, 5 · Paul28 / Paula28 hat die Nummern 8, 16 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 33.
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Nr. 8 tragen Paul27 / Paula27 und Paul28 / Paula28. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 20:1 12:2 23:3 39:4 35:31 7:6 5:7 28:8 2:9 37:10 19:11 38:12 40:21 konflikt Startnummern passen am Turniertag nicht zusammen: Paul12 / Paula12 hat die Nummern 2, 6 · Paul20 / Paula20 hat die Nummern 1, 14 · Paul23 / Paula23 hat die Nummern 3, 5 · Paul28 / Paula28 hat die Nummern 8, 16 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 6, 7, 8, 9. Nächste freie Nummer: 33.
+  T2 33:1 31:2 10:3 13:4 23:5 12:6 14:7 27:8 21:9 4:10 26:11 40:12 18:13 20:14 3:15 28:16 6:17 32:18 11:19 36:20 15:32 konflikt Startnummern passen am Turniertag nicht zusammen: Paul12 / Paula12 hat die Nummern 2, 6 · Paul20 / Paula20 hat die Nummern 1, 14 · Paul23 / Paula23 hat die Nummern 3, 5 · Paul28 / Paula28 hat die Nummern 8, 16 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 33.
+  abdruck 51f706522594
+== startnummern 59
+  T1 30:1 4:2 36:3 24:4 12:5 16:6 25:7 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7. Nächste freie Nummer: 10.
+  nächste 74 10 10
+  gemeldet 10
+  setze 16 auf 26: 1
+  tausch 
+  T1 30:1 4:2 36:3 24:4 12:5 16:26 25:7 74:10 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 7. Nächste freie Nummer: 27.
+  vergabe 
+   kreis  0 0 8/10-15 0/0-0 2
+  T1 30:14 4:10 36:3 24:4 12:11 16:12 25:13 74:15 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 3, 4. Nächste freie Nummer: 16.
+  abdruck eef55a5f93bd
+== startnummern 60
+  T1 39:1 8:2 24:3 19:4 konflikt Startnummern passen am Turniertag nicht zusammen: Paul8 / Paula8 hat die Nummern 2, 7 · Paul39 / Paula39 hat die Nummern 1, 6 · Nr. 1 tragen Paul14 / Paula14; Paul39 / Paula39 · Nr. 2 tragen Paul8 / Paula8; Paul34 / Paula34 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 27:1 40:2 13:3 8:4 4:5 9:6 38:7 17:8 3:9 24:10 34:11 23:12 14:13 12:14 35:15 5:16 11:17 16:18 30:19 22:20 31:21 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 5, 9 · Paul9 / Paula9 hat die Nummern 6, 7 · Paul13 / Paula13 hat die Nummern 1, 3 · Paul24 / Paula24 hat die Nummern 8, 10 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 13:1 38:2 7:3 33:4 25:5 39:6 9:7 24:8 4:9 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 5, 9 · Paul9 / Paula9 hat die Nummern 6, 7 · Paul13 / Paula13 hat die Nummern 1, 3 · Paul24 / Paula24 hat die Nummern 8, 10 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 7, 8, …. Nächste freie Nummer: 22.
+  T4 14:1 34:2 10:3 40:4 7:5 39:6 8:7 15:8 konflikt Startnummern passen am Turniertag nicht zusammen: Paul8 / Paula8 hat die Nummern 2, 7 · Paul39 / Paula39 hat die Nummern 1, 6 · Nr. 1 tragen Paul14 / Paula14; Paul39 / Paula39 · Nr. 2 tragen Paul8 / Paula8; Paul34 / Paula34 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 96 9 10
+  gemeldet 9
+  setze 8 auf 15: 1
+  tausch 
+  nächste 112 22 22
+  gemeldet 22
+  setze 27 auf 12: 0
+  tausch 
+  nächste 120 23 23
+  gemeldet 23
+  setze 9 auf 60: 1
+  tausch 
+  nächste 61 16 16
+  gemeldet 16
+  setze 15 auf 32: 1
+  tausch 
+  T1 39:1 8:15 24:3 19:4 96:9 konflikt Startnummern passen am Turniertag nicht zusammen: Paul39 / Paula39 hat die Nummern 1, 6 · Nr. 1 tragen Paul14 / Paula14; Paul39 / Paula39 · Nr. 3 tragen Paul10 / Paula10; Paul24 / Paula24 · Nr. 4 tragen Paul19 / Paula19; Paul40 / Paula40. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 27:1 40:2 13:3 8:4 4:5 9:60 38:7 17:8 3:9 24:10 34:11 23:12 14:13 12:14 35:15 5:16 11:17 16:18 30:19 22:20 31:21 112:22 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 5, 9 · Paul13 / Paula13 hat die Nummern 1, 3 · Paul24 / Paula24 hat die Nummern 8, 10 · Paul38 / Paula38 hat die Nummern 2, 7 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 13:1 38:2 7:3 33:4 25:5 39:6 9:60 24:8 4:9 120:23 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 5, 9 · Paul13 / Paula13 hat die Nummern 1, 3 · Paul24 / Paula24 hat die Nummern 8, 10 · Paul38 / Paula38 hat die Nummern 2, 7 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 8, 9. Nächste freie Nummer: 61.
+  T4 14:1 34:2 10:3 40:4 7:5 39:6 8:15 15:32 61:16 konflikt Startnummern passen am Turniertag nicht zusammen: Paul39 / Paula39 hat die Nummern 1, 6 · Nr. 1 tragen Paul14 / Paula14; Paul39 / Paula39 · Nr. 3 tragen Paul10 / Paula10; Paul24 / Paula24 · Nr. 4 tragen Paul19 / Paula19; Paul40 / Paula40. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Paul39 / Paula39 hat die Nummern 1, 6. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 39:1 8:15 24:3 19:4 96:9 konflikt Startnummern passen am Turniertag nicht zusammen: Paul39 / Paula39 hat die Nummern 1, 6 · Nr. 1 tragen Paul14 / Paula14; Paul39 / Paula39 · Nr. 3 tragen Paul10 / Paula10; Paul24 / Paula24 · Nr. 4 tragen Paul19 / Paula19; Paul40 / Paula40. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 27:1 40:2 13:3 8:4 4:5 9:60 38:7 17:8 3:9 24:10 34:11 23:12 14:13 12:14 35:15 5:16 11:17 16:18 30:19 22:20 31:21 112:22 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 5, 9 · Paul13 / Paula13 hat die Nummern 1, 3 · Paul24 / Paula24 hat die Nummern 8, 10 · Paul38 / Paula38 hat die Nummern 2, 7 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 13:1 38:2 7:3 33:4 25:5 39:6 9:60 24:8 4:9 120:23 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 5, 9 · Paul13 / Paula13 hat die Nummern 1, 3 · Paul24 / Paula24 hat die Nummern 8, 10 · Paul38 / Paula38 hat die Nummern 2, 7 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6, 8, 9. Nächste freie Nummer: 61.
+  T4 14:1 34:2 10:3 40:4 7:5 39:6 8:15 15:32 61:16 konflikt Startnummern passen am Turniertag nicht zusammen: Paul39 / Paula39 hat die Nummern 1, 6 · Nr. 1 tragen Paul14 / Paula14; Paul39 / Paula39 · Nr. 3 tragen Paul10 / Paula10; Paul24 / Paula24 · Nr. 4 tragen Paul19 / Paula19; Paul40 / Paula40. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  abdruck 2f4c020433c2
+== startnummern 61
+  T1 33:1 27:2 11:3 35:4 8:5 25:6 9:7 31:8 20:9 32:10 40:11 17:12 37:13 22:14 5:15 14:16 39:17 7:18 10:19 3:20 21:21 1:22 28:23 2:24 18:25 38:26 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 3, 22 · Paul3 / Paula3 hat die Nummern 1, 20 · Paul14 / Paula14 hat die Nummern 10, 16 · Paul28 / Paula28 hat die Nummern 4, 23 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 3:1 24:2 1:3 28:4 19:5 35:6 32:7 30:8 38:9 14:10 6:11 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 3, 22 · Paul3 / Paula3 hat die Nummern 1, 20 · Paul14 / Paula14 hat die Nummern 10, 16 · Paul28 / Paula28 hat die Nummern 4, 23 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 78 27 27
+  gemeldet 27
+  setze 27 auf 19: 0
+  tausch 
+  nächste 55 27 27
+  gemeldet 27
+  setze 19 auf 25: 1
+  tausch 
+  T1 33:1 27:2 11:3 35:4 8:5 25:6 9:7 31:8 20:9 32:10 40:11 17:12 37:13 22:14 5:15 14:16 39:17 7:18 10:19 3:20 21:21 1:22 28:23 2:24 18:25 38:26 78:27 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 3, 22 · Paul3 / Paula3 hat die Nummern 1, 20 · Paul14 / Paula14 hat die Nummern 10, 16 · Paul28 / Paula28 hat die Nummern 4, 23 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 3:1 24:2 1:3 28:4 19:25 35:6 32:7 30:8 38:9 14:10 6:11 55:27 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 3, 22 · Paul3 / Paula3 hat die Nummern 1, 20 · Paul14 / Paula14 hat die Nummern 10, 16 · Paul28 / Paula28 hat die Nummern 4, 23 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Paul3 / Paula3 hat die Nummern 1, 20; Paul35 / Paula35 hat die Nummern 4, 6. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 33:1 27:2 11:3 35:4 8:5 25:6 9:7 31:8 20:9 32:10 40:11 17:12 37:13 22:14 5:15 14:16 39:17 7:18 10:19 3:20 21:21 1:22 28:23 2:24 18:25 38:26 78:27 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 3, 22 · Paul3 / Paula3 hat die Nummern 1, 20 · Paul14 / Paula14 hat die Nummern 10, 16 · Paul28 / Paula28 hat die Nummern 4, 23 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 3:1 24:2 1:3 28:4 19:25 35:6 32:7 30:8 38:9 14:10 6:11 55:27 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul1 / Paula1 hat die Nummern 3, 22 · Paul3 / Paula3 hat die Nummern 1, 20 · Paul14 / Paula14 hat die Nummern 10, 16 · Paul28 / Paula28 hat die Nummern 4, 23 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  abdruck afa3ea04ba6f
+== startnummern 62
+  T1 19:1 16:2 25:3 40:4 2:5 7:6 26:7 3:8 27:9 30:10 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul3 / Paula3 hat die Nummern 1, 3, 8 · Paul26 / Paula26 hat die Nummern 2, 7 · Paul40 / Paula40 hat die Nummern 4, 5 · Nr. 1 tragen Paul3 / Paula3; Paul5 / Paula5; Paul19 / Paula19 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 3:1 34:2 24:3 38:4 40:5 12:6 29:7 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul3 / Paula3 hat die Nummern 1, 3, 8 · Paul40 / Paula40 hat die Nummern 4, 5 · Nr. 1 tragen Paul3 / Paula3; Paul5 / Paula5; Paul19 / Paula19 · Nr. 2 tragen Paul16 / Paula16; Paul26 / Paula26; Paul34 / Paula34 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 5:1 26:2 3:3 6:4 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul3 / Paula3 hat die Nummern 1, 3, 8 · Paul26 / Paula26 hat die Nummern 2, 7 · Nr. 1 tragen Paul3 / Paula3; Paul5 / Paula5; Paul19 / Paula19 · Nr. 2 tragen Paul16 / Paula16; Paul26 / Paula26; Paul34 / Paula34 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 14 11 11
+  gemeldet 11
+  setze 3 auf 28: 1
+  tausch 
+  nächste 83 29 29
+  gemeldet 29
+  setze 3 auf 43: 1
+  tausch 
+  nächste 1 44 44
+  gemeldet 44
+  setze 1 auf 18: 1
+  tausch 
+  T1 19:1 16:2 25:3 40:4 2:5 7:6 26:7 3:43 27:9 30:10 14:11 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul26 / Paula26 hat die Nummern 2, 7 · Paul40 / Paula40 hat die Nummern 4, 5 · Nr. 1 tragen Paul5 / Paula5; Paul19 / Paula19 · Nr. 2 tragen Paul16 / Paula16; Paul26 / Paula26; Paul34 / Paula34 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 3:43 34:2 24:3 38:4 40:5 12:6 29:7 83:29 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul40 / Paula40 hat die Nummern 4, 5 · Nr. 2 tragen Paul16 / Paula16; Paul26 / Paula26; Paul34 / Paula34 · Nr. 3 tragen Paul24 / Paula24; Paul25 / Paula25 · Nr. 5 tragen Paul2 / Paula2; Paul40 / Paula40 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 5:1 26:2 3:43 6:4 1:18 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul26 / Paula26 hat die Nummern 2, 7 · Nr. 1 tragen Paul5 / Paula5; Paul19 / Paula19 · Nr. 2 tragen Paul16 / Paula16; Paul26 / Paula26; Paul34 / Paula34 · Nr. 4 tragen Paul6 / Paula6; Paul40 / Paula40. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe 
+   kreis  -1 0 0/0-0 19/2-19 4
+   kreis  -1 2 0/0-0 1/1-1 0
+  T1 19:11 16:9 25:13 40:18 2:3 7:6 26:14 3:5 27:15 30:10 14:8 konflikt  wdsf 
+  T2 3:5 34:17 24:12 38:1 40:18 12:7 29:16 83:19 konflikt  wdsf 
+  T3 5:1 26:14 3:5 6:4 1:2 konflikt  wdsf 
+  abdruck a75f2f6e8b44
+== startnummern 63
+  T1 29:1 31:2 32:3 konflikt  wdsf 
+  T2 19:1 29:2 11:3 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3. Nächste freie Nummer: 10.
+  nächste 2 4 10
+  gemeldet 4
+  setze 29 auf 47: 1
+  tausch 
+  nächste 59 10 10
+  gemeldet 10
+  setze 59 auf 42: 1
+  tausch 11,59
+  T1 29:47 31:2 32:3 2:4 konflikt  wdsf 
+  T2 19:1 29:2 11:42 59:3 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3. Nächste freie Nummer: 43.
+  vergabe 
+   kreis 2027-03-07 -1 0 0/0-0 4/1-4 0
+   kreis 2027-03-06 -1 0 4/10-13 0/0-0 0
+  T1 29:2 31:3 32:4 2:1 konflikt  wdsf 
+  T2 19:11 29:12 11:10 59:13 konflikt  wdsf 
+  abdruck b8205f46d656
+== startnummern 64
+  T1 29:1 9:2 36:3 8:4 10:5 26:6 30:7 14:8 3:9 38:10 27:11 28:12 19:13 4:14 16:15 7:16 15:17 konflikt  wdsf 
+  nächste 64 18 18
+  gemeldet 18
+  setze 8 auf 34: 1
+  tausch 
+  T1 29:1 9:2 36:3 8:34 10:5 26:6 30:7 14:8 3:9 38:10 27:11 28:12 19:13 4:14 16:15 7:16 15:17 64:18 konflikt  wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 12/1-14 1
+   kreis 2027-03-06 -1 1 0/0-0 2/15-15 1
+   kreis 2027-03-06 -1 2 0/0-0 4/16-18 1
+  T1 29:13 9:4 36:3 8:17 10:5 26:15 30:18 14:6 3:16 38:10 27:11 28:12 19:9 4:1 16:8 7:2 15:7 64:14 konflikt  wdsf 
+  abdruck 0f729f2faeda
+== startnummern 65
+  T1 10:1 18:2 23:3 9:4 12:5 31:6 32:7 14:8 6:9 34:10 35:11 konflikt Startnummern passen am Turniertag nicht zusammen: Paul6 / Paula6 hat die Nummern 5, 9 · Paul10 / Paula10 hat die Nummern 1, 4, 6 · Paul12 / Paula12 hat die Nummern 2, 5 · Paul34 / Paula34 hat die Nummern 7, 10 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 7:1 21:2 40:3 37:4 26:5 10:6 5:7 4:8 13:9 29:10 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 4, 8, 11 · Paul5 / Paula5 hat die Nummern 2, 7 · Paul10 / Paula10 hat die Nummern 1, 4, 6 · Paul13 / Paula13 hat die Nummern 3, 9 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 15:1 5:2 13:3 4:4 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 4, 8, 11 · Paul5 / Paula5 hat die Nummern 2, 7 · Paul13 / Paula13 hat die Nummern 3, 9 · Nr. 1 tragen Paul7 / Paula7; Paul10 / Paula10; Paul15 / Paula15; Paul17 / Paula17 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 17:1 12:2 13:3 10:4 6:5 30:6 34:7 27:8 35:9 37:10 4:11 16:12 1:13 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 4, 8, 11 · Paul6 / Paula6 hat die Nummern 5, 9 · Paul10 / Paula10 hat die Nummern 1, 4, 6 · Paul12 / Paula12 hat die Nummern 2, 5 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 104 14 14
+  gemeldet 14
+  setze 23 auf 29: 1
+  tausch 
+  nächste 23 29 30
+  gemeldet 29
+  setze 23 auf 27: 1
+  tausch 
+  nächste 88 28 28
+  gemeldet 28
+  setze 13 auf 27: 0
+  tausch 
+  nächste 102 29 29
+  gemeldet 29
+  setze 30 auf 32: 1
+  tausch 
+  T1 10:1 18:2 23:27 9:4 12:5 31:6 32:7 14:8 6:9 34:10 35:11 104:14 konflikt Startnummern passen am Turniertag nicht zusammen: Paul6 / Paula6 hat die Nummern 5, 9 · Paul10 / Paula10 hat die Nummern 1, 4, 6 · Paul12 / Paula12 hat die Nummern 2, 5 · Paul34 / Paula34 hat die Nummern 7, 10 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 7:1 21:2 40:3 37:4 26:5 10:6 5:7 4:8 13:9 29:10 23:27 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 4, 8, 11 · Paul5 / Paula5 hat die Nummern 2, 7 · Paul10 / Paula10 hat die Nummern 1, 4, 6 · Paul13 / Paula13 hat die Nummern 3, 9 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 15:1 5:2 13:3 4:4 88:28 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 4, 8, 11 · Paul5 / Paula5 hat die Nummern 2, 7 · Paul13 / Paula13 hat die Nummern 3, 9 · Nr. 1 tragen Paul7 / Paula7; Paul10 / Paula10; Paul15 / Paula15; Paul17 / Paula17 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 17:1 12:2 13:3 10:4 6:5 30:32 34:7 27:8 35:9 37:10 4:11 16:12 1:13 102:29 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 4, 8, 11 · Paul6 / Paula6 hat die Nummern 5, 9 · Paul10 / Paula10 hat die Nummern 1, 4, 6 · Paul12 / Paula12 hat die Nummern 2, 5 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Nr. 1 tragen Paul10 / Paula10 und Paul15 / Paula15; Nr. 2 tragen Paul5 / Paula5 und Paul18 / Paula18. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 10:1 18:2 23:27 9:4 12:5 31:6 32:7 14:8 6:9 34:10 35:11 104:14 konflikt Startnummern passen am Turniertag nicht zusammen: Paul6 / Paula6 hat die Nummern 5, 9 · Paul10 / Paula10 hat die Nummern 1, 4, 6 · Paul12 / Paula12 hat die Nummern 2, 5 · Paul34 / Paula34 hat die Nummern 7, 10 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 7:1 21:2 40:3 37:4 26:5 10:6 5:7 4:8 13:9 29:10 23:27 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 4, 8, 11 · Paul5 / Paula5 hat die Nummern 2, 7 · Paul10 / Paula10 hat die Nummern 1, 4, 6 · Paul13 / Paula13 hat die Nummern 3, 9 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 15:1 5:2 13:3 4:4 88:28 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 4, 8, 11 · Paul5 / Paula5 hat die Nummern 2, 7 · Paul13 / Paula13 hat die Nummern 3, 9 · Nr. 1 tragen Paul7 / Paula7; Paul10 / Paula10; Paul15 / Paula15; Paul17 / Paula17 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T4 17:1 12:2 13:3 10:4 6:5 30:32 34:7 27:8 35:9 37:10 4:11 16:12 1:13 102:29 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 4, 8, 11 · Paul6 / Paula6 hat die Nummern 5, 9 · Paul10 / Paula10 hat die Nummern 1, 4, 6 · Paul12 / Paula12 hat die Nummern 2, 5 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  abdruck 87944f0ea96f
+== startnummern 66
+  T1 22:1 30:2 35:3 29:4 6:5 24:6 konflikt Startnummern passen am Turniertag nicht zusammen: Paul30 hat die Nummern 2, 4 · Nr. 1 tragen Paul13 / Paula13; Paul22 / Paula22 · Nr. 3 tragen Paul25 / Paula25; Paul35 / Paula35 · Nr. 6 tragen Paul23 / Paula23; Paul24 / Paula24. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 13:1 37:2 25:3 30:4 12:5 23:6 19:7 1:8 34:9 9:10 20:11 26:12 konflikt Startnummern passen am Turniertag nicht zusammen: Paul30 hat die Nummern 2, 4 · Nr. 1 tragen Paul13 / Paula13; Paul22 / Paula22 · Nr. 3 tragen Paul25 / Paula25; Paul35 / Paula35 · Nr. 6 tragen Paul23 / Paula23; Paul24 / Paula24. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 25 13 13
+  gemeldet 13
+  setze 30 auf 29: 1
+  tausch 
+  nächste 79 30 30
+  gemeldet 30
+  setze 30 auf 30: 0
+  tausch 
+  T1 22:1 30:29 35:3 29:4 6:5 24:6 25:13 konflikt Startnummern passen am Turniertag nicht zusammen: Paul25 / Paula25 hat die Nummern 3, 13 · Nr. 1 tragen Paul13 / Paula13; Paul22 / Paula22 · Nr. 3 tragen Paul25 / Paula25; Paul35 / Paula35 · Nr. 6 tragen Paul23 / Paula23; Paul24 / Paula24. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 13:1 37:2 25:3 30:29 12:5 23:6 19:7 1:8 34:9 9:10 20:11 26:12 79:30 konflikt Startnummern passen am Turniertag nicht zusammen: Paul25 / Paula25 hat die Nummern 3, 13 · Nr. 1 tragen Paul13 / Paula13; Paul22 / Paula22 · Nr. 3 tragen Paul25 / Paula25; Paul35 / Paula35 · Nr. 6 tragen Paul23 / Paula23; Paul24 / Paula24. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 16/1-16 1
+   kreis 2027-03-06 -1 1 0/0-0 2/2-17 0
+  T1 22:8 30:17 35:14 29:12 6:2 24:9 25:10 konflikt  wdsf 
+  T2 13:4 37:15 25:10 30:17 12:2 23:6 19:5 1:1 34:13 9:3 20:7 26:11 79:16 konflikt  wdsf 
+  abdruck 088ada638e19
+== startnummern 67
+  T1 40:1 12:2 29:3 15:4 2:5 25:6 22:7 6:8 34:9 8:10 37:11 23:12 35:13 11:14 21:15 32:16 17:17 28:18 19:19 3:20 24:21 20:22 5:23 26:24 39:25 38:26 16:27 9:28 konflikt  wdsf 
+  nächste 51 100 100
+  gemeldet 100
+  setze 20 auf 24: 0
+  tausch 
+  T1 40:1 12:2 29:3 15:4 2:5 25:6 22:7 6:8 34:9 8:10 37:11 23:12 35:13 11:14 21:15 32:16 17:17 28:18 19:19 3:20 24:21 20:22 5:23 26:24 39:25 38:26 16:27 9:28 51:100 konflikt  wdsf 
+  vergabe 
+   kreis  -1 0 0/0-0 27/100-119 7
+   kreis  -1 1 0/0-0 2/120-121 0
+  T1 40:118 12:120 29:3 15:105 2:100 25:111 22:109 6:102 34:113 8:10 37:115 23:12 35:114 11:104 21:15 32:121 17:107 28:18 19:19 3:20 24:110 20:108 5:101 26:112 39:117 38:116 16:106 9:103 51:119 konflikt  wdsf 
+  abdruck 4c7a09db5d6f
+== startnummern 68
+  T1 3:1 21:2 12:3 37:4 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4. Nächste freie Nummer: 10.
+  T2 8:1 4:2 3:3 32:4 27:5 40:6 19:7 30:8 21:9 26:10 11:11 10:12 9:13 konflikt  wdsf 
+  T3 1:1 14:2 11:3 konflikt  wdsf 
+  T4 6:1 9:2 22:3 12:4 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4. Nächste freie Nummer: 10.
+  nächste 70 10 10
+  gemeldet 10
+  setze 12 auf 6: 1
+  tausch 
+  nächste 101 14 14
+  gemeldet 14
+  setze 10 auf 28: 1
+  tausch 
+  nächste 41 4 10
+  gemeldet 4
+  setze 41 auf 16: 1
+  tausch 
+  nächste 23 10 10
+  gemeldet 10
+  setze 23 auf 32: 1
+  tausch 
+  T1 3:1 21:2 12:6 37:4 70:10 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 4, 6. Nächste freie Nummer: 11.
+  T2 8:1 4:2 3:3 32:4 27:5 40:6 19:7 30:8 21:9 26:10 11:11 10:28 9:13 101:14 konflikt  wdsf 
+  T3 1:1 14:2 11:3 41:16 konflikt  wdsf 
+  T4 6:1 9:2 22:3 12:4 23:32 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4. Nächste freie Nummer: 33.
+  vergabe 
+   kreis  0 0 5/10-13 0/0-0 1
+   kreis  1 0 0/0-0 14/1-14 2
+   kreis  2 0 0/0-0 4/1-4 0
+   kreis  3 0 5/0-0 0/0-0 5
+  T1 3:10 21:12 12:11 37:4 70:13 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 4. Nächste freie Nummer: 14.
+  T2 8:3 4:2 3:1 32:12 27:10 40:6 19:7 30:11 21:8 26:9 11:5 10:4 9:13 101:14 konflikt  wdsf 
+  T3 1:1 14:3 11:2 41:4 konflikt  wdsf 
+  T4 6:1 9:2 22:3 12:4 23:32 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4. Nächste freie Nummer: 33.
+  abdruck 9992742e8e93
+== startnummern 69
+  T1 22:1 17:2 13:3 21:4 25:5 18:6 30:7 38:8 14:9 37:10 2:11 12:12 3:13 40:14 10:15 26:16 36:17 32:18 konflikt  wdsf 
+  nächste 20 19 19
+  gemeldet 19
+  setze 2 auf 44: 1
+  tausch 
+  T1 22:1 17:2 13:3 21:4 25:5 18:6 30:7 38:8 14:9 37:10 2:44 12:12 3:13 40:14 10:15 26:16 36:17 32:18 20:19 konflikt  wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 19/1-19 6
+  T1 22:8 17:4 13:3 21:7 25:10 18:5 30:11 38:19 14:9 37:18 2:1 12:2 3:13 40:14 10:15 26:16 36:17 32:12 20:6 konflikt  wdsf 
+  abdruck f6c319ec2acc
+== startnummern 70
+  T1 38:1 4:2 7:3 22:4 10:5 29:6 31:7 21:8 18:9 37:10 35:11 27:12 36:13 14:14 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul31 / Paula31 hat die Nummern 2, 7 · Paul35 hat die Nummern 1, 11 · Nr. 2 tragen Paul4 / Paula4; Paul31 / Paula31. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 35:1 31:2 26:3 6:4 konflikt Startnummern passen in der Veranstaltung nicht zusammen: Paul31 / Paula31 hat die Nummern 2, 7 · Paul35 hat die Nummern 1, 11 · Nr. 2 tragen Paul4 / Paula4; Paul31 / Paula31. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 107 15 15
+  gemeldet 15
+  setze 31 auf 7: 1
+  tausch 
+  nächste 100 16 16
+  gemeldet 16
+  setze 35 auf 24: 1
+  tausch 
+  T1 38:1 4:2 7:3 22:4 10:5 29:6 31:7 21:8 18:9 37:10 35:24 27:12 36:13 14:14 107:15 konflikt  wdsf 
+  T2 35:24 31:7 26:3 6:4 100:16 konflikt  wdsf 
+  vergabe 
+   kreis  -1 0 0/0-0 15/1-15 1
+   kreis  -1 1 0/0-0 1/16-16 0
+   kreis  -1 2 0/0-0 2/1-1 1
+  T1 38:13 4:1 7:2 22:8 10:3 29:10 31:7 21:6 18:5 37:12 35:16 27:9 36:11 14:4 107:15 konflikt  wdsf 
+  T2 35:16 31:7 26:1 6:4 100:14 konflikt  wdsf 
+  abdruck 98879d6ce8cf
+== startnummern 71
+  T1 20:1 25:2 32:3 13:4 12:5 3:6 konflikt Startnummern passen am Turniertag nicht zusammen: Paul25 / Paula25 hat die Nummern 1, 2 · Nr. 2 tragen Paul17 / Paula17; Paul25 / Paula25; Paul34 / Paula34 · Nr. 3 tragen Paul23 / Paula23; Paul32 / Paula32 · Nr. 4 tragen Paul13 / Paula13; Paul21 / Paula21; Paul29 / Paula29 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 30:1 34:2 23:3 29:4 4:5 21:6 konflikt Startnummern passen am Turniertag nicht zusammen: Paul21 / Paula21 hat die Nummern 4, 6 · Paul23 / Paula23 hat die Nummern 3, 10 · Nr. 1 tragen Paul25 / Paula25; Paul30 / Paula30 · Nr. 2 tragen Paul17 / Paula17; Paul25 / Paula25; Paul34 / Paula34 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3, 4, 5, 6. Nächste freie Nummer: 100.
+  T3 21:1 25:2 15:3 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 3. Nächste freie Nummer: 100.
+  T4 25:1 17:2 11:3 21:4 4:5 16:6 7:7 9:8 31:9 23:10 konflikt Startnummern passen am Turniertag nicht zusammen: Paul21 / Paula21 hat die Nummern 4, 6 · Paul23 / Paula23 hat die Nummern 3, 10 · Paul25 / Paula25 hat die Nummern 1, 2 · Nr. 1 tragen Paul25 / Paula25; Paul30 / Paula30 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 78 11 100
+  gemeldet 11
+  setze 20 auf 57: 1
+  tausch 
+  nächste 109 100 100
+  gemeldet 100
+  setze 29 auf 54: 1
+  tausch 
+  nächste 17 100 100
+  gemeldet 100
+  setze 15 auf 24: 1
+  tausch 
+  nächste 10 101 101
+  gemeldet 101
+  setze 23 auf 27: 1
+  tausch 
+  T1 20:57 25:2 32:3 13:4 12:5 3:6 78:11 konflikt Startnummern passen am Turniertag nicht zusammen: Paul25 / Paula25 hat die Nummern 1, 2 · Nr. 2 tragen Paul17 / Paula17; Paul25 / Paula25; Paul34 / Paula34 · Nr. 4 tragen Paul13 / Paula13; Paul21 / Paula21 · Nr. 5 tragen Paul4 / Paula4; Paul12 / Paula12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 30:1 34:2 23:27 29:54 4:5 21:6 109:100 konflikt Startnummern passen am Turniertag nicht zusammen: Paul21 / Paula21 hat die Nummern 4, 6 · Nr. 1 tragen Paul25 / Paula25; Paul30 / Paula30 · Nr. 2 tragen Paul17 / Paula17; Paul25 / Paula25; Paul34 / Paula34 · Nr. 5 tragen Paul4 / Paula4; Paul12 / Paula12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 5, 6. Nächste freie Nummer: 102.
+  T3 21:1 25:2 15:24 17:100 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2. Nächste freie Nummer: 101.
+  T4 25:1 17:2 11:3 21:4 4:5 16:6 7:7 9:8 31:9 23:27 10:101 konflikt Startnummern passen am Turniertag nicht zusammen: Paul21 / Paula21 hat die Nummern 4, 6 · Paul25 / Paula25 hat die Nummern 1, 2 · Nr. 1 tragen Paul25 / Paula25; Paul30 / Paula30 · Nr. 2 tragen Paul17 / Paula17; Paul25 / Paula25; Paul34 / Paula34 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe Die Nummern eingecheckter Starter und begonnener Turniere bleiben, widersprechen sich aber: Nr. 1 tragen Paul25 / Paula25 und Paul30 / Paula30. Bitte diese Nummern zuerst in der Startliste angleichen oder „je Turnier“ vergeben. Es wurde nichts geändert.
+  T1 20:57 25:2 32:3 13:4 12:5 3:6 78:11 konflikt Startnummern passen am Turniertag nicht zusammen: Paul25 / Paula25 hat die Nummern 1, 2 · Nr. 2 tragen Paul17 / Paula17; Paul25 / Paula25; Paul34 / Paula34 · Nr. 4 tragen Paul13 / Paula13; Paul21 / Paula21 · Nr. 5 tragen Paul4 / Paula4; Paul12 / Paula12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 30:1 34:2 23:27 29:54 4:5 21:6 109:100 konflikt Startnummern passen am Turniertag nicht zusammen: Paul21 / Paula21 hat die Nummern 4, 6 · Nr. 1 tragen Paul25 / Paula25; Paul30 / Paula30 · Nr. 2 tragen Paul17 / Paula17; Paul25 / Paula25; Paul34 / Paula34 · Nr. 5 tragen Paul4 / Paula4; Paul12 / Paula12 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2, 5, 6. Nächste freie Nummer: 102.
+  T3 21:1 25:2 15:24 17:100 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2. Nächste freie Nummer: 101.
+  T4 25:1 17:2 11:3 21:4 4:5 16:6 7:7 9:8 31:9 23:27 10:101 konflikt Startnummern passen am Turniertag nicht zusammen: Paul21 / Paula21 hat die Nummern 4, 6 · Paul25 / Paula25 hat die Nummern 1, 2 · Nr. 1 tragen Paul25 / Paula25; Paul30 / Paula30 · Nr. 2 tragen Paul17 / Paula17; Paul25 / Paula25; Paul34 / Paula34 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  abdruck 25ddc3a757fb
+== startnummern 72
+  T1 19:1 37:2 38:3 1:4 24:5 23:6 25:7 35:8 32:9 konflikt  wdsf 
+  nächste 43 10 10
+  gemeldet 10
+  setze 37 auf 19: 1
+  tausch 
+  T1 19:1 37:19 38:3 1:4 24:5 23:6 25:7 35:8 32:9 43:10 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 0/0-0 10/1-10 1
+  T1 19:1 37:8 38:9 1:4 24:3 23:2 25:5 35:7 32:6 43:10 konflikt  wdsf 
+  abdruck 935a1950233c
+== startnummern 73
+  T1 8:1 7:2 27:3 23:4 28:5 19:6 25:7 32:8 2:9 21:10 24:11 20:12 22:13 konflikt  wdsf 
+  nächste 18 100 100
+  gemeldet 100
+  setze 2 auf 28: 1
+  tausch 
+  T1 8:1 7:2 27:3 23:4 28:5 19:6 25:7 32:8 2:28 21:10 24:11 20:12 22:13 18:100 konflikt  wdsf 
+  vergabe 
+   kreis  -1 0 0/0-0 13/100-110 2
+   kreis  -1 1 0/0-0 1/111-111 0
+  T1 8:102 7:101 27:3 23:107 28:111 19:6 25:109 32:110 2:100 21:105 24:108 20:104 22:106 18:103 konflikt  wdsf 
+  abdruck be66c35ac2de
+== startnummern 74
+  T1 33:1 21:2 11:3 19:4 15:5 37:6 30:7 35:8 38:9 konflikt  wdsf 
+  T2 37:1 10:2 6:3 3:4 27:5 39:6 konflikt  wdsf 
+  nächste 47 100 100
+  gemeldet 100
+  setze 19 auf 29: 1
+  tausch 
+  nächste 70 100 100
+  gemeldet 100
+  setze 37 auf 12: 1
+  tausch 
+  T1 33:1 21:2 11:3 19:29 15:5 37:6 30:7 35:8 38:9 47:100 konflikt  wdsf 
+  T2 37:12 10:2 6:3 3:4 27:5 39:6 70:100 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 0/0-0 10/100-105 4
+   kreis  1 0 0/0-0 7/0-0 7
+  T1 33:103 21:2 11:100 19:29 15:101 37:104 30:102 35:8 38:9 47:105 konflikt  wdsf 
+  T2 37:12 10:2 6:3 3:4 27:5 39:6 70:100 konflikt  wdsf 
+  abdruck 43086ff1f7a1
+== startnummern 75
+  T1 4:1 31:2 27:3 16:4 36:5 32:6 konflikt  wdsf 
+  nächste 69 100 100
+  gemeldet 100
+  setze 16 auf 58: 1
+  tausch 
+  T1 4:1 31:2 27:3 16:58 36:5 32:6 69:100 konflikt  wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 6/100-104 1
+   kreis 2027-03-06 -1 1 0/0-0 1/105-105 0
+  T1 4:100 31:102 27:3 16:101 36:105 32:103 69:104 konflikt  wdsf 
+  abdruck 3cfdf5bc3fff
+== startnummern 76
+  T1 17:1 39:2 8:3 36:4 35:5 14:6 konflikt  wdsf 
+  nächste 98 7 10
+  gemeldet 7
+  setze 39 auf 4: 0
+  tausch 
+  T1 17:1 39:2 8:3 36:4 35:5 14:6 98:7 konflikt  wdsf 
+  vergabe 
+   kreis  -1 0 0/0-0 6/0-0 6
+   kreis  -1 2 0/0-0 1/0-0 1
+  T1 17:1 39:2 8:3 36:4 35:5 14:6 98:7 konflikt  wdsf 
+  abdruck ad88cc4434e3
+== startnummern 77
+  T1 34:1 3:2 26:3 22:4 14:5 4:6 39:7 konflikt  wdsf 
+  nächste 13 100 100
+  gemeldet 100
+  setze 22 auf 38: 1
+  tausch 
+  T1 34:1 3:2 26:3 22:38 14:5 4:6 39:7 13:100 konflikt  wdsf 
+  vergabe 
+   kreis  0 0 0/0-0 8/100-107 0
+  T1 34:106 3:100 26:105 22:104 14:103 4:101 39:107 13:102 konflikt  wdsf 
+  abdruck 4f2595e28589
+== startnummern 78
+  T1 21:1 8:2 1:3 10:4 6:5 12:6 23:7 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul21 / Paula21; Paul36 / Paula36 · Nr. 2 tragen Paul8 / Paula8; Paul20 / Paula20 · Nr. 3 tragen Paul1 / Paula1; Paul32 / Paula32 · Nr. 4 tragen Paul10 / Paula10; Paul19 / Paula19. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 36:1 20:2 32:3 19:4 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul21 / Paula21; Paul36 / Paula36 · Nr. 2 tragen Paul8 / Paula8; Paul20 / Paula20 · Nr. 3 tragen Paul1 / Paula1; Paul32 / Paula32 · Nr. 4 tragen Paul10 / Paula10; Paul19 / Paula19. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 26:1 12:2 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1, 2. Nächste freie Nummer: 100.
+  nächste 118 100 100
+  gemeldet 100
+  setze 12 auf 25: 1
+  tausch 
+  nächste 117 101 101
+  gemeldet 101
+  setze 32 auf 27: 1
+  tausch 
+  nächste 94 100 100
+  gemeldet 100
+  setze 12 auf 10: 1
+  tausch 
+  T1 21:1 8:2 1:3 10:4 6:5 12:25 23:7 118:100 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul21 / Paula21; Paul36 / Paula36 · Nr. 2 tragen Paul8 / Paula8; Paul20 / Paula20 · Nr. 4 tragen Paul10 / Paula10; Paul19 / Paula19. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 36:1 20:2 32:27 19:4 117:101 konflikt Startnummern passen am Turniertag nicht zusammen: Nr. 1 tragen Paul21 / Paula21; Paul36 / Paula36 · Nr. 2 tragen Paul8 / Paula8; Paul20 / Paula20 · Nr. 4 tragen Paul10 / Paula10; Paul19 / Paula19. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 26:1 12:10 94:100 konflikt  wdsf WDSF-Turnier: Startnummern müssen zwischen 10 und 999 liegen (WDSF Rules D.4.5). Zu ändern: 1. Nächste freie Nummer: 101.
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 13/100-109 3
+   kreis 2027-03-07 -1 0 2/100-101 0/0-0 0
+   kreis 2027-03-07 -1 1 1/102-102 0/0-0 0
+  T1 21:105 8:101 1:100 10:102 6:5 12:25 23:106 118:109 konflikt  wdsf 
+  T2 36:1 20:104 32:107 19:103 117:108 konflikt  wdsf 
+  T3 26:101 12:100 94:102 konflikt  wdsf 
+  abdruck 2d7e1e7d6528
+== startnummern 79
+  T1 6:1 4:2 10:3 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 2, 9 · Paul6 / Paula6 hat die Nummern 1, 4 · Nr. 1 tragen Paul2 / Paula2; Paul5 / Paula5; Paul6 / Paula6 · Nr. 2 tragen Paul4 / Paula4; Paul9 / Paula9; Paul27 / Paula27 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 5:1 27:2 35:3 12:4 2:5 14:6 23:7 34:8 4:9 32:10 26:11 18:12 28:13 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 / Paula2 hat die Nummern 1, 5 · Paul4 / Paula4 hat die Nummern 2, 9 · Nr. 1 tragen Paul2 / Paula2; Paul5 / Paula5; Paul6 / Paula6 · Nr. 2 tragen Paul4 / Paula4; Paul9 / Paula9; Paul27 / Paula27 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 2:1 9:2 8:3 6:4 33:5 13:6 11:7 29:8 36:9 20:10 30:11 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 / Paula2 hat die Nummern 1, 5 · Paul6 / Paula6 hat die Nummern 1, 4 · Nr. 1 tragen Paul2 / Paula2; Paul5 / Paula5; Paul6 / Paula6 · Nr. 2 tragen Paul4 / Paula4; Paul9 / Paula9; Paul27 / Paula27 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  nächste 37 12 12
+  gemeldet 12
+  setze 10 auf 25: 1
+  tausch 
+  nächste 85 26 26
+  gemeldet 26
+  setze 27 auf 44: 1
+  tausch 
+  nächste 98 45 45
+  gemeldet 45
+  setze 9 auf 41: 1
+  tausch 
+  T1 6:1 4:2 10:25 37:12 konflikt Startnummern passen am Turniertag nicht zusammen: Paul4 / Paula4 hat die Nummern 2, 9 · Paul6 / Paula6 hat die Nummern 1, 4 · Nr. 1 tragen Paul2 / Paula2; Paul5 / Paula5; Paul6 / Paula6. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T2 5:1 27:44 35:3 12:4 2:5 14:6 23:7 34:8 4:9 32:10 26:11 18:12 28:13 85:26 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 / Paula2 hat die Nummern 1, 5 · Paul4 / Paula4 hat die Nummern 2, 9 · Nr. 1 tragen Paul2 / Paula2; Paul5 / Paula5; Paul6 / Paula6 · Nr. 3 tragen Paul8 / Paula8; Paul35 / Paula35 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  T3 2:1 9:41 8:3 6:4 33:5 13:6 11:7 29:8 36:9 20:10 30:11 98:45 konflikt Startnummern passen am Turniertag nicht zusammen: Paul2 / Paula2 hat die Nummern 1, 5 · Paul6 / Paula6 hat die Nummern 1, 4 · Nr. 1 tragen Paul2 / Paula2; Paul5 / Paula5; Paul6 / Paula6 · Nr. 3 tragen Paul8 / Paula8; Paul35 / Paula35 · …. In der Startliste des Turniers ändern oder unter „Starter“ alle neu vergeben. wdsf 
+  vergabe 
+   kreis 2027-03-06 -1 0 0/0-0 22/1-23 3
+   kreis 2027-03-06 -1 1 0/0-0 2/2-3 0
+   kreis 2027-03-06 -1 2 0/0-0 3/5-7 1
+  T1 6:5 4:2 10:11 37:3 konflikt  wdsf 
+  T2 5:4 27:17 35:3 12:13 2:1 14:5 23:15 34:7 4:2 32:20 26:16 18:14 28:18 85:22 konflikt  wdsf 
+  T3 2:1 9:8 8:7 6:5 33:21 13:6 11:12 29:19 36:9 20:10 30:2 98:23 konflikt  wdsf 
+  abdruck aaa7da92bc2c

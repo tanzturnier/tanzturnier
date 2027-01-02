@@ -1,0 +1,1224 @@
+== testmodus 0
+Solo-Formation
+  checkin 115/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 18/0: 
+  checkin 35/0: 
+  checkin 35/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 18/0: 
+  checkin 101/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 35/0: 
+  checkin 37/0: 
+  checkin 17/0: 
+  checkin 20/0: 
+  checkin 69/0: 
+  checkin 35/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 2 ziel 20 7d3c4c8532c0 solo-formation-aufstieg|solo-formation-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-gelost-je-runde@1|Auswahl:kreuzmehrheit@1;alleBis=4;beiMehr="kreuzsumme";hoechstens=7;mehrheit="mehrAlsHaelfte";mindestAnteil=[1,2];mindestens=4;zuWenige="kreuzsumme"
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 1
+Einzel
+  checkin 100/0: 
+  checkin 37/0: 
+  checkin 100/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 14/0: 
+  checkin 18/0: 
+  checkin 6/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 14/0: 
+  checkin 0/10: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 14/0: 
+  checkin 14/0: 
+  checkin 6/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/12: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 140 ziel 41 d0a738db10c3 einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:einzel-tso-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 2
+Synchro Duo
+  checkin 17/0: 
+  checkin 23/0: 
+  checkin 14/0: 
+  checkin 30/0: 
+  checkin 29/0: 
+  checkin 2/0: 
+  checkin 110/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 12/0: 
+  checkin 23/0: 
+  checkin 0/6: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 43/0: 
+  checkin 13/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 d2e569da92bb einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:einzel-tso-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 3
+SoloStdLat
+  checkin 11/0: 
+  checkin 13/0: 
+  checkin 1/0: 
+  checkin 25/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 1/0: 
+  checkin 7/0: 
+  checkin 0/4: 
+  checkin 25/0: 
+  checkin 0/4: 
+  checkin 124/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 77/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 14/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 1e00656edb6a einzel|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:einzel-tso-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  gefüllt 1 270 ziel 61 0dcde36e1cb9 einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:einzel-tso-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 4
+Show Dance Formation Sichtung
+  checkin 0/2: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 36/0: 
+  checkin 11/0: 
+  checkin 38/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 0/9: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 72/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 6/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 6/0: 
+  checkin 17/0: 
+  checkin 16/0: 
+  checkin 4/0: 
+  checkin 6/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 c33c84946d14 sichtung-show-dance-formation|sichtung-show-dance-punkte|abgeleitet|Auswertung:einstufung@1|Startfolge:folge-gelost-je-runde@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 5
+Solo-Formation
+  checkin 7/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 7/0: 
+  checkin 10/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/11: 
+  checkin 24/0: 
+  checkin 0/11: 
+  checkin 10/0: 
+  checkin 55/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 0/1: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 11/0: 
+  checkin 8/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 36/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 8e86b7a6b62b solo-formation-liga|solo-formation-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-gelost-je-runde@1|Auswahl:kreuzmehrheit@1;alleBis=5;mehrheit="mehrAlsHaelfte";mindestAnteil=[1,2];zuWenige="kreuzsumme"
+  gefüllt 1 6 ziel 21 48b2ada86857 solo-formation-liga|solo-formation-platz|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:untere-wr@1|Gleichstand:geteilt-mittelwert@1
+  gefüllt 2 18 ziel 61 3a1a4a748688 solo-formation-liga|solo-formation-platz|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:untere-wr@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 
+== testmodus 6
+Einzel
+  checkin 37/0: 
+  checkin 0/10: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/6: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/10: 
+  checkin 35/0: 
+  checkin 9/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 15/0: 
+  checkin 0/1: 
+  checkin 37/0: 
+  checkin 4/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 22/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 30/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 510 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 7
+Einzel
+  checkin 12/0: 
+  checkin 26/0: 
+  checkin 32/0: 
+  checkin 1/0: 
+  checkin 0/13: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 29/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/5: 
+  checkin 6/0: 
+  checkin 12/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 32/0: 
+  checkin 24/0: 
+  checkin 26/0: Das Paar ist als entschuldigt vermerkt und lässt sich nicht direkt einchecken. War das ein Versehen: „offen“ wählen und speichern, danach „anwesend“.
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 60 ziel 41 24a29a2db9d7 einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:einzel-tso-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 8
+FormationJMC
+  checkin 33/0: 
+  checkin 40/0: 
+  checkin 30/0: 
+  checkin 40/0: 
+  checkin 8/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 36/0: 
+  checkin 20/0: 
+  checkin 105/0: 
+  checkin 10/0: 
+  checkin 0/4: 
+  checkin 0/4: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 105/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  code 3 710 
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 b852264140d0 jmc-formation-liga|jmc-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-gelost-je-runde@1|Auswahl:kreuzmehrheit@1;alleBis=7;mehrheit="mehrAlsHaelfte";mindestAnteil=[1,2];mindestens=3;zuWenige="kreuzsumme"
+  gefüllt 1 0 ziel 61 b852264140d0 jmc-formation-liga|jmc-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-gelost-je-runde@1|Auswahl:kreuzmehrheit@1;mehrheit="mehrAlsHaelfte";mindestAnteil=[1,2];mindestens=3;zuWenige="kreuzsumme"
+  gefüllt 2 19 ziel 61 772334d520af jmc-formation-liga|jmc-platz|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  liga 1 
+   11 Paul8 / Paula8 1 10 10 1,2,1
+   5 Paul20 / Paula20 1 20 10 2,1,3
+   4 Paul14 / Paula14 1 30 10 3,5,4
+   2 Paul1 / Paula1 1 40 10 4,4,5
+   6 Paul10 / Paula10 1 50 10 5,7,2
+   7 Paul16 / Paula16 1 60 10 6,6,6
+   1 Paul13 / Paula13 1 70 10 7,3,7
+   12 Paul15 / Paula15 1 80 20 9,9,6
+   10 Paul9 / Paula9 2 90 20 9,9,9
+   9 Paul19 / Paula19 1 100 20 11,11,11
+   8 Paul40 / Paula40 3 110 30 11,11,11
+   3 Paul36 / Paula36 4 140 30 14,14,14
+== testmodus 9
+FormationJMC
+  checkin 21/0: 
+  checkin 13/0: 
+  checkin 21/0: 
+  checkin 5/0: 
+  checkin 25/0: 
+  checkin 26/0: 
+  checkin 112/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 27/0: 
+  checkin 33/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 14/0: 
+  checkin 55/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 18/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 22 ziel 41 d9fe88cce49d jmc-formation-liga|jmc-platz|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  liga 1 
+   4 Paul19 / Paula19 1 10 10 1,1,1,2,1,1,1
+   2 Paul13 / Paula13 1 20 10 2,2,2,3,2,2,2
+   3 Paul5 / Paula5 1 30 10 3,3,3,4,3,3,3
+   5 Paul31 / Paula31 1 40 10 4,4,4,1,4,4,4
+   1 Paul21 / Paula21 4 70 30 7,7,7,7,7,7,7
+   6 Paul25 / Paula25 4 70 30 7,7,7,7,7,7,7
+== testmodus 10
+Techno Solo männlich
+  checkin 29/0: 
+  checkin 8/0: 
+  checkin 25/0: 
+  checkin 28/0: 
+  checkin 1/0: 
+  checkin 0/5: 
+  checkin 0/1: 
+  checkin 22/0: 
+  checkin 0/6: 
+  checkin 29/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 38/0: 
+  checkin 25/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 410 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 e706eba577c2 street-heats|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:gruppen-gelost@1|Auswahl:kreuzmehrheit@1;beiMehr="kreuzsumme";hoechstens=8;hoechstensBeiGleichstand=10;mehrheit="keine";mindestAnteil=[1,2];zuWenige="kreuzsumme"
+  gefüllt 1 22 ziel 61 ab8e53c86dce street-heats|plaetze-skating|abgeleitet|Auswertung:skating@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 11
+Synchro Trio männlich
+  checkin 112/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 0/4: 
+  checkin 5/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 0/1: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/1: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 35/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 22/0: 
+  checkin 0/1: 
+  checkin 5/0: 
+  checkin 26/0: 
+  checkin 12/0: 
+  checkin 0/9: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 5361e8f0e0e7 einzel-skating|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:wdsf-open-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  gefüllt 1 31 ziel 61 5edf4ce4a07b einzel-skating|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:wdsf-open-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 12
+Latin Solo-Style Duo Boys
+  checkin 35/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 76/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 35/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 18/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 11/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/10: 
+  checkin 0/12: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 33/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 21/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 10/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 35/0: 
+  checkin 20/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 110 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 121 91699e12d1ce solo-style-duo|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:gruppen-gelost@1|Auswahl:rundenstaerke@1;endrunde=8;majoritaet="hinweis";staerken=[[6,5,8],[12,10,14],[24,21,27],[48,44,52]]|Platzierung:platz-nach-rangschluessel@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 13
+Einzel
+  checkin 0/6: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/6: 
+  checkin 13/0: 
+  checkin 31/0: 
+  checkin 27/0: 
+  checkin 0/10: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 5/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 21/0: 
+  checkin 17/0: 
+  checkin 35/0: 
+  checkin 38/0: 
+  checkin 0/10: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 121 22b91b733736 einzel|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:einzel-tso-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  gefüllt 1 279 ziel 61 c03421eef3d7 einzel|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:einzel-tso-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 14
+Caribbean Dances
+  checkin 13/0: 
+  checkin 38/0: 
+  checkin 33/0: 
+  checkin 27/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/3: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 58/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 33/0: 
+  checkin 27/0: 
+  checkin 0/12: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/8: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 37/0: 
+  checkin 67/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 f37b9a02abca caribbean-dances|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:gruppen-gelost@1|Auswahl:kreuzmehrheit@1;beiMehr="kreuzsumme";hoechstens=6;hoechstensBeiGleichstand=8;mehrheit="keine";mindestAnteil=[1,2];zuWenige="kreuzsumme"
+  gefüllt 1 0 ziel 61 f37b9a02abca caribbean-dances|plaetze-skating|abgeleitet|Auswertung:skating@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 15
+FormationJMC
+  checkin 14/0: 
+  checkin 27/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 32/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 38/0: 
+  checkin 9/0: 
+  checkin 26/0: 
+  checkin 70/0: 
+  checkin 97/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 0/8: 
+  checkin 0/11: 
+  checkin 10/0: 
+  checkin 121/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 41 782d6f98e10e jmc-formation|jmc-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-gelost-je-runde@1|Auswahl:kreuzmehrheit@1;alleBis=7;mehrheit="mehrAlsHaelfte";mindestAnteil=[1,2];mindestens=3;zuWenige="kreuzsumme"
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 16
+Commercial Dance Duo
+  checkin 1/0: 
+  checkin 19/0: 
+  checkin 36/0: 
+  checkin 18/0: 
+  checkin 0/8: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 60/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 19/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 24/0: 
+  checkin 0/11: 
+  checkin 25/0: 
+  checkin 30/0: 
+  checkin 6/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 398d63afdf2b commercial|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:gruppen-gelost@1|Auswahl:rundenstaerke@1;endrunde=8;majoritaet="hinweis";staerken=[[6,5,8],[12,10,14],[24,21,27],[48,44,52]]|Platzierung:platz-nach-rangschluessel@1
+  gefüllt 1 21 ziel 61 27f41565648d commercial|tanz-tci|abgeleitet|Auswertung:skating@1|Startfolge:gruppen-gelost@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 17
+Duo
+  checkin 6/0: 
+  checkin 0/4: 
+  checkin 37/0: 
+  checkin 98/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 16/0: 
+  checkin 28/0: 
+  checkin 0/3: 
+  checkin 16/0: 
+  checkin 0/7: 
+  checkin 36/0: 
+  checkin 1/0: 
+  checkin 36/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 31 c6b97b0f3594 jmc-einzel|jmc-einzel-platz|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-auf-absteigend@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 18
+Einzel
+  checkin 87/0: 
+  checkin 31/0: 
+  checkin 31/0: 
+  checkin 2/0: 
+  checkin 0/13: Wertungsrichter nicht gefunden.
+  checkin 10/0: 
+  checkin 10/0: 
+  checkin 0/9: 
+  checkin 0/10: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 34/0: 
+  checkin 46/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 10/0: Das Paar ist als entschuldigt vermerkt und lässt sich nicht direkt einchecken. War das ein Versehen: „offen“ wählen und speichern, danach „anwesend“.
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 112 ziel 41 3a9a6356afca einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:wdsf-open-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 19
+Show Dance Gruppe
+  checkin 36/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 0/11: 
+  checkin 36/0: 
+  checkin 25/0: 
+  checkin 13/0: 
+  checkin 21/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 8/0: 
+  checkin 5/0: 
+  checkin 0/3: 
+  checkin 20/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 122/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 2/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 1 ziel 61 86ea2205299b eigene-musik-show-150-180|vortrag-show|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 20
+Einzel
+  checkin 18/0: 
+  checkin 18/0: 
+  checkin 17/0: 
+  checkin 0/5: 
+  checkin 34/0: 
+  checkin 0/3: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 34/0: 
+  checkin 21/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/3: 
+  checkin 0/12: 
+  checkin 31/0: 
+  checkin 17/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 910 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 f7aeb47ce677 einzel|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:einzel-tso-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  gefüllt 1 91 ziel 61 74b80a0d79d7 einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:einzel-tso-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 21
+SoloStdLat
+  checkin 6/0: 
+  checkin 0/7: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 10/0: 
+  checkin 116/0: 
+  checkin 20/0: 
+  checkin 89/0: 
+  checkin 19/0: 
+  checkin 25/0: 
+  checkin 9/0: 
+  checkin 10/0: 
+  checkin 6/0: 
+  checkin 4/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 131 ziel 61 c3466182cb21 einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:einzel-tso-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 22
+Einzel
+  checkin 19/0: 
+  checkin 22/0: 
+  checkin 18/0: 
+  checkin 2/0: 
+  checkin 18/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 40/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 14/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 18/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 125/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 0/6: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 73/0: 
+  checkin 0/11: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 459 ziel 61 1a7b73ce718e einzel|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:wdsf-open-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 23
+FormationJMC
+  checkin 20/0: 
+  checkin 0/6: 
+  checkin 17/0: 
+  checkin 16/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/7: 
+  checkin 6/0: 
+  checkin 0/4: 
+  checkin 39/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 14/0: 
+  checkin 18/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 71/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 30/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 60b4720112e2 jmc-formation-liga|jmc-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-gelost-je-runde@1|Auswahl:kreuzmehrheit@1;alleBis=7;mehrheit="mehrAlsHaelfte";mindestAnteil=[1,2];mindestens=3;zuWenige="kreuzsumme"
+  gefüllt 1 54 ziel 61 ce1621116898 jmc-formation-liga|jmc-platz|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  liga 1 
+   4 Paul10 / Paula10 1 10 10 2,2,3,2,1,1,1,1,2
+   3 Paul30 / Paula30 1 20 10 1,1,1,4,2,2,4,2,3
+   1 Paul20 / Paula20 1 30 10 3,3,2,1,3,3,2,3,1
+   5 Paul14 / Paula14 1 40 10 4,4,4,3,5,4,3,4,4
+   6 Paul6 / Paula6 1 50 10 5,5,5,5,4,5,5,5,5
+   2 Paul17 / Paula17 1 60 10 6,6,6,6,6,6,6,6,6
+== testmodus 24
+Formation
+  checkin 24/0: 
+  checkin 0/9: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 16/0: 
+  checkin 12/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 3/0: 
+  checkin 3/0: 
+  checkin 10/0: 
+  checkin 32/0: 
+  checkin 37/0: 
+  checkin 16/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 35/0: 
+  checkin 0/5: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  code 3 710 
+  code 17 910 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 121 aa7552148584 formation-aufstieg|formation-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-gelost-je-runde@1|Auswahl:kreuzmehrheit@1;alleBis=4;beiMehr="kreuzsumme";hoechstens=7;mehrheit="mehrAlsHaelfte";mindestAnteil=[1,2];mindestens=4;zuWenige="kreuzsumme"
+  gefüllt 1 140 ziel 121 fae5b0909226 formation-aufstieg|formation-platz|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:untere-wr@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 25
+Einzel
+  checkin 0/12: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/10: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 15/0: 
+  checkin 20/0: 
+  checkin 29/0: 
+  checkin 22/0: 
+  checkin 93/0: 
+  checkin 10/0: 
+  checkin 12/0: 
+  checkin 82/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 2/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 20/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 217 ziel 61 9fc4268b9c29 einzel|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:wdsf-open-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 26
+Stage Show Dance Mega Team
+  checkin 21/0: 
+  checkin 12/0: 
+  checkin 0/10: 
+  checkin 33/0: 
+  checkin 5/0: 
+  checkin 17/0: 
+  checkin 33/0: 
+  checkin 16/0: 
+  checkin 21/0: 
+  checkin 5/0: 
+  checkin 0/11: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 31/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 910 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 16 ziel 31 bf2f6f08c2dc vortrag-skating|vortrag-plaetze|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 27
+Bachata Solo
+  checkin 14/0: 
+  checkin 28/0: 
+  checkin 0/2: 
+  checkin 37/0: 
+  checkin 17/0: 
+  checkin 17/0: 
+  checkin 30/0: 
+  checkin 31/0: 
+  checkin 31/0: 
+  checkin 0/7: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/1: 
+  checkin 0/4: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 40 ziel 51 62d7d94993cd bachata|tanz-tci|abgeleitet|Auswertung:skating@1|Startfolge:gruppen-gelost@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 28
+Synchro Small Team
+  checkin 22/0: 
+  checkin 39/0: 
+  checkin 10/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 6/0: 
+  checkin 0/4: 
+  checkin 22/0: 
+  checkin 10/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 12/0: 
+  checkin 22/0: 
+  checkin 0/9: 
+  checkin 33/0: 
+  checkin 33/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 510 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 29
+SmallGroup
+  checkin 15/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 84/0: 
+  checkin 30/0: 
+  checkin 0/11: 
+  checkin 16/0: 
+  checkin 84/0: 
+  checkin 8/0: 
+  checkin 16/0: 
+  checkin 6/0: 
+  checkin 0/9: 
+  checkin 17/0: 
+  checkin 21/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 1310 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 51 42f7bc471fbc jmc-small-group|jmc-platz|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-auf-absteigend@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 30
+Disco Slow Solo Boy
+  checkin 15/0: 
+  checkin 34/0: 
+  checkin 34/0: 
+  checkin 0/11: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/1: 
+  checkin 19/0: 
+  checkin 36/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 31/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 15/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 34/0: 
+  checkin 32/0: 
+  checkin 34/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 35615915de4d disco-slow|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:gruppen-gelost@1|Auswahl:rundenstaerke@1;endrunde=8;majoritaet="hinweis";staerken=[[6,5,8],[12,10,14],[24,21,27],[48,44,52]]|Platzierung:platz-nach-rangschluessel@1
+  gefüllt 1 21 ziel 61 84dd6d061b1f disco-slow|tanz-tci|abgeleitet|Auswertung:skating@1|Startfolge:gruppen-gelost@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 31
+Jazz Dance Kinderformation
+  checkin 13/0: 
+  checkin 0/7: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 3/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 0/5: 
+  checkin 11/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 36/0: 
+  checkin 11/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 29/0: 
+  checkin 36/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 0/3: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 7/0: 
+  checkin 28/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 11 8158f8ca71c5 eigene-musik-tci-150-180|vortrag-tci|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 32
+Orientalischer Tanz Tabla-Dance Solo Boy
+  checkin 25/0: 
+  checkin 0/3: 
+  checkin 12/0: 
+  checkin 21/0: 
+  checkin 0/10: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 29/0: 
+  checkin 8/0: 
+  checkin 14/0: 
+  checkin 40/0: 
+  checkin 10/0: 
+  checkin 69/0: 
+  checkin 0/12: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 12 ziel 41 00dab3a29628 orientalisch-tabla|vortrag-tci|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 33
+FormationJMC
+  checkin 0/3: 
+  checkin 9/0: 
+  checkin 32/0: 
+  checkin 0/7: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 89/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 24/0: 
+  checkin 0/12: 
+  checkin 10/0: 
+  checkin 108/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 18/0: 
+  checkin 8/0: 
+  checkin 24/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 9d9a76ab79ef jmc-formation|jmc-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-gelost-je-runde@1|Auswahl:kreuzmehrheit@1;alleBis=7;mehrheit="mehrAlsHaelfte";mindestAnteil=[1,2];mindestens=3;zuWenige="kreuzsumme"
+  gefüllt 1 42 ziel 61 e0f7491d828b jmc-formation|jmc-platz|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 34
+Orientalischer Tanz Solo Boy
+  checkin 25/0: 
+  checkin 33/0: 
+  checkin 80/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 22/0: 
+  checkin 14/0: 
+  checkin 22/0: 
+  checkin 33/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 26/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 37/0: 
+  checkin 19/0: 
+  checkin 4/0: 
+  checkin 23/0: 
+  code 3 1010 
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 121 b1992e27272c orientalisch|vortrag-kreuze|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-gelost-je-runde@1|Auswahl:rundenstaerke@1;endrunde=8;majoritaet="pflicht";staerken=[[6,5,8],[12,10,14],[15,13,17],[16,14,18],[17,14,20],[18,14,22],[19,15,23],[20,15,25],[21,15,27],[22,15,29],[23,15,31],[24,15,33]]|Platzierung:platz-nach-rangschluessel@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 35
+Einzel
+  checkin 13/0: 
+  checkin 79/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 39/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 31/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 37/0: 
+  checkin 18/0: 
+  checkin 6/0: 
+  checkin 37/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 0/5: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 39/0: 
+  checkin 36/0: 
+  checkin 6/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 21 d5b13b448473 einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:einzel-tso-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 36
+Contemporary Dance Formation
+  checkin 12/0: 
+  checkin 96/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 44/0: 
+  checkin 14/0: 
+  checkin 24/0: 
+  checkin 18/0: 
+  checkin 7/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/3: 
+  checkin 36/0: 
+  checkin 24/0: 
+  checkin 50/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 0/6: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 31 bac8cc0c39fc eigene-musik-tci-150-240|vortrag-tci|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 37
+FormationJMC
+  checkin 38/0: 
+  checkin 20/0: 
+  checkin 38/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/7: 
+  checkin 2/0: 
+  checkin 32/0: 
+  checkin 30/0: 
+  checkin 12/0: 
+  checkin 32/0: 
+  checkin 13/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 118/0: 
+  checkin 52/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 510 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 6506a69399e2 jmc-formation-liga|jmc-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-gelost-je-runde@1|Auswahl:kreuzmehrheit@1;alleBis=7;mehrheit="mehrAlsHaelfte";mindestAnteil=[1,2];mindestens=3;zuWenige="kreuzsumme"
+  gefüllt 1 1 ziel 31 f10054398314 jmc-formation-liga|jmc-platz|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  gefüllt 2 21 ziel 51 591b44e7c8a3 jmc-formation-liga|jmc-platz|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  liga 1 
+   4 Paul37 / Paula37 1 10 10 2,1,2,2,1
+   1 Paul5 / Paula5 1 20 10 1,2,3,1,4
+   5 Paul17 / Paula17 1 30 10 3,4,1,3,2
+   2 Paul13 / Paula13 1 40 10 4,3,4,4,3
+   6 Paul35 / Paula35 2 50 10 5,5,5,5,5
+   11 Paul28 / Paula28 1 60 21 8,8,8,8,8
+   9 Paul2 / Paula2 1 70 21 8,8,8,8,8
+   12 Paul8 / Paula8 1 80 21 8,8,8,8,8
+   3 Paul30 / Paula30 4 110 30 11,11,11,11,11
+   7 Paul15 / Paula15 4 110 30 11,11,11,11,11
+   8 Paul12 / Paula12 4 110 30 11,11,11,11,11
+   10 Paul38 / Paula38 4 110 30 11,11,11,11,11
+   13 Paul20 / Paula20 4 110 30 11,11,11,11,11
+== testmodus 38
+Einzel
+  checkin 26/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 16/0: 
+  checkin 7/0: 
+  checkin 21/0: 
+  checkin 0/12: 
+  checkin 27/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 23/0: 
+  checkin 0/12: 
+  checkin 21/0: 
+  checkin 24/0: 
+  checkin 17/0: 
+  checkin 27/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 1210 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 8b0efdfe60cc einzel|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:einzel-tso-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  gefüllt 1 150 ziel 61 96c1b634639b einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:einzel-tso-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 39
+Einzel
+  checkin 0/9: 
+  checkin 51/0: 
+  checkin 51/0: 
+  checkin 11/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 54/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 13/0: 
+  checkin 0/10: 
+  checkin 10/0: 
+  checkin 0/13: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 84/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 29/0: 
+  checkin 40/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 eb190bd42a4a einzel|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:wdsf-open-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  gefüllt 1 140 ziel 61 d8664f751be2 einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:wdsf-open-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 40
+Duo
+  checkin 37/0: 
+  checkin 22/0: 
+  checkin 6/0: 
+  checkin 10/0: 
+  checkin 116/0: 
+  checkin 1/0: 
+  checkin 0/13: Wertungsrichter nicht gefunden.
+  checkin 5/0: 
+  checkin 2/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 13/0: 
+  checkin 32/0: 
+  checkin 23/0: 
+  code 3 2310 
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 8106693f552e jmc-einzel|jmc-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-auf-absteigend@1|Auswahl:kreuzschnitt@1;endrunde=6;endrundeBeiGleichstand=7;mindestAnteil=[1,2]
+  gefüllt 1 0 ziel 51 8106693f552e jmc-einzel|jmc-einzel-platz|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-auf-absteigend@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 41
+Einzel
+  checkin 0/8: 
+  checkin 22/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 2/0: 
+  checkin 30/0: 
+  checkin 11/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/3: 
+  checkin 37/0: 
+  checkin 0/11: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/2: 
+  checkin 106/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 33/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 15/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 310 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 18 ziel 21 5527b9450d58 einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:einzel-tso-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 42
+Commercial Dance Crew
+  checkin 18/0: 
+  checkin 34/0: 
+  checkin 16/0: 
+  checkin 34/0: 
+  checkin 16/0: 
+  checkin 0/2: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 34/0: 
+  checkin 35/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 16/0: 
+  checkin 65/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 11/0: 
+  checkin 0/10: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 21 945936ad89eb eigene-musik-tci-150-180|vortrag-tci|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 43
+Inclusive Dance Gruppe
+  checkin 23/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 55/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 34/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 37/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 12/0: 
+  checkin 22/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 124/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 12/0: 
+  checkin 34/0: 
+  checkin 0/13: Wertungsrichter nicht gefunden.
+  checkin 0/11: 
+  checkin 12/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 21 b436255f12bf eigene-musik-tci-150-180|vortrag-tci|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 44
+Hip Hop Choreography Large Team
+  checkin 6/0: 
+  checkin 21/0: 
+  checkin 29/0: 
+  checkin 33/0: 
+  checkin 21/0: 
+  checkin 0/9: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 6/0: 
+  checkin 29/0: 
+  checkin 0/8: 
+  checkin 6/0: 
+  checkin 22/0: 
+  checkin 33/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 51 e7a5c73c64d4 vortrag-skating|vortrag-plaetze|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 45
+Einzel
+  checkin 94/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 27/0: Das Paar ist als entschuldigt vermerkt und lässt sich nicht direkt einchecken. War das ein Versehen: „offen“ wählen und speichern, danach „anwesend“.
+  checkin 86/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 0/8: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 6/0: 
+  checkin 0/11: 
+  checkin 0/6: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 3/0: 
+  checkin 27/0: 
+  checkin 7/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 14/0: 
+  checkin 5/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 79c5cbd0e05a einzel|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:einzel-tso-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  gefüllt 1 120 ziel 61 0e5a8b86eeb5 einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:einzel-tso-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 46
+FormationJMC
+  checkin 34/0: 
+  checkin 33/0: 
+  checkin 0/1: 
+  checkin 39/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/13: Wertungsrichter nicht gefunden.
+  checkin 11/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/8: 
+  checkin 0/2: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/4: 
+  checkin 19/0: 
+  checkin 32/0: 
+  checkin 28/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 51 3432051f5ac6 jmc-formation|jmc-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-gelost-je-runde@1|Auswahl:kreuzmehrheit@1;alleBis=7;mehrheit="mehrAlsHaelfte";mindestAnteil=[1,2];mindestens=3;zuWenige="kreuzsumme"
+  gefüllt 1 45 ziel 51 8f1414f357c0 jmc-formation|jmc-platz|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 47
+Caribbean Dances
+  checkin 29/0: 
+  checkin 0/11: 
+  checkin 7/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 12/0: 
+  checkin 6/0: 
+  checkin 6/0: 
+  checkin 0/12: 
+  checkin 25/0: 
+  checkin 20/0: 
+  checkin 40/0: 
+  checkin 100/0: 
+  checkin 29/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 1310 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 68f64e0b2293 caribbean-dances|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:gruppen-gelost@1|Auswahl:kreuzmehrheit@1;beiMehr="kreuzsumme";hoechstens=12;hoechstensBeiGleichstand=14;mehrheit="keine";mindestAnteil=[1,2];zuWenige="kreuzsumme"
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 48
+FormationJMC
+  checkin 49/0: 
+  checkin 0/2: 
+  checkin 4/0: 
+  checkin 24/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 40/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 40/0: 
+  checkin 49/0: 
+  checkin 34/0: 
+  checkin 117/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 0/10: 
+  checkin 0/8: 
+  checkin 103/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 410 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 31 9acbf032d1c8 jmc-formation-liga|jmc-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-gelost-je-runde@1|Auswahl:kreuzmehrheit@1;alleBis=7;mehrheit="mehrAlsHaelfte";mindestAnteil=[1,2];mindestens=3;zuWenige="kreuzsumme"
+  liga 1 Das Ergebnis steht noch nicht fest.
+== testmodus 49
+Einzel
+  checkin 52/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 13/0: 
+  checkin 75/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 3/0: 
+  checkin 0/7: 
+  checkin 22/0: 
+  checkin 23/0: 
+  checkin 40/0: 
+  checkin 17/0: 
+  checkin 17/0: 
+  checkin 11/0: 
+  checkin 11/0: 
+  code 3 610 
+  code 17 610 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 b8b11f42b89e einzel|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:einzel-tso-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 50
+Einzel
+  checkin 102/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 40/0: 
+  checkin 96/0: 
+  checkin 30/0: 
+  checkin 14/0: 
+  checkin 2/0: 
+  checkin 5/0: 
+  checkin 0/8: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/13: Wertungsrichter nicht gefunden.
+  checkin 36/0: 
+  checkin 39/0: 
+  checkin 37/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 710 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 121 3fe8079d5101 einzel|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:einzel-tso-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 51
+FormationJMC
+  checkin 18/0: 
+  checkin 36/0: 
+  checkin 53/0: 
+  checkin 26/0: 
+  checkin 19/0: 
+  checkin 22/0: 
+  checkin 20/0: 
+  checkin 32/0: 
+  checkin 7/0: 
+  checkin 25/0: 
+  checkin 0/2: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 13/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  code 3 2610 
+  code 17 1110 
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 121 bee709aafc4d jmc-formation-liga|jmc-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-gelost-je-runde@1|Auswahl:kreuzmehrheit@1;alleBis=7;mehrheit="mehrAlsHaelfte";mindestAnteil=[1,2];mindestens=3;zuWenige="kreuzsumme"
+  gefüllt 1 0 ziel 61 a89c32e28240 jmc-formation-liga|jmc-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-gelost-je-runde@1|Auswahl:kreuzmehrheit@1;mehrheit="mehrAlsHaelfte";mindestAnteil=[1,2];mindestens=3;zuWenige="kreuzsumme"
+  gefüllt 2 13 ziel 51 1341c90630a5 jmc-formation-liga|jmc-platz|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-gelost-je-runde@1|Gleichstand:geteilt-mittelwert@1
+  liga 1 
+   10 Paul38 / Paula38 1 10 10 2,2,1
+   6 Paul2 / Paula2 1 20 10 4,1,2
+   3 Paul36 / Paula36 1 30 10 3,3,3
+   5 Paul20 / Paula20 1 40 10 5,4,4
+   2 Paul33 / Paula33 1 50 10 1,5,5
+   9 Paul12 / Paula12 1 85 20 11,11,11
+   11 Paul17 / Paula17 1 85 20 11,11,11
+   12 Paul15 / Paula15 1 85 20 11,11,11
+   13 Paul16 / Paula16 1 85 20 11,11,11
+   14 Paul13 / Paula13 1 85 20 11,11,11
+   15 Paul10 / Paula10 1 85 20 11,11,11
+   7 Paul25 / Paula25 1 150 20 18,18,18
+   17 Paul27 / Paula27 1 150 20 18,18,18
+   18 Paul6 / Paula6 1 150 20 18,18,18
+   19 Paul14 / Paula14 1 150 20 18,18,18
+   21 Paul4 / Paula4 1 150 20 18,18,18
+   22 Paul24 / Paula24 1 150 20 18,18,18
+   23 Paul21 / Paula21 1 150 20 18,18,18
+   1 Paul22 / Paula22 4 180 30 21,21,21
+   4 Paul39 / Paula39 4 180 30 21,21,21
+   8 Paul26 / Paula26 4 180 30 21,21,21
+   16 Paul32 / Paula32 4 180 30 21,21,21
+== testmodus 52
+Einzel
+  checkin 6/0: 
+  checkin 22/0: 
+  checkin 22/0: 
+  checkin 22/0: 
+  checkin 37/0: 
+  checkin 0/12: 
+  checkin 12/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 39/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/9: 
+  checkin 0/8: 
+  checkin 22/0: 
+  checkin 35/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 100 ziel 21 afbf490fe5c9 einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:einzel-tso-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 53
+Einzel
+  checkin 0/4: 
+  checkin 35/0: 
+  checkin 25/0: 
+  checkin 4/0: 
+  checkin 0/10: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 25/0: 
+  checkin 1/0: 
+  checkin 4/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 1/0: 
+  checkin 0/13: Wertungsrichter nicht gefunden.
+  checkin 1/0: 
+  checkin 12/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 7e49ba6983d1 einzel|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:einzel-tso-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  gefüllt 1 245 ziel 61 3cd52c20920d einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:einzel-tso-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 54
+Einzel
+  checkin 0/6: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 26/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 36/0: 
+  checkin 12/0: 
+  checkin 35/0: 
+  checkin 26/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 39/0: 
+  checkin 11/0: 
+  checkin 39/0: 
+  checkin 39/0: 
+  checkin 26/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 0/11: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 135 ziel 31 f5ae65603635 einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:einzel-tso-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 55
+Einzel
+  checkin 38/0: 
+  checkin 24/0: 
+  checkin 16/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 27/0: 
+  checkin 16/0: 
+  checkin 29/0: 
+  checkin 33/0: 
+  checkin 30/0: 
+  checkin 16/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 4/0: 
+  checkin 82/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 31/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 153 ziel 51 e4372c2467a5 einzel|plaetze-skating|abgeleitet|Auswertung:skating@1|Planung:wdsf-open-runden@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 56
+Einzel
+  checkin 28/0: 
+  checkin 25/0: 
+  checkin 25/0: 
+  checkin 7/0: 
+  checkin 25/0: 
+  checkin 5/0: 
+  checkin 4/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 21/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 23/0: 
+  checkin 12/0: 
+  checkin 22/0: 
+  checkin 73/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 47c851dce1a3 einzel|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:wdsf-open-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 57
+Einzel
+  checkin 121/0: Das Paar ist zu diesem Turnier nicht gemeldet.
+  checkin 30/0: 
+  checkin 84/0: 
+  checkin 8/0: 
+  checkin 29/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 30/0: 
+  checkin 22/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 16/0: 
+  checkin 40/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/1: 
+  checkin 8/0: 
+  checkin 13/0: 
+  code 3 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 61 64ac0dd61d07 einzel|kreuze|abgeleitet|Auswertung:kreuzsumme@1|Planung:einzel-tso-runden@1|Startfolge:gruppen-gelost@1|Auswahl:einzel-tso-schnitt@1|Platzierung:platz-nach-rangschluessel@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 58
+Bachata Duo
+  checkin 36/0: 
+  checkin 18/0: 
+  checkin 0/8: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 39/0: 
+  checkin 0/7: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/5: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 27/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 17/0: 
+  checkin 11/0: 
+  checkin 34/0: 
+  checkin 18/0: Nur eine Nachmeldung lässt sich am Check-in zurücknehmen.
+  checkin 18/0: 
+  code 3 2210 
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 1 ziel 41 823923d23b1c bachata|tanz-tci|abgeleitet|Auswertung:skating@1|Startfolge:gruppen-gelost@1
+  liga 0 Das Ergebnis steht noch nicht fest.
+== testmodus 59
+Solo
+  checkin 0/4: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 0/5: 
+  checkin 12/0: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 37/0: 
+  checkin 18/0: 
+  checkin 0/3: Der Check-in wurde inzwischen an einem anderen Rechner geändert. Bitte das Fenster schließen, neu öffnen und den Stand prüfen.
+  checkin 37/0: 
+  checkin 0/8: 
+  checkin 64/0: 
+  checkin 27/0: 
+  checkin 27/0: 
+  checkin 30/0: 
+  code 3 210 
+  code 17 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  code 120 10 Das Paar hat im gewählten Arbeitsbereich keine Meldung.
+  gefüllt 0 0 ziel 121 e156bfba5274 jmc-einzel|jmc-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-auf-absteigend@1|Auswahl:kreuzschnitt@1;endrunde=6;endrundeBeiGleichstand=7;mindestAnteil=[1,2]
+  gefüllt 1 0 ziel 61 e156bfba5274 jmc-einzel|jmc-auswahl|abgeleitet|Auswertung:kreuzsumme@1|Startfolge:folge-auf-absteigend@1|Auswahl:kreuzschnitt@1;endrunde=6;endrundeBeiGleichstand=7;mindestAnteil=[1,2]
+  gefüllt 2 36 ziel 61 568cb53a834f jmc-einzel|jmc-einzel-platz|abgeleitet|Auswertung:majoritaet@1|Startfolge:folge-auf-absteigend@1|Gleichstand:geteilt-mittelwert@1
+  liga 0 Das Ergebnis steht noch nicht fest.
