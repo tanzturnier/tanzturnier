@@ -179,12 +179,10 @@ void schreibeTaenze(QXmlStreamWriter &x, const QJsonObject &zeile, const QJsonAr
     x.writeEndElement();
 }
 
-void schreibeErgebnisse(QXmlStreamWriter &x, const FeedDokument &d, const QJsonArray &zeilen)
+// Startnummer -> Stelle in der Startfolge, nach der Einteilung des ersten Tanzes.
+std::map<int, int> startfolge(const FeedDokument &d, const QJsonArray &zeilen)
 {
-    std::map<int, int> jeRang, start;
-    for (const auto &w : zeilen)
-        ++jeRang[w.toObject()["rank"].toInt()];
-    // Startfolge nach der Einteilung des ersten Tanzes.
+    std::map<int, int> start;
     for (const auto &gruppe : d.inhalt["heats"].toArray().at(0).toArray())
         for (const auto &nr : gruppe.toArray())
             start.emplace(nr.toInt(), static_cast<int>(start.size()) + 1);
@@ -194,6 +192,26 @@ void schreibeErgebnisse(QXmlStreamWriter &x, const FeedDokument &d, const QJsonA
         alle.insert(w.toObject()["number"].toInt());
     for (int nr : alle)
         start.emplace(nr, static_cast<int>(start.size()) + 1);
+    return start;
+}
+
+// Ergebnis oder Ausfall (IRM); `art`: Wertung der Runde, leer in einer Auswahlrunde.
+void schreibeWert(QXmlStreamWriter &x, const QJsonObject &z, const QString &art)
+{
+    if (z.contains("irm")) {
+        x.writeAttribute(QStringLiteral("ResultType"), QStringLiteral("IRM"));
+        x.writeAttribute(QStringLiteral("IRM"), z["irm"].toString());
+    } else if (z.contains("total")) {
+        x.writeAttribute(QStringLiteral("ResultType"), art.isEmpty() ? QStringLiteral("RECALLS") : art == QLatin1String("absolute") ? QStringLiteral("POINTS") : QStringLiteral("PLACES"));
+        x.writeAttribute(QStringLiteral("Result"), zahl(z["total"]));
+    }
+}
+
+void schreibeErgebnisse(QXmlStreamWriter &x, const FeedDokument &d, const QJsonArray &zeilen)
+{
+    std::map<int, int> jeRang, start = startfolge(d, zeilen);
+    for (const auto &w : zeilen)
+        ++jeRang[w.toObject()["rank"].toInt()];
     const QString art = d.inhalt["round"].toObject()["scoring"].toString();
     int stelle = 0;
     for (const auto &w : zeilen) {
@@ -205,13 +223,7 @@ void schreibeErgebnisse(QXmlStreamWriter &x, const FeedDokument &d, const QJsonA
             if (jeRang[rang] > 1)
                 x.writeAttribute(QStringLiteral("RankEqual"), QStringLiteral("Y"));
         }
-        if (z.contains("irm")) {
-            x.writeAttribute(QStringLiteral("ResultType"), QStringLiteral("IRM"));
-            x.writeAttribute(QStringLiteral("IRM"), z["irm"].toString());
-        } else if (z.contains("total")) {
-            x.writeAttribute(QStringLiteral("ResultType"), art.isEmpty() ? QStringLiteral("RECALLS") : art == QLatin1String("absolute") ? QStringLiteral("POINTS") : QStringLiteral("PLACES"));
-            x.writeAttribute(QStringLiteral("Result"), zahl(z["total"]));
-        }
+        schreibeWert(x, z, art);
         if (z["qualified"].toBool())
             x.writeAttribute(QStringLiteral("QualificationMark"), QStringLiteral("Q"));
         else if (z["redance"].toBool())
