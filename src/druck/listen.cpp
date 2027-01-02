@@ -1825,6 +1825,69 @@ QList<QPair<QString, QString>> auslosungsAngaben(const Turnier &t, const Runde &
     return l;
 }
 
+bool enthalten(const std::vector<int> &l, int nr) { return std::find(l.begin(), l.end(), nr) != l.end(); }
+
+// Je Solotanz die geloste Startfolge.
+QList<Abschnitt> solofolgenAbschnitte(const Veranstaltung &v, const Turnier &t, const Runde &r)
+{
+    const auto &taenze = effektiveTaenze(t, r);
+    QList<Abschnitt> l;
+    for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
+        const std::vector<int> folge = solofolge(t, r, static_cast<int>(ti));
+        if (folge.empty())
+            continue;
+        Abschnitt s;
+        s.ueberschrift = tanzName(taenze[ti]) + tx(" (Solo)");
+        s.zusammenhalten = true;
+        s.spalten = {{tx("Pos."), 0.6, true}, {tx("Nr."), 0.6, true}, {tx("Paar"), 5}, {tx("Verein / Land"), 4}};
+        for (std::size_t i = 0; i < folge.size(); ++i) {
+            const Starter *st = starterMitNummer(v, t, folge[i]);
+            s.zeilen.append({{QString::number(i + 1), QString::number(folge[i]), st ? paar(*st) : QString(), vereinOderNation(t, st)}});
+        }
+        l << s;
+    }
+    return l;
+}
+
+// Startnummer mit Vermerk, wenn das Paar ab diesem Tanz fehlt.
+QString nummerMitAusfall(const Runde &r, int nr, std::size_t abTanz)
+{
+    return ausgefallenIm(r, nr, abTanz) ? tx("%1 (ausgefallen)").arg(nr) : QString::number(nr);
+}
+
+// Einzeln nacheinander: je Paar eine Zeile mit der Position. `da`: wer antritt.
+void setzeStartreihenfolge(Abschnitt &s, const Veranstaltung &v, const Turnier &t, const Runde &r,
+                           const std::vector<std::vector<int>> &gruppen, std::size_t abTanz, const std::vector<int> &da)
+{
+    s.spalten = {{tx("Pos."), 0.6, true},
+                 {tx("Nr."), 0.6, true},
+                 {tx("Paar"), 5},
+                 {tx("Verein"), 4}};
+    int pos = 1;
+    for (const auto &g : gruppen) {
+        if (!enthalten(da, g.front()))
+            continue;
+        const Starter *st = starterMitNummer(v, t, g.front());
+        s.zeilen.append({{QString::number(pos++), nummerMitAusfall(r, g.front(), abTanz), st ? paar(*st) : QString(), vereinOderNation(t, st)}});
+    }
+}
+
+void setzeGruppen(Abschnitt &s, const Runde &r, const std::vector<std::vector<int>> &gruppen, std::size_t abTanz, const std::vector<int> &da)
+{
+    s.spalten = {{tx("Gruppe"), 0.9, true},
+                 {tx("Startnummern"), 8},
+                 {tx("Paare"), 0.8, true}};
+    s.hoechstBreiteMm = 150;
+    int g = 1;
+    for (const auto &gruppe : gruppen) {
+        QStringList nr;
+        for (int x : sortiert(gruppe))
+            if (enthalten(da, x))
+                nr << nummerMitAusfall(r, x, abTanz);
+        s.zeilen.append({{QString::number(g++), nr.join(QStringLiteral(", ")), QString::number(nr.size())}});
+    }
+}
+
 Dokument auslosungGruppen(const Veranstaltung &v, const Druckauftrag &a)
 {
     Dokument d = kopf(v, a.turnierIndex, a.liste);
@@ -1840,71 +1903,60 @@ Dokument auslosungGruppen(const Veranstaltung &v, const Druckauftrag &a)
     d.angabenLinks << auslosungsAngaben(t, *r, regelnDesTurniers(v, t));
     d.angabenZusatz = wrTlBsZeile(v, t);
     const auto &taenze = effektiveTaenze(t, *r);
-    if (hatSolotaenze(t, *r)) { // je Solotanz die geloste Startfolge
+    const std::vector<int> da = antretendePaare(*r); // Ausgefallene behalten nur ihren Platz für die Rücknahme
+    const QString herkunft = tx("%1 Paare · Auslosung: %2.").arg(da.size()).arg(herkunftText(r->auslosung));
+    if (hatSolotaenze(t, *r)) {
         d.liste = tx("Startfolge der Solotänze");
         if (!pruefeSolofolgen(d, t, *r))
             return d;
-        for (std::size_t ti = 0; ti < taenze.size(); ++ti) {
-            const std::vector<int> folge = solofolge(t, *r, static_cast<int>(ti));
-            if (folge.empty())
-                continue;
-            Abschnitt s;
-            s.ueberschrift = tanzName(taenze[ti]) + tx(" (Solo)");
-            s.zusammenhalten = true;
-            s.spalten = {{tx("Pos."), 0.6, true}, {tx("Nr."), 0.6, true}, {tx("Paar"), 5}, {tx("Verein / Land"), 4}};
-            for (std::size_t i = 0; i < folge.size(); ++i) {
-                const Starter *st = starterMitNummer(v, t, folge[i]);
-                s.zeilen.append({{QString::number(i + 1), QString::number(folge[i]), st ? paar(*st) : QString(), vereinOderNation(t, st)}});
-            }
-            d.abschnitte << s;
-        }
-        d.abschnitte.last().hinweise << tx("Tanzfolge: ") + auftrittsfolge(t, *r)
-                                     << tx("%1 Paare · Auslosung: %2.").arg(antretendePaare(*r).size()).arg(herkunftText(r->auslosung));
+        d.abschnitte << solofolgenAbschnitte(v, t, *r);
+        d.abschnitte.last().hinweise << tx("Tanzfolge: ") + auftrittsfolge(t, *r) << herkunft;
         return d;
     }
-    const bool reihe = istReihenfolge(*los);
-    const std::size_t bis = r->auslosung.jeTanz ? los->size() : 1;
-    const std::vector<int> da = antretendePaare(*r); // Ausgefallene behalten nur ihren Platz für die Rücknahme
-    for (std::size_t ti = 0; ti < bis; ++ti) {
+    const bool jeTanz = r->auslosung.jeTanz, reihe = istReihenfolge(*los);
+    for (std::size_t ti = 0; ti < (jeTanz ? los->size() : 1); ++ti) {
         Abschnitt s;
-        s.ueberschrift = r->auslosung.jeTanz ? tanzName(taenze[ti]) : tx("Alle Tänze");
-        const std::size_t ab = r->auslosung.jeTanz ? ti : taenze.size(); // eine Einteilung für alle: jeder Ausfall zählt
-        const auto nummer = [&](int nr) {
-            return ausgefallenIm(*r, nr, ab) ? tx("%1 (ausgefallen)").arg(nr) : QString::number(nr);
-        };
+        s.ueberschrift = jeTanz ? tanzName(taenze[ti]) : tx("Alle Tänze");
         s.zusammenhalten = true;
-        if (reihe) {
-            s.spalten = {{tx("Pos."), 0.6, true},
-                         {tx("Nr."), 0.6, true},
-                         {tx("Paar"), 5},
-                         {tx("Verein"), 4}};
-            int pos = 1;
-            for (const auto &g : (*los)[ti]) {
-                if (std::find(da.begin(), da.end(), g.front()) == da.end())
-                    continue;
-                const Starter *st = starterMitNummer(v, t, g.front());
-                s.zeilen.append({{QString::number(pos++), nummer(g.front()), st ? paar(*st) : QString(), vereinOderNation(t, st)}});
-            }
-        } else {
-            s.spalten = {{tx("Gruppe"), 0.9, true},
-                         {tx("Startnummern"), 8},
-                         {tx("Paare"), 0.8, true}};
-            s.hoechstBreiteMm = 150;
-            int g = 1;
-            for (const auto &gruppe : (*los)[ti]) {
-                QStringList nr;
-                for (int x : sortiert(gruppe))
-                    if (std::find(da.begin(), da.end(), x) != da.end())
-                        nr << nummer(x);
-                s.zeilen.append({{QString::number(g++), nr.join(QStringLiteral(", ")), QString::number(nr.size())}});
-            }
-        }
+        const std::size_t ab = jeTanz ? ti : taenze.size(); // eine Einteilung für alle: jeder Ausfall zählt
+        if (reihe)
+            setzeStartreihenfolge(s, v, t, *r, (*los)[ti], ab, da);
+        else
+            setzeGruppen(s, *r, (*los)[ti], ab, da);
         d.abschnitte << s;
     }
     if (!d.abschnitte.isEmpty())
-        d.abschnitte.last().hinweise
-            << tx("%1 Paare · Auslosung: %2.").arg(antretendePaare(*r).size()).arg(herkunftText(r->auslosung));
+        d.abschnitte.last().hinweise << herkunft;
     return d;
+}
+
+// Gruppe oder Startposition des Paares in einem Tanz; leer, wenn es dort nicht steht.
+QString losplatz(const std::vector<std::vector<int>> &tanz, int nr, bool reihe, const std::vector<int> &da)
+{
+    QString g;
+    int pos = 0; // Startfolge: ohne die Ausgefallenen gezählt, wie in der Liste nach Gruppen
+    for (const auto &gruppe : tanz) {
+        pos += !reihe || enthalten(da, gruppe.front()) ? 1 : 0;
+        if (enthalten(gruppe, nr))
+            g = QString::number(pos);
+    }
+    return g;
+}
+
+// Nur die Solotänze: je Tanz die Startfolge als Gruppen zu einem Paar; `taenze` danach ohne die übrigen.
+Auslosung nurSolotaenze(const Turnier &t, const Runde &r, std::vector<std::string> &taenze)
+{
+    Auslosung los;
+    std::vector<std::string> namen;
+    for (std::size_t ti = 0; ti < taenze.size(); ++ti)
+        if (const std::vector<int> folge = solofolge(t, r, static_cast<int>(ti)); !folge.empty()) {
+            los.emplace_back();
+            for (int nr : folge)
+                los.back().push_back({nr});
+            namen.push_back(taenze[ti]);
+        }
+    taenze = namen;
+    return los;
 }
 
 Dokument auslosungPaare(const Veranstaltung &v, const Druckauftrag &a)
@@ -1927,15 +1979,7 @@ Dokument auslosungPaare(const Veranstaltung &v, const Druckauftrag &a)
     if (hatSolotaenze(t, *r)) { // Spalten nur für die Solotänze
         if (!pruefeSolofolgen(d, t, *r))
             return d;
-        std::vector<std::string> namen;
-        for (std::size_t ti = 0; ti < taenze.size(); ++ti)
-            if (const std::vector<int> folge = solofolge(t, *r, static_cast<int>(ti)); !folge.empty()) {
-                nurSolo.emplace_back();
-                for (int nr : folge)
-                    nurSolo.back().push_back({nr});
-                namen.push_back(taenze[ti]);
-            }
-        taenze = namen;
+        nurSolo = nurSolotaenze(t, *r, taenze);
         los = &nurSolo;
         reihe = true;
     }
@@ -1950,14 +1994,7 @@ Dokument auslosungPaare(const Veranstaltung &v, const Druckauftrag &a)
         z.zellen << QString::number(nr) << (st ? paar(*st) : QString())
                  << vereinUndNation(t, st);
         for (std::size_t ti = 0; ti < los->size(); ++ti) {
-            const auto &tanz = (*los)[ti];
-            QString g;
-            int pos = 0; // Startfolge: ohne die Ausgefallenen gezählt, wie in der Liste nach Gruppen
-            for (std::size_t gi = 0; gi < tanz.size(); ++gi) {
-                pos += !reihe || std::find(da.begin(), da.end(), tanz[gi].front()) != da.end() ? 1 : 0;
-                if (std::find(tanz[gi].begin(), tanz[gi].end(), nr) != tanz[gi].end())
-                    g = QString::number(pos);
-            }
+            const QString g = losplatz((*los)[ti], nr, reihe, da);
             z.zellen << (ausgefallenIm(*r, nr, ti) ? tx("%1 (ausgefallen)").arg(g) : g);
         }
         s.zeilen << z;
@@ -1991,6 +2028,25 @@ const Runde *kreuzrundeMitNachfolger(Dokument &d, const Turnier &t, int ri)
     return r;
 }
 
+// Ein Tanz (im Finale alle): wer mit wem. `p`: Turnier der Partner. Liefert, ob jemand ohne Wertung mittanzt.
+bool setzePartnerzeilen(Abschnitt &s, const Veranstaltung &v, const Turnier &t, const Turnier &p, std::vector<Partnerzuteilung> l, bool finale)
+{
+    const auto name = [&v](const Turnier &x, int nr) {
+        const Starter *s = starterMitNummer(v, x, nr);
+        return QStringLiteral("%1  %2").arg(nr).arg(s ? paar(*s) : QString());
+    };
+    bool mehrfach = false;
+    std::stable_sort(l.begin(), l.end(), [](const Partnerzuteilung &x, const Partnerzuteilung &y) { return x.gruppe < y.gruppe; });
+    std::set<int> hier, dort; // beim zweiten Auftritt im selben Tanz ohne Wertung
+    for (const Partnerzuteilung &x : l) {
+        const bool nochmal = !hier.insert(x.startnummer).second, partnerNochmal = !dort.insert(x.partner).second;
+        const int ohne = finale ? 0 : nochmal ? x.startnummer : partnerNochmal ? x.partner : 0;
+        mehrfach = mehrfach || ohne > 0;
+        s.zeilen.append({{QString::number(x.gruppe), name(t, x.startnummer), name(p, x.partner), ohne > 0 ? tx("Nr. %1 ohne Wertung").arg(ohne) : QString()}});
+    }
+    return mehrfach;
+}
+
 // Jack & Jill (TAF F.4): je Tanz, wer mit wem in welcher Gruppe tanzt.
 Dokument partnerliste(const Veranstaltung &v, const Druckauftrag &a)
 {
@@ -2011,25 +2067,13 @@ Dokument partnerliste(const Veranstaltung &v, const Druckauftrag &a)
     const bool finale = istPlatzierungsrunde(r);
     // Alle Tänze gleich (Finale, jeder mit jedem): einmal drucken.
     const std::size_t zahl = finale ? 1 : r.partner.size();
-    const auto name = [&v](const Turnier &x, int nr) {
-        const Starter *s = starterMitNummer(v, x, nr);
-        return QStringLiteral("%1  %2").arg(nr).arg(s ? paar(*s) : QString());
-    };
     bool mehrfach = false;
     for (std::size_t ti = 0; ti < zahl; ++ti) {
         Abschnitt s;
         s.ueberschrift = finale || ti >= taenze.size() ? tx("Jeder mit jedem, in allen Tänzen gleich") : tanzName(taenze[ti]);
         s.zusammenhalten = true;
         s.spalten = {{finale ? tx("Durchgang") : tx("Gruppe"), 0.9, true}, {tx(t.wettbewerbsart.c_str()), 4}, {tx(p.wettbewerbsart.c_str()), 4}, {tx("Wertung"), 2.2}};
-        std::vector<Partnerzuteilung> l = r.partner[ti];
-        std::stable_sort(l.begin(), l.end(), [](const Partnerzuteilung &x, const Partnerzuteilung &y) { return x.gruppe < y.gruppe; });
-        std::set<int> hier, dort; // beim zweiten Auftritt im selben Tanz ohne Wertung
-        for (const Partnerzuteilung &x : l) {
-            const bool nochmal = !hier.insert(x.startnummer).second, partnerNochmal = !dort.insert(x.partner).second;
-            const int ohne = finale ? 0 : nochmal ? x.startnummer : partnerNochmal ? x.partner : 0;
-            mehrfach = mehrfach || ohne > 0;
-            s.zeilen.append({{QString::number(x.gruppe), name(t, x.startnummer), name(p, x.partner), ohne > 0 ? tx("Nr. %1 ohne Wertung").arg(ohne) : QString()}});
-        }
+        mehrfach |= setzePartnerzeilen(s, v, t, p, r.partner[ti], finale);
         d.abschnitte << s;
     }
     if (mehrfach)
