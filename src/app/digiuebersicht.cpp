@@ -175,7 +175,7 @@ private:
         m_wr->setToolTip(grund);
     }
 
-    void fuelle()
+    void zeigeAdresse()
     {
         const quint16 port = m_server.appPort();
         const QStringList adressen = digiAdressen(port);
@@ -184,6 +184,21 @@ private:
                                  : tr("Findet ein Digi diesen Rechner nicht, im Menü der Turnierleitung am Digi eintragen: %1")
                                        .arg(adressen.isEmpty() ? QString::number(port) : QUrl(adressen.first()).authority()));
         setzeTextrolle(m_adresse, port ? Farbrolle::Keine : Farbrolle::Fehler);
+    }
+
+    static QStringList zeile(const DigiGeraet &g, const QString &wertungsrichter)
+    {
+        return {g.digi, g.name, zustand(g),
+                g.fest ? tr("an diesen Rechner") : g.gehoert.isEmpty() ? QString() : tr("bei %1").arg(g.gehoert),
+                wertungsrichter,
+                g.akku < 0 ? QStringLiteral("–") : (g.laedt ? tr("%1 %, lädt") : tr("%1 %")).arg(g.akku),
+                QStringLiteral("%1 %2").arg(g.wlan.isEmpty() ? QStringLiteral("–") : g.wlan, g.signal < 0 ? QString() : tr("(%1 %)").arg(g.signal)).trimmed(),
+                g.ip};
+    }
+
+    void fuelle()
+    {
+        zeigeAdresse();
         QHash<int, QString> wr;
         for (const QJsonValue &w : m_server.digi().pinListe())
             wr.insert(w.toObject()["id"].toInt(), wrText(w.toObject()));
@@ -195,12 +210,7 @@ private:
         m_liste->clearSelection();
         for (int z = 0; z < m_digis.size(); ++z) {
             const DigiGeraet &g = m_digis[z];
-            const QStringList zellen{g.digi, g.name, zustand(g),
-                                     g.fest ? tr("an diesen Rechner") : g.gehoert.isEmpty() ? QString() : tr("bei %1").arg(g.gehoert),
-                                     wr.value(g.wertungsrichterId),
-                                     g.akku < 0 ? QStringLiteral("–") : (g.laedt ? tr("%1 %, lädt") : tr("%1 %")).arg(g.akku),
-                                     QStringLiteral("%1 %2").arg(g.wlan.isEmpty() ? QStringLiteral("–") : g.wlan, g.signal < 0 ? QString() : tr("(%1 %)").arg(g.signal)).trimmed(),
-                                     g.ip};
+            const QStringList zellen = zeile(g, wr.value(g.wertungsrichterId));
             for (int sp = 0; sp < zellen.size(); ++sp) {
                 auto *i = m_liste->item(z, sp);
                 if (!i)

@@ -5,6 +5,7 @@
 #pragma once
 
 #include "feedausgabe.h"
+#include "systemfarben.h"
 
 #include <QDialog>
 
@@ -42,9 +43,15 @@ private:
         QLabel *sendestand;
         QWidget *seite;
     };
+    struct Standtext {
+        QString text;
+        Farbrolle rolle;
+    };
     void baueTeil(Teil &teil, const QString &titel, const QString &schalter, const QString &erklaerung, bool warnung);
     void baueEmpfaenger(Teil &teil, const QString &titel);
     void zeigeStand();
+    Standtext dateistand(const Teil &t) const;
+    Standtext sendestand(const Teil &t) const;
     void zeigeSchluessel();
     void zeigeMeldung(const QString &text, bool fehler);
     QString schluessel(const Teil &t, bool rueckfrage) const; // eingegeben, sonst gespeichert
