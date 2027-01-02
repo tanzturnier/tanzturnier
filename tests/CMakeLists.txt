@@ -42,6 +42,12 @@ tz_test(tst_tvexport tvexport)
 # Ergebnisdaten als JSON: Turnierdurchlauf gegen das Schema.
 tz_test(tst_feed feedversand)
 target_compile_definitions(tst_feed PRIVATE TZ_FEED_SCHEMA="${PROJECT_SOURCE_DIR}/src/feed/ergebnisdaten.schema.json")
+# HeatDraw: Abbildung und Versand gegen die Attrappe; TZ_HEATDRAW_OPENAPI: Schemata der Vorlage als JSON (docs/heatdraw.md).
+tz_test(tst_heatdraw heatdraw heatdrawattrappe)
+tz_test(tst_heatdrawsender heatdrawversand heatdrawattrappe)
+# Gegen den echten Dienst, nur in Bauten mit TANZTURNIER_HEATDRAW_TOKEN; sonst meldet ctest ihn als übersprungen.
+tz_test(tst_heatdrawecht heatdrawversand heatdrawattrappe)
+set_tests_properties(tst_heatdrawecht PROPERTIES TIMEOUT 300 SKIP_REGULAR_EXPRESSION "SKIP   : TstHeatdrawecht::initTestCase")
 # Vorläufige Sperre: in keiner öffentlichen Ausgabe, Plätze der übrigen unverändert.
 tz_test(tst_paarsperre htmlexport feed tvexport server)
 # Hochladen (src/upload): Abgleich gegen eine Attrappe, kein Netz.
@@ -197,6 +203,10 @@ if(LINUX AND TARGET tanzturnier)
     add_test(NAME hoffnungsrunde_ablauf COMMAND tanzturnier --selbsttest)
     set_tests_properties(hoffnungsrunde_ablauf PROPERTIES TIMEOUT 120
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=hoffnungsrunde;TANZTURNIER_KEIN_NETZ=1")
+    # HeatDraw: laufendes Testturnier über den Dialog an den Nachbau, Netzausfall, Ausschalten.
+    add_test(NAME heatdraw_versand COMMAND tanzturnier --selbsttest)
+    set_tests_properties(heatdraw_versand PROPERTIES TIMEOUT 120
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;TANZTURNIER_SELBSTTEST_TEIL=heatdraw;TANZTURNIER_KEIN_NETZ=1")
     # Verband TAF: Wahl am Turnier, Masken, geführter Ablauf bis zum Ergebnis, nichts zu melden.
     add_test(NAME taf_ablauf COMMAND tanzturnier --selbsttest)
     set_tests_properties(taf_ablauf PROPERTIES TIMEOUT 120

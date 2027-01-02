@@ -111,6 +111,8 @@ add_subdirectory(src/html)
 add_subdirectory(src/tvexport)
 # Ergebnisdaten als JSON für Grafik und Medien (docs/live-ergebnisdaten.md)
 add_subdirectory(src/feed)
+# Live-Dienst für Tänzer und Publikum (docs/heatdraw.md), baut auf den Ergebnisdaten auf
+add_subdirectory(src/heatdraw)
 # Hochladen des Exports per SFTP/FTPES (libcurl, optional; src/upload/CMakeLists.txt)
 add_subdirectory(src/upload)
 

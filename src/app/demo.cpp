@@ -135,6 +135,7 @@ void zeitplanSelbsttest(Hauptfenster &f, const std::function<void(const QString 
                         const std::function<void(bool, const QString &)> &pruefe); // zeitplanselbsttest.cpp
 void pruefungSelbsttest(Hauptfenster &f, const std::vector<std::pair<QString, Veranstaltung>> &demos,
                         const std::function<void(const QString &)> &foto, const std::function<void(bool, const QString &)> &pruefe);
+void heatdrawSelbsttest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // heatdrawselbsttest.cpp
 void personalplanSelbsttest(Hauptfenster &f, const std::function<void(const QString &)> &foto,
                             const std::function<void(bool, const QString &)> &pruefe); // personalplanselbsttest.cpp
 void tafTest(Hauptfenster &f, const QString &bildPfad, const std::function<void(bool, const QString &)> &pruefe); // tafselbsttest.cpp
@@ -6284,6 +6285,10 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
         zeitplanSelbsttest(f, {}, [](bool ok, const QString &text) { pruefe(ok, text); });
         return fehlerzahl ? 1 : 0;
     }
+    if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("heatdraw")) {
+        heatdrawSelbsttest(f, bildPfad, [](bool ok, const QString &text) { pruefe(ok, text); });
+        return fehlerzahl ? 1 : 0;
+    }
     if (qEnvironmentVariable("TANZTURNIER_SELBSTTEST_TEIL") == QLatin1String("fenster")) { // nur der Wechsel zwischen den Fenstern
         fensterTest(f);
         return fehlerzahl ? 1 : 0;
@@ -6809,6 +6814,7 @@ int selbsttest(Hauptfenster &f, bool serverOk, const QString &bildPfad)
     zeitplanSelbsttest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
                                              : [&](const QString &name) { foto(f, variante(name)); },
                        [](bool ok, const QString &text) { pruefe(ok, text); });
+    heatdrawSelbsttest(f, bildPfad.isEmpty() ? QString() : variante(QStringLiteral("heatdraw")), [](bool ok, const QString &text) { pruefe(ok, text); });
     personalplanSelbsttest(f, bildPfad.isEmpty() ? std::function<void(const QString &)>()
                                                  : [&](const QString &name) { foto(f, variante(name)); },
                            [](bool ok, const QString &text) { pruefe(ok, text); });

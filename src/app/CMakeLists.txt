@@ -225,6 +225,7 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     erfassungsselbsttest.cpp
     schutzselbsttest.cpp
     webadresseselbsttest.cpp
+    heatdrawselbsttest.cpp
     eingabetabelle.h
     eingabetabelle.cpp
     startgeld.h
@@ -294,6 +295,10 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     feedausgabe.cpp
     feeddialog.h
     feeddialog.cpp
+    heatdrawausgabe.h
+    heatdrawausgabe.cpp
+    heatdrawdialog.h
+    heatdrawdialog.cpp
     updateanbindung.h
     updateanbindung.cpp
     sicherungsdialog.h
@@ -445,7 +450,7 @@ target_sources(ablauflogik PRIVATE personalplantexte.h personalplantexte.cpp)
 add_library(unterlagen STATIC druckauswahl.h druckauswahl.cpp unterlagenliste.h unterlagenliste.cpp)
 target_link_libraries(unterlagen PUBLIC ablauflogik druck)
 
-target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand upload online wdsf lizenz updatespiegel esv esvnetz esvattrappe wdsfattrappe netzbetrieb ablauflogik unterlagen sprache systemfarben videoszene Qt6::Widgets Qt6::PrintSupport http
+target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand heatdrawversand heatdrawattrappe upload online wdsf lizenz updatespiegel esv esvnetz esvattrappe wdsfattrappe netzbetrieb ablauflogik unterlagen sprache systemfarben videoszene Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 if(TARGET Qt6::Multimedia)
     target_link_libraries(tanzturnier PRIVATE Qt6::Multimedia)
@@ -633,6 +638,12 @@ if(BUILD_TESTING)
     target_link_libraries(tst_feedausgabe PRIVATE kern daten feedversand feedempfaenger upload sprache systemfarben Qt6::Widgets Qt6::Test)
     add_test(NAME tst_feedausgabe COMMAND tst_feedausgabe)
     set_tests_properties(tst_feedausgabe PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    # HeatDraw: Schalter, Kopie, Neustart, Dialog, gegen die Attrappe.
+    add_executable(tst_heatdrawausgabe tst_heatdrawausgabe.cpp heatdrawausgabe.h heatdrawausgabe.cpp heatdrawdialog.h heatdrawdialog.cpp)
+    target_include_directories(tst_heatdrawausgabe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/tests)
+    target_link_libraries(tst_heatdrawausgabe PRIVATE kern daten heatdrawversand heatdrawattrappe sprache systemfarben Qt6::Widgets Qt6::Test)
+    add_test(NAME tst_heatdrawausgabe COMMAND tst_heatdrawausgabe)
+    set_tests_properties(tst_heatdrawausgabe PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Kombinierte Turniere: alle Ausgaben mit Plätzen gegeneinander, samt Texten der Videoausgabe.
     add_executable(tst_endstand tst_endstand.cpp videoautomatik.cpp)
     target_include_directories(tst_endstand PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
@@ -876,6 +887,7 @@ if(Qt6LinguistTools_FOUND)
     file(GLOB TANZTURNIER_TEXTQUELLEN CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/*.h" "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp" "${PROJECT_SOURCE_DIR}/src/texte/kernvorlagen.inc"
         "${PROJECT_SOURCE_DIR}/src/online/*.h" "${PROJECT_SOURCE_DIR}/src/online/*.cpp"
+        "${PROJECT_SOURCE_DIR}/src/heatdraw/heatdrawsender.h" "${PROJECT_SOURCE_DIR}/src/heatdraw/heatdrawsender.cpp"
         "${PROJECT_SOURCE_DIR}/src/feed/feedsender.h" "${PROJECT_SOURCE_DIR}/src/feed/feedsender.cpp"
         "${PROJECT_SOURCE_DIR}/src/update/*.h" "${PROJECT_SOURCE_DIR}/src/update/*.cpp"
         "${PROJECT_SOURCE_DIR}/src/assistent/zugang.h" "${PROJECT_SOURCE_DIR}/src/assistent/zugang.cpp"

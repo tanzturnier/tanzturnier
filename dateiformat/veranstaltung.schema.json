@@ -424,6 +424,30 @@
    },
    "x-seit": "2026-12-26"
   },
+  "heatdraw": {
+   "type": "object",
+   "description": "Senden an den Live-Dienst HeatDraw",
+   "required": [
+    "veranstaltung",
+    "eventId",
+    "an"
+   ],
+   "properties": {
+    "veranstaltung": {
+     "type": "string",
+     "description": "`kennung`, für die das gilt; bei einer anderen ist die Angabe ohne Wirkung"
+    },
+    "eventId": {
+     "type": "string",
+     "description": "UUID der Veranstaltung bei HeatDraw. Vertraulich: Wer sie kennt, könnte den Stand dort überschreiben"
+    },
+    "an": {
+     "type": "boolean",
+     "description": "Es wird gesendet"
+    }
+   },
+   "x-seit": "2027-01-02"
+  },
   "zaehlung": {
    "type": "integer",
    "minimum": 1,

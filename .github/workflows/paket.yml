@@ -122,11 +122,13 @@ jobs:
           NOTAR_ISSUER_ID: ${{ secrets.DIGI_ASC_ISSUER_ID }}
           TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
           TANZTURNIER_ESV_TOKEN: ${{ secrets.TANZTURNIER_ESV_TOKEN }}
+          TANZTURNIER_HEATDRAW_TOKEN: ${{ secrets.TANZTURNIER_HEATDRAW_TOKEN }}
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
           CCACHE_DIR: ${{ github.workspace }}/build/ccache
         run: |
           [ -n "$TANZTURNIER_LIZENZ_GEHEIMNIS" ] || { echo "::error::Secret TANZTURNIER_LIZENZ_GEHEIMNIS fehlt"; exit 1; }
           [ -n "$TANZTURNIER_ESV_TOKEN" ] || echo "::warning::Secret TANZTURNIER_ESV_TOKEN fehlt: Der Kennschlüssel der ESV muss im Programm eingetragen werden"
+          [ -n "$TANZTURNIER_HEATDRAW_TOKEN" ] || echo "::warning::Secret TANZTURNIER_HEATDRAW_TOKEN fehlt: Das Programm kann nicht an HeatDraw senden"
           if [ -n "${TANZTURNIER_SIGNATUR:-}" ]; then
             export NOTAR_P8="$RUNNER_TEMP/notar.p8"
             trap 'rm -f "$NOTAR_P8"' EXIT
@@ -195,10 +197,12 @@ jobs:
         env:
           TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
           TANZTURNIER_ESV_TOKEN: ${{ secrets.TANZTURNIER_ESV_TOKEN }}
+          TANZTURNIER_HEATDRAW_TOKEN: ${{ secrets.TANZTURNIER_HEATDRAW_TOKEN }}
           JOBS: "4"
         run: |
           [ -n "$TANZTURNIER_LIZENZ_GEHEIMNIS" ] || { echo "::error::Secret TANZTURNIER_LIZENZ_GEHEIMNIS fehlt"; exit 1; }
           [ -n "$TANZTURNIER_ESV_TOKEN" ] || echo "::warning::Secret TANZTURNIER_ESV_TOKEN fehlt: Der Kennschlüssel der ESV muss im Programm eingetragen werden"
+          [ -n "$TANZTURNIER_HEATDRAW_TOKEN" ] || echo "::warning::Secret TANZTURNIER_HEATDRAW_TOKEN fehlt: Das Programm kann nicht an HeatDraw senden"
           mkdir -p build/plattform-linux build/ccache && chmod -R a+rwX build/plattform-linux build/ccache
           paket/linux/pruefen.sh paket amd64
       - name: "Installieren und starten in frischen Systemen"
@@ -295,10 +299,12 @@ jobs:
         env:
           TANZTURNIER_LIZENZ_GEHEIMNIS: ${{ secrets.TANZTURNIER_LIZENZ_GEHEIMNIS }}
           TANZTURNIER_ESV_TOKEN: ${{ secrets.TANZTURNIER_ESV_TOKEN }}
+          TANZTURNIER_HEATDRAW_TOKEN: ${{ secrets.TANZTURNIER_HEATDRAW_TOKEN }}
           OPENSSL_ROOT_DIR: C:\vcpkg\installed\x64-windows # dieselbe Fassung, die libcurl mitbringt
         run: |
           if (-not $env:TANZTURNIER_LIZENZ_GEHEIMNIS) { throw 'Secret TANZTURNIER_LIZENZ_GEHEIMNIS fehlt' }
           if (-not $env:TANZTURNIER_ESV_TOKEN) { '::warning::Secret TANZTURNIER_ESV_TOKEN fehlt: Der Kennschluessel der ESV muss im Programm eingetragen werden' }
+          if (-not $env:TANZTURNIER_HEATDRAW_TOKEN) { '::warning::Secret TANZTURNIER_HEATDRAW_TOKEN fehlt: Das Programm kann nicht an HeatDraw senden' }
           if (-not (Test-Path C:\vcpkg\installed\x64-windows\include\curl\curl.h)) { throw 'libcurl fehlt, das Paket koennte nicht hochladen' }
           ./paket/windows/bauen.ps1 -QtRoot $env:QT_ROOT_DIR -OhneTests -CurlRoot C:\vcpkg\installed\x64-windows
       - name: "Installieren und starten, ohne Qt im Suchpfad"

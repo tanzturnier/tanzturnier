@@ -47,6 +47,7 @@ Wegweiser durch `docs/`. Fett sind die Dokumente, die für ihr Thema maßgeblich
 | `schnittstelle-wdsf.md` | WDSF-API v2; Stand in Abschnitt 7 |
 | `online-tool.md` | Zeitplan ins Online-Tool |
 | `live-ergebnisdaten.md` | Ergebnisdaten für Grafik und Medien |
+| `heatdraw.md` | Live-Dienst HeatDraw für Tänzer: was gesendet wird, Bedienung, Annahmen |
 
 ## Regeln und Wettbewerbsarten
 

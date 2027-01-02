@@ -20333,6 +20333,10 @@ The ESV data replaces master data, start book and entries. Start numbers, check-
         <translation>&amp;Export results as web pages …</translation>
     </message>
     <message>
+        <source>&amp;HeatDraw …</source>
+        <translation>&amp;HeatDraw …</translation>
+    </message>
+    <message>
         <source>&amp;Beenden</source>
         <translation>&amp;Quit</translation>
     </message>
@@ -20751,6 +20755,10 @@ It stays unchanged in the file. Without loaded rules the program does not contin
     <message>
         <source>Tanzturnier (*.json);;Alle Dateien (*)</source>
         <translation>Tanzturnier (*.json);;All files (*)</translation>
+    </message>
+    <message>
+        <source>Diese Kopie schreibt und sendet keine Ergebnisdaten für Grafik und Medien und nichts an HeatDraw; bei Bedarf dort neu einschalten.</source>
+        <translation>This copy does not write or send result data for graphics and media, and sends nothing to HeatDraw; switch it on again there if needed.</translation>
     </message>
     <message>
         <source>Gespeichert: %1</source>
@@ -21205,6 +21213,26 @@ Replace the pages with the contents of the open file and update from it in futur
         <translation>Cancel</translation>
     </message>
     <message>
+        <source>HeatDraw: nicht von hier</source>
+        <translation>HeatDraw: not from here</translation>
+    </message>
+    <message>
+        <source>HeatDraw: Fehler!</source>
+        <translation>HeatDraw: error!</translation>
+    </message>
+    <message>
+        <source>HeatDraw: %1</source>
+        <translation>HeatDraw: %1</translation>
+    </message>
+    <message>
+        <source>HeatDraw: sendet</source>
+        <translation>HeatDraw: sending</translation>
+    </message>
+    <message>
+        <source>HeatDraw: wartet</source>
+        <translation>HeatDraw: waiting</translation>
+    </message>
+    <message>
         <source>Senden an die ESV: Programmlizenz fehlt</source>
         <translation>Sending to the ESV: program licence missing</translation>
     </message>
@@ -21510,10 +21538,6 @@ Wurde das Ergebnis schon gemeldet oder ausgedruckt, bitte vergleichen, bevor es 
 If the result has already been reported or printed, please compare it before it goes out again.</translation>
     </message>
     <message>
-        <source>Diese Kopie schreibt und sendet keine Ergebnisdaten für Grafik und Medien; bei Bedarf dort neu einschalten.</source>
-        <translation>This copy does not write or send result data for graphics and media; if needed, switch it on there again.</translation>
-    </message>
-    <message>
         <source>Ein anderes Programm oder ein anderer Rechner hat die Datei inzwischen geändert.</source>
         <translation>Another program or computer has changed the file in the meantime.</translation>
     </message>
@@ -21580,6 +21604,168 @@ If two computers work on the same file, entries will be lost. Open anyway?</tran
     <message>
         <source>Se&amp;rienwertung …</source>
         <translation>Se&amp;ries standings …</translation>
+    </message>
+</context>
+<context>
+    <name>tz::HeatdrawDialog</name>
+    <message>
+        <source>HeatDraw</source>
+        <translation>HeatDraw</translation>
+    </message>
+    <message>
+        <source>HeatDraw zeigt Tänzern auf dem Telefon, wann und in welcher Gruppe sie tanzen und wie es ausging.</source>
+        <translation>HeatDraw shows dancers on their phones when and in which heat they dance and how it turned out.</translation>
+    </message>
+    <message>
+        <source>Gesendet werden: Name, Ort und Flächen der Veranstaltung, der veröffentlichte Zeitplan, die Turniere mit Startnummern, Namen, Vereinen, Anwesenheit und den Ausweisnummern von DTV und WDSF, die Gruppen sowie freigegebene Ergebnisse. Nicht gesendet werden Geburtsdaten, einzelne Wertungen, Gründe für Ausfälle und die Namen von Teammitgliedern.</source>
+        <translation>Sent: name, venue and floors of the event, the published timetable, the competitions with start numbers, names, clubs, attendance and the DTV and WDSF ID numbers, the heats and released results. Not sent: dates of birth, individual marks, reasons for withdrawals and the names of team members.</translation>
+    </message>
+    <message>
+        <source>Diese Veranstaltung an HeatDraw senden</source>
+        <translation>Send this event to HeatDraw</translation>
+    </message>
+    <message>
+        <source>Ausschalten beendet das Senden. Was schon bei HeatDraw steht, bleibt dort bis zum Ablauf der Aufbewahrungsfrist.</source>
+        <translation>Switching off stops sending. What HeatDraw already has stays there until the retention period ends.</translation>
+    </message>
+    <message>
+        <source>Verbindung prüfen</source>
+        <translation>Check connection</translation>
+    </message>
+    <message>
+        <source>Diese Programmversion hat keinen Zugang zu HeatDraw. Senden ist damit nicht möglich.</source>
+        <translation>This version of the program has no access to HeatDraw, so sending is not possible.</translation>
+    </message>
+    <message>
+        <source>Gesendet wird vom Hauptrechner. Bitte dort einschalten.</source>
+        <translation>Sending is done by the main computer. Please switch it on there.</translation>
+    </message>
+    <message>
+        <source>Das Senden wurde an einem anderen Rechner oder in einer anderen Datei dieser Veranstaltung eingeschaltet. Nur einschalten, wenn ab jetzt von hier gesendet werden soll.</source>
+        <translation>Sending was switched on at another computer or in another file of this event. Only switch it on if sending should be done from here from now on.</translation>
+    </message>
+    <message>
+        <source>Zurzeit wird nichts gesendet.</source>
+        <translation>Nothing is being sent at the moment.</translation>
+    </message>
+    <message>
+        <source>Zuletzt erfolgreich gesendet: %1</source>
+        <translation>Last sent successfully: %1</translation>
+    </message>
+    <message>
+        <source>Letzter Fehler, %1: %2</source>
+        <translation>Last error, %1: %2</translation>
+    </message>
+</context>
+<context>
+    <name>tz::HeatdrawSender</name>
+    <message>
+        <source>Veranstaltung</source>
+        <translation>Event</translation>
+    </message>
+    <message>
+        <source>Zeitplan</source>
+        <translation>Timetable</translation>
+    </message>
+    <message>
+        <source>%1, Endergebnis</source>
+        <translation>%1, final result</translation>
+    </message>
+    <message>
+        <source>HeatDraw antwortet nicht.</source>
+        <translation>HeatDraw is not responding.</translation>
+    </message>
+    <message>
+        <source>Das Zertifikat von HeatDraw ist nicht gültig. Es wurde nichts gesendet.</source>
+        <translation>The HeatDraw certificate is not valid. Nothing was sent.</translation>
+    </message>
+    <message>
+        <source>HeatDraw ist nicht erreichbar.</source>
+        <translation>HeatDraw cannot be reached.</translation>
+    </message>
+    <message>
+        <source>HeatDraw hat den Zugang dieses Programms gesperrt.</source>
+        <translation>HeatDraw has suspended this program&apos;s access.</translation>
+    </message>
+    <message>
+        <source>HeatDraw nimmt den Zugang dieses Programms nicht an. Vielleicht hilft eine neuere Programmversion.</source>
+        <translation>HeatDraw does not accept this program&apos;s access. A newer version of the program may help.</translation>
+    </message>
+    <message>
+        <source>Diese Programmversion hat keinen Zugang zu HeatDraw. Es wird nichts gesendet.</source>
+        <translation>This version of the program has no access to HeatDraw. Nothing is being sent.</translation>
+    </message>
+    <message>
+        <source>Noch nichts gesendet.</source>
+        <translation>Nothing sent yet.</translation>
+    </message>
+    <message>
+        <source>Für HeatDraw fehlt das Datum der Veranstaltung.</source>
+        <translation>HeatDraw needs the date of the event.</translation>
+    </message>
+    <message>
+        <source>Für HeatDraw fehlt die Zeitzone. Bitte in den Einstellungen des Rechners eine Stadt als Zeitzone wählen.</source>
+        <translation>HeatDraw needs the time zone. Please choose a city as time zone in the computer settings.</translation>
+    </message>
+    <message>
+        <source>Zurückgezogenes Turnier oder Ergebnis</source>
+        <translation>Withdrawn competition or result</translation>
+    </message>
+    <message>
+        <source>Das Dokument ist zu groß.</source>
+        <translation>The document is too large.</translation>
+    </message>
+    <message>
+        <source>Der Stand wird gesendet.</source>
+        <translation>The current state is being sent.</translation>
+    </message>
+    <message>
+        <source>Die Kennung dieser Veranstaltung ist bei HeatDraw schon anderweitig vergeben.</source>
+        <translation>The identifier of this event is already in use by someone else at HeatDraw.</translation>
+    </message>
+    <message>
+        <source>Die Veranstaltung ist bei HeatDraw abgelaufen. Es wird nichts mehr gesendet.</source>
+        <translation>The event has expired at HeatDraw. Nothing more will be sent.</translation>
+    </message>
+    <message>
+        <source>HeatDraw bittet um eine Pause.</source>
+        <translation>HeatDraw is asking for a pause.</translation>
+    </message>
+    <message>
+        <source>HeatDraw hat gerade eine Störung (Fehler %1).</source>
+        <translation>HeatDraw is having a problem right now (error %1).</translation>
+    </message>
+    <message>
+        <source>HeatDraw kennt die Veranstaltung nicht mehr, sie wird neu gesendet.</source>
+        <translation>HeatDraw no longer knows the event; it is being sent again.</translation>
+    </message>
+    <message>
+        <source>Meldung: %1</source>
+        <translation>Message: %1</translation>
+    </message>
+    <message>
+        <source>HeatDraw hat schon einen neueren Stand, das Programm versucht es weiter.</source>
+        <translation>HeatDraw already has a newer state; the program keeps trying.</translation>
+    </message>
+    <message>
+        <source>HeatDraw hat „%1“ nicht angenommen. %2</source>
+        <translation>HeatDraw did not accept “%1”. %2</translation>
+    </message>
+    <message>
+        <source>Es wird weiter versucht.</source>
+        <translation>The program keeps trying.</translation>
+    </message>
+    <message>
+        <source>HeatDraw ist auf dem aktuellen Stand.</source>
+        <translation>HeatDraw is up to date.</translation>
+    </message>
+    <message>
+        <source>Diese Programmversion hat keinen Zugang zu HeatDraw.</source>
+        <translation>This version of the program has no access to HeatDraw.</translation>
+    </message>
+    <message>
+        <source>Die Verbindung zu HeatDraw steht.</source>
+        <translation>The connection to HeatDraw works.</translation>
     </message>
 </context>
 <context>
@@ -23240,324 +23426,6 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
     <message>
         <source>&amp;Hinweis nach dem Check-in:</source>
         <translation>&amp;Note after check-in:</translation>
-    </message>
-</context>
-<context>
-    <name>tz::SerienFenster</name>
-    <message>
-        <source>Serienwertung</source>
-        <translation>Series standings</translation>
-    </message>
-    <message>
-        <source>Punktwertung für Senioren Gold Cup oder Senioren Diamond Cup über die Turniere eines Jahres. Die Turniere kommen aus den Veranstaltungsdateien (sie werden nur gelesen) oder werden von Hand ergänzt.</source>
-        <translation>Points standings of the Senioren Gold Cup or Senioren Diamond Cup over the competitions of a year. The competitions come from the event files (which are only read) or are entered by hand.</translation>
-    </message>
-    <message>
-        <source>z. B. Senioren Gold Cup 2027</source>
-        <translation>e.g. Senioren Gold Cup 2027</translation>
-    </message>
-    <message>
-        <source>Bezeichnung</source>
-        <translation>Name</translation>
-    </message>
-    <message>
-        <source>Die Sportkommission legt die Zahl fest. Fällt ein Turnier aus, hier verringern: Nur die Hälfte der durchgeführten Turniere zählt.</source>
-        <translation>The sports commission sets the number. If a competition is cancelled, reduce it here: only half of the competitions held count.</translation>
-    </message>
-    <message>
-        <source>Qualifikationsturniere</source>
-        <translation>Qualifying competitions</translation>
-    </message>
-    <message>
-        <source>Turniere der Serie</source>
-        <translation>Competitions of the series</translation>
-    </message>
-    <message>
-        <source>Datum</source>
-        <translation>Date</translation>
-    </message>
-    <message>
-        <source>Ort</source>
-        <translation>Place</translation>
-    </message>
-    <message>
-        <source>Turnier</source>
-        <translation>Competition</translation>
-    </message>
-    <message>
-        <source>Art</source>
-        <translation>Type</translation>
-    </message>
-    <message>
-        <source>Paare</source>
-        <translation>Couples</translation>
-    </message>
-    <message>
-        <source>Quelle</source>
-        <translation>Source</translation>
-    </message>
-    <message>
-        <source>Aus &amp;Dateien hinzufügen …</source>
-        <translation>Add from &amp;files …</translation>
-    </message>
-    <message>
-        <source>Von &amp;Hand ergänzen …</source>
-        <translation>Enter by &amp;hand …</translation>
-    </message>
-    <message>
-        <source>Als &amp;Abschlussturnier</source>
-        <translation>Make &amp;final event</translation>
-    </message>
-    <message>
-        <source>&amp;Neu einlesen</source>
-        <translation>&amp;Read again</translation>
-    </message>
-    <message>
-        <source>Turnier &amp;entfernen</source>
-        <translation>R&amp;emove competition</translation>
-    </message>
-    <message>
-        <source>Je Turnier Platz / Punkte; in Klammern: zählt nicht, weil bessere Wertungen vorliegen. Weiße Felder der von Hand ergänzten Turniere ausfüllen: Platz (bei Platzgleichheit der bessere) oder „D“ für disqualifiziert, leer = nicht dabei.</source>
-        <translation>Place / points per competition; in brackets: not counted because better results exist. Fill in the white cells of competitions entered by hand: place (the better one if tied) or “D” for disqualified, empty = did not take part.</translation>
-    </message>
-    <message>
-        <source>&amp;Paar hinzufügen …</source>
-        <translation>Add &amp;couple …</translation>
-    </message>
-    <message>
-        <source>Aus der &amp;Wertung nehmen</source>
-        <translation>Remove from &amp;standings</translation>
-    </message>
-    <message>
-        <source>&amp;Zuordnung …</source>
-        <translation>Assi&amp;gnment …</translation>
-    </message>
-    <message>
-        <source>Welcher Teilnehmer welches Turniers zu welchem Paar gehört</source>
-        <translation>Which entrant of which competition belongs to which couple</translation>
-    </message>
-    <message>
-        <source>Hinweise</source>
-        <translation>Notes</translation>
-    </message>
-    <message>
-        <source>Ö&amp;ffnen …</source>
-        <translation>&amp;Open …</translation>
-    </message>
-    <message>
-        <source>&amp;Speichern</source>
-        <translation>&amp;Save</translation>
-    </message>
-    <message>
-        <source>Speichern &amp;unter …</source>
-        <translation>Save &amp;as …</translation>
-    </message>
-    <message>
-        <source>D&amp;rucken …</source>
-        <translation>&amp;Print …</translation>
-    </message>
-    <message>
-        <source>S&amp;chließen</source>
-        <translation>&amp;Close</translation>
-    </message>
-    <message>
-        <source>Neu einlesen</source>
-        <translation>Read again</translation>
-    </message>
-    <message>
-        <source>Turnier entfernen</source>
-        <translation>Remove competition</translation>
-    </message>
-    <message>
-        <source>%1 aus der Serienwertung nehmen? Von Hand Eingetragenes geht dabei verloren.</source>
-        <translation>Remove %1 from the series standings? Anything entered by hand will be lost.</translation>
-    </message>
-    <message>
-        <source>Entfernen</source>
-        <translation>Remove</translation>
-    </message>
-    <message>
-        <source>Als Qualifik&amp;ation</source>
-        <translation>M&amp;ake qualifying</translation>
-    </message>
-    <message>
-        <source>Wieder in die &amp;Wertung nehmen</source>
-        <translation>Return to &amp;standings</translation>
-    </message>
-    <message>
-        <source>Abschluss, zählt doppelt</source>
-        <translation>Final event, counts double</translation>
-    </message>
-    <message>
-        <source>Qualifikation</source>
-        <translation>Qualifying</translation>
-    </message>
-    <message>
-        <source>von Hand</source>
-        <translation>manual</translation>
-    </message>
-    <message>
-        <source>Davon zählen die besten %1.</source>
-        <translation>The best %1 of them count.</translation>
-    </message>
-    <message>
-        <source>Platz</source>
-        <translation>Place</translation>
-    </message>
-    <message>
-        <source>Punkte</source>
-        <translation>Points</translation>
-    </message>
-    <message>
-        <source>Paar</source>
-        <translation>Couple</translation>
-    </message>
-    <message>
-        <source>Verein</source>
-        <translation>Club</translation>
-    </message>
-    <message>
-        <source>Abschluss</source>
-        <translation>Final event</translation>
-    </message>
-    <message>
-        <source>Zählt nicht: Es gehen nur die besten %1 Qualifikationsturniere ein.</source>
-        <translation>Not counted: only the best %1 qualifying competitions are included.</translation>
-    </message>
-    <message>
-        <source>außer Wertung</source>
-        <translation>not ranked</translation>
-    </message>
-    <message>
-        <source>%1: lässt sich nicht lesen (%2)</source>
-        <translation>%1: cannot be read (%2)</translation>
-    </message>
-    <message>
-        <source>%1, %2: gehört zu einer anderen Serie.</source>
-        <translation>%1, %2: belongs to another series.</translation>
-    </message>
-    <message>
-        <source>%1: kein Turnier des Senioren Gold Cups oder Senioren Diamond Cups nach TSO 2027 gefunden.</source>
-        <translation>%1: no competition of the Senioren Gold Cup or Senioren Diamond Cup under TSO 2027 found.</translation>
-    </message>
-    <message>
-        <source>Veranstaltungen mit Turnieren der Serie wählen</source>
-        <translation>Choose events with competitions of the series</translation>
-    </message>
-    <message>
-        <source>Tanzturnier (*.json);;Alle Dateien (*)</source>
-        <translation>Tanzturnier (*.json);;All files (*)</translation>
-    </message>
-    <message>
-        <source>Turnier der Serie wählen</source>
-        <translation>Choose competition of the series</translation>
-    </message>
-    <message>
-        <source>%1 enthält mehrere Turniere der Serien. Welche gehören zu dieser Wertung?</source>
-        <translation>%1 contains several competitions of the series. Which belong to these standings?</translation>
-    </message>
-    <message>
-        <source>Nicht aufgenommen</source>
-        <translation>Not added</translation>
-    </message>
-    <message>
-        <source>Für dieses Datum gibt es keine Regeln zur Serienwertung. Sie gelten ab der TSO 2027.</source>
-        <translation>There are no series rules for this date. They apply from TSO 2027.</translation>
-    </message>
-    <message>
-        <source>Turnier von Hand ergänzen</source>
-        <translation>Enter competition by hand</translation>
-    </message>
-    <message>
-        <source>Die Plätze trägst du danach in der Tabelle ein. Paare, die noch fehlen, kommen mit „Paar hinzufügen …“ dazu.</source>
-        <translation>Enter the places in the table afterwards. Add missing couples with “Add couple …”.</translation>
-    </message>
-    <message>
-        <source>Abschlussturnier, zählt doppelt</source>
-        <translation>Final event, counts double</translation>
-    </message>
-    <message>
-        <source>Der bisherige Stand bleibt stehen.</source>
-        <translation>The previous state is kept.</translation>
-    </message>
-    <message>
-        <source>Das Turnier steht nicht mehr in der Datei.</source>
-        <translation>The competition is no longer in the file.</translation>
-    </message>
-    <message>
-        <source>Paar hinzufügen</source>
-        <translation>Add couple</translation>
-    </message>
-    <message>
-        <source>Speichern fehlgeschlagen</source>
-        <translation>Saving failed</translation>
-    </message>
-    <message>
-        <source>Serienwertung speichern</source>
-        <translation>Save series standings</translation>
-    </message>
-    <message>
-        <source>Serienwertung (*.serie)</source>
-        <translation>Series standings (*.serie)</translation>
-    </message>
-    <message>
-        <source>Öffnen fehlgeschlagen</source>
-        <translation>Opening failed</translation>
-    </message>
-    <message>
-        <source>Serienwertung öffnen</source>
-        <translation>Open series standings</translation>
-    </message>
-    <message>
-        <source>Serienwertung (*.serie);;Alle Dateien (*)</source>
-        <translation>Series standings (*.serie);;All files (*)</translation>
-    </message>
-    <message>
-        <source>Änderungen an der Serienwertung speichern?</source>
-        <translation>Save changes to the series standings?</translation>
-    </message>
-</context>
-<context>
-    <name>tz::SerienzuordnungDialog</name>
-    <message>
-        <source>Zuordnung der Paare</source>
-        <translation>Assignment of couples</translation>
-    </message>
-    <message>
-        <source>Zugeordnet wird nach der Starter-ID der ESV, sonst nach Name und Verein. Rechts lässt sich das ändern.</source>
-        <translation>Assigned by the ESV starter ID, otherwise by name and club. This can be changed on the right.</translation>
-    </message>
-    <message>
-        <source>Turnier</source>
-        <translation>Competition</translation>
-    </message>
-    <message>
-        <source>Nr.</source>
-        <translation>No.</translation>
-    </message>
-    <message>
-        <source>Name im Turnier</source>
-        <translation>Name in the competition</translation>
-    </message>
-    <message>
-        <source>Verein</source>
-        <translation>Club</translation>
-    </message>
-    <message>
-        <source>Starter-ID</source>
-        <translation>Starter ID</translation>
-    </message>
-    <message>
-        <source>Paar der Wertung</source>
-        <translation>Couple in the standings</translation>
-    </message>
-    <message>
-        <source>eigene Zeile</source>
-        <translation>own row</translation>
-    </message>
-    <message>
-        <source>zählt nicht mit</source>
-        <translation>does not count</translation>
     </message>
 </context>
 <context>
@@ -27511,6 +27379,324 @@ Unlock for changes?</translation>
     <message>
         <source>Turnier abgeschlossen</source>
         <translation>Competition closed</translation>
+    </message>
+</context>
+<context>
+    <name>tz::SerienFenster</name>
+    <message>
+        <source>Serienwertung</source>
+        <translation>Series standings</translation>
+    </message>
+    <message>
+        <source>Punktwertung für Senioren Gold Cup oder Senioren Diamond Cup über die Turniere eines Jahres. Die Turniere kommen aus den Veranstaltungsdateien (sie werden nur gelesen) oder werden von Hand ergänzt.</source>
+        <translation>Points standings of the Senioren Gold Cup or Senioren Diamond Cup over the competitions of a year. The competitions come from the event files (which are only read) or are entered by hand.</translation>
+    </message>
+    <message>
+        <source>z. B. Senioren Gold Cup 2027</source>
+        <translation>e.g. Senioren Gold Cup 2027</translation>
+    </message>
+    <message>
+        <source>Bezeichnung</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <source>Die Sportkommission legt die Zahl fest. Fällt ein Turnier aus, hier verringern: Nur die Hälfte der durchgeführten Turniere zählt.</source>
+        <translation>The sports commission sets the number. If a competition is cancelled, reduce it here: only half of the competitions held count.</translation>
+    </message>
+    <message>
+        <source>Qualifikationsturniere</source>
+        <translation>Qualifying competitions</translation>
+    </message>
+    <message>
+        <source>Turniere der Serie</source>
+        <translation>Competitions of the series</translation>
+    </message>
+    <message>
+        <source>Datum</source>
+        <translation>Date</translation>
+    </message>
+    <message>
+        <source>Ort</source>
+        <translation>Place</translation>
+    </message>
+    <message>
+        <source>Turnier</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Art</source>
+        <translation>Type</translation>
+    </message>
+    <message>
+        <source>Paare</source>
+        <translation>Couples</translation>
+    </message>
+    <message>
+        <source>Quelle</source>
+        <translation>Source</translation>
+    </message>
+    <message>
+        <source>Aus &amp;Dateien hinzufügen …</source>
+        <translation>Add from &amp;files …</translation>
+    </message>
+    <message>
+        <source>Von &amp;Hand ergänzen …</source>
+        <translation>Enter by &amp;hand …</translation>
+    </message>
+    <message>
+        <source>Als &amp;Abschlussturnier</source>
+        <translation>Make &amp;final event</translation>
+    </message>
+    <message>
+        <source>&amp;Neu einlesen</source>
+        <translation>&amp;Read again</translation>
+    </message>
+    <message>
+        <source>Turnier &amp;entfernen</source>
+        <translation>R&amp;emove competition</translation>
+    </message>
+    <message>
+        <source>Je Turnier Platz / Punkte; in Klammern: zählt nicht, weil bessere Wertungen vorliegen. Weiße Felder der von Hand ergänzten Turniere ausfüllen: Platz (bei Platzgleichheit der bessere) oder „D“ für disqualifiziert, leer = nicht dabei.</source>
+        <translation>Place / points per competition; in brackets: not counted because better results exist. Fill in the white cells of competitions entered by hand: place (the better one if tied) or “D” for disqualified, empty = did not take part.</translation>
+    </message>
+    <message>
+        <source>&amp;Paar hinzufügen …</source>
+        <translation>Add &amp;couple …</translation>
+    </message>
+    <message>
+        <source>Aus der &amp;Wertung nehmen</source>
+        <translation>Remove from &amp;standings</translation>
+    </message>
+    <message>
+        <source>&amp;Zuordnung …</source>
+        <translation>Assi&amp;gnment …</translation>
+    </message>
+    <message>
+        <source>Welcher Teilnehmer welches Turniers zu welchem Paar gehört</source>
+        <translation>Which entrant of which competition belongs to which couple</translation>
+    </message>
+    <message>
+        <source>Hinweise</source>
+        <translation>Notes</translation>
+    </message>
+    <message>
+        <source>Ö&amp;ffnen …</source>
+        <translation>&amp;Open …</translation>
+    </message>
+    <message>
+        <source>&amp;Speichern</source>
+        <translation>&amp;Save</translation>
+    </message>
+    <message>
+        <source>Speichern &amp;unter …</source>
+        <translation>Save &amp;as …</translation>
+    </message>
+    <message>
+        <source>D&amp;rucken …</source>
+        <translation>&amp;Print …</translation>
+    </message>
+    <message>
+        <source>S&amp;chließen</source>
+        <translation>&amp;Close</translation>
+    </message>
+    <message>
+        <source>Neu einlesen</source>
+        <translation>Read again</translation>
+    </message>
+    <message>
+        <source>Turnier entfernen</source>
+        <translation>Remove competition</translation>
+    </message>
+    <message>
+        <source>%1 aus der Serienwertung nehmen? Von Hand Eingetragenes geht dabei verloren.</source>
+        <translation>Remove %1 from the series standings? Anything entered by hand will be lost.</translation>
+    </message>
+    <message>
+        <source>Entfernen</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <source>Als Qualifik&amp;ation</source>
+        <translation>M&amp;ake qualifying</translation>
+    </message>
+    <message>
+        <source>Wieder in die &amp;Wertung nehmen</source>
+        <translation>Return to &amp;standings</translation>
+    </message>
+    <message>
+        <source>Abschluss, zählt doppelt</source>
+        <translation>Final event, counts double</translation>
+    </message>
+    <message>
+        <source>Qualifikation</source>
+        <translation>Qualifying</translation>
+    </message>
+    <message>
+        <source>von Hand</source>
+        <translation>manual</translation>
+    </message>
+    <message>
+        <source>Davon zählen die besten %1.</source>
+        <translation>The best %1 of them count.</translation>
+    </message>
+    <message>
+        <source>Platz</source>
+        <translation>Place</translation>
+    </message>
+    <message>
+        <source>Punkte</source>
+        <translation>Points</translation>
+    </message>
+    <message>
+        <source>Paar</source>
+        <translation>Couple</translation>
+    </message>
+    <message>
+        <source>Verein</source>
+        <translation>Club</translation>
+    </message>
+    <message>
+        <source>Abschluss</source>
+        <translation>Final event</translation>
+    </message>
+    <message>
+        <source>Zählt nicht: Es gehen nur die besten %1 Qualifikationsturniere ein.</source>
+        <translation>Not counted: only the best %1 qualifying competitions are included.</translation>
+    </message>
+    <message>
+        <source>außer Wertung</source>
+        <translation>not ranked</translation>
+    </message>
+    <message>
+        <source>%1: lässt sich nicht lesen (%2)</source>
+        <translation>%1: cannot be read (%2)</translation>
+    </message>
+    <message>
+        <source>%1, %2: gehört zu einer anderen Serie.</source>
+        <translation>%1, %2: belongs to another series.</translation>
+    </message>
+    <message>
+        <source>%1: kein Turnier des Senioren Gold Cups oder Senioren Diamond Cups nach TSO 2027 gefunden.</source>
+        <translation>%1: no competition of the Senioren Gold Cup or Senioren Diamond Cup under TSO 2027 found.</translation>
+    </message>
+    <message>
+        <source>Veranstaltungen mit Turnieren der Serie wählen</source>
+        <translation>Choose events with competitions of the series</translation>
+    </message>
+    <message>
+        <source>Tanzturnier (*.json);;Alle Dateien (*)</source>
+        <translation>Tanzturnier (*.json);;All files (*)</translation>
+    </message>
+    <message>
+        <source>Turnier der Serie wählen</source>
+        <translation>Choose competition of the series</translation>
+    </message>
+    <message>
+        <source>%1 enthält mehrere Turniere der Serien. Welche gehören zu dieser Wertung?</source>
+        <translation>%1 contains several competitions of the series. Which belong to these standings?</translation>
+    </message>
+    <message>
+        <source>Nicht aufgenommen</source>
+        <translation>Not added</translation>
+    </message>
+    <message>
+        <source>Für dieses Datum gibt es keine Regeln zur Serienwertung. Sie gelten ab der TSO 2027.</source>
+        <translation>There are no series rules for this date. They apply from TSO 2027.</translation>
+    </message>
+    <message>
+        <source>Turnier von Hand ergänzen</source>
+        <translation>Enter competition by hand</translation>
+    </message>
+    <message>
+        <source>Die Plätze trägst du danach in der Tabelle ein. Paare, die noch fehlen, kommen mit „Paar hinzufügen …“ dazu.</source>
+        <translation>Enter the places in the table afterwards. Add missing couples with “Add couple …”.</translation>
+    </message>
+    <message>
+        <source>Abschlussturnier, zählt doppelt</source>
+        <translation>Final event, counts double</translation>
+    </message>
+    <message>
+        <source>Der bisherige Stand bleibt stehen.</source>
+        <translation>The previous state is kept.</translation>
+    </message>
+    <message>
+        <source>Das Turnier steht nicht mehr in der Datei.</source>
+        <translation>The competition is no longer in the file.</translation>
+    </message>
+    <message>
+        <source>Paar hinzufügen</source>
+        <translation>Add couple</translation>
+    </message>
+    <message>
+        <source>Speichern fehlgeschlagen</source>
+        <translation>Saving failed</translation>
+    </message>
+    <message>
+        <source>Serienwertung speichern</source>
+        <translation>Save series standings</translation>
+    </message>
+    <message>
+        <source>Serienwertung (*.serie)</source>
+        <translation>Series standings (*.serie)</translation>
+    </message>
+    <message>
+        <source>Öffnen fehlgeschlagen</source>
+        <translation>Opening failed</translation>
+    </message>
+    <message>
+        <source>Serienwertung öffnen</source>
+        <translation>Open series standings</translation>
+    </message>
+    <message>
+        <source>Serienwertung (*.serie);;Alle Dateien (*)</source>
+        <translation>Series standings (*.serie);;All files (*)</translation>
+    </message>
+    <message>
+        <source>Änderungen an der Serienwertung speichern?</source>
+        <translation>Save changes to the series standings?</translation>
+    </message>
+</context>
+<context>
+    <name>tz::SerienzuordnungDialog</name>
+    <message>
+        <source>Zuordnung der Paare</source>
+        <translation>Assignment of couples</translation>
+    </message>
+    <message>
+        <source>Zugeordnet wird nach der Starter-ID der ESV, sonst nach Name und Verein. Rechts lässt sich das ändern.</source>
+        <translation>Assigned by the ESV starter ID, otherwise by name and club. This can be changed on the right.</translation>
+    </message>
+    <message>
+        <source>Turnier</source>
+        <translation>Competition</translation>
+    </message>
+    <message>
+        <source>Nr.</source>
+        <translation>No.</translation>
+    </message>
+    <message>
+        <source>Name im Turnier</source>
+        <translation>Name in the competition</translation>
+    </message>
+    <message>
+        <source>Verein</source>
+        <translation>Club</translation>
+    </message>
+    <message>
+        <source>Starter-ID</source>
+        <translation>Starter ID</translation>
+    </message>
+    <message>
+        <source>Paar der Wertung</source>
+        <translation>Couple in the standings</translation>
+    </message>
+    <message>
+        <source>eigene Zeile</source>
+        <translation>own row</translation>
+    </message>
+    <message>
+        <source>zählt nicht mit</source>
+        <translation>does not count</translation>
     </message>
 </context>
 <context>

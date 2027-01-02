@@ -79,6 +79,7 @@ void Hauptmenue::baueDatei()
     connect(datei, &QMenu::aboutToShow, tvAus, [this, tvAus] { tvAus->setVisible(!tvExportOrdner(m_f.v).isEmpty()); });
     tvAus->setVisible(false);
     m_arbeit << datei->addAction(Texte::tr("E&rgebnisdaten für Grafik und Medien …"), m_teile.ausgaben, &Ausgaben::zeigeErgebnisdaten);
+    m_arbeit << datei->addAction(Texte::tr("&HeatDraw …"), m_teile.ausgaben, &Ausgaben::zeigeHeatdraw);
     baueProgrammeintraege(datei);
 }
 
