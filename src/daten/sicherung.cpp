@@ -404,6 +404,16 @@ Sicherungseintrag letzteLesbareSicherung(const QString &veranstaltungsPfad)
     return {};
 }
 
+// Löscht die Dateien; liefert, welche wirklich weg sind.
+static QStringList entferne(const QStringList &pfade)
+{
+    QStringList entfernt;
+    for (const QString &p : pfade)
+        if (QFile::remove(p))
+            entfernt << p;
+    return entfernt;
+}
+
 QStringList raeumeAuf(const QString &ordner, int obergrenze, const QDateTime &jetzt)
 {
     struct E {
@@ -455,11 +465,7 @@ QStringList raeumeAuf(const QString &ordner, int obergrenze, const QDateTime &je
     if (obergrenze > 0)
         for (qsizetype i = obergrenze; i < duennbar.size(); ++i)
             weg << duennbar[i].pfad;
-    QStringList entfernt;
-    for (const QString &p : weg)
-        if (QFile::remove(p))
-            entfernt << p;
-    return entfernt;
+    return entferne(weg);
 }
 
 namespace {
