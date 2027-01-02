@@ -14,6 +14,12 @@ add_library(sprache STATIC sprache.h sprache.cpp anzeigenamen.h anzeigenamen.cpp
 target_include_directories(sprache PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(sprache PUBLIC kern texte Qt6::Widgets)
 
+# Texte der Videoeinblendungen mit ihren Flaggen, ohne Zeichnen und Fenster; auch für die Tests.
+add_library(videoszene STATIC videoszene.h videoszene_intern.h videoszene.cpp videoszene_teile.cpp
+    videoszene_ergebnis.cpp videoszene_stand.cpp videoszene_einteilung.cpp flaggen.h flaggen.cpp)
+target_include_directories(videoszene PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(videoszene PUBLIC kern esv sprache Qt6::Gui)
+
 # Nativer Fensterrahmen je System (nativ/nativrahmen.h). Swift braucht Ninja oder Xcode.
 if(APPLE)
     enable_language(Swift)
@@ -222,8 +228,6 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     prueflistedialog.cpp
     netzselbsttest.cpp
     videoausgabe.h
-    videoszene.h
-    videoszene.cpp
     videoautomatik.h
     videoautomatik.cpp
     videozeichnen.cpp
@@ -274,8 +278,6 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     videodecklink.cpp
     videofernsteuerung.h
     videofernsteuerung.cpp
-    flaggen.h
-    flaggen.cpp
     ${TANZTURNIER_ICON_ICNS}
     ${TANZTURNIER_ICON_RC}
 )
@@ -304,7 +306,7 @@ add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefl
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten esv netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
-target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand upload online wdsf lizenz updatespiegel esv esvnetz esvattrappe wdsfattrappe netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
+target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand upload online wdsf lizenz updatespiegel esv esvnetz esvattrappe wdsfattrappe netzbetrieb sprache systemfarben videoszene Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 if(TARGET Qt6::Multimedia)
     target_link_libraries(tanzturnier PRIVATE Qt6::Multimedia)
@@ -434,23 +436,23 @@ if(BUILD_TESTING)
     add_test(NAME tst_feedausgabe COMMAND tst_feedausgabe)
     set_tests_properties(tst_feedausgabe PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Kombinierte Turniere: alle Ausgaben mit Plätzen gegeneinander, samt Texten der Videoausgabe.
-    add_executable(tst_endstand tst_endstand.cpp videoszene.cpp videoautomatik.cpp flaggen.cpp)
+    add_executable(tst_endstand tst_endstand.cpp videoautomatik.cpp)
     target_include_directories(tst_endstand PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(tst_endstand PRIVATE kern daten druck esv feed htmlexport tvexport sprache Qt6::Widgets Qt6::Test)
+    target_link_libraries(tst_endstand PRIVATE kern daten druck esv feed htmlexport tvexport sprache videoszene Qt6::Widgets Qt6::Test)
     target_compile_definitions(tst_endstand PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_endstand COMMAND tst_endstand)
     set_tests_properties(tst_endstand PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Texte der Einblendungen: Herkunft, Funktion, Ort und die Punkte eines Tanzes.
-    add_executable(tst_videotexte tst_videotexte.cpp videoszene.cpp flaggen.cpp)
+    add_executable(tst_videotexte tst_videotexte.cpp)
     target_include_directories(tst_videotexte PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(tst_videotexte PRIVATE kern daten esv sprache Qt6::Widgets Qt6::Test)
+    target_link_libraries(tst_videotexte PRIVATE kern daten videoszene Qt6::Test)
     target_compile_definitions(tst_videotexte PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_videotexte COMMAND tst_videotexte)
     set_tests_properties(tst_videotexte PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     # Alle Felder der Einblendungen gegen tests/daten/videoszenen.txt; neu schreiben mit TANZTURNIER_VIDEOSZENEN_NEU=1.
-    add_executable(tst_videoszenen tst_videoszenen.cpp videoszene.cpp flaggen.cpp)
+    add_executable(tst_videoszenen tst_videoszenen.cpp)
     target_include_directories(tst_videoszenen PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(tst_videoszenen PRIVATE kern daten esv sprache Qt6::Widgets Qt6::Test)
+    target_link_libraries(tst_videoszenen PRIVATE kern daten videoszene Qt6::Test)
     target_compile_definitions(tst_videoszenen PRIVATE TZ_TESTDATEN="${PROJECT_SOURCE_DIR}/tests/daten"
         TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
     add_test(NAME tst_videoszenen COMMAND tst_videoszenen)
