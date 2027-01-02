@@ -345,6 +345,10 @@ if(BUILD_TESTING)
     add_executable(tst_netzbetrieb tst_netzbetrieb.cpp)
     target_link_libraries(tst_netzbetrieb PRIVATE netzbetrieb Qt6::Test)
     add_test(NAME tst_netzbetrieb COMMAND tst_netzbetrieb)
+    # Dessen Teile ohne Netz: Ausschnitte, Anzeige, Dateien, Vergleich.
+    add_executable(tst_netzteile tst_netzteile.cpp)
+    target_link_libraries(tst_netzteile PRIVATE netzbetrieb Qt6::Test)
+    add_test(NAME tst_netzteile COMMAND tst_netzteile)
     # Auskunft auf der Befehlszeile, auch ohne Bildschirm.
     add_executable(tst_aufruf tst_aufruf.cpp)
     target_link_libraries(tst_aufruf PRIVATE Qt6::Core Qt6::Test)
