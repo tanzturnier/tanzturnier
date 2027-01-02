@@ -2398,7 +2398,7 @@ void TurnierSeite::pruefeWertungsrichter()
             if (f.kuerzel == t->turnierform) {
                 minimum = f.wertungsrichterMin;
                 form = qs(f.name);
-                if (verbandDesTurniers(*t) != Verband::TAF) // dort nur ein Hinweis (kern/ablauf.cpp)
+                if (verbandDesTurniers(*t) != Verband::TAF) // dort nur ein Hinweis (kern/ablaufhinweise.cpp)
                     zahl = pruefeWertungsrichterzahl(static_cast<int>(t->wertungsrichterIds.size()), f.wertungsrichterZulaessig,
                                                      f.wertungsrichterGenehmigungMoeglich, f.name, regelnDesTurniers(*m_k.v, *t));
             }
