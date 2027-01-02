@@ -39,6 +39,7 @@
 #include <algorithm>
 #include <functional>
 #include <cmath>
+#include <iterator>
 #include <map>
 #include <set>
 
@@ -104,10 +105,8 @@ struct TextTabelle {
     std::map<int, bool> rechts; // Spalte rechtsbündig (Zahlen)
 };
 
-void schreibeTabelle(QStringList &aus, const TextTabelle &t)
+std::vector<int> spaltenbreiten(const TextTabelle &t)
 {
-    if (!t.titel.isEmpty())
-        aus << QString() << t.titel;
     std::vector<int> breite;
     for (int r = 0; r < t.zeilen.size(); ++r) {
         if (t.gruppe.value(r))
@@ -119,20 +118,32 @@ void schreibeTabelle(QStringList &aus, const TextTabelle &t)
             breite[static_cast<std::size_t>(i)] = std::max(breite[static_cast<std::size_t>(i)], static_cast<int>(z[i].size()));
         }
     }
+    return breite;
+}
+
+QString textzeile(const TextTabelle &t, const QStringList &z, const std::vector<int> &breite)
+{
+    QString zeile;
+    for (int i = 0; i < z.size(); ++i) {
+        const int b = breite[static_cast<std::size_t>(i)];
+        const auto it = t.rechts.find(i);
+        const bool rechts = it != t.rechts.end() && it->second;
+        zeile += (i ? QStringLiteral("  ") : QString()) + (rechts ? z[i].rightJustified(b) : z[i].leftJustified(b));
+    }
+    return zeile;
+}
+
+void schreibeTabelle(QStringList &aus, const TextTabelle &t)
+{
+    if (!t.titel.isEmpty())
+        aus << QString() << t.titel;
+    const std::vector<int> breite = spaltenbreiten(t);
     for (int r = 0; r < t.zeilen.size(); ++r) {
-        QString zeile;
-        const QStringList &z = t.zeilen[r];
         if (t.gruppe.value(r)) {
-            aus << QStringLiteral("— %1 —").arg(z.join(u' '));
+            aus << QStringLiteral("— %1 —").arg(t.zeilen[r].join(u' '));
             continue;
         }
-        for (int i = 0; i < z.size(); ++i) {
-            const int b = breite[static_cast<std::size_t>(i)];
-            const auto it = t.rechts.find(i);
-            const bool re = it != t.rechts.end() && it->second;
-            zeile += (i ? QStringLiteral("  ") : QString()) + (re ? z[i].rightJustified(b) : z[i].leftJustified(b));
-        }
-        aus << zeile;
+        aus << textzeile(t, t.zeilen[r], breite);
         if (t.kopfzeile.value(r) && (r + 1 >= t.kopfzeile.size() || !t.kopfzeile.value(r + 1))) {
             QStringList striche;
             for (int b : breite)
@@ -143,135 +154,9 @@ void schreibeTabelle(QStringList &aus, const TextTabelle &t)
     aus << QString();
 }
 
-QString htmlZuText(const QString &html)
+// Rechts bündig abschneiden, höchstens eine Leerzeile hintereinander.
+QString ohneLeerraum(const QStringList &aus)
 {
-    static const QRegularExpression tag(QStringLiteral("<(/?)([a-zA-Z0-9]+)([^>]*)>"));
-    static const QRegularExpression klasse(QStringLiteral("class=\"([^\"]*)\""));
-    static const QRegularExpression leer(QStringLiteral("\\s+"));
-    QStringList aus;
-    QString puffer;          // Text des laufenden Blocks
-    bool sammeln = false;    // Text gehört zu einem Block
-    int nav = 0;             // Navigation: nicht übernehmen
-    bool inTabelle = false, inDl = false, inListe = false, inZelle = false;
-    bool zelleRechts = false;
-    QString dt;
-    TextTabelle tab;
-    QStringList zeile;
-    bool zeileKopf = false, zeileGruppe = false;
-    QString blockTag;
-
-    auto beginne = [&] {
-        puffer.clear();
-        sammeln = true;
-    };
-    auto text = [&] { return puffer.simplified(); };
-
-    qsizetype pos = 0;
-    auto it = tag.globalMatch(html);
-    while (true) {
-        const bool weiter = it.hasNext();
-        const QRegularExpressionMatch m = weiter ? it.next() : QRegularExpressionMatch();
-        const qsizetype ende = weiter ? m.capturedStart() : html.size();
-        if (sammeln && nav == 0)
-            puffer += entmaskiere(html.mid(pos, ende - pos).replace(leer, QStringLiteral(" ")));
-        if (!weiter)
-            break;
-        pos = m.capturedEnd();
-        const bool zu = !m.captured(1).isEmpty();
-        const QString name = m.captured(2).toLower();
-        const QString kl = klasse.match(m.captured(3)).captured(1);
-        if (name == QLatin1String("nav")) {
-            nav += zu ? -1 : 1;
-            continue;
-        }
-        if (nav > 0)
-            continue;
-        if (name == QLatin1String("br")) {
-            if (sammeln)
-                puffer += QStringLiteral(" · ");
-            continue;
-        }
-        if (!zu) {
-            if (name == QLatin1String("h1") || name == QLatin1String("h2") || name == QLatin1String("p")
-                || name == QLatin1String("caption") || name == QLatin1String("dt") || name == QLatin1String("dd")) {
-                blockTag = name;
-                beginne();
-            } else if (name == QLatin1String("table")) {
-                inTabelle = true;
-                tab = TextTabelle();
-            } else if (name == QLatin1String("tr")) {
-                zeile.clear();
-                zeileKopf = false;
-                zeileGruppe = kl == QLatin1String("gruppe");
-            } else if (name == QLatin1String("th") || name == QLatin1String("td")) {
-                inZelle = true;
-                zelleRechts = kl.split(u' ').contains(QStringLiteral("zahl")) || kl.split(u' ').contains(QStringLiteral("mitte"));
-                if (name == QLatin1String("th") && !m.captured(3).contains(QStringLiteral("scope=\"row\"")) && !zeileGruppe)
-                    zeileKopf = true;
-                beginne();
-            } else if (name == QLatin1String("dl")) {
-                inDl = true;
-            } else if (name == QLatin1String("ul") && kl == QLatin1String("turniere")) {
-                inListe = true;
-                tab = TextTabelle();
-            } else if (name == QLatin1String("li") && inListe) {
-                zeile.clear();
-            } else if (name == QLatin1String("span") && inListe
-                       && (kl.startsWith(QLatin1String("zeit")) || kl.startsWith(QLatin1String("name"))
-                           || kl.startsWith(QLatin1String("info"))
-                           || kl.startsWith(QLatin1String("zustand")))) {
-                inZelle = true;
-                beginne();
-            }
-            continue;
-        }
-        // schließende Tags
-        if (name == QLatin1String("th") || name == QLatin1String("td") || (name == QLatin1String("span") && inListe && inZelle)) {
-            if (inZelle) {
-                if (zelleRechts && inTabelle)
-                    tab.rechts[static_cast<int>(zeile.size())] = true;
-                zeile << text();
-                inZelle = false;
-                sammeln = false;
-            }
-        } else if (name == QLatin1String("tr") && inTabelle) {
-            tab.zeilen << zeile;
-            tab.kopfzeile << zeileKopf;
-            tab.gruppe << zeileGruppe;
-        } else if (name == QLatin1String("li") && inListe) {
-            tab.zeilen << zeile;
-            tab.kopfzeile << false;
-            tab.gruppe << false;
-        } else if (name == QLatin1String("table")) {
-            schreibeTabelle(aus, tab);
-            inTabelle = false;
-        } else if (name == QLatin1String("ul") && inListe) {
-            schreibeTabelle(aus, tab);
-            inListe = false;
-        } else if (name == blockTag && sammeln) {
-            const QString t = text();
-            sammeln = false;
-            blockTag.clear();
-            if (name == QLatin1String("h1"))
-                aus << QString() << t << QString(t.size(), u'=');
-            else if (name == QLatin1String("h2"))
-                aus << QString() << t << QString(t.size(), u'-');
-            else if (name == QLatin1String("caption"))
-                tab.titel = t;
-            else if (name == QLatin1String("dt"))
-                dt = t;
-            else if (name == QLatin1String("dd"))
-                aus << dt + QStringLiteral(": ") + t;
-            else if (!t.isEmpty())
-                aus << t;
-        } else if (name == QLatin1String("dl")) {
-            inDl = false;
-        } else if (name == QLatin1String("section")) {
-            // nichts: Abstände setzen die Überschriften
-        }
-    }
-    Q_UNUSED(inDl)
-    // Rechts bündig abschneiden, höchstens eine Leerzeile hintereinander.
     QStringList fertig;
     for (QString z : aus) {
         while (z.endsWith(u' '))
@@ -283,6 +168,193 @@ QString htmlZuText(const QString &html)
     while (!fertig.isEmpty() && fertig.back().isEmpty())
         fertig.removeLast();
     return fertig.join(u'\n');
+}
+
+// Liest die Seite Tag für Tag und schreibt die Textzeilen.
+class HtmlLeser
+{
+public:
+    QString lies(const QString &html);
+
+private:
+    struct Tag {
+        QString name, klasse, attribute;
+        bool ist(const char *n) const { return name == QLatin1String(n); }
+        bool istZelle() const { return ist("th") || ist("td"); }
+    };
+
+    QStringList aus_;
+    QString puffer_;       // Text des laufenden Blocks
+    bool sammeln_ = false; // Text gehört zu einem Block
+    int nav_ = 0;          // Navigation: nicht übernehmen
+    bool inTabelle_ = false, inListe_ = false, inZelle_ = false;
+    bool zelleRechts_ = false;
+    QString dt_;
+    TextTabelle tab_;
+    QStringList zeile_;
+    bool zeileKopf_ = false, zeileGruppe_ = false;
+    QString blockTag_;
+
+    void beginne()
+    {
+        puffer_.clear();
+        sammeln_ = true;
+    }
+    void tag(const Tag &t, bool schliessend);
+    void oeffne(const Tag &t);
+    void oeffneZelle(const Tag &t);
+    void oeffneInListe(const Tag &t);
+    void schliesse(const Tag &t);
+    void schliesseZelle();
+    void schliesseZeile(bool kopf, bool gruppe);
+    void schliesseBlock(const Tag &t);
+};
+
+QString HtmlLeser::lies(const QString &html)
+{
+    static const QRegularExpression tags(QStringLiteral("<(/?)([a-zA-Z0-9]+)([^>]*)>"));
+    static const QRegularExpression klasse(QStringLiteral("class=\"([^\"]*)\""));
+    static const QRegularExpression leer(QStringLiteral("\\s+"));
+    qsizetype pos = 0;
+    const auto uebernimm = [&](qsizetype ende) {
+        if (sammeln_ && nav_ == 0)
+            puffer_ += entmaskiere(html.mid(pos, ende - pos).replace(leer, QStringLiteral(" ")));
+    };
+    for (auto it = tags.globalMatch(html); it.hasNext();) {
+        const QRegularExpressionMatch m = it.next();
+        uebernimm(m.capturedStart());
+        pos = m.capturedEnd();
+        tag({m.captured(2).toLower(), klasse.match(m.captured(3)).captured(1), m.captured(3)}, !m.captured(1).isEmpty());
+    }
+    return ohneLeerraum(aus_);
+}
+
+void HtmlLeser::tag(const Tag &t, bool schliessend)
+{
+    if (t.ist("nav")) {
+        nav_ += schliessend ? -1 : 1;
+        return;
+    }
+    if (nav_ > 0)
+        return;
+    if (t.ist("br")) {
+        if (sammeln_)
+            puffer_ += QStringLiteral(" · ");
+        return;
+    }
+    if (schliessend)
+        schliesse(t);
+    else
+        oeffne(t);
+}
+
+void HtmlLeser::oeffne(const Tag &t)
+{
+    static const QStringList bloecke = {QStringLiteral("h1"), QStringLiteral("h2"), QStringLiteral("p"),
+                                        QStringLiteral("caption"), QStringLiteral("dt"), QStringLiteral("dd")};
+    if (bloecke.contains(t.name)) {
+        blockTag_ = t.name;
+        beginne();
+    } else if (t.ist("table")) {
+        inTabelle_ = true;
+        tab_ = TextTabelle();
+    } else if (t.ist("tr")) {
+        zeile_.clear();
+        zeileKopf_ = false;
+        zeileGruppe_ = t.klasse == QLatin1String("gruppe");
+    } else if (t.istZelle()) {
+        oeffneZelle(t);
+    } else if (t.ist("ul") && t.klasse == QLatin1String("turniere")) {
+        inListe_ = true;
+        tab_ = TextTabelle();
+    } else if (inListe_) {
+        oeffneInListe(t);
+    }
+}
+
+void HtmlLeser::oeffneZelle(const Tag &t)
+{
+    const QStringList klassen = t.klasse.split(u' ');
+    inZelle_ = true;
+    zelleRechts_ = klassen.contains(QStringLiteral("zahl")) || klassen.contains(QStringLiteral("mitte"));
+    if (t.ist("th") && !t.attribute.contains(QStringLiteral("scope=\"row\"")) && !zeileGruppe_)
+        zeileKopf_ = true;
+    beginne();
+}
+
+// Turnierliste der Übersicht: je Turnier eine Zeile, je Angabe ein <span>.
+void HtmlLeser::oeffneInListe(const Tag &t)
+{
+    if (t.ist("li")) {
+        zeile_.clear();
+        return;
+    }
+    static const QStringList spalten = {QStringLiteral("zeit"), QStringLiteral("name"), QStringLiteral("info"), QStringLiteral("zustand")};
+    if (t.ist("span") && std::any_of(spalten.begin(), spalten.end(), [&](const QString &s) { return t.klasse.startsWith(s); })) {
+        inZelle_ = true;
+        beginne();
+    }
+}
+
+void HtmlLeser::schliesse(const Tag &t)
+{
+    if (t.istZelle() || (t.ist("span") && inListe_ && inZelle_)) {
+        schliesseZelle();
+    } else if (t.ist("tr") && inTabelle_) {
+        schliesseZeile(zeileKopf_, zeileGruppe_);
+    } else if (t.ist("li") && inListe_) {
+        schliesseZeile(false, false);
+    } else if (t.ist("table")) {
+        schreibeTabelle(aus_, tab_);
+        inTabelle_ = false;
+    } else if (t.ist("ul") && inListe_) {
+        schreibeTabelle(aus_, tab_);
+        inListe_ = false;
+    } else if (t.name == blockTag_ && sammeln_) {
+        schliesseBlock(t);
+    }
+}
+
+void HtmlLeser::schliesseZelle()
+{
+    if (!inZelle_)
+        return;
+    if (zelleRechts_ && inTabelle_)
+        tab_.rechts[static_cast<int>(zeile_.size())] = true;
+    zeile_ << puffer_.simplified();
+    inZelle_ = false;
+    sammeln_ = false;
+}
+
+void HtmlLeser::schliesseZeile(bool kopf, bool gruppe)
+{
+    tab_.zeilen << zeile_;
+    tab_.kopfzeile << kopf;
+    tab_.gruppe << gruppe;
+}
+
+void HtmlLeser::schliesseBlock(const Tag &t)
+{
+    const QString text = puffer_.simplified();
+    sammeln_ = false;
+    blockTag_.clear();
+    if (t.ist("h1"))
+        aus_ << QString() << text << QString(text.size(), u'=');
+    else if (t.ist("h2"))
+        aus_ << QString() << text << QString(text.size(), u'-');
+    else if (t.ist("caption"))
+        tab_.titel = text;
+    else if (t.ist("dt"))
+        dt_ = text;
+    else if (t.ist("dd"))
+        aus_ << dt_ + QStringLiteral(": ") + text;
+    else if (!text.isEmpty())
+        aus_ << text;
+}
+
+QString htmlZuText(const QString &html)
+{
+    return HtmlLeser().lies(html);
 }
 
 class Exporter
@@ -357,9 +429,6 @@ private:
         Bezeichnungsrahmen &operator=(const Bezeichnungsrahmen &) = delete;
     };
 
-    // Ergebnissatz einer Stichrunde (leer ohne Ergebnis). Deutsch genau
-    // stichrundenText; Englisch derselbe Wortlaut wie der Druck
-    // (druck/uebersetzung.cpp, stichrundenSatz), Plätze ohne Ordnungspunkt.
     // Gehört die Stichrunde zum Finale `ri`? Solche aus der Qualifikation stehen beim letzten.
     static bool zurRunde(const Turnier &t, const Stichrunde &st, int ri)
     {
@@ -367,6 +436,9 @@ private:
         const bool finale = st.nachRunde >= 0 && st.nachRunde <= letzte && istPlatzierungsrunde(t.runden[static_cast<std::size_t>(st.nachRunde)]);
         return finale ? st.nachRunde == ri : ri == letzte;
     }
+    // Ergebnissatz einer Stichrunde (leer ohne Ergebnis). Deutsch genau
+    // stichrundenText; Englisch derselbe Wortlaut wie der Druck
+    // (druck/uebersetzung.cpp, stichrundenSatz), Plätze ohne Ordnungspunkt.
     QString stichrundenVermerk(const Turnier &t, const Stichrunde &st) const
     {
         const Regelwerk &regeln = regelnDesTurniers(v_, t);
@@ -749,19 +821,24 @@ private:
         std::string start;
         const auto tage = programmtage(v_);
         if (std::find(tage.begin(), tage.end(), t.datum) != tage.end()) {
-            const Programm p = berechneProgramm(v_, t.datum, jetzt_, en_);
-            for (const Programmflaeche &f : p.flaechen)
-                for (const Programmpunkt &x : f.punkte)
-                    if (x.turnierId == t.id) {
-                        if (x.stand != Prognosezeit::Stand::Kommt)
-                            return {};
-                        if (x.start.size() >= 16 && (start.empty() || x.start < start))
-                            start = x.start;
-                    }
+            const std::vector<Programmpunkt> punkte = programmpunkte(t);
+            if (std::any_of(punkte.begin(), punkte.end(), [](const Programmpunkt &x) { return x.stand != Prognosezeit::Stand::Kommt; }))
+                return {};
+            for (const Programmpunkt &x : punkte)
+                if (x.start.size() >= 16 && (start.empty() || x.start < start))
+                    start = x.start;
         }
         if (start.empty() && t.uhrzeit.size() == 5)
             start = t.datum + "T" + t.uhrzeit;
         return start.size() >= 16 && start.substr(0, 16) > jetzt_.substr(0, 16) ? start.substr(11, 5) : std::string();
+    }
+    // Die Punkte des Turniers im veröffentlichten Zeitplan seines Tages, mit erwarteter Zeit.
+    std::vector<Programmpunkt> programmpunkte(const Turnier &t) const
+    {
+        std::vector<Programmpunkt> punkte;
+        for (const Programmflaeche &f : berechneProgramm(v_, t.datum, jetzt_, en_).flaechen)
+            std::copy_if(f.punkte.begin(), f.punkte.end(), std::back_inserter(punkte), [&](const Programmpunkt &x) { return x.turnierId == t.id; });
+        return punkte;
     }
     QString geprueftHinweis(const Lage &l) const
     {
@@ -844,46 +921,52 @@ private:
     {
         std::map<int, QStringList> m;
         auto nochOffen = [&l](int ri) { return l.laufend >= 0 && ri >= l.laufend && l.zustand != Turnierzustand::Abgeschlossen; };
-        for (const Ausfall &a : alleAusfaelle(t)) {
-            if (nochOffen(a.runde))
-                continue;
-            QString s;
-            switch (a.art) {
-            case Ausfallart::NichtAngetreten: s = T("nicht angetreten", "did not start"); break;
-            case Ausfallart::Aufgabe:
-            case Ausfallart::Verletzung: s = T("Aufgabe", "withdrew"); break;
-            case Ausfallart::Disqualifikation: s = T("disqualifiziert", "disqualified"); break;
-            }
-            if (a.abTanz > 0 && a.art != Ausfallart::Disqualifikation && a.runde < static_cast<int>(t.runden.size())) {
-                const auto &taenze = effektiveTaenze(t, t.runden[static_cast<std::size_t>(a.runde)]);
-                if (a.abTanz < static_cast<int>(taenze.size()))
-                    s += u' ' + T("ab %1", "from %1").arg(begriff(taenze[static_cast<std::size_t>(a.abTanz)]));
-            }
-            s += QStringLiteral(" (%1)").arg(rundenName(t, a.runde));
-            m[a.startnummer] << s;
-        }
-        for (std::size_t i = 0; i < t.runden.size() && !nochOffen(static_cast<int>(i)); ++i)
-            for (const Schrittvermerk &x : t.runden[i].schrittvermerke)
+        for (const Ausfall &a : alleAusfaelle(t))
+            if (!nochOffen(a.runde))
+                m[a.startnummer] << ausfallvermerk(t, a);
+        const auto disqualifizierte = [&](const auto &vermerke, std::size_t i) {
+            for (const auto &x : vermerke)
                 if (x.disqualifikation)
                     m[x.startnummer] << T("disqualifiziert", "disqualified") + QStringLiteral(" (%1)").arg(rundenName(t, static_cast<int>(i)));
+        };
         for (std::size_t i = 0; i < t.runden.size() && !nochOffen(static_cast<int>(i)); ++i)
-            for (const Trickvermerk &x : t.runden[i].trickvermerke)
-                if (x.disqualifikation)
-                    m[x.startnummer] << T("disqualifiziert", "disqualified") + QStringLiteral(" (%1)").arg(rundenName(t, static_cast<int>(i)));
-        // TSO 2027 F I 7.2.4: nur erfasste und weiterhin zulässige Beschlüsse
-        // (wie in der ESV-Datei; erfasst wird erst nach dem Endrundenergebnis).
-        bool beschluss = false;
-        for (const Meldung &me : t.meldungen)
-            beschluss |= l.ergebnisFertig && me.beschluss.erfasst;
-        if (beschluss) {
-            const Regelwerk &regeln = regelnDesTurniers(v_, t);
-            const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
-            for (const Meldung &me : t.meldungen)
-                if (me.status != Meldestatus::Abgemeldet
-                    && beschlussWirksam(t, regeln, g, me.startnummer, beschlussangaben(v_, t)))
-                    m[me.startnummer] << T("Aufstieg durch Beschluss", "Promoted by decision");
-        }
+            disqualifizierte(t.runden[i].schrittvermerke, i);
+        for (std::size_t i = 0; i < t.runden.size() && !nochOffen(static_cast<int>(i)); ++i)
+            disqualifizierte(t.runden[i].trickvermerke, i);
+        if (l.ergebnisFertig)
+            for (int nr : aufsteigerDurchBeschluss(t))
+                m[nr] << T("Aufstieg durch Beschluss", "Promoted by decision");
         return m;
+    }
+    QString ausfallvermerk(const Turnier &t, const Ausfall &a) const
+    {
+        QString s;
+        switch (a.art) {
+        case Ausfallart::NichtAngetreten: s = T("nicht angetreten", "did not start"); break;
+        case Ausfallart::Aufgabe:
+        case Ausfallart::Verletzung: s = T("Aufgabe", "withdrew"); break;
+        case Ausfallart::Disqualifikation: s = T("disqualifiziert", "disqualified"); break;
+        }
+        if (a.abTanz > 0 && a.art != Ausfallart::Disqualifikation && a.runde < static_cast<int>(t.runden.size())) {
+            const auto &taenze = effektiveTaenze(t, t.runden[static_cast<std::size_t>(a.runde)]);
+            if (a.abTanz < static_cast<int>(taenze.size()))
+                s += u' ' + T("ab %1", "from %1").arg(begriff(taenze[static_cast<std::size_t>(a.abTanz)]));
+        }
+        return s + QStringLiteral(" (%1)").arg(rundenName(t, a.runde));
+    }
+    // TSO 2027 F I 7.2.4: nur erfasste und weiterhin zulässige Beschlüsse
+    // (wie in der ESV-Datei; erfasst wird erst nach dem Endrundenergebnis).
+    std::vector<int> aufsteigerDurchBeschluss(const Turnier &t) const
+    {
+        std::vector<int> nummern;
+        if (std::none_of(t.meldungen.begin(), t.meldungen.end(), [](const Meldung &m) { return m.beschluss.erfasst; }))
+            return nummern;
+        const Regelwerk &regeln = regelnDesTurniers(v_, t);
+        const Gesamtergebnis g = gesamtergebnisImTurnier(t, regeln);
+        for (const Meldung &m : t.meldungen)
+            if (m.status != Meldestatus::Abgemeldet && beschlussWirksam(t, regeln, g, m.startnummer, beschlussangaben(v_, t)))
+                nummern.push_back(m.startnummer);
+        return nummern;
     }
 
     // --- Bausteine ------------------------------------------------------------
