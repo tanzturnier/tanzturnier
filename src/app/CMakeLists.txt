@@ -113,8 +113,6 @@ qt_add_executable(tanzturnier MACOSX_BUNDLE WIN32
     ablaufseite.cpp
     zettelleiste.h
     zettelleiste.cpp
-    papierstand.h
-    papierstand.cpp
     tanzmaske.h
     tanzmaske.cpp
     entscheidungsdialog.h
@@ -307,7 +305,16 @@ add_library(netzbetrieb STATIC netzbetrieb.h netzbetrieb.cpp pruefliste.h pruefl
 target_include_directories(netzbetrieb PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten esv netz Qt6::Core Qt6::Network Qt6::WebSockets)
 
-target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand upload online wdsf lizenz updatespiegel esv esvnetz esvattrappe wdsfattrappe netzbetrieb sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
+# Logik hinter Hauptfenster und Ablaufseite, ohne Oberfläche: testbar ohne Fenster.
+add_library(ablauflogik STATIC)
+target_include_directories(ablauflogik PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(ablauflogik PUBLIC kern daten texte sprache Qt6::Core)
+# Anteil der Ablaufseite; die Liste der Unterlagen fragt bei den Ausdrucken nach.
+target_sources(ablauflogik PRIVATE namenstext.h namenstext.cpp papierstand.h papierstand.cpp
+    druckauswahl.h druckauswahl.cpp)
+target_link_libraries(ablauflogik PUBLIC druck)
+
+target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand upload online wdsf lizenz updatespiegel esv esvnetz esvattrappe wdsfattrappe netzbetrieb ablauflogik sprache systemfarben Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
 if(TARGET Qt6::Multimedia)
     target_link_libraries(tanzturnier PRIVATE Qt6::Multimedia)

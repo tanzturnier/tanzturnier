@@ -1,0 +1,54 @@
+#include "namenstext.h"
+
+#include "kern/stammdaten.h"
+
+#include <QObject>
+
+#include <algorithm>
+
+namespace tz {
+
+QString paarName(const Starter &s)
+{
+    const QString name = QString::fromStdString(anzeigename(s));
+    return name.isEmpty() ? QObject::tr("(ohne Namen)") : name;
+}
+
+std::vector<const Wertungsrichter *> richterDerRunde(const Veranstaltung &v, const Turnier &t, const Runde &r)
+{
+    std::vector<const Wertungsrichter *> l;
+    for (int id : effektiveWertungsrichter(t, r))
+        l.push_back(findeWertungsrichter(v, id));
+    return l;
+}
+
+QString kennungText(const std::vector<const Wertungsrichter *> &richter, int spalte)
+{
+    const Wertungsrichter *w = spalte >= 0 && spalte < static_cast<int>(richter.size())
+                                   ? richter[static_cast<size_t>(spalte)]
+                                   : nullptr;
+    return QString::fromStdString(w && !w->kennung.empty() ? w->kennung : wrKennung(spalte));
+}
+
+QString richterName(const std::vector<const Wertungsrichter *> &richter, int spalte)
+{
+    const Wertungsrichter *w = spalte >= 0 && spalte < static_cast<int>(richter.size())
+                                   ? richter[static_cast<size_t>(spalte)]
+                                   : nullptr;
+    return w ? QString::fromStdString(w->name) : QString();
+}
+
+QString richterAnzeige(const Veranstaltung &v, const Turnier *t, const Runde *r, int id)
+{
+    const std::vector<int> wr = t && r ? effektiveWertungsrichter(*t, *r) : std::vector<int>{};
+    const auto it = std::find(wr.begin(), wr.end(), id);
+    if (it == wr.end()) { // gehört nicht (mehr) zu dieser Runde, etwa Ersatz ab der nächsten
+        const Wertungsrichter *w = findeWertungsrichter(v, id);
+        return w ? QString::fromStdString(w->kennung + " " + w->name) : QStringLiteral("?");
+    }
+    const auto richter = richterDerRunde(v, *t, *r);
+    const int i = static_cast<int>(it - wr.begin());
+    return kennungText(richter, i) + QLatin1Char(' ') + richterName(richter, i);
+}
+
+} // namespace tz
