@@ -31,6 +31,7 @@ public:
 
 private:
     int lege(const QRect &r, bool setzen) const; // Rückgabe: benötigte Höhe
+    int legeZeile(QList<QLayoutItem *> zeile, int y, const QRect &r, bool setzen) const; // Rückgabe: Höhe der Zeile
     int abstand() const;
     QList<QLayoutItem *> m_teile;
 };

@@ -235,6 +235,51 @@ bool speichereNeu(const Veranstaltung &v, const QString &pfad, QString *fehler)
     return false;
 }
 
+namespace {
+
+// Begleitdateien gehören zum längsten passenden Namen: „Ball.Herbst.digi“ nicht zu „Ball“.
+QHash<QString, QStringList> begleitdateien(const QDir &dir, const QStringList &namen)
+{
+    QHash<QString, QStringList> begleiter;
+    for (const QString &eintrag : dir.entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot)) {
+        QString besitzer;
+        for (const QString &n : namen)
+            if (n.size() > besitzer.size() && eintrag.startsWith(n + QLatin1Char('.')))
+                besitzer = n;
+        if (!besitzer.isEmpty())
+            begleiter[besitzer] << eintrag;
+    }
+    return begleiter;
+}
+
+// Verschiebt alle `teile` nach `ziel` oder, wenn eines nicht geht, keines; `grund` ist zu Beginn leer.
+bool zieheUm(const QDir &dir, const QDir &ziel, const QStringList &teile, QString *grund)
+{
+    for (const QString &t : teile)
+        if (QFileInfo::exists(ziel.filePath(t)))
+            *grund = QObject::tr("im Unterordner liegt schon „%1“").arg(t);
+    const bool neuerOrdner = !ziel.exists();
+    if (grund->isEmpty() && !QDir().mkpath(ziel.path()))
+        *grund = QObject::tr("der Unterordner lässt sich nicht anlegen");
+    QStringList fertig;
+    if (grund->isEmpty())
+        for (const QString &t : teile) {
+            if (!verschiebe(dir.filePath(t), ziel.filePath(t), grund))
+                break;
+            fertig << t;
+        }
+    if (fertig.size() == teile.size())
+        return true;
+    for (const QString &t : std::as_const(fertig))
+        if (QString zurueck; !verschiebe(ziel.filePath(t), dir.filePath(t), &zurueck))
+            *grund += QStringLiteral("; ") + QObject::tr("„%1“ liegt jetzt im Unterordner").arg(t);
+    if (neuerOrdner)
+        QDir().rmdir(ziel.path());
+    return false;
+}
+
+} // namespace
+
 Einordnung raeumeEin(const QString &ordner, int ruheSekunden)
 {
     Einordnung r;
@@ -245,16 +290,7 @@ Einordnung raeumeEin(const QString &ordner, int ruheSekunden)
     QStringList namen;
     for (const QFileInfo &f : dateien)
         namen << f.completeBaseName();
-    // Begleitdateien gehören zum längsten passenden Namen: „Ball.Herbst.digi“ nicht zu „Ball“.
-    QHash<QString, QStringList> begleiter;
-    for (const QString &eintrag : dir.entryList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot)) {
-        QString besitzer;
-        for (const QString &n : std::as_const(namen))
-            if (n.size() > besitzer.size() && eintrag.startsWith(n + QLatin1Char('.')))
-                besitzer = n;
-        if (!besitzer.isEmpty())
-            begleiter[besitzer] << eintrag;
-    }
+    const QHash<QString, QStringList> begleiter = begleitdateien(dir, namen);
     const QDateTime grenze = QDateTime::currentDateTime().addSecs(-ruheSekunden);
     for (const QFileInfo &f : dateien) {
         const QString name = f.completeBaseName();
@@ -276,28 +312,10 @@ Einordnung raeumeEin(const QString &ordner, int ruheSekunden)
         teile.removeAll(f.fileName());
         teile << f.fileName();
         QString grund;
-        for (const QString &t : std::as_const(teile))
-            if (QFileInfo::exists(ziel.filePath(t)))
-                grund = QObject::tr("im Unterordner liegt schon „%1“").arg(t);
-        const bool neuerOrdner = !ziel.exists();
-        if (grund.isEmpty() && !QDir().mkpath(ziel.path()))
-            grund = QObject::tr("der Unterordner lässt sich nicht anlegen");
-        QStringList fertig;
-        if (grund.isEmpty())
-            for (const QString &t : std::as_const(teile)) {
-                if (!verschiebe(dir.filePath(t), ziel.filePath(t), &grund))
-                    break;
-                fertig << t;
-            }
-        if (fertig.size() == teile.size()) {
+        if (zieheUm(dir, ziel, teile, &grund)) {
             r.umgezogen.insert(f.absoluteFilePath(), QFileInfo(ziel.filePath(f.fileName())).absoluteFilePath());
             continue;
         }
-        for (const QString &t : std::as_const(fertig))
-            if (QString zurueck; !verschiebe(ziel.filePath(t), dir.filePath(t), &zurueck))
-                grund += QStringLiteral("; ") + QObject::tr("„%1“ liegt jetzt im Unterordner").arg(t);
-        if (neuerOrdner)
-            QDir().rmdir(ziel.path());
         r.fehler << QObject::tr("„%1“ bleibt ohne eigenen Ordner: %2").arg(f.fileName(), grund);
     }
     return r;

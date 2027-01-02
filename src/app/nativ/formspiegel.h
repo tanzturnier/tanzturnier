@@ -11,6 +11,7 @@
 
 #include <functional>
 
+class QJsonArray;
 class QDateEdit;
 class QLabel;
 class QListWidget;
@@ -52,6 +53,7 @@ private:
         std::function<QString()> fuss;
         QList<int> felder;
     };
+    void spiegleFeld(int i, QJsonArray &felder) const;
     void geaendert(const QString &id, const QString &wert);
     void verlassen(const QString &id);
     void gedrueckt(const QString &id);

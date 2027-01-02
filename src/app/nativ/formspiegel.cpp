@@ -129,50 +129,55 @@ void FormSpiegel::gedrueckt(const QString &id)
     spiegele();
 }
 
+// Hängt die Zeilen des Felds `i` an: eine, bei einer Liste eine je Eintrag.
+void FormSpiegel::spiegleFeld(int i, QJsonArray &felder) const
+{
+    auto zeile = [&felder](const QString &id, const char *art, const QString &titel, const QString &wert, bool aktiv,
+                           const QString &platzhalter = QString(), const QJsonArray &optionen = {}) {
+        felder.append(QJsonObject{{QStringLiteral("id"), id},
+                                  {QStringLiteral("art"), QLatin1String(art)},
+                                  {QStringLiteral("titel"), titel},
+                                  {QStringLiteral("wert"), wert},
+                                  {QStringLiteral("aktiv"), aktiv},
+                                  {QStringLiteral("platzhalter"), platzhalter},
+                                  {QStringLiteral("optionen"), optionen}});
+    };
+    const Feld &f = m_felder.at(i);
+    const QString id = QStringLiteral("f%1").arg(i);
+    const bool aktiv = f.w->isEnabled();
+    if (auto *e = qobject_cast<QLineEdit *>(f.w)) {
+        zeile(id, "text", f.titel, e->text(), aktiv, e->placeholderText());
+    } else if (auto *d = qobject_cast<QDateEdit *>(f.w)) {
+        zeile(id, "datum", f.titel, leer(d) ? QString() : d->date().toString(Qt::ISODate), aktiv,
+              f.ab && !leer(f.ab) ? f.ab->date().toString(Qt::ISODate) : QString());
+    } else if (auto *z = qobject_cast<QTimeEdit *>(f.w)) {
+        zeile(id, "zeit", f.titel, leer(z) ? QString() : z->time().toString(QStringLiteral("HH:mm")), aktiv);
+    } else if (auto *c = qobject_cast<QComboBox *>(f.w)) {
+        QJsonArray o;
+        for (int n = 0; n < c->count(); ++n)
+            o.append(QJsonObject{{QStringLiteral("wert"), QString::number(n)},
+                                 {QStringLiteral("titel"), f.texte.value(n, c->itemText(n))}});
+        zeile(id, "wahl", f.titel, QString::number(c->currentIndex()), aktiv, QString(), o);
+    } else if (auto *k = qobject_cast<QCheckBox *>(f.w)) {
+        zeile(id, "schalter", f.titel, wahr(k->isChecked()), aktiv);
+    } else if (auto *b = qobject_cast<QPushButton *>(f.w)) {
+        zeile(id, "knopf", f.titel, f.texte.value(0, b->text()), aktiv);
+    } else if (auto *l = qobject_cast<QListWidget *>(f.w)) {
+        for (int n = 0; n < l->count(); ++n)
+            zeile(QStringLiteral("%1_%2").arg(id).arg(n), "schalter", l->item(n)->text(),
+                  wahr(l->item(n)->checkState() == Qt::Checked), aktiv);
+    } else if (auto *t = qobject_cast<QLabel *>(f.w); t && !t->text().isEmpty()) {
+        zeile(id, t->property("warnung").toBool() ? "warnung" : "hinweis", QString(), t->text(), true);
+    }
+}
+
 void FormSpiegel::spiegele()
 {
     QJsonArray gruppen;
     for (int g = 0; g < m_gruppen.size(); ++g) {
         QJsonArray felder;
-        auto zeile = [&felder](const QString &id, const char *art, const QString &titel, const QString &wert, bool aktiv,
-                               const QString &platzhalter = QString(), const QJsonArray &optionen = {}) {
-            felder.append(QJsonObject{{QStringLiteral("id"), id},
-                                      {QStringLiteral("art"), QLatin1String(art)},
-                                      {QStringLiteral("titel"), titel},
-                                      {QStringLiteral("wert"), wert},
-                                      {QStringLiteral("aktiv"), aktiv},
-                                      {QStringLiteral("platzhalter"), platzhalter},
-                                      {QStringLiteral("optionen"), optionen}});
-        };
-        for (int i : m_gruppen.at(g).felder) {
-            const Feld &f = m_felder.at(i);
-            const QString id = QStringLiteral("f%1").arg(i);
-            const bool aktiv = f.w->isEnabled();
-            if (auto *e = qobject_cast<QLineEdit *>(f.w)) {
-                zeile(id, "text", f.titel, e->text(), aktiv, e->placeholderText());
-            } else if (auto *d = qobject_cast<QDateEdit *>(f.w)) {
-                zeile(id, "datum", f.titel, leer(d) ? QString() : d->date().toString(Qt::ISODate), aktiv,
-                      f.ab && !leer(f.ab) ? f.ab->date().toString(Qt::ISODate) : QString());
-            } else if (auto *z = qobject_cast<QTimeEdit *>(f.w)) {
-                zeile(id, "zeit", f.titel, leer(z) ? QString() : z->time().toString(QStringLiteral("HH:mm")), aktiv);
-            } else if (auto *c = qobject_cast<QComboBox *>(f.w)) {
-                QJsonArray o;
-                for (int n = 0; n < c->count(); ++n)
-                    o.append(QJsonObject{{QStringLiteral("wert"), QString::number(n)},
-                                         {QStringLiteral("titel"), f.texte.value(n, c->itemText(n))}});
-                zeile(id, "wahl", f.titel, QString::number(c->currentIndex()), aktiv, QString(), o);
-            } else if (auto *k = qobject_cast<QCheckBox *>(f.w)) {
-                zeile(id, "schalter", f.titel, wahr(k->isChecked()), aktiv);
-            } else if (auto *b = qobject_cast<QPushButton *>(f.w)) {
-                zeile(id, "knopf", f.titel, f.texte.value(0, b->text()), aktiv);
-            } else if (auto *l = qobject_cast<QListWidget *>(f.w)) {
-                for (int n = 0; n < l->count(); ++n)
-                    zeile(QStringLiteral("%1_%2").arg(id).arg(n), "schalter", l->item(n)->text(),
-                          wahr(l->item(n)->checkState() == Qt::Checked), aktiv);
-            } else if (auto *t = qobject_cast<QLabel *>(f.w); t && !t->text().isEmpty()) {
-                zeile(id, t->property("warnung").toBool() ? "warnung" : "hinweis", QString(), t->text(), true);
-            }
-        }
+        for (int i : m_gruppen.at(g).felder)
+            spiegleFeld(i, felder);
         const Gruppe &gr = m_gruppen.at(g);
         gruppen.append(QJsonObject{{QStringLiteral("id"), QString::number(g)},
                                    {QStringLiteral("titel"), gr.titel},
