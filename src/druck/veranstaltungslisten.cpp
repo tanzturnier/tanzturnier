@@ -217,31 +217,37 @@ Dokument tlEinsatzplan(const Veranstaltung &v)
     return d;
 }
 
-Dokument gesamteStartliste(const Veranstaltung &v)
-{
-    Dokument d = kopf(v, -1, Liste::GesamteStartliste);
-    struct Eintrag {
-        const Starter *s;
-        int nummer;
-        QStringList turniere;
-    };
-    // Eine Nummer kann als Paar und als Solist vergeben sein, bei Nummern je Turniertag auch an
-    // jedem Tag anders: je Tag und Starterart ein eigener Abschnitt, damit keine Nummer doppelt steht.
-    const bool jeTag = v.startnummernModus == StartnummernModus::JeTag;
-    std::map<std::tuple<std::string, StarterArt, int>, Eintrag> nachStarter;
+namespace {
+
+struct Startlisteneintrag {
+    const Starter *s;
+    int nummer;
+    QStringList turniere;
+};
+
+// Eine Nummer kann als Paar und als Solist vergeben sein, bei Nummern je Turniertag auch an
+// jedem Tag anders: je Tag und Starterart eine Gruppe, damit keine Nummer doppelt steht.
+struct Gesamtmeldungen {
+    std::map<std::pair<std::string, StarterArt>, std::vector<Startlisteneintrag>> gruppen; // je Gruppe nach Nummer
     std::set<int> starter;
     std::set<StarterArt> arten;
+};
+
+Gesamtmeldungen gesamtmeldungen(const Veranstaltung &v)
+{
+    Gesamtmeldungen g;
+    std::map<std::tuple<std::string, StarterArt, int>, Startlisteneintrag> nachStarter;
     for (std::size_t ti = 0; ti < v.turniere.size(); ++ti)
         for (const auto &m : v.turniere[ti].meldungen) {
             const Starter *s = findeStarter(v, m.starterId);
             if (!s)
                 continue;
-            starter.insert(s->id);
-            arten.insert(s->art);
-            const std::string tag = jeTag ? nummerntag(v, v.turniere[ti]) : std::string();
+            g.starter.insert(s->id);
+            g.arten.insert(s->art);
+            const std::string tag = v.startnummernModus == StartnummernModus::JeTag ? nummerntag(v, v.turniere[ti]) : std::string();
             const int nummer = v.startnummernModus == StartnummernModus::Einheitlich && s->globaleNummer > 0 ? s->globaleNummer
                                                                                                             : m.startnummer;
-            auto &e = nachStarter.try_emplace(std::tuple(tag, s->art, s->id), Eintrag{s, nummer, {}}).first->second;
+            auto &e = nachStarter.try_emplace(std::tuple(tag, s->art, s->id), Startlisteneintrag{s, nummer, {}}).first->second;
             QString t = QString::number(ti + 1);
             if (m.startnummer != e.nummer)
                 t += tx(" (Nr. %1)").arg(m.startnummer);
@@ -249,27 +255,36 @@ Dokument gesamteStartliste(const Veranstaltung &v)
                 t += tx(" abgem.");
             e.turniere << t;
         }
-    if (nachStarter.empty()) {
+    for (const auto &[schluessel, e] : nachStarter)
+        g.gruppen[{std::get<0>(schluessel), std::get<1>(schluessel)}].push_back(e);
+    for (auto &[schluessel, liste] : g.gruppen)
+        std::stable_sort(liste.begin(), liste.end(), [](const Startlisteneintrag &a, const Startlisteneintrag &b) { return a.nummer < b.nummer; });
+    return g;
+}
+
+} // namespace
+
+Dokument gesamteStartliste(const Veranstaltung &v)
+{
+    Dokument d = kopf(v, -1, Liste::GesamteStartliste);
+    const Gesamtmeldungen g = gesamtmeldungen(v);
+    if (g.gruppen.empty()) {
         d.fehler = QSATZ("Zu keinem Turnier ist ein Paar gemeldet.");
         return d;
     }
-    std::map<std::pair<std::string, StarterArt>, std::vector<Eintrag>> gruppen;
-    for (const auto &[schluessel, e] : nachStarter)
-        gruppen[{std::get<0>(schluessel), std::get<1>(schluessel)}].push_back(e);
-    for (auto &[schluessel, liste] : gruppen) {
+    const Landspalten land = landspalten(v);
+    for (const auto &[schluessel, liste] : g.gruppen) {
         const auto &[tag, art] = schluessel;
-        std::stable_sort(liste.begin(), liste.end(), [](const Eintrag &a, const Eintrag &b) { return a.nummer < b.nummer; });
         Abschnitt a;
         QStringList titel;
-        if (jeTag)
+        if (v.startnummernModus == StartnummernModus::JeTag)
             titel << datum(tag);
-        if (arten.size() > 1)
+        if (g.arten.size() > 1)
             titel << (art == StarterArt::Paar ? tx("Paare") : art == StarterArt::Einzel ? tx("Einzelstarter") : tx("Teams"));
         a.ueberschrift = titel.join(QStringLiteral(" – "));
         a.spalten = {{tx("Nr."), 0.7, true},
-                     {arten.size() < 2 || art == StarterArt::Paar ? tx("Paar") : art == StarterArt::Einzel ? tx("Name") : tx("Team"), 5},
+                     {g.arten.size() < 2 || art == StarterArt::Paar ? tx("Paar") : art == StarterArt::Einzel ? tx("Name") : tx("Team"), 5},
                      {tx("Verein"), 3.6}};
-        const Landspalten land = landspalten(v);
         setzeLandspalten(a, land);
         a.spalten.append({tx("Turniere"), 2.4});
         for (const auto &e : liste)
@@ -277,7 +292,7 @@ Dokument gesamteStartliste(const Veranstaltung &v)
                              + QStringList{e.turniere.join(QStringLiteral(", "))}});
         d.abschnitte << a;
     }
-    d.abschnitte.last().hinweise << tx("%1 Starter.").arg(starter.size());
+    d.abschnitte.last().hinweise << tx("%1 Starter.").arg(g.starter.size());
     d.abschnitte.last().hinweise << tx("Turniere: ") + turnierLegende(v).join(QStringLiteral("; "));
     return d;
 }
