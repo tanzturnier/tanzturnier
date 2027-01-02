@@ -14,6 +14,7 @@
 #include "kern/aufstellung.h"
 #include "kern/engine.h"
 #include "kern/formation.h"
+#include "kern/freigabe.h"
 #include "kern/punktzettel.h"
 #include "kern/rundenablauf.h"
 #include "kern/stammdaten.h"
@@ -32,6 +33,7 @@
 #include <QJsonObject>
 #include <QtTest>
 
+#include <map>
 #include <set>
 
 using namespace tz;
@@ -329,6 +331,13 @@ private slots:
         QCOMPARE(platz(t, 7), (Platzbereich{6, 6}));
         QCOMPARE(platz(t, 6), (Platzbereich{7, 7}));
         QCOMPARE(platz(t, 8), (Platzbereich{8, 8}));
+        // Zwischenergebnis vor dem Großen Finale: Die Plätze des Kleinen stehen schon fest.
+        std::map<int, Platzbereich> zwischen;
+        for (const Ergebniszeile &z : zwischenergebnis(t, 2, rw).zeilen)
+            zwischen[z.startnummer] = z.platz;
+        QCOMPARE(zwischen[7], (Platzbereich{6, 6}));
+        QCOMPARE(zwischen[6], (Platzbereich{7, 7}));
+        QCOMPARE(zwischen[8], (Platzbereich{8, 8}));
         t.runden[2].wertungen = {{{1, 1, 1, 1, 1, 1}, {2, 2, 2, 2, 2, 2}, {3, 3, 3, 3, 3, 3}, {4, 4, 4, 4, 4, 4}, {5, 5, 5, 5, 5, 5}}};
         QCOMPARE(platz(t, 1), (Platzbereich{1, 1}));
         QCOMPARE(platz(t, 5), (Platzbereich{5, 5}));
