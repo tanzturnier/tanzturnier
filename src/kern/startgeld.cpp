@@ -425,7 +425,10 @@ std::string betragText(Cent c)
     return r;
 }
 
-std::optional<Cent> leseBetrag(const std::string &text)
+namespace {
+
+// Ohne Leerzeichen, „€“ und „EUR“ am Ende
+std::string ohneWaehrung(const std::string &text)
 {
     std::string t;
     for (std::size_t i = 0; i < text.size(); ++i) {
@@ -440,37 +443,55 @@ std::optional<Cent> leseBetrag(const std::string &text)
     }
     if (t.size() >= 3 && (t.compare(t.size() - 3, 3, "EUR") == 0 || t.compare(t.size() - 3, 3, "eur") == 0))
         t.resize(t.size() - 3);
+    return t;
+}
+
+// Dezimaltrenner: das letzte Komma; ohne Komma ein Punkt mit 1–2 Ziffern danach.
+std::size_t dezimaltrenner(const std::string &t)
+{
+    if (const std::size_t komma = t.rfind(','); komma != std::string::npos)
+        return komma;
+    const std::size_t p = t.rfind('.');
+    return p != std::string::npos && t.size() - p - 1 <= 2 && t.find('.') == p ? p : std::string::npos;
+}
+
+// Tausenderpunkte nur in Dreiergruppen.
+std::optional<std::string> ohneTausenderpunkte(const std::string &ganz)
+{
+    if (ganz.find('.') == std::string::npos)
+        return ganz;
+    std::string ohne;
+    std::size_t gruppe = 0;
+    bool erste = true;
+    for (char c : ganz) {
+        if (c == '.') {
+            if ((erste && (gruppe == 0 || gruppe > 3)) || (!erste && gruppe != 3))
+                return std::nullopt;
+            erste = false;
+            gruppe = 0;
+            continue;
+        }
+        ohne += c;
+        ++gruppe;
+    }
+    if (gruppe != 3)
+        return std::nullopt;
+    return ohne;
+}
+
+} // namespace
+
+std::optional<Cent> leseBetrag(const std::string &text)
+{
+    const std::string t = ohneWaehrung(text);
     if (t.empty())
         return Cent{0};
-    // Dezimaltrenner: das letzte Komma; ohne Komma ein Punkt mit 1–2 Ziffern danach.
-    std::size_t trenner = t.rfind(',');
-    if (trenner == std::string::npos) {
-        const std::size_t p = t.rfind('.');
-        if (p != std::string::npos && t.size() - p - 1 <= 2 && t.find('.') == p)
-            trenner = p;
-    }
-    std::string ganz = trenner == std::string::npos ? t : t.substr(0, trenner);
+    const std::size_t trenner = dezimaltrenner(t);
+    const std::optional<std::string> gelesen = ohneTausenderpunkte(trenner == std::string::npos ? t : t.substr(0, trenner));
+    if (!gelesen)
+        return std::nullopt;
+    const std::string &ganz = *gelesen;
     const std::string nach = trenner == std::string::npos ? std::string() : t.substr(trenner + 1);
-    // Tausenderpunkte nur in Dreiergruppen.
-    if (ganz.find('.') != std::string::npos) {
-        std::string ohne;
-        std::size_t gruppe = 0;
-        bool erste = true;
-        for (char c : ganz) {
-            if (c == '.') {
-                if ((erste && (gruppe == 0 || gruppe > 3)) || (!erste && gruppe != 3))
-                    return std::nullopt;
-                erste = false;
-                gruppe = 0;
-                continue;
-            }
-            ohne += c;
-            ++gruppe;
-        }
-        if (gruppe != 3)
-            return std::nullopt;
-        ganz = ohne;
-    }
     if (ganz.empty() && nach.empty())
         return std::nullopt;
     if (nach.size() > 2 || ganz.size() > 12)
