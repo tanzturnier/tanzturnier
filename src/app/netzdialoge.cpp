@@ -11,7 +11,8 @@
 
 #include "auswahl.h"
 #include "hauptfenster.h"
-#include "server/qr/qrcode.h"
+#include "netzanzeige.h"
+#include "netzfenster.h"
 #include "systemmeldung.h"
 #include "updateanbindung.h"
 
@@ -62,26 +63,6 @@ void setzeAmpel(QToolButton *k, Farbrolle r, bool hohl, bool fett)
     k->setFont(f);
 }
 
-// Hauptrechner in den Listen; seine Version nur, wenn sie von der eigenen abweicht.
-QString hauptrechnerText(const Netzziel &z)
-{
-    if (z.programm.isEmpty() || z.programm == QCoreApplication::applicationVersion())
-        return z.hauptrechnerName;
-    return NetzAnbindung::tr("%1 (Version %2)").arg(z.hauptrechnerName, z.programm);
-}
-
-// Fingerabdruck in Vierergruppen, zum Vorlesen und Vergleichen.
-QString gruppiert(const QString &fp)
-{
-    QStringList g;
-    for (int i = 0; i < fp.size(); i += 4)
-        g << fp.mid(i, 4).toUpper();
-    QString s;
-    for (int i = 0; i < g.size(); ++i)
-        s += g[i] + (i + 1 == g.size() ? QString() : (i % 8 == 7 ? QStringLiteral("\n") : QStringLiteral(" ")));
-    return s;
-}
-
 // Turniername statt der internen Turnier-ID (Sperren laufen über die ID).
 QString turnierName(const Veranstaltung &v, int id)
 {
@@ -91,25 +72,6 @@ QString turnierName(const Veranstaltung &v, int id)
     return QCoreApplication::translate("tz::NetzAnbindung", "Turnier %1").arg(id);
 }
 
-// Aufklappbarer Bereich für technische Angaben (Fingerabdruck, Adressen, Port):
-// im Normalfall eingeklappt, nur für den Abgleich oder die Fehlersuche.
-QToolButton *erweitertKnopf(QWidget *inhalt, const QString &text)
-{
-    auto *knopf = new QToolButton;
-    knopf->setText(text);
-    knopf->setCheckable(true);
-    knopf->setChecked(false);
-    knopf->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    knopf->setArrowType(Qt::RightArrow);
-    knopf->setAutoRaise(true);
-    inhalt->setVisible(false);
-    QObject::connect(knopf, &QToolButton::toggled, inhalt, [knopf, inhalt](bool an) {
-        knopf->setArrowType(an ? Qt::DownArrow : Qt::RightArrow);
-        inhalt->setVisible(an);
-    });
-    return knopf;
-}
-
 QString wert(const QStringList &args, const char *name)
 {
     const qsizetype i = args.indexOf(QString::fromLatin1(name));
@@ -117,6 +79,16 @@ QString wert(const QStringList &args, const char *name)
 }
 
 } // namespace
+
+QDialog *NetzAnbindung::offenerSuchdialog() const
+{
+    return m_suche;
+}
+
+QDialog *NetzAnbindung::offenerBereitstellungsdialog() const
+{
+    return m_bereit;
+}
 
 NetzAnbindung::NetzAnbindung(Hauptfenster *fenster) : QObject(fenster), m_fenster(fenster)
 {
@@ -748,7 +720,10 @@ void NetzAnbindung::verknuepfeVerbindung()
     connect(m_betrieb, &Netzbetrieb::sondiert, this, &NetzAnbindung::sondiert);
     connect(m_betrieb, &Netzbetrieb::sondierungFehlgeschlagen, this,
             [this](const QString &g) { melde(tr("Adresse von Hand"), g); });
-    connect(m_betrieb, &Netzbetrieb::uebersichtGeaendert, this, &NetzAnbindung::fuelleSuchliste);
+    connect(m_betrieb, &Netzbetrieb::uebersichtGeaendert, this, [this] {
+        if (m_suche)
+            m_suche->fuelle();
+    });
     connect(m_betrieb, &Netzbetrieb::bereitstellungBeendet, this, [this](const QString &grund) {
         if (m_bereit)
             m_bereit->close();
@@ -792,45 +767,6 @@ void NetzAnbindung::frageFreigabe(const QString &rechner, const QString &name)
     });
     connect(m_betrieb, &Netzbetrieb::bereitstellungBeendet, box, &QWidget::close);
     box->show();
-}
-
-void NetzAnbindung::freigabenDialog(QWidget *eltern)
-{
-    if (!m_betrieb || m_betrieb->modus() != Netzbetrieb::Modus::Hauptrechner)
-        return;
-    const QString titel = tr("Wer darf Turniere führen?");
-    if (m_betrieb->codeVerlangt()) {
-        melde(titel, tr("Mit Kopplungscode darf jeder verbundene Rechner Turniere führen: Wer den Code hat, ist eingeladen."));
-        return;
-    }
-    const auto rechner = m_betrieb->verbundeneRechner();
-    if (rechner.isEmpty()) {
-        melde(titel, tr("Es ist kein anderer Rechner verbunden."));
-        return;
-    }
-    QDialog d(eltern);
-    d.setWindowTitle(titel);
-    auto *l = new QVBoxLayout(&d);
-    auto *hinweis = new QLabel(tr("Verbundene Rechner. Ohne Haken gehen dort weiter Ansehen, Check-in und die Vorbereitung (Veranstaltungsdaten, Flächen, Turnierliste). Ein Turnier, das der Rechner gerade "
-                                  "führt, behält er, bis es dort geschlossen oder hier freigegeben wird."), &d);
-    hinweis->setWordWrap(true);
-    l->addWidget(hinweis);
-    QHash<QString, QCheckBox *> haken;
-    for (auto it = rechner.constBegin(); it != rechner.constEnd(); ++it) {
-        auto *h = new QCheckBox(it.value(), &d);
-        h->setChecked(m_betrieb->darfTurniereFuehren(it.key()));
-        l->addWidget(h);
-        haken.insert(it.key(), h);
-    }
-    auto *k = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &d);
-    l->addWidget(k);
-    connect(k, &QDialogButtonBox::accepted, &d, &QDialog::accept);
-    connect(k, &QDialogButtonBox::rejected, &d, &QDialog::reject);
-    if (d.exec() != QDialog::Accepted || !m_betrieb)
-        return;
-    for (auto it = haken.constBegin(); it != haken.constEnd(); ++it)
-        if (it.value()->isChecked() != m_betrieb->darfTurniereFuehren(it.key()))
-            m_betrieb->entscheideFreigabe(it.key(), it.value()->isChecked());
 }
 
 QString NetzAnbindung::sperrenText() const
@@ -954,8 +890,8 @@ void NetzAnbindung::zustandAnzeigen()
                                         ? tr("Dieser Rechner zeigt nur an · Verbindung zum Hauptrechner wird "
                                              "hergestellt …")
                                         : m_fenster->nurAnsichtText());
-    if (m_bereitStatus)
-        m_bereitStatus->setText(m_betrieb->statusText() + (m_betrieb->konfliktText().isEmpty()
+    if (m_bereit)
+        m_bereit->setzeStatus(m_betrieb->statusText() + (m_betrieb->konfliktText().isEmpty()
                                                                ? QString()
                                                                : QStringLiteral("\n\n") + m_betrieb->konfliktText()));
 }
@@ -1028,95 +964,8 @@ void NetzAnbindung::bereitstellenDialog()
         m_bereit->activateWindow();
         return;
     }
-    auto *dlg = new QDialog(m_fenster);
-    dlg->setAttribute(Qt::WA_DeleteOnClose);
-    dlg->setWindowTitle(tr("Bereitstellung im Netz"));
+    auto *dlg = new Bereitstellungsfenster(*this, m_fenster);
     m_bereit = dlg;
-    auto *lay = new QVBoxLayout(dlg);
-    auto *kopf = new QLabel;
-    kopf->setWordWrap(true);
-    lay->addWidget(kopf);
-    auto *code = new QLabel;
-    code->setObjectName(QStringLiteral("kopplungscode"));
-    QFont gross = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    gross.setPointSize(34);
-    gross.setBold(true);
-    code->setFont(gross);
-    code->setAlignment(Qt::AlignCenter);
-    code->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    lay->addWidget(code);
-    auto *qrBild = new QLabel;
-    qrBild->setAlignment(Qt::AlignCenter);
-    lay->addWidget(qrBild);
-    auto *daten = new QLabel;
-    daten->setWordWrap(true);
-    daten->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    lay->addWidget(erweitertKnopf(daten, tr("Technische Angaben (Abgleich, Adresse von Hand)")));
-    lay->addWidget(daten);
-    m_bereitStatus = new QLabel;
-    m_bereitStatus->setWordWrap(true);
-    lay->addWidget(m_bereitStatus);
-    QPushButton *neu = nullptr;
-    auto fuellen = [this, kopf, code, qrBild, daten, &neu] {
-        if (!m_betrieb)
-            return;
-        const bool mitCode = m_betrieb->codeVerlangt();
-        kopf->setText(mitCode ? tr("„%1“ ist im Netz bereitgestellt. Arbeitsplätze wählen "
-                                   "„Netzwerk → Veranstaltung im Netz suchen …“ und "
-                                   "geben diesen Kopplungscode ein:")
-                                    .arg(m_betrieb->veranstaltungName())
-                              : tr("„%1“ ist im Netz bereitgestellt – ohne Kopplungscode. Arbeitsplätze wählen "
-                                   "„Netzwerk → Veranstaltung im Netz suchen …“ und verbinden per Doppelklick. Jedes Gerät im selben Netz kann die "
-                                   "Veranstaltung damit lesen (verschlüsselt, aber ohne Zugangsschutz); in offenen "
-                                   "WLANs „Netzwerk → Kopplungscode verlangen“ einschalten.")
-                                    .arg(m_betrieb->veranstaltungName()));
-        code->setText(m_betrieb->kopplungscode());
-        code->setVisible(mitCode);
-        for (QWidget *w : std::initializer_list<QWidget *>{code, qrBild, daten})
-            schwaerzeImBericht(w);
-        if (neu)
-            neu->setVisible(mitCode);
-        const QString text = m_betrieb->verbindungstext();
-        const qr::QrCode q = qr::erzeuge(text.toUtf8());
-        if (q.gueltig()) {
-            QPixmap p;
-            p.loadFromData(qr::alsPng(q, 5), "PNG");
-            qrBild->setPixmap(p);
-        } else {
-            qrBild->setText(tr("(QR-Code: Text zu lang)"));
-        }
-        daten->setText(tr("Adressen dieses Rechners: %1 · Port %2/TCP\n\nErkennungsmerkmal dieses Rechners "
-                          "(„Fingerabdruck“). Arbeitsplätze merken es sich bei der ersten Verbindung und warnen, "
-                          "wenn es sich ändert – dann hier vergleichen:\n%3\n\nVerbindungstext für "
-                          "„Adresse von Hand“:\n%4")
-                           .arg(m_betrieb->eigeneAdressen().join(QStringLiteral(", ")))
-                           .arg(m_betrieb->knoten() && m_betrieb->knoten()->dienst()
-                                    ? m_betrieb->knoten()->dienst()->port()
-                                    : 0)
-                           .arg(gruppiert(m_betrieb->eigenerFingerabdruck()), text));
-    };
-    auto *knoepfe = new QDialogButtonBox;
-    neu = knoepfe->addButton(tr("Neuen Kopplungscode …"), QDialogButtonBox::ActionRole);
-    fuellen();
-    auto *ende = knoepfe->addButton(tr("Bereitstellung beenden"), QDialogButtonBox::DestructiveRole);
-    knoepfe->addButton(QDialogButtonBox::Close);
-    lay->addWidget(knoepfe);
-    connect(knoepfe, &QDialogButtonBox::rejected, dlg, &QDialog::close);
-    connect(neu, &QPushButton::clicked, dlg, [this, code] {
-        if (!frage(tr("Neuer Kopplungscode"),
-                   tr("Alle Arbeitsplätze werden getrennt und müssen den neuen Code eingeben. Fortfahren?")))
-            return;
-        m_betrieb->neuerKopplungscode();
-        code->setText(m_betrieb->kopplungscode());
-    });
-    connect(ende, &QPushButton::clicked, dlg, [this, dlg] {
-        if (frage(tr("Bereitstellung beenden"),
-                  tr("Die Arbeitsplätze verlieren die Verbindung zu dieser Veranstaltung. Beenden?"))) {
-            m_nichtVonSelbst = m_betrieb ? m_betrieb->kennung() : QString(); // nicht sofort neu starten
-            beenden(false);
-            dlg->close();
-        }
-    });
     zustandAnzeigen();
     dlg->show();
 }
@@ -1148,65 +997,14 @@ void NetzAnbindung::suchenDialog()
         m_suche->activateWindow();
         return;
     }
-    auto *dlg = new QDialog(eltern());
-    dlg->setAttribute(Qt::WA_DeleteOnClose);
-    dlg->setWindowTitle(tr("Veranstaltung im Netz suchen"));
-    dlg->resize(720, 380);
-    m_suche = dlg;
-    auto *lay = new QVBoxLayout(dlg);
-    m_sucheTabelle = new QTableWidget(0, 5);
-    m_sucheTabelle->setHorizontalHeaderLabels({tr("Veranstaltung"), tr("Datum"), tr("Hauptrechner"), tr("Adresse"),
-                                               tr("Stand")});
-    m_sucheTabelle->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    m_sucheTabelle->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    m_sucheTabelle->setSelectionBehavior(QAbstractItemView::SelectRows);
-    m_sucheTabelle->setSelectionMode(QAbstractItemView::SingleSelection);
-    m_sucheTabelle->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    m_sucheTabelle->verticalHeader()->hide();
-    lay->addWidget(m_sucheTabelle, 1);
-    m_sucheHinweis = new QLabel;
-    m_sucheHinweis->setWordWrap(true);
-    lay->addWidget(m_sucheHinweis);
-    auto *knoepfe = new QDialogButtonBox;
-    auto *hand = knoepfe->addButton(tr("Adresse von Hand …"), QDialogButtonBox::ActionRole);
-    auto *verbinden = knoepfe->addButton(tr("Verbinden"), QDialogButtonBox::AcceptRole);
-    knoepfe->addButton(QDialogButtonBox::Close);
-    lay->addWidget(knoepfe);
-    connect(knoepfe, &QDialogButtonBox::rejected, dlg, &QDialog::close);
-    auto gewaehlt = [this]() -> std::optional<Netzziel> {
-        // Über den Schlüssel der Zeile suchen (fuelleSuchliste), nicht über die Zeilennummer:
-        // Die Liste kann sich zwischen Anzeige und Klick geändert haben.
-        const int zeile = m_sucheTabelle ? m_sucheTabelle->currentRow() : -1;
-        const QTableWidgetItem *item = zeile >= 0 ? m_sucheTabelle->item(zeile, 0) : nullptr;
-        if (!item)
-            return std::nullopt;
-        const QString schluessel = item->data(Qt::UserRole).toString();
-        for (const Netzziel &z : m_betrieb->gefunden())
-            if (QStringLiteral("%1|%2|%3:%4").arg(z.kennung, z.hauptrechner, z.adresse).arg(z.port) == schluessel)
-                return z;
-        return std::nullopt;
-    };
-    connect(verbinden, &QPushButton::clicked, dlg, [this, gewaehlt] {
-        if (const auto z = gewaehlt())
-            verbindeMit(*z);
-    });
-    connect(m_sucheTabelle, &QTableWidget::cellDoubleClicked, dlg, [this, gewaehlt] {
-        if (const auto z = gewaehlt())
-            verbindeMit(*z);
-    });
-    connect(hand, &QPushButton::clicked, this, &NetzAnbindung::adresseVonHand);
-    auto *takt = new QTimer(dlg);
-    takt->setInterval(1000);
-    connect(takt, &QTimer::timeout, this, &NetzAnbindung::fuelleSuchliste);
-    takt->start();
-    fuelleSuchliste();
-    dlg->show();
+    m_suche = new Suchfenster(*this, eltern());
+    m_suche->show();
 }
 
 void NetzAnbindung::adresseVonHand()
 {
     const QString vorgabe = m_betrieb->einstellungen().letzteAdresse;
-    QString t = frageText(tr("Adresse von Hand"),
+    const QString t = frageText(tr("Adresse von Hand"),
                           tr("Adresse des Hauptrechners, z. B. 192.168.1.20 oder 192.168.1.20:%1, oder den "
                              "Verbindungstext (tznetz:…) aus dem Bereitstellungsfenster:%2")
                               .arg(netz::kDienstPort)
@@ -1218,77 +1016,14 @@ void NetzAnbindung::adresseVonHand()
         verbindeMit(*z);
         return;
     }
-    quint16 port = m_betrieb->einstellungen().dienstPort;
-    if (const qsizetype d = t.lastIndexOf(QLatin1Char(':')); d > 0) {
-        port = static_cast<quint16>(t.mid(d + 1).toUInt());
-        t = t.left(d);
-    }
+    const auto [rechner, port] = zerlegeAdresse(t, m_betrieb->einstellungen().dienstPort);
     if (port == 0) {
         melde(tr("Adresse von Hand"), tr("Ungültiger Port."));
         return;
     }
-    if (m_sucheHinweis)
-        m_sucheHinweis->setText(tr("Prüfe %1 (Port %2) … höchstens 6 Sekunden.").arg(t).arg(port));
-    m_betrieb->sondieren(t, port); // Ergebnis: sondiert() oder sondierungFehlgeschlagen
-}
-
-void NetzAnbindung::fuelleSuchliste()
-{
-    if (!m_sucheTabelle || !m_betrieb)
-        return;
-    // Auswahl über Veranstaltung und Hauptrechner merken, nicht über die Zeile: Die Liste ist nach
-    // Namen sortiert, eine neu gefundene Veranstaltung verschiebt sonst die Auswahl auf eine andere.
-    auto schluessel = [](const Netzziel &z) {
-        return QStringLiteral("%1|%2|%3:%4").arg(z.kennung, z.hauptrechner, z.adresse).arg(z.port);
-    };
-    const QString vorher = m_sucheTabelle->currentRow() >= 0 && m_sucheTabelle->item(m_sucheTabelle->currentRow(), 0)
-                               ? m_sucheTabelle->item(m_sucheTabelle->currentRow(), 0)->data(Qt::UserRole).toString()
-                               : QString();
-    const QList<Netzziel> l = m_betrieb->gefunden();
-    int zeile = -1;
-    QStringList unpassend;
-    m_sucheTabelle->setRowCount(static_cast<int>(l.size()));
-    for (int i = 0; i < l.size(); ++i) {
-        const Netzziel &z = l.at(i);
-        const QStringList werte{z.name, z.datum, hauptrechnerText(z), QStringLiteral("%1:%2").arg(z.adresse).arg(z.port),
-                                QString::number(z.stand)};
-        for (int s = 0; s < werte.size(); ++s)
-            m_sucheTabelle->setItem(i, s, new QTableWidgetItem(werte.at(s)));
-        m_sucheTabelle->item(i, 0)->setData(Qt::UserRole, schluessel(z));
-        if (const QString hinweis = Netzbetrieb::versionshinweis(z); !hinweis.isEmpty()) {
-            for (int s = 0; s < werte.size(); ++s) {
-                m_sucheTabelle->item(i, s)->setForeground(farbe(Farbrolle::Fehler));
-                m_sucheTabelle->item(i, s)->setToolTip(hinweis);
-            }
-            unpassend << tr("„%1“ ist im Netz, lässt sich hier aber nicht öffnen: %2").arg(z.name, hinweis);
-        }
-        if (!vorher.isEmpty() && schluessel(z) == vorher)
-            zeile = i;
-    }
-    if (zeile >= 0)
-        m_sucheTabelle->selectRow(zeile);
-    else if (l.size() == 1 && vorher.isEmpty())
-        m_sucheTabelle->selectRow(0); // nur eine Veranstaltung: Vorwahl ist eindeutig
-    else
-        m_sucheTabelle->setCurrentCell(-1, -1); // gewählte ist verschwunden oder mehrere zur Wahl: nichts vorwählen
-    QString h = l.isEmpty()
-                    ? tr("Suche läuft … Noch keine Veranstaltung gefunden. Am Hauptrechner muss die Veranstaltung "
-                         "gespeichert und geöffnet sein (sie wird dann von selbst bereitgestellt; beim ersten Mal "
-                         "fragt dort die Firewall – zulassen). Findet sich nach einigen Sekunden nichts (z. B. WLAN "
-                         "mit Gerätetrennung, Firewall), hilft „Adresse von Hand …“.")
-                    : tr("%n Veranstaltung(en) gefunden. Die Liste läuft live mit.", nullptr, static_cast<int>(l.size()));
-    if (!unpassend.isEmpty())
-        h += QLatin1Char('\n') + unpassend.join(QLatin1Char('\n'));
-    const bool eingeschraenkt = m_betrieb->gestartet() && !m_betrieb->udpMulticast();
-    if (eingeschraenkt)
-        h += tr(" Hinweis: Die automatische Suche ist in diesem Netz eingeschränkt; findet sie nichts, hilft "
-                "„Adresse von Hand …“.");
-    if (m_sucheHinweis) {
-        m_sucheHinweis->setText(h);
-        m_sucheHinweis->setToolTip(eingeschraenkt ? tr("Technisch: Multicast nicht verfügbar, Suche nur über "
-                                                       "Broadcast.")
-                                                  : QString());
-    }
+    if (m_suche)
+        m_suche->setzeHinweis(tr("Prüfe %1 (Port %2) … höchstens 6 Sekunden.").arg(rechner).arg(port));
+    m_betrieb->sondieren(rechner, port); // Ergebnis: sondiert() oder sondierungFehlgeschlagen
 }
 
 void NetzAnbindung::sondiert(const Netzziel &z)
@@ -1433,159 +1168,8 @@ void NetzAnbindung::statusDialog()
         m_statusDlg->raise();
         return;
     }
-    auto *dlg = new QDialog(m_fenster);
-    dlg->setAttribute(Qt::WA_DeleteOnClose);
-    dlg->setWindowTitle(tr("Netzwerkstatus"));
-    dlg->resize(640, 320);
-    m_statusDlg = dlg;
-    auto *lay = new QVBoxLayout(dlg);
-    auto *kopf = new QLabel;
-    kopf->setWordWrap(true);
-    lay->addWidget(kopf);
-    // Eigene IP-Adresse(n) immer sichtbar: wird am Turniertag am häufigsten
-    // gebraucht (Adresse von Hand, Tablets, Fehlersuche mit dem Hallennetz).
-    auto *adressen = new QLabel;
-    adressen->setObjectName(QStringLiteral("eigeneadressen"));
-    adressen->setWordWrap(true);
-    adressen->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    lay->addWidget(adressen);
-    auto *sperren = new QLabel;
-    sperren->setObjectName(QStringLiteral("sperrenstatus"));
-    sperren->setWordWrap(true);
-    setzeTextrolle(sperren, Farbrolle::Keine, true);
-    lay->addWidget(sperren);
-    auto *tab = new QTableWidget(0, 5);
-    tab->setHorizontalHeaderLabels({tr("Rechner"), tr("Rolle"), tr("Zustand"), tr("Stand"), tr("Version")});
-    tab->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
-    tab->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab->verticalHeader()->hide();
-    lay->addWidget(tab, 1);
-    auto *konflikt = new QLabel;
-    konflikt->setWordWrap(true);
-    setzeTextrolle(konflikt, Farbrolle::Fehler, true);
-    lay->addWidget(konflikt);
-    auto *technik = new QLabel;
-    technik->setWordWrap(true);
-    technik->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    auto *technikKnopf = erweitertKnopf(technik, tr("Technische Angaben"));
-    lay->addWidget(technikKnopf);
-    lay->addWidget(technik);
-    auto *knoepfe = new QDialogButtonBox;
-    auto *ende = knoepfe->addButton(tr("Bereitstellung an diesem Rechner beenden"), QDialogButtonBox::DestructiveRole);
-    // Hauptrechner: Sperre eines (hängenden) Arbeitsplatzes von Hand aufheben (2026-12-21).
-    auto *aufheben = knoepfe->addButton(tr("Bearbeitung freigeben …"), QDialogButtonBox::ActionRole);
-    aufheben->setObjectName(QStringLiteral("sperreAufheben"));
-    connect(aufheben, &QPushButton::clicked, dlg, [this, dlg] {
-        if (!m_betrieb || m_betrieb->modus() != Netzbetrieb::Modus::Hauptrechner)
-            return;
-        QStringList namen, bereiche;
-        for (const netz::Sperre &s : m_betrieb->sperren()) {
-            if (s.inhaber == m_betrieb->einstellungen().rechnerKennung)
-                continue;
-            namen << tr("%1 – Rechner „%2“%3")
-                         .arg(sperrbereichName(m_fenster->veranstaltung(), s.bereich),
-                              s.inhaberName.isEmpty() ? s.inhaber : s.inhaberName,
-                              s.haengend ? tr(" (hängt)") : QString());
-            bereiche << s.bereich;
-        }
-        if (namen.isEmpty()) {
-            melde(tr("Bearbeitung freigeben"), tr("Kein anderer Rechner bearbeitet gerade etwas."));
-            return;
-        }
-        bool ok = false;
-        const QString wahl = QInputDialog::getItem(dlg, tr("Bearbeitung freigeben"),
-                                                   tr("Danach kann ein anderer Rechner weiterarbeiten. Was der bisherige noch nicht übertragen "
-                                                      "hat, kommt nicht mehr von selbst an: Es liegt dann dort unter „Nicht übertragene "
-                                                      "Eingaben“.\n\nWelche Bearbeitung freigeben?"),
-                                                   namen, 0, false, &ok);
-        if (!ok || !frage(tr("Bearbeitung freigeben"), tr("%1\n\nWirklich freigeben? Bitte vorher dort nachfragen, ob noch gewertet wird.").arg(wahl)))
-            return;
-        const QString bereich = bereiche.value(namen.indexOf(wahl));
-        if (!m_betrieb->bereichAufheben(bereich))
-            melde(tr("Bearbeitung freigeben"), tr("Die Bearbeitung konnte nicht freigegeben werden."));
-        zustandAnzeigen();
-    });
-    auto *duerfen = knoepfe->addButton(tr("Wer darf Turniere führen? …"), QDialogButtonBox::ActionRole);
-    duerfen->setObjectName(QStringLiteral("turnierRechner"));
-    duerfen->setVisible(m_betrieb && m_betrieb->modus() == Netzbetrieb::Modus::Hauptrechner);
-    connect(duerfen, &QPushButton::clicked, dlg, [this, dlg] { freigabenDialog(dlg); });
-    // Prüfliste der nicht übertragenen Eingaben (2026-12-21, prueflistedialog.cpp).
-    auto *pruef = knoepfe->addButton(tr("Nicht übertragene Eingaben …"), QDialogButtonBox::ActionRole);
-    pruef->setObjectName(QStringLiteral("prueflisteOeffnen"));
-    connect(pruef, &QPushButton::clicked, dlg, [this] { prueflisteDialog(); });
-    knoepfe->addButton(QDialogButtonBox::Close);
-    lay->addWidget(knoepfe);
-    connect(knoepfe, &QDialogButtonBox::rejected, dlg, &QDialog::close);
-    connect(ende, &QPushButton::clicked, dlg, [this, dlg] {
-        const bool ap = m_betrieb && m_betrieb->modus() == Netzbetrieb::Modus::Arbeitsplatz;
-        if (frage(ap ? tr("Verbindung trennen") : tr("Bereitstellung beenden"),
-                  ap ? tr("Verbindung zum Hauptrechner trennen?") : tr("Bereitstellung an diesem Rechner beenden?"))) {
-            beenden();
-            dlg->close();
-        }
-    });
-    auto fuellen = [this, b, kopf, adressen, sperren, tab, konflikt, ende, aufheben, technik, technikKnopf, pruef] {
-        const int offen = prueflisteAnzahl();
-        pruef->setText(offen > 0 ? tr("Nicht übertragene Eingaben (%1) …").arg(offen) : tr("Nicht übertragene Eingaben …"));
-        QString k = b->modus() == Netzbetrieb::Modus::Aus
-                        ? tr("Dieser Rechner nimmt an keiner Veranstaltung im Netz teil. Rechner „%1“.")
-                              .arg(b->einstellungen().rechnerName)
-                        : b->statusText();
-        QString t;
-        if (b->modus() == Netzbetrieb::Modus::Arbeitsplatz && b->istAngeheftet(b->ziel().hauptrechner))
-            t = tr("Erkennungsmerkmal des Hauptrechners („Fingerabdruck“, bei der ersten Verbindung gemerkt): %1")
-                    .arg(gruppiert(b->angehefteter(b->ziel().hauptrechner)).replace(QLatin1Char('\n'), QLatin1Char(' ')));
-        else if (b->modus() == Netzbetrieb::Modus::Hauptrechner) {
-            k += QStringLiteral(" · ") + (b->codeVerlangt() ? tr("mit Kopplungscode") : tr("ohne Kopplungscode"));
-            t = tr("Erkennungsmerkmal dieses Rechners („Fingerabdruck“): %1")
-                    .arg(gruppiert(b->eigenerFingerabdruck()).replace(QLatin1Char('\n'), QLatin1Char(' ')));
-        }
-        kopf->setText(k);
-        const QStringList ips = b->eigeneAdressen();
-        if (ips.isEmpty()) {
-            adressen->setText(tr("IP-Adresse dieses Rechners: keine – der Rechner ist mit keinem Netz verbunden."));
-        } else {
-            QString a = (ips.size() == 1 ? tr("IP-Adresse dieses Rechners: %1") : tr("IP-Adressen dieses Rechners: %1"))
-                            .arg(ips.join(QStringLiteral(", ")));
-            if (b->modus() == Netzbetrieb::Modus::Hauptrechner && b->knoten() && b->knoten()->dienst())
-                a += tr(" · Port %1/TCP").arg(b->knoten()->dienst()->port());
-            adressen->setText(a);
-        }
-        technik->setText(t);
-        technikKnopf->setVisible(!t.isEmpty());
-        if (t.isEmpty())
-            technik->setVisible(false);
-        else
-            technik->setVisible(technikKnopf->isChecked());
-        const QString sperrtext = sperrenText();
-        sperren->setText(sperrtext.isEmpty() ? tr("Zurzeit bearbeitet kein Rechner etwas für sich.")
-                                             : sperrtext);
-        aufheben->setVisible(b->modus() == Netzbetrieb::Modus::Hauptrechner);
-        sperren->setVisible(b->modus() != Netzbetrieb::Modus::Aus);
-        const auto l = b->rechnerliste();
-        tab->setRowCount(static_cast<int>(l.size()));
-        for (int i = 0; i < l.size(); ++i) {
-            const QStringList w{l[i].name, l[i].rolle, kernText(l[i].zustand), l[i].stand,
-                                l[i].programm.isEmpty() ? tr("–") : l[i].programm};
-            for (int s = 0; s < w.size(); ++s) {
-                auto *it = new QTableWidgetItem(w[s]);
-                if (l[i].konflikt || (s == 4 && l[i].andereVersion))
-                    it->setForeground(farbe(Farbrolle::Fehler));
-                tab->setItem(i, s, it);
-            }
-        }
-        konflikt->setText(b->konfliktText());
-        konflikt->setVisible(!b->konfliktText().isEmpty());
-        ende->setVisible(b->modus() != Netzbetrieb::Modus::Aus);
-        ende->setText(b->modus() == Netzbetrieb::Modus::Arbeitsplatz ? tr("Verbindung trennen")
-                                                                      : tr("Bereitstellung an diesem Rechner beenden"));
-    };
-    fuellen();
-    auto *takt = new QTimer(dlg);
-    takt->setInterval(1000);
-    connect(takt, &QTimer::timeout, dlg, fuellen);
-    takt->start();
-    dlg->show();
+    m_statusDlg = new Netzstatusfenster(*this, *b, m_fenster);
+    m_statusDlg->show();
 }
 
 } // namespace tz
