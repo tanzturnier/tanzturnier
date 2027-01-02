@@ -750,6 +750,18 @@ Urkundentext urkundentext(const Veranstaltung &v, const Turnier &t)
             tx(q(leiterbezeichnung(t))) + (tl ? QStringLiteral(": ") + q(tl->name) : QString())};
 }
 
+QString platzzeile(const Platzbereich &platz)
+{
+    return englisch() ? tx("Platz %1").arg(platzAusgabe(platzText(platz))) : q(platzText(platz)) + QStringLiteral(" Platz");
+}
+
+// Zahl der Urkunden: 2 je Paar (Nutzerentscheidung 2026-12-20) ist zweimal dasselbe Blatt mit beiden
+// Namen, eines für jede Person des Paares. Einzelstarter und Teams bekommen eines.
+int urkundenJeStarter(const Urkundenauftrag &a, const Starter *st)
+{
+    return a.jePaar == 2 && st && st->art == StarterArt::Paar ? 2 : 1;
+}
+
 // Urkunde ohne eigenes Layout, auf weißem Papier oder auf einem Vordruck.
 FreieSeite schlichteUrkunde(const Urkundeneinstellung &e, const Urkundentext &text, const QString &name, const QString &verein, const QString &platz)
 {
@@ -834,15 +846,9 @@ Dokument urkunden(const Veranstaltung &v, const Urkundenauftrag &auftrag)
             seite = layoutSeite(*layout, v.layoutBilder, w, a.sprache);
         } else {
             const QString name = st ? q(anzeigename(*st)) : tx("Nr. %1").arg(z.startnummer); // ohne Kennzeichen
-            const QString platzZeile = englisch() ? tx("Platz %1").arg(platzAusgabe(platzText(z.platz)))
-                                                  : q(platzText(z.platz)) + QStringLiteral(" Platz");
-            seite = schlichteUrkunde(a.eigeneDarstellung ? a.darstellung : v.urkunden, text, name, vereinOderNation(t, st), platzZeile);
+            seite = schlichteUrkunde(a.eigeneDarstellung ? a.darstellung : v.urkunden, text, name, vereinOderNation(t, st), platzzeile(z.platz));
         }
-        // 2 je Paar (Nutzerentscheidung 2026-12-20): zweimal dasselbe Blatt mit beiden Namen,
-        // eines für jede Person des Paares. Einzelstarter und Teams bekommen eines.
-        const int stueck = a.jePaar == 2 && st && st->art == StarterArt::Paar ? 2 : 1;
-        for (int i = 0; i < stueck; ++i)
-            d.freieSeiten << seite;
+        d.freieSeiten << QList<FreieSeite>(urkundenJeStarter(a, st), seite);
     }
     if (d.freieSeiten.isEmpty())
         d.fehler = mitBezeichnung(QStringLiteral("Keine Paare für diese Auswahl."));

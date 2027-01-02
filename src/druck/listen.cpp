@@ -520,6 +520,16 @@ Gesamtplaetze setzeGesamtzeilen(Abschnitt &g, const Veranstaltung &v, const Turn
     return p;
 }
 
+// Die Tabelle zeigt den Rechenweg der Endrunde; eine Stichrunde um Platz 1
+// entscheidet danach (Plätze im Ergebnis: Ergebnisliste, Gesamtergebnis).
+void setzeStichrundenhinweise(Abschnitt &g, const Veranstaltung &v, const Turnier &t)
+{
+    for (const Stichrunde &sr : t.stichrunden)
+        if (aendertPlaetze(sr))
+            if (const QString x = stichrundenSatz(t, sr, regelnDesTurniers(v, t)); !x.isEmpty())
+                g.hinweise << x;
+}
+
 // Wertungstabelle (Skating) einer geprüften Endrunde in `d`.
 void wertungstabelleInhalt(Dokument &d, const Veranstaltung &v, const Turnier &t, const Endrunde &e)
 {
@@ -592,12 +602,7 @@ void wertungstabelleInhalt(Dokument &d, const Veranstaltung &v, const Turnier &t
     g.hinweise << regelHinweise(gesamt.fuerHinweis);
     if (gesamt.mitDisqualifizierten)
         g.hinweise << disqualifikationsHinweis(regelnDesTurniers(v, t));
-    // Die Tabelle zeigt den Rechenweg der Endrunde; eine Stichrunde um Platz 1
-    // entscheidet danach (Plätze im Ergebnis: Ergebnisliste, Gesamtergebnis).
-    for (const Stichrunde &sr : t.stichrunden)
-        if (aendertPlaetze(sr))
-            if (const QString x = stichrundenSatz(t, sr, regelnDesTurniers(v, t)); !x.isEmpty())
-                g.hinweise << x;
+    setzeStichrundenhinweise(g, v, t);
     setzeUnterschriften(g, v, t);
     d.abschnitte << g;
 }
