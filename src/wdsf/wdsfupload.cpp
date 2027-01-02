@@ -512,8 +512,10 @@ int ersteRunde(const Uploadlauf &l, int startnummer)
 // Status bei der WDSF; leer, wenn das Paar in keiner Runde steht und auch sonst nichts über es bekannt ist.
 QString statusVon(const Uploadlauf &l, const Meldung &m, int erste)
 {
-    // Getanzt hat, wer in irgendeiner Runde steht und nicht schon vor deren erstem Tanz ausfiel.
-    const Rundenausfall *nieDa = erste >= 0 ? ausfallVorBeginn(l.runde(erste), m.startnummer) : nullptr;
+    // Gestartet ist, wer in irgendeiner Runde steht und zu ihr angetreten ist. Aufgabe oder Verletzung im ersten Tanz ist ein
+    // Abbruch mit Platz (Chairperson's Handbook 1.22), ebenso wie im Kern (nieGestartet).
+    const Rundenausfall *vorBeginn = erste >= 0 ? ausfallVorBeginn(l.runde(erste), m.startnummer) : nullptr;
+    const bool nichtDa = vorBeginn && vorBeginn->art == Ausfallart::NichtAngetreten;
     const bool freilos = erste < 0 && startet(m) && m.gesetztFuerRunde >= 2; // steigt erst später ein
 
     if (enthaelt(l.dq, m.startnummer)) {
@@ -521,10 +523,8 @@ QString statusVon(const Uploadlauf &l, const Meldung &m, int erste)
                       "bekommen, beschreibt die Schnittstelle nicht."));
         return QStringLiteral("Disqualified");
     }
-    if (nieDa && nieDa->art == Ausfallart::NichtAngetreten)
-        return nieDa->entschuldigt ? QStringLiteral("Excused") : QStringLiteral("Noshow");
-    if (nieDa)
-        return QStringLiteral("Withdrawn");
+    if (nichtDa)
+        return vorBeginn->entschuldigt ? QStringLiteral("Excused") : QStringLiteral("Noshow");
     if (erste >= 0 || freilos)
         return QStringLiteral("Present");
     if (m.status == Meldestatus::Abgemeldet)

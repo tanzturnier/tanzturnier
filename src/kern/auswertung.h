@@ -171,6 +171,13 @@ Wertungsgerichtslage wertungsgerichtslage(const Veranstaltung &v, const Turnier 
 
 // --- Abschluss -----------------------------------------------------------------
 
+// Kreuzrunde: Starter und Tänze, in denen mehr als die Hälfte des Gerichts „L“ wertet (F I 6.7.2).
+struct Liftmehrheit {
+    int startnummer = 0;
+    std::string tanz;
+};
+std::vector<Liftmehrheit> liftMehrheitInKreuzrunde(const Turnier &t, const Runde &r);
+
 struct Abschlussangaben {
     int sollAnzahlWertungsrichter = 0;
     bool aufstiegBerechnen = false;       // Veranstaltung::aufstiegBerechnen

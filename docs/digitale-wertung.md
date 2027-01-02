@@ -155,7 +155,7 @@ Erkennt ein Wertungsrichter einen Lift, wertet er in dem Tanz „L“ (TSO F I 6
 - Vor- und Zwischenrunde: „L“ steht an der Stelle des Kreuzes, das Paar bekommt in dem Tanz keins. Ein Kreuz löst „L“ wieder ab. Andere Kreuze ändert das Programm nicht (Annahme F6).
 - Endrunde: Das Paar bekommt keinen Platz und zählt als Letztes, die übrigen teilen sich die Plätze davor. Wer hinter ihm lag, rückt am Gerät auf.
 - Endrunde, letzter Platz neben einem Lift (Rückmeldung 2027-01-01): „L“ ist die schlechteste Wertung, also der letzte Platz der Runde. Ihn gibt es am Gerät weiter, auch für mehrere Paare, die aufgehört haben zu tanzen. Beispiel mit sechs Paaren und einem Lift: 1 bis 5, oder 1 bis 4 und einmal Platz 6, oder 1 bis 3 und zweimal Platz 6. Wie jeder geteilte letzte Platz geht das nur mit Rückfrage, und gerechnet wird erst, wenn die Turnierleitung den Ausfall einträgt. Wer schon auf dem geteilten letzten Platz stand, bleibt dort, wenn ein „L“ dazukommt.
-- Die Turnierleitung sieht in der Runde, wie viele Wertungsrichter Lift werten. Ab der Mehrheit steht dort „Disqualifikation Pflicht“. Disqualifizieren muss sie selbst.
+- Die Turnierleitung sieht in der Runde, wie viele Wertungsrichter Lift werten. Ab der Mehrheit steht dort „Disqualifikation Pflicht“, in jeder Runde auch im Ablauf vor der nächsten Runde und als offener Punkt vor dem Abschluss. Disqualifizieren muss sie selbst.
 - Protokoll: `lifts` im Bogen, in `entwurf` und in `absenden`, je Tanz die Startnummern, `[]` = keine. Fehlt das Feld (ältere App), bleiben die Lifts am Turnierrechner, wie sie sind.
 - Für bestätigte Tänze ist auch „L“ fest.
 - Am Turnierrechner lässt sich „L“ von Hand weiter nur in der Endrunde eintragen.

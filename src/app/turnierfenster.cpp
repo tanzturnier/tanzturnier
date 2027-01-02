@@ -322,7 +322,11 @@ void TurnierFenster::zeigeVerbindung()
     const bool getrennt = m_netzbetrieb && !m_schliesst && m_bearbeiten && amArbeitsplatz() && !m_netzbetrieb->kannBuchen();
     if (getrennt)
         m_ohneVerbindung->setText(tr("Ohne Verbindung zum Hauptrechner. Sie können hier weiterarbeiten; übertragen wird, sobald die "
-                                     "Verbindung steht. Noch nicht übertragene Änderungen: %1").arg(m_netzbetrieb->offeneAenderungen(m_id)));
+                                     "Verbindung steht. Noch nicht übertragene Änderungen: %1").arg(m_netzbetrieb->offeneAenderungen(m_id))
+                                  + (m_netzbetrieb->ungesichert(m_id)
+                                         ? QLatin1Char('\n') + tr("⚠ Nicht gesichert: Die Eingaben lassen sich an diesem Rechner nicht speichern (Platte voll oder Ordner "
+                                                                  "gesperrt). Bitte das Programm nicht beenden, bis die Verbindung wieder steht.")
+                                         : QString()));
     m_ohneVerbindung->setVisible(getrennt);
 }
 

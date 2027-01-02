@@ -294,6 +294,9 @@ public:
     QString hindernis(int turnierId) const;
     // Arbeitsplatz: Änderungen am Turnier, die der Hauptrechner noch nicht bestätigt hat.
     int offeneAenderungen(int turnierId) const { return m_aenderungen.value(turnierId); }
+    // Offene Eingaben, die nur im Arbeitsspeicher stehen (Platte voll, Ordner gesperrt): Mit dem Programmende sind sie weg.
+    bool ungesichert(int turnierId) const { return m_nichtGesichert.contains(turnierId); }
+    bool ungesichertes() const { return !m_nichtGesichert.isEmpty() || !m_kopfNichtGesichert.isEmpty(); }
     // Arbeitsplatz, bevor Runden ersetzt werden: Verbunden geht der letzte Stand noch hinaus (der
     // Hauptrechner sichert), ohne Verbindung kommt er in die Prüfliste.
     bool sichereGehaltene(const QString &grund);
@@ -537,6 +540,10 @@ private:
     bool liesTurniere(const Eingang &e);
     bool meldeZuAlt(const QString &grund);
     void gleicheGehalteneAb(const netz::Aenderungsprotokoll &p, Eingang &e);
+    void gleicheKopfbereicheAb(Eingang &e);
+    bool kopfFremdGeaendert(const QString &bereich) const;
+    static QString verlorenText();
+    void merkeKopfgrundlagen();
     bool fuehreAnwesenheitZusammen(int id, Eingang &e);
     void sendeStand();
     void oeffneKanal();
@@ -631,7 +638,12 @@ private:
     quint64 amtszeitJetzt() const;       // des Hauptrechners, auch wenn dieser Rechner es selbst ist; 0 = keiner
     void beendeTeilnahme(const QString &grund, bool wechsel);
     void schreibeBestaetigteLaufend();
-    QList<QPair<int, QString>> sichereOffeneTurniere();
+    struct Gesichert {
+        int turnier = 0;
+        QString pfad;        // Datei der Prüfliste; leer: liegt unter laufend/ und geht beim nächsten Verbinden hinaus
+        bool sicher = false; // false: nichts davon ging auf die Platte
+    };
+    QList<Gesichert> sichereOffeneTurniere();
     void meldeUnbestaetigteBuchungen();
     void gebeAllesFrei();
     void vergissTeilnahme();
@@ -731,6 +743,9 @@ private:
     // AP: Bereichsstand, auf dem der Arbeitsstand eines gehaltenen Turniers beruht. Steht er beim Hauptrechner höher, kam von
     // dort etwas, das hier noch fehlt: Dann nichts stellen, bis anwenden() es berücksichtigt hat.
     QHash<int, quint64> m_grundlage;
+    QHash<QString, quint64> m_kopfGrundlage; // AP: Stand des gehaltenen Kopf-Ausschnitts bei der Unterbrechung
+    QSet<QString> m_kopfNichtGesichert;      // ebenso für Kopf-Ausschnitte
+    QSet<int> m_nichtGesichert;              // AP: Eingaben, die sich nicht auf die Platte schreiben ließen
     QSet<int> m_nachpruefen;                 // AP: kam, während ein Auftrag unterwegs war; nach dessen Antwort vergleichen
     bool m_wendetAn = false;
     QHash<int, QByteArray> m_gesendet;       // AP: zuletzt gestellter Teil je Turnier

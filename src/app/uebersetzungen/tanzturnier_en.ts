@@ -24077,6 +24077,18 @@ WDSF Children is mandatory for Juvenile I and II and Junior I, WDSF Standard app
 <context>
     <name>tz::NetzAnbindung</name>
     <message>
+        <source>Eingaben nicht gesichert</source>
+        <translation>Entries not saved</translation>
+    </message>
+    <message>
+        <source>Eingaben dieses Rechners sind noch nicht beim Hauptrechner und lassen sich hier nicht speichern (Platte voll oder Ordner gesperrt). Mit dem Beenden gehen sie verloren.
+
+Trotzdem beenden?</source>
+        <translation>Entries made on this computer have not reached the main computer yet and cannot be saved here (disk full or folder locked). They will be lost if you quit.
+
+Quit anyway?</translation>
+    </message>
+    <message>
         <source>Turnier %1</source>
         <translation>Competition %1</translation>
     </message>
@@ -25204,6 +25216,14 @@ An older version of the event is probably open there. Please check there before 
 </context>
 <context>
     <name>tz::Netzbetrieb</name>
+    <message>
+        <source>„%1“ wurde während der Unterbrechung am Hauptrechner geändert. Jetzt gilt der Stand von dort.</source>
+        <translation>“%1” was changed on the main computer while the connection was interrupted. The version from there now applies.</translation>
+    </message>
+    <message>
+        <source>Die Verbindung zum Hauptrechner wurde beendet. Was noch nicht übertragen war, ließ sich an diesem Rechner nicht speichern und ist verloren (Platte voll oder Ordner gesperrt). Bitte die letzten Eingaben am Hauptrechner prüfen und dort nachtragen.</source>
+        <translation>The connection to the main computer was closed. Anything not yet transferred could not be saved on this computer and is lost (disk full or folder locked). Please check the latest entries on the main computer and add what is missing there.</translation>
+    </message>
     <message>
         <source>Stammdaten der Veranstaltung</source>
         <translation>Master data of the event</translation>
@@ -29595,6 +29615,10 @@ Change to the free No. %5?</translation>
 </context>
 <context>
     <name>tz::TurnierFenster</name>
+    <message>
+        <source>⚠ Nicht gesichert: Die Eingaben lassen sich an diesem Rechner nicht speichern (Platte voll oder Ordner gesperrt). Bitte das Programm nicht beenden, bis die Verbindung wieder steht.</source>
+        <translation>⚠ Not saved: the entries cannot be saved on this computer (disk full or folder locked). Please do not quit the program until the connection is back.</translation>
+    </message>
     <message>
         <source>Zustand des Turniers</source>
         <translation>State of the competition</translation>

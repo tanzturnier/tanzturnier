@@ -1,6 +1,16 @@
 # Prüfrunde 5 vom 2.1.2027, Befundliste
 
-Geprüft wurde `470c2c4c` (`origin/main` vom 2.1.2027, GitHub-Lauf 53268491807 grün) mit allen 27 Prüfern. `taf-regelwerk` lief nicht mit, weil die TAF zurückgestellt ist. **Nichts ist behoben.** Die Fundstellen gelten für `470c2c4c`.
+Geprüft wurde `470c2c4c` (`origin/main` vom 2.1.2027, GitHub-Lauf 53268491807 grün) mit allen 27 Prüfern. `taf-regelwerk` lief nicht mit, weil die TAF zurückgestellt ist. Zum Zeitpunkt der Prüfung war nichts behoben. Die Fundstellen gelten für `470c2c4c`.
+
+**Nachtrag 2.1.2027:** Die fünf P1 (R5-BC-1, R5-WS-1, R5-TL-1, R5-NP-1, R5-NP-2) sind behoben, jeder mit Test und Gegenprobe. P2 und P3 sind offen. Die Zahlen unten bleiben, wie sie bei der Prüfung waren.
+
+| Befund | Verhalten jetzt | Test |
+|---|---|---|
+| R5-BC-1 | Lift-Mehrheit in Vor- und Zwischenrunden steht als Hinweis im Schritt Qualifikation und als offener Punkt vor dem Abschluss, bis disqualifiziert ist. Kreuze bleiben unverändert | `tst_auswertung`: `liftMehrheitInDerVorrunde` |
+| R5-WS-1 | Aufgabe oder Verletzung im ersten Tanz geht als „Present“ mit Platz und Runde zur WDSF | `tst_wdsf`: `hochladenStatusUndHindernisse` |
+| R5-TL-1 | Eine gewertete Runde lässt sich weder im Ablauf noch auf der Rundenseite neu auslosen, ohne Wertung weiterhin | `tst_auswertung`: `gewerteteRundeBehaeltAuslosung`; Selbsttest `ablauffenster` |
+| R5-NP-1 | Hat der Hauptrechner Flächen, Stammdaten oder Turnierliste während der Unterbrechung geändert, verliert der Arbeitsplatz die Sperre mit Meldung; seine Eingabe kommt in die Prüfliste | `tst_netzbetrieb`: `rueckkehrNachGeaendertenFlaechen` |
+| R5-NP-2 | Lässt sich eine Eingabe nicht speichern, warnt das Turnierfenster, das Beenden fragt nach, und die Meldung sagt „verloren“ statt „gesichert“ | `tst_netzbetrieb`: `eingabeLaesstSichNichtSichern`, `ungesicherteEingabeKommtSpaeterAn` |
 
 | | P0 | P1 | P2 | P3 | Summe |
 |---|---|---|---|---|---|

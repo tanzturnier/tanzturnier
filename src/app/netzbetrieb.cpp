@@ -444,6 +444,7 @@ void Netzbetrieb::verliereTurnier(int turnierId, const QString &grund, const QSt
         m_verlustGesichert.insert(turnierId);
     m_halte.remove(turnierId);
     m_schmutzig.remove(turnierId);
+    m_nichtGesichert.remove(turnierId);
     m_freigebenNach.remove(turnierId);
     m_gesendet.remove(turnierId);
     m_grundlage.remove(turnierId);
@@ -591,13 +592,16 @@ void Netzbetrieb::schreibeKopfLaufend(const QString &bereich, const QByteArray &
                         {QStringLiteral("stand"), QJsonDocument::fromJson(teil).object()}};
     if (QString fehler; !schreibeGeschuetzt(pfad, kompakt(o), &fehler)) {
         protokolliere(QStringLiteral("FEHLER %1: Stand nicht auf diesem Rechner gesichert: %2").arg(bereich, fehler));
+        m_kopfNichtGesichert.insert(bereich);
         return;
     }
+    m_kopfNichtGesichert.remove(bereich);
     m_kopfLaufendStand.insert(bereich, teil);
 }
 
 void Netzbetrieb::loescheKopfLaufend(const QString &bereich)
 {
+    m_kopfNichtGesichert.remove(bereich);
     if (m_kopfLaufendStand.remove(bereich))
         QFile::remove(ablage().kopfLaufend(bereich));
 }
@@ -2025,6 +2029,8 @@ void Netzbetrieb::angemeldetGeaendert(bool an)
             if (it.value() == Halt::Gehalten)
                 m_kopfNeuAngefragt.insert(it.key());
     }
+    else
+        merkeKopfgrundlagen();
     emit zustandGeaendert();
     emit uebertragungGeaendert();
 }
@@ -2278,13 +2284,48 @@ void Netzbetrieb::gleicheGehalteneAb(const netz::Aenderungsprotokoll &p, Eingang
     }
 }
 
+// Der gehaltene Ausschnitt wurde am Hauptrechner geändert, während die Verbindung fehlte und die Sperre dort verfallen
+// oder aufgehoben war.
+bool Netzbetrieb::kopfFremdGeaendert(const QString &b) const
+{
+    const auto it = m_kopfGrundlage.constFind(b);
+    return it != m_kopfGrundlage.cend() && !m_kopfUnterwegs.contains(b) && m_knoten && m_knoten->protokoll()
+           && m_knoten->protokoll()->bereichsstand(QLatin1String(kKopfAuftrag) + b) != it.value();
+}
+
+void Netzbetrieb::merkeKopfgrundlagen()
+{
+    if (m_modus != Modus::Arbeitsplatz || !m_knoten || !m_knoten->protokoll())
+        return;
+    for (auto it = m_kopfHalte.constBegin(); it != m_kopfHalte.constEnd(); ++it)
+        if (it.value() == Halt::Gehalten && !m_kopfGrundlage.contains(it.key()))
+            m_kopfGrundlage.insert(it.key(), m_knoten->protokoll()->bereichsstand(QLatin1String(kKopfAuftrag) + it.key()));
+}
+
+// Wie gleicheGehalteneAb: Sonst ersetzte die nächste Eingabe still Flächen oder Stammdaten des Hauptrechners (R5-NP-1).
+void Netzbetrieb::gleicheKopfbereicheAb(Eingang &e)
+{
+    const QList<QString> gehalten = m_kopfHalte.keys();
+    for (const QString &b : gehalten) {
+        if (m_kopfHalte.value(b) != Halt::Gehalten || !kopfFremdGeaendert(b))
+            continue;
+        m_kopfGrundlage.insert(b, m_knoten->protokoll()->bereichsstand(QLatin1String(kKopfAuftrag) + b));
+        if (kopfAusschnitt(m_kopf, b) == kopfAusschnitt(QJsonDocument::fromJson(m_kopfGesendet.value(b)).object(), b))
+            continue;
+        kopfVerlieren(b, tr("„%1“ wurde während der Unterbrechung am Hauptrechner geändert. Jetzt gilt der Stand von dort.").arg(sperrbereichName(*m_empfangen, b)),
+                      sichereKopfteil(b, tr("Am Hauptrechner geändert")));
+        e.kopfNeu = true; // die Anzeige zeigt noch den alten Stand
+    }
+}
+
 void Netzbetrieb::anwenden()
 {
     if (m_modus != Modus::Arbeitsplatz || !m_knoten || !m_knoten->protokoll())
         return;
     const netz::Aenderungsprotokoll *p = m_knoten->protokoll();
     const netz::Position pos = p->position();
-    const bool nachpruefen = std::any_of(m_nachpruefen.cbegin(), m_nachpruefen.cend(), [this](int id) { return !m_unterwegs.contains(id); });
+    const bool nachpruefen = std::any_of(m_nachpruefen.cbegin(), m_nachpruefen.cend(), [this](int id) { return !m_unterwegs.contains(id); })
+                             || std::any_of(m_kopfGrundlage.keyBegin(), m_kopfGrundlage.keyEnd(), [this](const QString &b) { return kopfFremdGeaendert(b); });
     if (pos == m_angewandt && !m_neuZeigen && !nachpruefen)
         return;
     const QScopedValueRollback wendetAn(m_wendetAn, true); // Wer dabei sendet, ruft nicht noch einmal hierher
@@ -2311,6 +2352,7 @@ void Netzbetrieb::anwenden()
     const QList<Empfangsverlauf::Aelter> aelter = m_verlauf.merke(m_kennung, bereitstellung(e.pos.amtszeit, e.pos.ordner), {m_kopf, m_teile}, e.neu + e.echo.values(), e.voll,
                                                                    [this](int id) { return fuehrt(id); }); // solange noch feststeht, was hier geführt wird
     gleicheGehalteneAb(*p, e);
+    gleicheKopfbereicheAb(e);
     schliesseTeamsAb(e.voll);
     m_letzteKopf = e.kopfNeu;
     m_letzteTurniere = e.neu;
@@ -2336,7 +2378,7 @@ void Netzbetrieb::anwenden()
         pruefeKopfverlauf(bereitstellung(m_angewandt.amtszeit, m_angewandt.ordner));
     for (int id : std::as_const(e.checkinTurniere)) // nach der Übernahme, in den Arbeitsstand
         checkinsEintragen(id);
-    if (!m_schmutzig.isEmpty() && !m_apTakt.isActive()) // kann auf diesen Stand gewartet haben (fremdGeaendert)
+    if ((!m_schmutzig.isEmpty() || !m_kopfSchmutzig.isEmpty()) && !m_apTakt.isActive()) // kann auf diesen Stand gewartet haben (fremdGeaendert)
         m_apTakt.start();
     emit zustandGeaendert();
 }
@@ -2606,6 +2648,7 @@ void Netzbetrieb::kopfFreigeben(const QString &bereich)
     }
     m_kopfHalte.remove(bereich);
     m_kopfGesendet.remove(bereich);
+    m_kopfGrundlage.remove(bereich);
     m_kopfFreigebenNach.remove(bereich);
     m_kopfNeuAngefragt.remove(bereich);
     if (m_modus == Modus::Hauptrechner)
@@ -2625,6 +2668,7 @@ void Netzbetrieb::kopfVerlieren(const QString &bereich, const QString &grund, co
     // gesendete Auftrag angenommen wurde (dann kein Verlust) oder gesichert wird.
     m_kopfFreigebenNach.remove(bereich);
     m_kopfGesendet.remove(bereich);
+    m_kopfGrundlage.remove(bereich);
     m_kopfNeuAngefragt.remove(bereich);
     m_halter.remove(bereich);
     if (m_knoten && m_knoten->verbindung())
@@ -2857,15 +2901,16 @@ void Netzbetrieb::sendeKopfteile(const Veranstaltung &v, const QJsonObject &kopf
         }
         const QByteArray j = kompakt(kopfteil(v, b, empfangeneTurniere()));
         schreibeKopfLaufend(b, j); // zuerst auf die Platte
-        if (m_kopfUnterwegs.contains(b))
-            continue; // nach der Bestätigung (erwarteter Stand) erneut
+        if (m_kopfUnterwegs.contains(b) || kopfFremdGeaendert(b))
+            continue; // nach der Bestätigung (erwarteter Stand) bzw. nach dem Abgleich in anwenden() erneut
         m_kopfSchmutzig.remove(b);
         if (j == m_kopfGesendet.value(b)) {
             loescheKopfLaufend(b); // zurückgenommen, der Hauptrechner hat diesen Stand schon
             continue;
         }
         const QString auftragsbereich = QLatin1String(kKopfAuftrag) + b;
-        const quint64 erwartet = m_knoten->protokoll()->bereichsstand(auftragsbereich);
+        // Nach einer Unterbrechung der Stand davor: Hat der Hauptrechner seither geändert, lehnt er ab.
+        const quint64 erwartet = m_kopfGrundlage.value(b, m_knoten->protokoll()->bereichsstand(auftragsbereich));
         const QByteArray n = qCompress(j, 6);
         const quint64 nr = m_knoten->auftrag(auftragsbereich, n, static_cast<qint64>(erwartet));
         m_kopfUnterwegs.insert(b, nr);
@@ -2941,7 +2986,8 @@ void Netzbetrieb::apSenden()
     if (m_modus != Modus::Arbeitsplatz || !m_knoten || !m_knoten->nimmtTeil() || !m_arbeit)
         return;
     // Empfangen, aber noch nicht angewandt: zuerst berücksichtigen, sonst ginge der alte Stand als neuer hinaus.
-    if (!m_wendetAn && std::any_of(m_schmutzig.cbegin(), m_schmutzig.cend(), [this](int id) { return fremdGeaendert(id); }))
+    if (!m_wendetAn && (std::any_of(m_schmutzig.cbegin(), m_schmutzig.cend(), [this](int id) { return fremdGeaendert(id); })
+                        || std::any_of(m_kopfSchmutzig.cbegin(), m_kopfSchmutzig.cend(), [this](const QString &b) { return kopfFremdGeaendert(b); })))
         anwenden();
     if (m_modus != Modus::Arbeitsplatz) // anwenden() kann die Teilnahme beenden
         return;
@@ -2968,8 +3014,11 @@ void Netzbetrieb::apSenden()
         }
         const auto it = teile.constFind(id);
         const QJsonArray starter = it == teile.constEnd() ? QJsonArray() : starterImAuftrag(id, kopf, it.value());
-        if (it != teile.constEnd())
-            schreibeLaufend(id, it.value(), starter); // zuerst auf die Platte
+        if (it != teile.constEnd()) { // zuerst auf die Platte
+            m_nichtGesichert.remove(id);
+            if (!schreibeLaufend(id, it.value(), starter))
+                m_nichtGesichert.insert(id);
+        }
         if (m_unterwegs.contains(id))
             continue; // nach der Bestätigung (erwarteter Stand) erneut
         if (fremdGeaendert(id))
@@ -3072,8 +3121,10 @@ void Netzbetrieb::turnierErledigt(quint64 auftragNr, int id, quint64 nummer)
         m_aenderungen.remove(id);
     if (!m_schmutzig.contains(id) && !m_teams.contains(id)) // sonst, wenn feststeht, dass das Team dort eingetragen ist
         loescheLaufend(id);
-    if (!m_schmutzig.contains(id))
+    if (!m_schmutzig.contains(id)) {
+        m_nichtGesichert.remove(id);
         pruefeintragFrei(netz::turnierSperrbereich(id));
+    }
     if (m_halte.value(id, Halt::Angefragt) == Halt::Gehalten)
         merkeGrundlage(id, nummer);
     if (m_schmutzig.contains(id) || m_freigebenNach.contains(id))
@@ -3093,7 +3144,12 @@ void Netzbetrieb::apErledigt(quint64 auftragNr, quint64 nummer, const QString &u
     }
     if (const QString b = m_kopfUnterwegs.key(auftragNr); !b.isNull()) {
         m_kopfUnterwegs.remove(b);
+        // War der Auftrag schon vor der Unterbrechung angekommen, kann der Hauptrechner den Ausschnitt danach geändert haben.
+        if (m_kopfGrundlage.contains(b))
+            m_kopfGrundlage.insert(b, nummer);
         kopfteilErledigt(auftragNr, b);
+        if (kopfFremdGeaendert(b))
+            QTimer::singleShot(0, this, &Netzbetrieb::anwenden);
         return;
     }
     for (auto it = m_unterwegs.begin(); it != m_unterwegs.end(); ++it)
@@ -3486,10 +3542,10 @@ void Netzbetrieb::schreibeBestaetigteLaufend()
         }
 }
 
-// Je Turnier die Datei der Prüfliste; leer: Der Stand liegt auf der Platte und geht beim nächsten Verbinden hinaus.
-QList<QPair<int, QString>> Netzbetrieb::sichereOffeneTurniere()
+// Je Turnier, was aus der offenen Eingabe wurde.
+QList<Netzbetrieb::Gesichert> Netzbetrieb::sichereOffeneTurniere()
 {
-    QList<QPair<int, QString>> verloren;
+    QList<Gesichert> verloren;
     QSet<int> offen = m_schmutzig;
     for (auto it = m_unterwegs.constBegin(); it != m_unterwegs.constEnd(); ++it)
         offen.insert(it.key());
@@ -3502,9 +3558,9 @@ QList<QPair<int, QString>> Netzbetrieb::sichereOffeneTurniere()
         nurKopf.turniere.clear();
         // Aus der Prüfliste übernommen und noch nicht bestätigt: Der Eintrag dort bleibt der einzige.
         if (!m_pruefOffen.contains(netz::turnierSperrbereich(x.id)) && schreibeLaufend(x.id, teil, starterImAuftrag(x.id, nachJson(nurKopf), teil)))
-            verloren.emplaceBack(x.id, QString());
-        else
-            verloren.emplaceBack(x.id, sichereEingabe(x.id, kompakt(teil), tr("Verbindung beendet")));
+            verloren.append({x.id, {}, true});
+        else if (const QString pfad = sichereEingabe(x.id, kompakt(teil), tr("Verbindung beendet")); true)
+            verloren.append({x.id, pfad, !pfad.isEmpty()});
     }
     return verloren;
 }
@@ -3527,12 +3583,18 @@ void Netzbetrieb::meldeUnbestaetigteBuchungen()
 }
 
 // Nicht übertragene Kopf-Ausschnitte sichern, dann alle Sperren ausdrücklich freigeben (sonst hingen sie bis zum Verfall).
+QString Netzbetrieb::verlorenText()
+{
+    return tr("Die Verbindung zum Hauptrechner wurde beendet. Was noch nicht übertragen war, ließ sich an diesem Rechner nicht speichern und "
+              "ist verloren (Platte voll oder Ordner gesperrt). Bitte die letzten Eingaben am Hauptrechner prüfen und dort nachtragen.");
+}
+
 void Netzbetrieb::gebeAllesFrei()
 {
     for (const QString &b : gehalteneKopfbereiche())
         if (m_kopfSchmutzig.contains(b) || m_kopfUnterwegs.contains(b)) {
             const QString pfad = sichereKopfteil(b, tr("Verbindung beendet"), true);
-            emit bereichVerloren(b, tr("Die Verbindung zum Hauptrechner wurde beendet."), pfad);
+            emit bereichVerloren(b, !pfad.isEmpty() ? tr("Die Verbindung zum Hauptrechner wurde beendet.") : verlorenText(), pfad);
         }
     if (m_knoten && m_knoten->verbindung() && m_knoten->verbindung()->angemeldet()) {
         for (auto it = m_kopfHalte.constBegin(); it != m_kopfHalte.constEnd(); ++it)
@@ -3561,6 +3623,9 @@ void Netzbetrieb::vergissTeilnahme()
     m_kopfFreigebenNach.clear();
     m_kopfUnterwegs.clear();
     m_kopfGesendet.clear();
+    m_kopfGrundlage.clear();
+    m_nichtGesichert.clear();
+    m_kopfNichtGesichert.clear();
     m_kopfSchmutzig.clear();
     // Prüfliste: nicht bestätigte Übernahmen bleiben offen (Datei unverändert).
     for (auto it = m_pruefOffen.constBegin(); it != m_pruefOffen.constEnd(); ++it)
@@ -3585,7 +3650,7 @@ void Netzbetrieb::beendeTeilnahme(const QString &grund, bool wechsel)
     if (vorher == Modus::Arbeitsplatz)
         for (int id : m_bestaetigt.keys())
             hebeBestaetigtAuf(id);
-    QList<QPair<int, QString>> verloren;
+    QList<Gesichert> verloren;
     if (vorher == Modus::Arbeitsplatz && nichtUebertragen() > 0 && m_arbeit && m_arbeit())
         verloren = sichereOffeneTurniere();
     meldeUnbestaetigteBuchungen();
@@ -3606,9 +3671,10 @@ void Netzbetrieb::beendeTeilnahme(const QString &grund, bool wechsel)
         emit bereitstellungBeendet(grund);
     // Erst jetzt: Wer darauf reagiert, soll sehen, dass die Teilnahme zu Ende ist und nicht nur diese eine Sperre.
     if (!wechsel)
-        for (const auto &[id, pfad] : std::as_const(verloren))
+        for (const auto &[id, pfad, sicher] : std::as_const(verloren))
             emit sperreVerloren(id,
-                                pfad.isEmpty() ? tr("Die Verbindung zum Hauptrechner wurde beendet. Was noch nicht übertragen war, ist an diesem "
+                                !sicher ? verlorenText()
+                                : pfad.isEmpty() ? tr("Die Verbindung zum Hauptrechner wurde beendet. Was noch nicht übertragen war, ist an diesem "
                                                     "Rechner gesichert und wird beim nächsten Verbinden mit der Veranstaltung übertragen.")
                                                : tr("Die Verbindung zum Hauptrechner wurde beendet."),
                                 pfad);

@@ -1524,6 +1524,7 @@ DTV Einzel/RLT/Senioren V/BSW/Kombination, 9 Meldungen, 9 Wertungsrichter
   offen 6010 Turnierleiter nicht benannt (TSO D 2.1)
   offen 0010 Vorrunde: Wertungen unvollständig
   offen 0010 2 Ausfall-Vermerk(e) unvollständig
+  offen 0010 Nr. 4: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
   offen 1010 Ergebnisliste nicht erstellt (TSO D 5.5.5)
   offen 2010 Turnierbericht fehlt (TSO C 16.3.2)
   offen 0010 Entscheidungen des Turnierleiters ohne Begründung im Turnierbericht (TSO C 16.3.2)
@@ -1714,6 +1715,7 @@ WDSF Einzel/WDSF Super Grand Prix/PD Master Class II//Standard, 24 Meldungen, 9 
    H//Club Beispiel/Berlin/Deutschland
    A//Club Beispiel//Deutschland
   offen 0110 Letzte Runde ist keine Endrunde
+  offen 0010 Nr. 4: Die Mehrheit der Wertungsrichter erkannte Lift, das Paar ist aber nicht disqualifiziert
   offen 1010 Ergebnisliste nicht erstellt
   offen 0010 Aufstiegspunkte und -plätze nicht eingetragen (TSO F I 7.1, D 5.5.5)
   offen 2010 Turnierbericht fehlt

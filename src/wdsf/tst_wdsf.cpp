@@ -4436,6 +4436,15 @@ private slots:
         // Nicht zur ersten Runde erschienen
         t.runden[0].ausfaelle = {{16, 0, Ausfallart::NichtAngetreten, false, {}}};
         QCOMPARE(zu(planeWdsfUpload(v, t), 205)->status, QStringLiteral("Noshow"));
+        // Im ersten Tanz der ersten Runde aufgegeben oder verletzt: Die Fläche war betreten, der Platz zählt. Befund R5-WS-1.
+        for (const Ausfallart art : {Ausfallart::Aufgabe, Ausfallart::Verletzung}) {
+            t.runden[0].ausfaelle = {{16, 0, art, true, "Probe"}};
+            const WdsfUploadplan abbruch = planeWdsfUpload(v, t);
+            QCOMPARE(zu(abbruch, 205)->status, QStringLiteral("Present"));
+            QCOMPARE(zu(abbruch, 205)->platz.value_or(0), 6);
+            QVERIFY(zu(abbruch, 205)->runden && zu(abbruch, 205)->runden->size() == 1);
+            QVERIFY(abbruch.hinweise.join('\n').contains(QStringLiteral("ausgefallen")));
+        }
         t.runden[0].ausfaelle.clear();
 
         const auto hindernis = [&](const Veranstaltung &x, const char *teil) {

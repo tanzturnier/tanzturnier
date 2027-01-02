@@ -920,6 +920,14 @@ void NetzAnbindung::bereitstellenDialog()
 
 // --- Arbeitsplatz ----------------------------------------------------------
 
+bool NetzAnbindung::darfEnden()
+{
+    return !m_betrieb || !m_betrieb->ungesichertes()
+           || frage(tr("Eingaben nicht gesichert"),
+                    tr("Eingaben dieses Rechners sind noch nicht beim Hauptrechner und lassen sich hier nicht speichern (Platte voll oder Ordner gesperrt). "
+                       "Mit dem Beenden gehen sie verloren.\n\nTrotzdem beenden?"));
+}
+
 void NetzAnbindung::suchenDialog()
 {
     if (betrieb()->modus() == Netzbetrieb::Modus::Hauptrechner && m_betrieb->arbeitsplatzAnzahl() == 0) {

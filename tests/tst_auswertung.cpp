@@ -1033,6 +1033,44 @@ private slots:
         QVERIFY(!offen());
     }
 
+    // Dasselbe in der Vorrunde: Die Pflicht gilt in jeder Runde. Hinweis vor dem Anlegen der nächsten Runde und offener
+    // Punkt am Turnierende; die Kreuze bleiben (Annahme F6). Befund R5-BC-1.
+    void liftMehrheitInDerVorrunde()
+    {
+        Veranstaltung v = veranstaltung(12);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        kreuze(t, 0, 6);
+        t.ablauf.runde = 0;
+        t.ablauf.schritt = Ablaufschritt::Qualifikation;
+        const auto offen = [&] { return enthaelt(offenePunkteImTurnier(v, t, {}), "Nr. 100: Die Mehrheit der Wertungsrichter erkannte Lift"); };
+        const auto hinweis = [&] { return enthaelt(schrittHinweise(v, t, kontextVon(v), {}), "Nr. 100, LW: Mehrheit der Wertungsrichter erkennt Lift"); };
+        const auto vorher = qualifizierte(t, 0, regelnDesTurniers(v, t));
+        // Zwei von fünf, ein Lift in einem anderen Tanz und einer von außerhalb des Gerichts: keine Mehrheit.
+        t.runden[0].lifts = {{100, "LW", 1}, {100, "LW", 2}, {100, "TG", 3}, {100, "LW", 99}};
+        QVERIFY(!offen() && !hinweis());
+        t.runden[0].lifts.push_back({100, "LW", 3});
+        QVERIFY(offen());
+        QVERIFY(hinweis());
+        QCOMPARE(qualifizierte(t, 0, regelnDesTurniers(v, t)), vorher);
+        t.runden[0].ausfaelle.push_back({100, 0, Ausfallart::Disqualifikation, false, "Lift"});
+        QVERIFY(!offen() && !hinweis());
+    }
+
+    // Getanzt und gewertet: Die Auslosung bleibt, auch wenn man zurückblättert. Befund R5-TL-1.
+    void gewerteteRundeBehaeltAuslosung()
+    {
+        Veranstaltung v = veranstaltung(12);
+        Turnier &t = v.turniere[0];
+        QVERIFY(legeErsteRundeAn(t, false));
+        Runde &r = t.runden[0];
+        QVERIFY(!auslosungSteht(r)); // noch nichts gelost
+        auslosen(r, static_cast<int>(r.wertungen.size()));
+        QVERIFY(!auslosungSteht(r)); // gelost, noch nicht getanzt: neu losen bleibt möglich
+        kreuze(t, 0, 6);
+        QVERIFY(auslosungSteht(r));
+    }
+
     // Turnierleiter und Beisitzer dürfen dieselbe Person sein (TSO D 4.4): kein Hinweis vor dem Start, kein offener
     // Punkt, der Abschluss nennt es als erledigt. Rückmeldung aus der Praxis vom 2027-01-01, nimmt UX-1 vom 2026-12-31 zurück.
     void leitungInEinerPerson()

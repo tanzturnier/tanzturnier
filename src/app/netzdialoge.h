@@ -55,6 +55,8 @@ public:
     // Verbindung trennen bzw. Bereitstellung beenden; Arbeitsplatz verlässt
     // die Nur-Ansicht (zurAuswahl: danach die Auswahl der Veranstaltungen).
     void beenden(bool zurAuswahl = true);
+    // Fragt nach, wenn Eingaben dieses Arbeitsplatzes nur im Arbeitsspeicher stehen (R5-NP-2).
+    bool darfEnden();
 
     // Von selbst bereitstellen (Nutzervorgabe 2026-12-20). Im Selbsttest und
     // mit TANZTURNIER_KEIN_NETZ=1 aus, bis setzeAutomatik(true).
