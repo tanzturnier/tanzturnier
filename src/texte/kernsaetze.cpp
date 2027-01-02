@@ -189,6 +189,26 @@ bool angehaengterSatz(const Vorlage &v)
            && (v.fest[1].startsWith(QLatin1String(". ")) || (v.fest[1].size() > 1 && v.fest[1][0] == u' ' && v.fest[1][1].isUpper()));
 }
 
+// Ersetzt „%1“ … durch die Werte; Unbekanntes bleibt stehen.
+QString setzeEin(const QString &vorlage, const QHash<int, QString> &werte)
+{
+    QString s;
+    for (qsizetype i = 0; i < vorlage.size(); ++i) {
+        int nr = 0;
+        qsizetype j = i + 1;
+        if (vorlage[i] == u'%')
+            for (; j < vorlage.size() && j <= i + 2 && vorlage[j].isDigit(); ++j)
+                nr = nr * 10 + vorlage[j].digitValue();
+        if (nr > 0 && werte.contains(nr)) {
+            s += werte[nr];
+            i = j - 1;
+        } else {
+            s += vorlage[i];
+        }
+    }
+    return s;
+}
+
 // `genau`: nur Vorlagen, die sicher passen. Der zweite Durchgang (nach dem
 // Zerlegen in Teile) nimmt auch die weiten.
 QString nachVorlage(const QString &text, int tiefe, bool genau)
@@ -214,21 +234,7 @@ QString nachVorlage(const QString &text, int tiefe, bool genau)
         // „%1 und %2“ trifft auch „Anna und Bernd“: nur wenn alle Werte bekannt sind.
         if (v.laenge <= kSchwach && !sicher)
             continue;
-        QString s;
-        for (qsizetype i = 0; i < v.englisch.size(); ++i) {
-            int nr = 0;
-            qsizetype j = i + 1;
-            if (v.englisch[i] == u'%')
-                for (; j < v.englisch.size() && j <= i + 2 && v.englisch[j].isDigit(); ++j)
-                    nr = nr * 10 + v.englisch[j].digitValue();
-            if (nr > 0 && neu.contains(nr)) {
-                s += neu[nr];
-                i = j - 1;
-            } else {
-                s += v.englisch[i];
-            }
-        }
-        return s;
+        return setzeEin(v.englisch, neu);
     }
     return {};
 }
