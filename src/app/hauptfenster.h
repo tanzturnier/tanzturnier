@@ -61,6 +61,8 @@ class Pruefungsfenster;
 enum class Sicherungsanlass;
 struct Sicherungsergebnis;
 class Ausgaben;
+class Checkinbetrieb;
+class Digianbindung;
 class Seitenleiste;
 struct Veranstaltungsbefund;
 struct Teamaenderung;
@@ -186,7 +188,7 @@ public:
     CheckinFenster *oeffneCheckin(int turnier = -1, const QString &tag = {}); // tag: ISO, leer = alle Tage
     // Arbeitsplatz: Antwort auf einen Wertungsrichter-Check-in aus einem Turnierfenster; false, wenn sie zu keinem gehört.
     bool wrCheckinErgebnis(const QString &kennung, bool gebucht, const QString &grund);
-    CheckinFenster *checkinFenster() const { return m_checkin; } // offenes Check-in-Fenster oder nullptr
+    CheckinFenster *checkinFenster() const; // offenes Check-in-Fenster oder nullptr
     // Startgeld buchen (Zahlung oder Rücknahme): Hauptrechner/Einzelplatz ins
     // Modell und sofort speichern, Arbeitsplatz als Auftrag an den Hauptrechner.
     bool bucheStartgeld(const Zahlung &z, QString *fehler = nullptr);
@@ -198,7 +200,7 @@ public:
     CheckinFenster *bettCheckinEin(QWidget *eltern);
     // Eingebetteter Check-in, der über Nacht offen bleibt: auf den neuen Tag stellen, außer am Platz ist etwas anderes gewählt.
     void zieheCheckintagNach();
-    void setzeHeute(const QDate &tag) { m_heute = tag; } // Selbsttest: Datum für den Check-in; vor dem Öffnen setzen
+    void setzeHeute(const QDate &tag); // Selbsttest: Datum für den Check-in; vor dem Öffnen setzen
     // Videoausgabe (Einblendungen); rein lesend, auch am Arbeitsplatz „nur Ansicht“.
     VideoSteuerung *oeffneVideo(int turnier = -1);
     // Export-Dialoge (exportdialoge.h); turnier -1 = gewähltes bzw. ganze Veranstaltung.
@@ -294,7 +296,6 @@ private:
     bool speichernUnter();
     bool verlasseVeranstaltung();
     void zeigeArbeitsbereich();
-    void oeffneCheckinHeute();
     void wechsleSprache();
     void aenderungAusFenster(TurnierFenster *f);
     void fuelleOffeneListe();
@@ -364,7 +365,6 @@ private:
     bool m_abgleichAusHaupt = false;
     TurnierFenster *m_quelleJetzt = nullptr;
     bool m_ausNetz = false; // bearbeitet() für ein Turnier vom Arbeitsplatz: nur dessen Fenster nachladen
-    QSet<int> m_digiSperren;
     VeranstaltungSeite *m_veranstaltungSeite = nullptr;
     WertungsrichterSeite *m_wertungsrichter = nullptr;
     OffizielleSeite *m_offizielle = nullptr;
@@ -375,12 +375,7 @@ private:
     ErgebnisSeite *m_ergebnis = nullptr;
     QLabel *m_adresse = nullptr;
     QPointer<Pruefungsfenster> m_pruefung;
-    void baueCheckin(QWidget *eltern);
-    QString checkinTagHeute() const;
     void zeigeStartlisteNeu();
-    QPointer<CheckinFenster> m_checkin;
-    std::optional<QString> m_checkinTag; // zuletzt selbst eingestellt, nur eingebettet
-    QDate m_heute;
     bool m_wirdGeladen = false; // standGeaendert kommt vom Öffnen, nicht von einer Änderung
     QPointer<VideoSteuerung> m_video;
     QAction *m_videoAktion = nullptr;
@@ -410,19 +405,14 @@ private:
     Verbandsaktionen *m_verband = nullptr;
     Druckwege *m_druck = nullptr;
     Ausgaben *m_ausgaben = nullptr;
+    Digianbindung *m_digis = nullptr;
+    Checkinbetrieb *m_checkin = nullptr;
     Veranstaltungsdatei *m_datei = nullptr;
     Fensterzugang fensterzugang(); // für die herausgelösten Teile
 
     // Aufbau, in der Reihenfolge des Konstruktors
     void meldeRegelwerkeAn();
     void richteServerEin();
-    void verbindeDigis();
-    void uebernehmeDigiBogen(int id, int ri, int wr, int tanz);
-    void digiRundeFreigegeben(int id, int ri, int tanz);
-    QString starteBlockVomTablet(int id, bool zurueck);
-    QString bucheCheckinVomTerminal(const Checkinbuchung &b);
-    void digiBogenEntsperrt(int id, int ri, int wr, int tanz, const QString &begruendung, const QString &wer);
-    void digiPaarFehlt(int id, int ri, int wr, int nr);
     void verbindeKontext();
     void verbindeDruckUndCheckin();
     void verbindeAblaufaktionen();

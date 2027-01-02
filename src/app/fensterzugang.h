@@ -11,6 +11,7 @@ class QWidget;
 
 namespace tz {
 
+class Netzbetrieb;
 struct Kontext;
 struct Veranstaltung;
 
@@ -23,6 +24,9 @@ struct Fensterzugang {
     Kontext &kontext;
     std::function<bool()> zeigtAuswahl; // keine Veranstaltung offen
     std::function<bool()> nurAnsicht;
+    std::function<Netzbetrieb *()> betrieb; // Mehrplatz; nullptr = noch nie eingeschaltet
+    std::function<void()> speichereSofort;  // ohne Datei geschieht nichts
+    std::function<void()> alleNachziehen;   // die Änderung kam von außen: auch ein eben bedientes Turnierfenster
     std::function<int()> gewaehltesTurnier;
     std::function<void(Seitenart, int turnier)> zeigeSeite;
     std::function<void(const QString &text, int ms)> melde; // Statuszeile

@@ -42,7 +42,8 @@
 #include "druckwege.h"
 #include "kombinationsdialog.h"
 #include "exportdialoge.h"
-#include "digiabgabe.h"
+#include "checkinbetrieb.h"
+#include "digianbindung.h"
 #include "digiseite.h"
 #include "digiuebersicht.h"
 #include "displaysdialog.h"
@@ -231,7 +232,20 @@ Hauptfenster::Hauptfenster(QWidget *eltern)
     waehleRegelwerk();
 
     richteServerEin();
-    verbindeDigis();
+    m_digis = new Digianbindung(fensterzugang(), {.seiteNeu = [this] { m_leiste->meldeWahl(); },
+                                                  .zeitplanNachziehen = [this] {
+                                                      if (m_stapel->currentWidget() == m_zeitplan)
+                                                          m_zeitplan->nachziehen();
+                                                  }});
+    m_checkin = new Checkinbetrieb(fensterzugang(), {.nurAnsichtText = [this] { return nurAnsichtText(); },
+                                                     .gefilterterTag = [this] { return tagFilter()->currentIndex() > 0 ? tagFilter()->currentData().toString() : QString(); },
+                                                     .startlisteNeu = [this] { zeigeStartlisteNeu(); },
+                                                     .nachgetragen = [this] {
+                                                         zieheLeisteNach();
+                                                         zeigeStartlisteNeu();
+                                                         m_abgleichAusHaupt = true;
+                                                         m_abgleichTakt->start(); // Check-in im Turnierfenster
+                                                     }});
     verbindeKontext();
     verbindeDruckUndCheckin();
     m_ausgaben = new Ausgaben(fensterzugang(), [this] { return pfad(); });
@@ -274,6 +288,12 @@ Fensterzugang Hauptfenster::fensterzugang()
             .kontext = m_kontext,
             .zeigtAuswahl = [this] { return zeigtAuswahl(); },
             .nurAnsicht = [this] { return m_nurAnsicht; },
+            .betrieb = [this]() -> Netzbetrieb * { return m_netz && m_netz->hatBetrieb() ? m_netz->betrieb() : nullptr; },
+            .speichereSofort = [this] {
+                if (!pfad().isEmpty())
+                    speichereJetzt();
+            },
+            .alleNachziehen = [this] { m_abgleichQuellen.clear(); },
             .gewaehltesTurnier = [this] { return gewaehltesTurnier(); },
             .zeigeSeite = [this](Seitenart art, int turnier) { zeigeSeite(art, turnier); },
             .melde = [this](const QString &text, int ms) { statusBar()->showMessage(text, ms); }};
@@ -325,138 +345,14 @@ void Hauptfenster::richteServerEin()
     }, this);
 }
 
-void Hauptfenster::verbindeDigis()
-{
-    auto &digi = m_server.digi();
-    digi.pruefeAbgabe = [this](const DigiFreigabe &f, int wr) { return digiAbgabeHindernis(m_veranstaltung, f, wr); };
-    connect(&digi, &DigiDienst::bogenAbgesendet, this, &Hauptfenster::uebernehmeDigiBogen);
-    // Öffnen der Runde für die Wertungsrichter = Startsignal im Zeitplan. Eingereiht: Der
-    // Dienst ist sonst noch mitten in der Freigabe.
-    connect(&digi, &DigiDienst::rundeFreigegeben, this, &Hauptfenster::digiRundeFreigegeben, Qt::QueuedConnection);
-    // Tablet der Turnierleitung: „Läuft jetzt“ und Rücknahme im Zeitplan, mit
-    // denselben Prüfungen wie auf der Seite „Zeitplan“.
-    m_server.starteBlock = [this](int id, bool zurueck) { return starteBlockVomTablet(id, zurueck); };
-    // Self-Service-Terminal: bucht wie ein Check-in-Arbeitsplatz, auch in Turniere,
-    // die gerade ein anderer Rechner hält.
-    m_server.bucheCheckin = [this](const Checkinbuchung &b) { return bucheCheckinVomTerminal(b); };
-    m_kontext.webadresse = [this] {
-        return m_server.port() ? QStringLiteral("http://%1:%2").arg(lokaleAdresse()).arg(m_server.port()) : QString();
-    };
-    m_kontext.anzeigebilderGewaehlt = [this] { ladeAnzeigebilderNeu(); };
-    digi.darfEntsperren = [this](const DigiBogen &b) { return bogenUnveraendertImModell(m_veranstaltung, b); };
-    connect(&digi, &DigiDienst::bogenEntsperrt, this, &Hauptfenster::digiBogenEntsperrt);
-    // Ein Wertungsrichter meldet ein Paar, das auf den Bögen fehlt (WDSF 7.21). Eingereiht: Der Dienst
-    // beantwortet noch die Anfrage des Geräts.
-    connect(&digi, &DigiDienst::paarFehlt, this, &Hauptfenster::digiPaarFehlt, Qt::QueuedConnection);
-    connect(&digi, &DigiDienst::statusGeaendert, this, &Hauptfenster::gleicheDigiSperrenAb);
-}
-
-void Hauptfenster::uebernehmeDigiBogen(int id, int ri, int wr, int tanz)
-{
-    const auto *b = m_server.digi().bogen(id, ri, wr, tanz);
-    auto *r = gewerteteRunde(m_veranstaltung, id, ri);
-    const bool uebernommen = r && b && trageBogenEin(m_veranstaltung, *b);
-    m_server.digi().meldeUebernahme(id, ri, wr, uebernommen, tanz); // Protokoll der digitalen Wertung
-    if (uebernommen) {
-        // Bei Importen ist „läuft“ zunächst nur aus der Runde abgeleitet.
-        // Auch nach dem letzten Finalbogen muss die Korrektur möglich bleiben.
-        for (auto &t : m_veranstaltung.turniere)
-            if (t.id == id)
-                t.ablauf.zustand = Ablaufzustand::Laeuft;
-        r->eingabe = Eingabeweg::Digital;
-        bearbeitet();
-        m_abgleichQuellen.clear();
-        m_leiste->meldeWahl();
-    }
-}
-
-void Hauptfenster::digiRundeFreigegeben(int id, int ri, int tanz)
-{
-    if (!gewerteteRunde(m_veranstaltung, id, ri)
-        || !meldeRundenstart(m_veranstaltung, id, ri, tanz, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString()))
-        return;
-    bearbeitet();
-    m_abgleichQuellen.clear(); // auch das Turnierfenster zeigt „läuft seit“
-    if (m_stapel->currentWidget() == m_zeitplan)
-        m_zeitplan->nachziehen();
-}
-
-QString Hauptfenster::starteBlockVomTablet(int id, bool zurueck)
-{
-    if (m_nurAnsicht)
-        return tr("Geplant wird am Hauptrechner, dieser Rechner zeigt nur an.");
-    const Zeitplanposition *p = findePosition(m_veranstaltung.zeitplan, id);
-    if (!p)
-        return tr("Der Block steht nicht mehr im Zeitplan.");
-    if (p->art != Positionsart::FreierBlock)
-        if (const QString bei = m_kontext.turnierBearbeitetVon(p->turnierId); !bei.isEmpty())
-            return tr("Das Turnier wird gerade an Rechner „%1“ bearbeitet. Den Start dort im Turnierfenster melden oder zurücknehmen.").arg(bei);
-    const std::string jetzt = QDateTime::currentDateTime().toString(Qt::ISODate).toStdString();
-    if (!zurueck)
-        if (const std::string grund = startHindernis(m_veranstaltung, id, jetzt); !grund.empty())
-            return kernText(grund);
-    if (!(zurueck ? nimmStartZurueck(m_veranstaltung, id) : startePosition(m_veranstaltung, id, jetzt)))
-        return tr("Der Beginn lässt sich nicht mehr ändern.");
-    bearbeitet();
-    m_abgleichQuellen.clear();
-    m_server.setzeVeranstaltung(m_veranstaltung); // das Tablet lädt gleich nach
-    if (m_stapel->currentWidget() == m_zeitplan)
-        m_zeitplan->nachziehen();
-    return {};
-}
-
-QString Hauptfenster::bucheCheckinVomTerminal(const Checkinbuchung &b)
-{
-    if (m_nurAnsicht || zeigtAuswahl())
-        return tr("Eingecheckt wird am Hauptrechner.");
-    Veranstaltung probe = m_veranstaltung;
-    if (const std::string e = tz::bucheCheckin(probe, b); !e.empty())
-        return kernText(e);
-    if (m_netz && m_netz->hatBetrieb() && !m_netz->betrieb()->checkinEinordnen(b))
-        return tr("Der Check-in konnte im Netz nicht eingeordnet werden.");
-    QString fehler;
-    bucheCheckin(b, &fehler);
-    m_server.setzeVeranstaltung(m_veranstaltung); // die Antwort zeigt den neuen Stand
-    return fehler;
-}
-
-void Hauptfenster::digiBogenEntsperrt(int id, int ri, int wr, int tanz, const QString &begruendung, const QString &wer)
-{
-    if (!gewerteteRunde(m_veranstaltung, id, ri))
-        return;
-    nimmBogenHeraus(m_veranstaltung, id, ri, wr, tanz, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(),
-                    begruendung.toStdString(), wer.toStdString());
-    bearbeitet();
-    m_abgleichQuellen.clear();
-    m_leiste->meldeWahl();
-}
-
-void Hauptfenster::digiPaarFehlt(int id, int ri, int wr, int nr)
-{
-    const Runde *r = gewerteteRunde(m_veranstaltung, id, ri);
-    const auto t = std::ranges::find(m_veranstaltung.turniere, id, &Turnier::id);
-    if (!r || t == m_veranstaltung.turniere.end())
-        return;
-    const auto w = std::ranges::find(m_veranstaltung.wertungsrichter, wr, &Wertungsrichter::id);
-    const QString wer = w == m_veranstaltung.wertungsrichter.end() ? QString::number(wr) : QString::fromStdString(w->kennung.empty() ? w->name : w->kennung);
-    if (const std::string grund = paarFehltHindernis(*t, ri, nr); !grund.empty()) { // inzwischen disqualifiziert oder aufgenommen
-        Systemmeldung::information(this, tr("Paar fehlt auf dem Bogen"), kernText(grund));
-        return;
-    }
-    const std::string raus = paarFehltHinweis(*t, ri, nr);
-    if (Systemmeldung::bestaetige(this, tr("Paar fehlt auf dem Bogen"),
-                                  (raus.empty() ? QString() : kernText(raus) + QStringLiteral("\n\n")) +
-                                  tr("Wertungsrichter %1 meldet in %2: Nr. %3 tanzt, steht aber nicht auf dem Bogen.\n\nIn die Runde aufnehmen? Alle Geräte bekommen das "
-                                     "Paar, die bisherigen Wertungen bleiben. Schon bestätigte Tänze bestätigen die Wertungsrichter noch einmal.")
-                                      .arg(wer, QString::fromStdString(rundenName(*t, ri))).arg(nr),
-                                  tr("Aufnehmen")))
-        nimmFehlendesPaarAuf(id, ri, nr, wer);
-}
-
 void Hauptfenster::verbindeKontext()
 {
     m_kontext.v = &m_veranstaltung;
     m_kontext.regelwerk = &m_regelwerk;
+    m_kontext.webadresse = [this] {
+        return m_server.port() ? QStringLiteral("http://%1:%2").arg(lokaleAdresse()).arg(m_server.port()) : QString();
+    };
+    m_kontext.anzeigebilderGewaehlt = [this] { ladeAnzeigebilderNeu(); };
     m_kontext.geaendert = [this] { bearbeitet(); };
     m_kontext.eingabeGesperrt = [this](QWidget *w) { return seiteEingabe(w, true); };
     m_kontext.regelwerkGewechselt = [this] { waehleRegelwerk(); };
@@ -667,7 +563,7 @@ void Hauptfenster::verbindeUebersicht()
         zeigeSeite(Seitenart::Turnier, turnier);
         m_turnierSeite->zeigeWertungsrichter();
     });
-    connect(m_uebersicht, &UebersichtSeite::checkinGewuenscht, this, [this](const QString &tag) { tag.isEmpty() ? oeffneCheckinHeute() : void(oeffneCheckin(-1, tag)); });
+    connect(m_uebersicht, &UebersichtSeite::checkinGewuenscht, this, [this](const QString &tag) { tag.isEmpty() ? m_checkin->oeffneHeute() : void(oeffneCheckin(-1, tag)); });
     connect(m_uebersicht, &UebersichtSeite::pruefungGewuenscht, this, &Hauptfenster::zeigePruefung);
     connect(m_uebersicht, &UebersichtSeite::startgeldGewuenscht, this, [this] {
         if (CheckinFenster *c = oeffneCheckin())
@@ -722,7 +618,7 @@ void Hauptfenster::verbindeRahmen()
         if (name == QLatin1String("digis"))
             zeigeDigiUebersicht(m_server, this);
         else if (name == QLatin1String("checkin"))
-            oeffneCheckinHeute();
+            m_checkin->oeffneHeute();
         else if (name == QLatin1String("drucken")) // rein lesend, auch „nur Ansicht“
             oeffneDruckDialog(gewaehltesTurnier(), -1);
     });
@@ -971,7 +867,7 @@ void Hauptfenster::baueTurniermenue()
     QAction *pruefungAktion = turnier->addAction(tr("Veranstaltung &prüfen …"), this, [this] { zeigePruefung(); });
     QMenu *oeffnenUnter = turnier->addMenu(tr("Turnier &öffnen"));
     connect(oeffnenUnter, &QMenu::aboutToShow, this, [this, oeffnenUnter] { fuelleOeffnenMenue(oeffnenUnter); });
-    QAction *checkinAktion = turnier->addAction(tr("&Check-in …"), this, &Hauptfenster::oeffneCheckinHeute);
+    QAction *checkinAktion = turnier->addAction(tr("&Check-in …"), m_checkin, &Checkinbetrieb::oeffneHeute);
     QAction *startgeldAktion = turnier->addAction(tr("&Startgeld …"), this, [this] {
         if (CheckinFenster *c = oeffneCheckin())
             c->oeffneStartgeld();
@@ -1088,10 +984,7 @@ void Hauptfenster::waehleRegelwerk()
 void Hauptfenster::setzeVeranstaltung(const Veranstaltung &v)
 {
     m_bereichssperre.gibAb();
-    if (m_checkin) {
-        m_checkin->close();
-        m_checkin = nullptr;
-    }
+    m_checkin->schliesse();
     if (m_video) {
         m_video->setzeAusgabeAktiv(false); // gefragt wurde beim Verlassen der Veranstaltung
         m_video->close();
@@ -1301,8 +1194,7 @@ void Hauptfenster::abgleichen()
     const bool ausHaupt = m_abgleichAusHaupt;
     m_abgleichQuellen.clear();
     m_abgleichAusHaupt = false;
-    if (m_checkin)
-        m_checkin->aktualisiere();
+    m_checkin->aktualisiere();
     if (m_video)
         m_video->aktualisiere();
     for (TurnierFenster *f : turnierfenster()) {
@@ -1345,66 +1237,12 @@ void Hauptfenster::startgelderFestlegen()
     fuehreAus(d);
 }
 
-bool Hauptfenster::bucheStartgeld(const Zahlung &z, QString *fehler)
-{
-    Netzbetrieb *netz = m_netz && m_netz->hatBetrieb() ? m_netz->betrieb() : nullptr;
-    if (m_nurAnsicht) {
-        if (netz && netz->modus() == Netzbetrieb::Modus::Arbeitsplatz)
-            return netz->zahlungStellen(z, fehler); // erscheint mit dem nächsten Stand des Hauptrechners
-        if (fehler)
-            *fehler = nurAnsichtText();
-        return false;
-    }
-    bool neu = false;
-    const QString e = QString::fromStdString(bucheZahlung(m_veranstaltung, z, &neu));
-    if (netz && netz->modus() == Netzbetrieb::Modus::Hauptrechner)
-        netz->zahlungVermerken(z, e);
-    if (!e.isEmpty()) {
-        if (fehler)
-            *fehler = e;
-        return false;
-    }
-    if (neu) {
-        bearbeitet(); // verteilt den Stand (Kopf) an die Arbeitsplätze
-        if (!pfad().isEmpty())
-            speichereJetzt(); // Geld: nicht erst mit dem Speichertakt
-    }
-    return true;
-}
-
 bool Hauptfenster::wrCheckinErgebnis(const QString &kennung, bool gebucht, const QString &grund)
 {
     for (TurnierFenster *f : turnierfenster())
         if (f->ablauf()->wrCheckinErgebnis(kennung, gebucht, grund))
             return true;
     return false;
-}
-
-bool Hauptfenster::bucheCheckin(const Checkinbuchung &b, QString *fehler)
-{
-    const QString e = m_nurAnsicht || zeigtAuswahl() ? tr("Die Veranstaltung ist am Hauptrechner nicht geöffnet.")
-                                                     : QString::fromStdString(tz::bucheCheckin(m_veranstaltung, b));
-    if (!e.isEmpty()) {
-        if (fehler)
-            *fehler = e;
-        return false;
-    }
-    meldeBearbeitet(); // verteilt den Stand und zieht Check-in und Turnierfenster nach
-    zeigeStartlisteNeu();
-    if (!pfad().isEmpty())
-        speichereJetzt(); // sofort; scheitert es, erfährt es der Arbeitsplatz mit der Bestätigung (speicherfehler)
-    return true;
-}
-
-void Hauptfenster::trageCheckinNach(int turnierId, const Checkinbuchung &b)
-{
-    const auto it = std::ranges::find(m_veranstaltung.turniere, turnierId, &Turnier::id);
-    if (!m_nurAnsicht || it == m_veranstaltung.turniere.end() || !trageCheckinEin(*it, b))
-        return;
-    zieheLeisteNach();
-    zeigeStartlisteNeu();
-    m_abgleichAusHaupt = true;
-    m_abgleichTakt->start(); // Check-in im Turnierfenster
 }
 
 // Die gezeigte Startliste nach einem Check-in von außen neu laden, aber nicht,
@@ -1419,101 +1257,6 @@ void Hauptfenster::zeigeStartlisteNeu()
         return;
     }
     zeigeWieder(seitenwahl());
-}
-
-QString Hauptfenster::checkinTagHeute() const
-{
-    const std::string heute = (m_heute.isValid() ? m_heute : turnierdatum()).toString(Qt::ISODate).toStdString();
-    const std::string tag = checkinStarttag(m_veranstaltung, heute);
-    // Der Tagesfilter der Turnierliste zählt nur, wenn heute nicht getanzt wird: Sonst wäre ein anderer Tag unbemerkt vorbelegt.
-    if (!tag.empty() && tag != heute && tagFilter()->currentIndex() > 0)
-        return tagFilter()->currentData().toString();
-    return QString::fromStdString(tag);
-}
-
-void Hauptfenster::zieheCheckintagNach()
-{
-    if (!m_checkin || !m_checkinTag || QApplication::activeModalWidget())
-        return;
-    const QString tag = checkinTagHeute();
-    if (tag == *m_checkinTag)
-        return;
-    if (const Checkinbereich b = m_checkin->bereich(); b.turnier < 0 && b.tag == m_checkinTag->toStdString()) // sonst gilt die Wahl am Platz
-        m_checkin->setzeBereich({tag.toStdString(), -1});
-    m_checkinTag = tag;
-}
-
-// Am Turniertag gleich auf den Tag eingestellt, sonst alle Tage.
-void Hauptfenster::oeffneCheckinHeute()
-{
-    oeffneCheckin(-1, checkinTagHeute());
-}
-
-CheckinFenster *Hauptfenster::bettCheckinEin(QWidget *eltern)
-{
-    if (zeigtAuswahl() || m_checkin)
-        return nullptr;
-    baueCheckin(eltern);
-    m_checkin->setWindowFlags(Qt::Widget);
-    m_checkin->aktualisiere();
-    m_checkinTag = checkinTagHeute();
-    m_checkin->setzeBereich({m_checkinTag->toStdString(), -1});
-    return m_checkin;
-}
-
-void Hauptfenster::baueCheckin(QWidget *eltern)
-{
-    Netzbetrieb *netz = m_netz && m_netz->hatBetrieb() ? m_netz->betrieb() : nullptr;
-    const bool arbeitsplatz = netz && netz->modus() == Netzbetrieb::Modus::Arbeitsplatz;
-    m_checkin = new CheckinFenster(
-        m_veranstaltung,
-        [this] {
-            meldeBearbeitet(); // wer nach der Auslosung dazukommt, muss im Ablauf erscheinen
-            m_kontext.verteile();
-        },
-        m_kontext.vorschau, eltern);
-    m_checkin->setAttribute(Qt::WA_DeleteOnClose);
-    connect(m_checkin, &QDialog::finished, this, [this] { m_checkin = nullptr; });
-    m_checkinTag.reset();
-    if (m_heute.isValid())
-        m_checkin->setzeUhr([this] { return QDateTime(m_heute, QTime(10, 0)).toString(Qt::ISODate).toStdString(); });
-    // Am Arbeitsplatz entscheidet der Hauptrechner, ob gebucht werden kann.
-    if (!arbeitsplatz) {
-        m_checkin->setzeSperrpruefung(m_kontext.turnierBearbeitetVon);
-        m_checkin->setzeEinordnung([this](const Checkinbuchung &b) { // wie das Self-Service-Terminal
-            return m_netz && m_netz->hatBetrieb() && !m_netz->betrieb()->checkinEinordnen(b) ? tr("Der Check-in konnte im Netz nicht eingeordnet werden.")
-                                                                                             : QString();
-        });
-    }
-    // Startgeld: Arbeitsplatz bucht über das Netz, sonst ins Modell.
-    m_checkin->setzeZahlungsweg([this](const Zahlung &z, QString *f) { return bucheStartgeld(z, f); },
-                                Kasse::diesesRechners(netz ? netz->einstellungen().rechnerName : QString()),
-                                arbeitsplatz);
-    if (arbeitsplatz) {
-        m_checkin->setzeCheckinweg([this](const Checkinbuchung &b, QString *f) { return m_netz->betrieb()->checkinStellen(b, f); });
-        m_checkin->setzeVerbunden(netz->checkinMoeglich());
-    }
-}
-
-CheckinFenster *Hauptfenster::oeffneCheckin(int turnier, const QString &tag)
-{
-    if (zeigtAuswahl())
-        return nullptr;
-    Netzbetrieb *netz = m_netz && m_netz->hatBetrieb() ? m_netz->betrieb() : nullptr;
-    const bool arbeitsplatz = netz && netz->modus() == Netzbetrieb::Modus::Arbeitsplatz;
-    if (m_nurAnsicht && !arbeitsplatz) {
-        statusBar()->showMessage(nurAnsichtText(), 6000);
-        return nullptr;
-    }
-    if (!m_checkin) {
-        baueCheckin(this);
-        machFrei(m_checkin);
-    }
-    m_checkin->aktualisiere();
-    m_checkin->setzeBereich({tag.toStdString(), turnier});
-    holeNachVorn(m_checkin);
-    m_checkin->suchfeld()->setFocus();
-    return m_checkin;
 }
 
 VideoSteuerung *Hauptfenster::oeffneVideo(int turnier)
@@ -1879,6 +1622,21 @@ void Hauptfenster::oeffneHtmlExport(int turnier) { m_ausgaben->oeffneHtmlExport(
 LiveExport *Hauptfenster::liveExport() const { return m_ausgaben->liveExport(); }
 OnlineSender *Hauptfenster::onlineSender() const { return m_ausgaben->online(); }
 
+CheckinFenster *Hauptfenster::oeffneCheckin(int turnier, const QString &tag) { return m_checkin->oeffne(turnier, tag); }
+CheckinFenster *Hauptfenster::checkinFenster() const { return m_checkin->fenster(); }
+CheckinFenster *Hauptfenster::bettCheckinEin(QWidget *eltern) { return m_checkin->bettEin(eltern); }
+void Hauptfenster::zieheCheckintagNach() { m_checkin->zieheTagNach(); }
+void Hauptfenster::setzeHeute(const QDate &tag) { m_checkin->setzeHeute(tag); }
+bool Hauptfenster::bucheStartgeld(const Zahlung &z, QString *fehler) { return m_checkin->bucheStartgeld(z, fehler); }
+bool Hauptfenster::bucheCheckin(const Checkinbuchung &b, QString *fehler) { return m_checkin->buche(b, fehler); }
+void Hauptfenster::trageCheckinNach(int turnierId, const Checkinbuchung &b) { m_checkin->trageNach(turnierId, b); }
+
+bool Hauptfenster::nimmFehlendesPaarAuf(int turnierId, int rundenIndex, int startnummer, const QString &wer)
+{
+    return m_digis->nimmFehlendesPaarAuf(turnierId, rundenIndex, startnummer, wer);
+}
+void Hauptfenster::gleicheDigiSperrenAb() { m_digis->gleicheSperrenAb(); }
+
 QString Hauptfenster::pfad() const { return m_datei->pfad(); }
 bool Hauptfenster::geaendert() const { return m_datei->geaendert(); }
 bool Hauptfenster::speicherTaktLaeuft() const { return m_datei->taktLaeuft(); }
@@ -2163,34 +1921,6 @@ bool Hauptfenster::speichernUnter()
 // Druck
 // ---------------------------------------------------------------------------
 
-bool Hauptfenster::nimmFehlendesPaarAuf(int turnierId, int ri, int nr, const QString &wer)
-{
-    const auto t = std::ranges::find(m_veranstaltung.turniere, turnierId, &Turnier::id);
-    if (t == m_veranstaltung.turniere.end())
-        return false;
-    if (const std::string grund = paarFehltHindernis(*t, ri, nr); !grund.empty()) {
-        Systemmeldung::information(this, tr("Paar fehlt auf dem Bogen"), kernText(grund));
-        return false;
-    }
-    auto &digi = m_server.digi();
-    // Schon abgesendete Bögen gehen zurück an die Geräte: Das Paar ist dort noch nicht gewertet.
-    for (int id : effektiveWertungsrichter(*t, t->runden[static_cast<std::size_t>(ri)]))
-        digi.entsperreBogen(turnierId, ri, id, tr("Nr. %1 fehlte auf dem Bogen").arg(nr), wer);
-    if (!tz::nimmFehlendesPaarAuf(*t, ri, nr))
-        return false;
-    unterlagenVeraltet(*t);
-    vermerke(*t, QDateTime::currentDateTime().toString(Qt::ISODate).toStdString(), "Paar",
-             satz("%1: Nr. %2 fehlte auf den Bögen und wurde aufgenommen (Meldung von %3).", rundenName(*t, ri), nr, wer.toStdString()));
-    bearbeitet();
-    digi.setzeVeranstaltung(m_veranstaltung);
-    QString fehler;
-    if (digi.gibFrei(turnierId, ri, &fehler).isEmpty())
-        Systemmeldung::warning(this, tr("Paar fehlt auf dem Bogen"), fehler);
-    m_abgleichQuellen.clear();
-    m_leiste->meldeWahl();
-    return true;
-}
-
 int Hauptfenster::gewaehltesTurnier() const
 {
     if (const int t = m_leiste->turnier(); t >= 0)
@@ -2285,8 +2015,7 @@ bool Hauptfenster::uebernehmeTurnier(const Turnier &t, const QString &von)
         if (f->turnierId() == t.id)
             f->aktualisiere();
     fuelleOffeneListe();
-    if (m_checkin)
-        m_checkin->aktualisiere();
+    m_checkin->aktualisiere();
     if (m_video)
         m_video->aktualisiere();
     {
@@ -2598,28 +2327,6 @@ void Hauptfenster::uebernehmeLaufenden(const Turnier &t, const QList<Starter> &n
     zieheLeisteNach();
 }
 
-void Hauptfenster::gleicheDigiSperrenAb()
-{
-    Netzbetrieb *nb = aktiverNetzbetrieb();
-    if (!nb || nb->modus() != Netzbetrieb::Modus::Hauptrechner || zeigtAuswahl()) {
-        m_digiSperren.clear();
-        return;
-    }
-    const DigiDienst &d = m_server.digi();
-    QSet<int> digital;
-    for (const auto &f : d.freigaben())
-        digital.insert(f.turnierId);
-    for (const Turnier &t : m_veranstaltung.turniere)
-        if (d.pinsFrei(t.id))
-            digital.insert(t.id);
-    const QString halter = QStringLiteral("digi");
-    const QSet<int> vorher = std::exchange(m_digiSperren, digital);
-    for (int id : digital - vorher)
-        nb->bereichAnfordern(netz::turnierSperrbereich(id), halter);
-    for (int id : vorher - digital)
-        nb->bereichFreigeben(netz::turnierSperrbereich(id), halter);
-}
-
 QString Hauptfenster::nurAnsichtText() const
 {
     const QString name = m_netz && m_netz->hatBetrieb() ? m_netz->betrieb()->hauptrechnerName() : QString();
@@ -2671,10 +2378,7 @@ bool Hauptfenster::setzeNurAnsicht(bool an)
         if (!zeigtAuswahl() && !verlasseVeranstaltung())
             return false;
         m_datei->verwirf();
-        if (m_checkin) {
-            m_checkin->close();
-            m_checkin = nullptr;
-        }
+        m_checkin->schliesse();
         if (m_video) {
             m_video->close();
             m_video = nullptr;
@@ -2767,8 +2471,7 @@ void Hauptfenster::uebernehmeNetzstand(const Veranstaltung &empfangen)
         m_veranstaltung = v;
         normalisiere(m_veranstaltung);
         fensterNachziehen();
-        if (m_checkin)
-            m_checkin->aktualisiere();
+        m_checkin->aktualisiere();
         m_server.setzeVeranstaltung(m_veranstaltung);
         aktualisiereTitel();
         // Die bearbeitete Seite nur neu laden, wenn ihr Turnier verschoben ist:
@@ -2791,8 +2494,7 @@ void Hauptfenster::uebernehmeNetzstand(const Veranstaltung &empfangen)
     nurAnsichtAktionen();
     if (m_video)
         m_video->aktualisiere(); // Modell ersetzt: Listen neu, Auswahl soweit möglich behalten
-    if (m_checkin)
-        m_checkin->aktualisiere(); // Startgeld-Buchungen vom Hauptrechner
+    m_checkin->aktualisiere(); // Startgeld-Buchungen vom Hauptrechner
     zeigeWieder(gezeigt);
     fensterNachziehen();
     m_serverTakt->stop();
