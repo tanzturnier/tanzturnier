@@ -118,6 +118,15 @@ QString Digistand::taenzetext(const QJsonObject &w) const
     return Digitext::tr("%1 / %2").arg(w["fertig"].toInt()).arg(w["taenze"].toInt());
 }
 
+QString Digistand::bogenstandtext(const Digizeile &z, bool warnungBestaetigt) const
+{
+    if (z.erfasst)
+        return warnungBestaetigt ? Digitext::tr("Abweichung bestätigt") : Digitext::tr("Erfasst");
+    if (z.bogen && !z.bogen->abgesendet)
+        return Digitext::tr("Entwurf");
+    return m_ajs && z.bogen ? Digitext::tr("Abgesendet") : Digitext::tr("Offen");
+}
+
 Digizeile Digistand::zeile(int id, const Bogensuche &bogen) const
 {
     const QJsonObject w = geraet(id);
@@ -143,10 +152,7 @@ Digizeile Digistand::zeile(int id, const Bogensuche &bogen) const
     b = z.bogen;
     // AJS kennt keinen Zettel je Runde: erfasst ist der Tanz, wenn sein Bogen übernommen wurde.
     z.erfasst = m_ajs ? b && b->abgesendet && b->uebernommen : m_r && zettelzustand(m_t, *m_r, id) != Zettelzustand::Offen;
-    if (z.erfasst)
-        z.bogenstand = w["warnungBestaetigt"].toBool() ? Digitext::tr("Abweichung bestätigt") : Digitext::tr("Erfasst");
-    else
-        z.bogenstand = b && !b->abgesendet ? Digitext::tr("Entwurf") : m_ajs && b ? Digitext::tr("Abgesendet") : Digitext::tr("Offen");
+    z.bogenstand = bogenstandtext(z, w["warnungBestaetigt"].toBool());
     z.abgesendet = w["abgesendet"].toBool();
     return z;
 }

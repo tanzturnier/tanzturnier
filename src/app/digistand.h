@@ -77,6 +77,7 @@ private:
     QJsonObject geraet(int id) const;
     QString akkutext(const QJsonObject &w) const;
     QString taenzetext(const QJsonObject &w) const;
+    QString bogenstandtext(const Digizeile &z, bool warnungBestaetigt) const;
     QString zelle(const DigiBogen &b, int paar, int spalte) const;
     Digihinweis tanzhinweis(int erfasst) const;
 
