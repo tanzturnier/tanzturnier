@@ -316,6 +316,10 @@ target_link_libraries(netzbetrieb PUBLIC flugschreiber kern daten esv netz Qt6::
 add_library(ablauflogik STATIC regelstandabgleich.h regelstandabgleich.cpp seitensperre.h seitensperre.cpp turnierfilter.h turnierfilter.cpp)
 target_include_directories(ablauflogik PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(ablauflogik PUBLIC kern daten texte sprache Qt6::Core)
+# Anteil des Zeitplans
+target_sources(ablauflogik PRIVATE achsenblock.h zeitplantexte.h zeitplantexte.cpp zeitplantabelle.h zeitplantabelle.cpp
+    zeitplanachse.h zeitplanachse.cpp zeitplanvorrat.h zeitplanvorrat.cpp zeitplanhinweise.h zeitplanhinweise.cpp
+    zeitplanstand.h zeitplanstand.cpp zeitplanablage.h zeitplanablage.cpp)
 
 target_link_libraries(tanzturnier PRIVATE assistent diagnose kern daten druck server htmlexport tvexport feedversand upload online wdsf lizenz updatespiegel esv esvnetz esvattrappe wdsfattrappe netzbetrieb ablauflogik sprache systemfarben videoszene Qt6::Widgets Qt6::PrintSupport http
     Qt6::GuiPrivate) # QRhi in videogpu.cpp (ADR-24)
@@ -362,6 +366,12 @@ if(BUILD_TESTING)
             TZ_REVISION8="${PROJECT_SOURCE_DIR}/tests/daten/regelwerke/wdsf-2027-revision8/wdsf-2027.json")
         add_test(NAME ${t} COMMAND ${t})
     endforeach()
+    # Anzeige und Ablage des Zeitplans ohne Oberfläche.
+    add_executable(tst_zeitplanseite tst_zeitplanseite.cpp)
+    target_include_directories(tst_zeitplanseite PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+    target_link_libraries(tst_zeitplanseite PRIVATE ablauflogik Qt6::Test)
+    target_compile_definitions(tst_zeitplanseite PRIVATE TZ_REGELWERK_ORDNER="${PROJECT_SOURCE_DIR}/regelwerk")
+    add_test(NAME tst_zeitplanseite COMMAND tst_zeitplanseite)
     # Auskunft auf der Befehlszeile, auch ohne Bildschirm.
     add_executable(tst_aufruf tst_aufruf.cpp)
     target_link_libraries(tst_aufruf PRIVATE Qt6::Core Qt6::Test)
