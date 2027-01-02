@@ -331,7 +331,8 @@ void vermerkeTanzwahl(Turnier &t, int ri, const std::string &tanz, const std::st
     vermerke(t, jetzt, "Chairperson", text);
 }
 
-std::string lasseTanzWeg(Turnier &t, int ri, const std::string &tanz, const std::string &entschiedenVon)
+// Warum sich an den Tänzen der Runde nichts ändern lässt; leer, wenn es geht.
+static std::string tanzWeglassenHindernis(const Turnier &t, int ri, const std::string &tanz, const std::string &entschiedenVon)
 {
     if (!tanzWeglassenMoeglich(t, ri))
         return satz("Einen Tanz weglassen geht nur bei WDSF-Turnieren mit fünf Tänzen, in einer Vor- oder Zwischenrunde.");
@@ -339,58 +340,87 @@ std::string lasseTanzWeg(Turnier &t, int ri, const std::string &tanz, const std:
         return satz("%1 gehört nicht zu den Tänzen des Turniers.", tanz);
     if (!tanz.empty() && entschiedenVon.empty())
         return satz("Es fehlt, wer entschieden hat, dass der Tanz wegfällt.");
-    Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    const Runde &r = t.runden[static_cast<std::size_t>(ri)];
     // Wer vor der Runde ausfällt (abTanz 0), stört nicht: Bei ihm zählt keine Stelle eines Tanzes.
     if (!r.beendet.empty() || erfassteWertungen(r) > 0 || !r.ajs.abzuege.empty() || !r.erfassteZettel.empty() || !r.erfassteTanzzettel.empty()
         || !r.lifts.empty() || std::any_of(r.ausfaelle.begin(), r.ausfaelle.end(), [](const Rundenausfall &a) { return a.abTanz > 0; }))
         return satz("Ein Tanz lässt sich nur weglassen, bevor in der Runde etwas erfasst ist.");
-    const std::vector<std::string> alt = effektiveTaenze(t, r);
-    // Eine geänderte Reihenfolge bleibt: Was wieder dazukommt, steht vor dem Tanz, der im Turnier darauf folgt.
-    std::vector<std::string> neu = alt;
+    return {};
+}
+
+// Alle Tänze des Turniers außer `tanz`. Eine geänderte Reihenfolge bleibt: Was wieder dazukommt, steht vor dem Tanz, der im
+// Turnier darauf folgt.
+static std::vector<std::string> tanzfolgeOhne(const Turnier &t, std::vector<std::string> folge, const std::string &tanz)
+{
     for (std::size_t i = t.taenze.size(); i-- > 0;)
-        if (std::find(neu.begin(), neu.end(), t.taenze[i]) == neu.end())
-            neu.insert(i + 1 < t.taenze.size() ? std::find(neu.begin(), neu.end(), t.taenze[i + 1]) : neu.end(), t.taenze[i]);
-    std::erase(neu, tanz);
-    if (neu != alt) {
-        std::vector<int> stelle; // je neuem Tanz seine bisherige Stelle, -1 = kommt dazu
-        for (const std::string &x : neu) {
-            const auto it = std::find(alt.begin(), alt.end(), x);
-            stelle.push_back(it == alt.end() ? -1 : static_cast<int>(it - alt.begin()));
-        }
-        if (hatAuslosung(r) && r.auslosung.gruppen.size() == alt.size()) {
-            Auslosung gruppen;
-            for (std::size_t i = 0; i < stelle.size(); ++i) {
-                const int s = stelle[i];
-                gruppen.push_back(r.auslosung.gruppen[static_cast<std::size_t>(std::max(s, 0))]); // nicht je Tanz gelost: alle gleich
-                if (s >= 0 || !r.auslosung.jeTanz)
-                    continue;
-                // Je Tanz gelost: nur der zurückkehrende Tanz bekommt neue Gruppen, die übrigen bleiben (und ihre Ausdrucke).
-                std::vector<int> nummern;
-                for (const auto &g : gruppen.back())
-                    nummern.insert(nummern.end(), g.begin(), g.end());
-                std::sort(nummern.begin(), nummern.end());
-                const auto saat = static_cast<std::uint64_t>(r.auslosung.startwert) * 31 + i + 1;
-                gruppen.back() = loseGruppen(nummern, 1, static_cast<int>(gruppen.back().size()), saat, true).front();
-            }
-            r.auslosung.gruppen = std::move(gruppen);
-            for (Rundenausfall &a : r.ausfaelle)
-                if (a.gruppen.size() == alt.size()) {
-                    std::vector<int> g;
-                    for (int s : stelle)
-                        g.push_back(a.gruppen[static_cast<std::size_t>(std::max(s, 0))]);
-                    a.gruppen = std::move(g);
-                }
-        } else {
-            r.auslosung = {};
-            for (Rundenausfall &a : r.ausfaelle)
-                a.gruppen.clear();
-        }
-        if (r.ajs.tanzarten.size() == alt.size()) {
-            std::vector<AjsTanzart> arten;
+        if (std::find(folge.begin(), folge.end(), t.taenze[i]) == folge.end())
+            folge.insert(i + 1 < t.taenze.size() ? std::find(folge.begin(), folge.end(), t.taenze[i + 1]) : folge.end(), t.taenze[i]);
+    std::erase(folge, tanz);
+    return folge;
+}
+
+// Auslosung nach neuer Tanzfolge; `stelle`: je neuem Tanz seine bisherige Stelle, -1 = kommt dazu.
+static Auslosung umgestellteAuslosung(const Rundenauslosung &los, const std::vector<int> &stelle)
+{
+    Auslosung gruppen;
+    for (std::size_t i = 0; i < stelle.size(); ++i) {
+        const int s = stelle[i];
+        gruppen.push_back(los.gruppen[static_cast<std::size_t>(std::max(s, 0))]); // nicht je Tanz gelost: alle gleich
+        if (s >= 0 || !los.jeTanz)
+            continue;
+        // Je Tanz gelost: nur der zurückkehrende Tanz bekommt neue Gruppen, die übrigen bleiben (und ihre Ausdrucke).
+        std::vector<int> nummern;
+        for (const auto &g : gruppen.back())
+            nummern.insert(nummern.end(), g.begin(), g.end());
+        std::sort(nummern.begin(), nummern.end());
+        const auto saat = static_cast<std::uint64_t>(los.startwert) * 31 + i + 1;
+        gruppen.back() = loseGruppen(nummern, 1, static_cast<int>(gruppen.back().size()), saat, true).front();
+    }
+    return gruppen;
+}
+
+static void stelleAuslosungUm(Runde &r, const std::vector<int> &stelle, std::size_t vorher)
+{
+    if (!hatAuslosung(r) || r.auslosung.gruppen.size() != vorher) {
+        r.auslosung = {};
+        for (Rundenausfall &a : r.ausfaelle)
+            a.gruppen.clear();
+        return;
+    }
+    r.auslosung.gruppen = umgestellteAuslosung(r.auslosung, stelle);
+    for (Rundenausfall &a : r.ausfaelle)
+        if (a.gruppen.size() == vorher) {
+            std::vector<int> g;
             for (int s : stelle)
-                arten.push_back(s < 0 ? AjsTanzart::Gruppe : r.ajs.tanzarten[static_cast<std::size_t>(s)]);
-            r.ajs.tanzarten = std::move(arten);
+                g.push_back(a.gruppen[static_cast<std::size_t>(std::max(s, 0))]);
+            a.gruppen = std::move(g);
         }
+}
+
+static void stelleTanzfolgeUm(Runde &r, const std::vector<std::string> &alt, const std::vector<std::string> &neu)
+{
+    std::vector<int> stelle; // je neuem Tanz seine bisherige Stelle, -1 = kommt dazu
+    for (const std::string &x : neu) {
+        const auto it = std::find(alt.begin(), alt.end(), x);
+        stelle.push_back(it == alt.end() ? -1 : static_cast<int>(it - alt.begin()));
+    }
+    stelleAuslosungUm(r, stelle, alt.size());
+    if (r.ajs.tanzarten.size() == alt.size()) {
+        std::vector<AjsTanzart> arten;
+        for (int s : stelle)
+            arten.push_back(s < 0 ? AjsTanzart::Gruppe : r.ajs.tanzarten[static_cast<std::size_t>(s)]);
+        r.ajs.tanzarten = std::move(arten);
+    }
+}
+
+std::string lasseTanzWeg(Turnier &t, int ri, const std::string &tanz, const std::string &entschiedenVon)
+{
+    if (const std::string hindernis = tanzWeglassenHindernis(t, ri, tanz, entschiedenVon); !hindernis.empty())
+        return hindernis;
+    Runde &r = t.runden[static_cast<std::size_t>(ri)];
+    const std::vector<std::string> alt = effektiveTaenze(t, r), neu = tanzfolgeOhne(t, alt, tanz);
+    if (neu != alt) {
+        stelleTanzfolgeUm(r, alt, neu);
         r.taenze = neu == t.taenze ? std::vector<std::string>{} : neu;
         r.wertungen.clear(); // leer, nur die Form ändert sich
         normalisiere(t);
